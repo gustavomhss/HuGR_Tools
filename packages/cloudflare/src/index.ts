@@ -1,13 +1,47 @@
 // @hugr/cloudflare — MCP server for Cloudflare API
 // Entry point for Cloudflare Workers
+//
+// Routes:
+//   /          → mega server (all 84 tools, backward compatible)
+//   /dns       → DNS & Zones (12 tools)
+//   /security  → Security (16 tools)
+//   /workers   → Workers & Compute (14 tools)
+//   /network   → Network (14 tools)
+//   /intel     → Intelligence (13 tools)
+//   /platform  → Platform & Admin (15 tools)
 
-import { handleRequest } from "./server.js";
+import { handleRequest as handleAll } from "./server.js";
+import { dnsServer } from "./servers/dns.js";
+import { securityServer } from "./servers/security.js";
+import { workersServer } from "./servers/workers.js";
+import { networkServer } from "./servers/network.js";
+import { intelServer } from "./servers/intel.js";
+import { platformServer } from "./servers/platform.js";
+
+const domainServers: Record<string, (req: Request, env: Record<string, unknown>) => Promise<Response>> = {
+  "/dns": dnsServer.handleRequest,
+  "/security": securityServer.handleRequest,
+  "/workers": workersServer.handleRequest,
+  "/network": networkServer.handleRequest,
+  "/intel": intelServer.handleRequest,
+  "/platform": platformServer.handleRequest,
+};
 
 export default {
   async fetch(
     request: Request,
     env: Record<string, unknown>,
   ): Promise<Response> {
-    return handleRequest(request, env);
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    // Route to domain-specific server if path matches
+    const handler = domainServers[path];
+    if (handler) {
+      return handler(request, env);
+    }
+
+    // Default: mega server with all 84 tools (backward compatible)
+    return handleAll(request, env);
   },
 };

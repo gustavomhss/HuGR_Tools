@@ -1,0 +1,6 @@
+name = "hugr-cf-intel"
+main = "../src/entry/intel.ts"
+compatibility_date = "2024-11-05"
+
+[vars]
+# CLOUDFLARE_API_TOKEN set via wrangler secret or .dev.vars
