@@ -1,0 +1,240 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { handleRequest } from "./server.js";
+
+// Mock the global fetch to intercept Cloudflare API calls
+const originalFetch = globalThis.fetch;
+
+function mockCloudflareApi() {
+  return vi.fn(async (url: string | URL | Request, _init?: RequestInit) => {
+    const urlStr = typeof url === "string" ? url : url instanceof URL ? url.toString() : url.url;
+
+    // /accounts/:id/ai/models/search
+    if (urlStr.includes("/ai/models/search")) {
+      return new Response(JSON.stringify({
+        success: true,
+        errors: [],
+        messages: [],
+        result: [
+          {
+            name: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+            task: { name: "Text Generation" },
+            description: "Meta Llama 3.3 70B",
+            tags: ["text-generation", "meta"],
+            properties: [{ property_id: "context_window", value: "128000" }],
+          },
+          {
+            name: "@cf/baai/bge-large-en-v1.5",
+            task: { name: "Text Embeddings" },
+            description: "BGE Large English v1.5",
+            tags: ["embeddings", "baai"],
+            properties: [{ property_id: "dimensions", value: "1024" }],
+          },
+        ],
+        result_info: { page: 1, per_page: 50, count: 2, total_count: 2 },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+
+    // /accounts/:id/ai/finetunes
+    if (urlStr.includes("/ai/finetunes")) {
+      return new Response(JSON.stringify({
+        success: true,
+        errors: [],
+        messages: [],
+        result: [
+          {
+            id: "ft-001",
+            model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+            name: "my-llama-finetune",
+            description: "Custom fine-tuned Llama",
+            created_at: "2026-03-10T00:00:00Z",
+            modified_at: "2026-03-15T00:00:00Z",
+          },
+        ],
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+
+    // Fallback: 404
+    return new Response(JSON.stringify({
+      success: false,
+      errors: [{ code: 7003, message: "No route for that URI" }],
+      messages: [],
+      result: null,
+    }), { status: 404, headers: { "Content-Type": "application/json" } });
+  });
+}
+
+const TEST_ENV = { CLOUDFLARE_API_TOKEN: "test-token-that-is-at-least-40-characters-long-yes" };
+
+describe("E2E: Full MCP tools/call flow", () => {
+  let mockFetch: ReturnType<typeof mockCloudflareApi>;
+
+  beforeEach(() => {
+    mockFetch = mockCloudflareApi();
+    globalThis.fetch = mockFetch;
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("complete flow: tools/call → handler → API → formatted response", async () => {
+    const request = new Request("https://localhost/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        method: "tools/call",
+        params: {
+          name: "cf_model_catalog_explorer",
+          arguments: {
+            account_id: "test-account-123",
+            per_page: 50,
+            page: 1,
+          },
+        },
+        id: 1,
+      }),
+    });
+
+    const response = await handleRequest(request, TEST_ENV);
+    expect(response.status).toBe(200);
+
+    const body = await response.json() as {
+      jsonrpc: string;
+      id: number;
+      result?: {
+        content: Array<{ type: string; text: string }>;
+        isError: boolean;
+      };
+    };
+
+    // Verify JSON-RPC structure
+    expect(body.jsonrpc).toBe("2.0");
+    expect(body.id).toBe(1);
+    expect(body.result).toBeDefined();
+    expect(body.result?.isError).toBe(false);
+
+    // Verify content
+    const text = body.result?.content[0]?.text ?? "";
+    expect(text.length).toBeGreaterThan(0);
+    expect(text).toContain("2 models");           // summary line
+    expect(text).toContain("Text Generation");     // task type in CSV
+    expect(text).toContain("llama");               // model name
+
+    // Verify Cloudflare API was called
+    expect(mockFetch).toHaveBeenCalledTimes(2); // models + finetunes
+    const calls = mockFetch.mock.calls;
+    const urls = calls.map((c) => (typeof c[0] === "string" ? c[0] : ""));
+    expect(urls.some((u) => u.includes("/ai/models/search"))).toBe(true);
+    expect(urls.some((u) => u.includes("/ai/finetunes"))).toBe(true);
+  });
+
+  it("handler enriches models with finetune data", async () => {
+    const request = new Request("https://localhost/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        method: "tools/call",
+        params: {
+          name: "cf_model_catalog_explorer",
+          arguments: { account_id: "test-account", per_page: 50, page: 1 },
+        },
+        id: 2,
+      }),
+    });
+
+    const response = await handleRequest(request, TEST_ENV);
+    const body = await response.json() as {
+      result?: { content: Array<{ type: string; text: string }> };
+    };
+
+    const text = body.result?.content[0]?.text ?? "";
+
+    // The llama model has 1 finetune, bge has 0
+    expect(text).toContain("Fine-tune Jobs");
+    expect(text).toContain("1");  // llama has 1 finetune
+    // Finetune details section should exist
+    expect(text).toContain("my-llama-finetune");
+  });
+
+  // withRetry does 3 retries with exponential backoff on 500 errors.
+  // Promise.allSettled waits for all retries to exhaust before handler can degrade.
+  // Total: ~7s (1s + 2s + 4s backoff with jitter). Timeout must accommodate this.
+  it("gracefully degrades when finetune API fails", { timeout: 15_000 }, async () => {
+    // Override mock to fail finetunes
+    globalThis.fetch = vi.fn(async (url: string | URL | Request) => {
+      const urlStr = typeof url === "string" ? url : url instanceof URL ? url.toString() : url.url;
+
+      if (urlStr.includes("/ai/models/search")) {
+        return new Response(JSON.stringify({
+          success: true, errors: [], messages: [],
+          result: [{ name: "@cf/test/model", task: { name: "Test" }, description: "Test model", tags: [], properties: [] }],
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+
+      // Finetunes: 500 error
+      if (urlStr.includes("/ai/finetunes")) {
+        return new Response(JSON.stringify({
+          success: false, errors: [{ code: 1000, message: "server error" }], messages: [], result: null,
+        }), { status: 500, headers: { "Content-Type": "application/json" } });
+      }
+
+      return new Response("", { status: 404 });
+    });
+
+    const request = new Request("https://localhost/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        method: "tools/call",
+        params: {
+          name: "cf_model_catalog_explorer",
+          arguments: { account_id: "test", per_page: 50, page: 1 },
+        },
+        id: 3,
+      }),
+    });
+
+    // Should NOT throw — finetunes failure is gracefully degraded
+    const response = await handleRequest(request, TEST_ENV);
+    expect(response.status).toBe(200);
+
+    const body = await response.json() as {
+      result?: { content: Array<{ type: string; text: string }> };
+    };
+    const text = body.result?.content[0]?.text ?? "";
+    expect(text).toContain("1 models"); // models still returned
+  });
+
+  it("Cloudflare API success:false is caught", async () => {
+    globalThis.fetch = vi.fn(async () => {
+      return new Response(JSON.stringify({
+        success: false,
+        errors: [{ code: 9106, message: "Missing X-Auth-Key" }],
+        messages: [],
+        result: null,
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    });
+
+    const request = new Request("https://localhost/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        method: "tools/call",
+        params: {
+          name: "cf_model_catalog_explorer",
+          arguments: { account_id: "test", per_page: 50, page: 1 },
+        },
+        id: 4,
+      }),
+    });
+
+    const response = await handleRequest(request, TEST_ENV);
+    const body = await response.json() as { error?: { data?: { error?: string } } };
+    // The handler should throw because success:false, caught by server error handler
+    expect(body.error).toBeDefined();
+  });
+});

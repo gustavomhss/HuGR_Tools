@@ -1,0 +1,21 @@
+import { z } from "zod";
+
+export const PlatformIncidentTriageInput = z.object({
+  account_id: z.string().describe(
+    "The Cloudflare account ID scoping all API requests for this incident investigation",
+  ),
+  primitive_type: z.string().describe(
+    "Type of the affected platform primitive: must be one of 'queue', 'd1', or 'workflow'",
+  ),
+  primitive_identifier: z.string().describe(
+    "Unique identifier for the affected primitive: queue_id for queues, database_id for D1 databases, or workflow_name for Workflows",
+  ),
+  symptom: z.string().optional().describe(
+    "Observed incident symptom to focus the triage diagnosis, e.g. 'dlq_overflow', 'latency_spike', or 'failure_rate'",
+  ),
+  worker_name: z.string().optional().describe(
+    "Specific Worker script name to target for deployment correlation; if omitted, the first Worker in the blast radius is used",
+  ),
+});
+
+export type PlatformIncidentTriageParams = z.infer<typeof PlatformIncidentTriageInput>;

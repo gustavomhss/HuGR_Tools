@@ -1,0 +1,12 @@
+import { z } from "zod";
+
+export const WafRuleInvestigationInput = z.object({
+  zone_id: z.string().describe(
+    "Cloudflare Zone identifier for the domain whose managed WAF rules are under investigation"
+  ),
+  package_id: z.string().optional().describe(
+    "WAF package ID to focus rule group investigation; auto-selected from first listed package when omitted"
+  ),
+});
+
+export type WafRuleInvestigationParams = z.infer<typeof WafRuleInvestigationInput>;

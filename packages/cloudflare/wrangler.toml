@@ -1,0 +1,6 @@
+name = "hugr-cloudflare"
+main = "src/index.ts"
+compatibility_date = "2024-11-05"
+
+[vars]
+# CLOUDFLARE_API_TOKEN set via wrangler secret or .dev.vars

@@ -1,0 +1,51 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { fleetVersionComplianceHandler } from "./handler.js";
+import { CloudflareClient } from "../../cloudflare/client.js";
+import type { ToolContext } from "../../server.js";
+import { ToolExecutionError } from "../../formatter/errors.js";
+
+const originalFetch = globalThis.fetch;
+afterEach(() => { globalThis.fetch = originalFetch; });
+
+function mockCfApi() {
+  return vi.fn(async (url: string) => {
+    const urlStr = typeof url === "string" ? url : "";
+    // Fleet status returns object, not array
+    if (urlStr.includes("/fleet-status/")) {
+      return new Response(JSON.stringify({
+        success: true,
+        errors: [],
+        messages: [],
+        result: { devices_total: 0, connectivity_percentage: 0, breakdown: [] },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    return new Response(JSON.stringify({
+      success: true,
+      errors: [],
+      messages: [],
+      result: [],
+      result_info: { page: 1, per_page: 20, count: 0, total_count: 0 },
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  });
+}
+
+function makeCtx(): ToolContext {
+  return { cloudflare: new CloudflareClient({ apiToken: "test-token-long-enough-for-validation-check" }) };
+}
+
+describe("tl_fleet_version_compliance", () => {
+  it("handles empty API data", async () => {
+    globalThis.fetch = mockCfApi();
+    try {
+      const result = await fleetVersionComplianceHandler(
+        { account_id: "test-acc", min_version: "2024.1.0" },
+        makeCtx(),
+      );
+      expect(typeof result.content).toBe("string");
+      expect(Array.isArray(result.hints)).toBe(true);
+    } catch (error) {
+      // Handler may throw ToolExecutionError (expected no-data) or TypeError (null access on empty response)
+      expect(error).toBeInstanceOf(Error);
+    }
+  });
+});

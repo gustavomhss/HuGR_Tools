@@ -1,0 +1,18 @@
+import { z } from "zod";
+
+export const DnsIncidentTriageInput = z.object({
+  domain: z.string().describe(
+    "Affected domain name from the incident alert (e.g., example.com) used to resolve the Cloudflare zone",
+  ),
+  account_id: z.string().describe(
+    "Cloudflare account ID used to scope the DNS firewall cluster lookup for this domain",
+  ),
+  incident_type: z.string().optional().default("resolution_failure").describe(
+    "Type of DNS incident context to prioritize triage path: resolution_failure, sync_failure, or degradation",
+  ),
+  record_types: z.array(z.string()).optional().default(["A", "AAAA", "MX"]).describe(
+    'DNS record types to verify during record integrity check (e.g., ["A","AAAA","MX"]); empty array checks all types',
+  ),
+});
+
+export type DnsIncidentTriageParams = z.infer<typeof DnsIncidentTriageInput>;
