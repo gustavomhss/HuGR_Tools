@@ -63,7 +63,10 @@ function mockCloudflareApi() {
   });
 }
 
-const TEST_ENV = { CLOUDFLARE_API_TOKEN: "test-token-that-is-at-least-40-characters-long-yes" };
+const TEST_ENV = {
+  CLOUDFLARE_API_TOKEN: "test-token-that-is-at-least-40-characters-long-yes",
+  HUGR_DEV_MODE: "true",
+};
 
 describe("E2E: Full MCP tools/call flow", () => {
   let mockFetch: ReturnType<typeof mockCloudflareApi>;
@@ -80,7 +83,7 @@ describe("E2E: Full MCP tools/call flow", () => {
   it("complete flow: tools/call → handler → API → formatted response", async () => {
     const request = new Request("https://localhost/mcp", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer dev-token" },
       body: JSON.stringify({
         jsonrpc: "2.0",
         method: "tools/call",
@@ -132,7 +135,7 @@ describe("E2E: Full MCP tools/call flow", () => {
   it("handler enriches models with finetune data", async () => {
     const request = new Request("https://localhost/mcp", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer dev-token" },
       body: JSON.stringify({
         jsonrpc: "2.0",
         method: "tools/call",
@@ -185,7 +188,7 @@ describe("E2E: Full MCP tools/call flow", () => {
 
     const request = new Request("https://localhost/mcp", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer dev-token" },
       body: JSON.stringify({
         jsonrpc: "2.0",
         method: "tools/call",
@@ -220,7 +223,7 @@ describe("E2E: Full MCP tools/call flow", () => {
 
     const request = new Request("https://localhost/mcp", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer dev-token" },
       body: JSON.stringify({
         jsonrpc: "2.0",
         method: "tools/call",

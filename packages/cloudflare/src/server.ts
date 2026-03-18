@@ -1,5 +1,5 @@
 // Cloudflare MCP Server — JSON-RPC 2.0 on Cloudflare Workers
-// Mirrors the gold standard from packages/core/src/server.ts
+// Auth → Rate Limit → Zod Validation → Tool Execution
 
 import { ZodError } from "zod";
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from "./constants.js";
@@ -8,6 +8,8 @@ import { TOOL_SCHEMAS, type ToolName } from "./schemas/index.js";
 import type { ToolResult, ToolError } from "./types/index.js";
 import { CloudflareClient } from "./cloudflare/client.js";
 import { TOOL_DESCRIPTIONS } from "./tools/descriptions.js";
+import { authenticate, type HugrUser } from "./middleware/auth.js";
+import { checkRateLimit } from "./middleware/rateLimit.js";
 
 // Tool handler function type
 export type ToolHandler = (
@@ -18,6 +20,7 @@ export type ToolHandler = (
 // Context passed to every tool handler
 export interface ToolContext {
   cloudflare: CloudflareClient;
+  user: HugrUser;
 }
 
 // Tool registry
@@ -211,8 +214,8 @@ export async function handleRequest(
   let requestId: string | number | null = null;
 
   try {
-    // 1. Extract Cloudflare API token from request headers or env
-    const apiToken = extractApiToken(request, env);
+    // 1. Authenticate (HuGR API key + Cloudflare token)
+    const user = authenticate(request, env);
 
     // 2. Parse MCP request
     const body = (await request.json()) as {
@@ -265,16 +268,20 @@ export async function handleRequest(
         });
       }
 
+      // Rate limit + tier check (free users blocked from premium tools)
+      checkRateLimit(user.id, user.tier, toolName);
+
       // Validate input via Zod schema
       const schema = TOOL_SCHEMAS[toolName];
       const parsed = schema.parse(toolArgs);
 
       // Build context
       const ctx: ToolContext = {
-        cloudflare: new CloudflareClient({ apiToken }),
+        cloudflare: new CloudflareClient({ apiToken: user.cloudflareToken }),
+        user,
       };
 
-      // Execute tool (handler existence guaranteed by has() check above)
+      // Execute tool
       const result = await toolHandlers.get(toolName)!(
         parsed as Record<string, unknown>,
         ctx,
@@ -370,28 +377,6 @@ export async function handleRequest(
   }
 }
 
-function extractApiToken(request: Request, env: Record<string, unknown>): string {
-  // Try Authorization header first
-  const authHeader = request.headers.get("Authorization");
-  if (authHeader?.startsWith("Bearer ") && authHeader.length > 7) {
-    return authHeader.slice(7);
-  }
-
-  // Try CF-API-TOKEN header
-  const cfToken = request.headers.get("CF-API-TOKEN");
-  if (cfToken && cfToken.length > 0) return cfToken;
-
-  // Fallback to environment variable
-  const envToken = env["CLOUDFLARE_API_TOKEN"];
-  if (typeof envToken === "string" && envToken.length > 0) return envToken;
-
-  throw new ToolExecutionError(
-    "auth_missing",
-    "No Cloudflare API token provided.",
-    "Set CLOUDFLARE_API_TOKEN env variable, or pass Authorization: Bearer <token> header.",
-  );
-}
-
 function listTools(): Array<{
   name: string;
   description: string;
@@ -421,6 +406,7 @@ function errorStatusCode(error: ToolError): number {
     case "auth_failed":
       return 401;
     case "forbidden":
+    case "tier_restricted":
       return 403;
     case "rate_limited":
       return 429;

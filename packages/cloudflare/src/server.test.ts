@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { handleRequest } from "./server.js";
 
 // Helper: build a mock Request
+// Dev mode auth: any Bearer token works (HUGR_DEV_MODE=true in TEST_ENV)
+const DEV_AUTH = { Authorization: "Bearer dev-token" };
+
 function mockRequest(
   body: unknown,
   headers?: Record<string, string>,
@@ -11,6 +14,7 @@ function mockRequest(
     method,
     headers: {
       "Content-Type": "application/json",
+      ...DEV_AUTH,
       ...headers,
     },
     body: JSON.stringify(body),
@@ -22,7 +26,10 @@ async function parseResponse(response: Response): Promise<unknown> {
   return response.json();
 }
 
-const TEST_ENV = { CLOUDFLARE_API_TOKEN: "test-token-that-is-at-least-40-characters-long" };
+const TEST_ENV = {
+  CLOUDFLARE_API_TOKEN: "test-token-that-is-at-least-40-characters-long",
+  HUGR_DEV_MODE: "true",  // bypass auth for tests — accepts any Bearer token as pro user
+};
 
 describe("handleRequest — MCP protocol", () => {
   it("responds to OPTIONS with CORS headers", async () => {
@@ -75,42 +82,75 @@ describe("handleRequest — MCP protocol", () => {
 });
 
 describe("handleRequest — auth", () => {
-  it("extracts token from Authorization: Bearer header", async () => {
-    const req = mockRequest({ method: "initialize", id: 1 }, {
-      Authorization: "Bearer valid-token-at-least-40-characters-long-here",
-    });
-    const res = await handleRequest(req, {});
-    expect(res.status).toBe(200);
-  });
-
-  it("extracts token from CF-API-TOKEN header", async () => {
-    const req = mockRequest({ method: "initialize", id: 1 }, {
-      "CF-API-TOKEN": "valid-token-at-least-40-characters-long-here",
-    });
-    const res = await handleRequest(req, {});
-    expect(res.status).toBe(200);
-  });
-
-  it("falls back to env CLOUDFLARE_API_TOKEN", async () => {
+  it("accepts dev mode auth with any Bearer token", async () => {
     const req = mockRequest({ method: "initialize", id: 1 });
     const res = await handleRequest(req, TEST_ENV);
     expect(res.status).toBe(200);
   });
 
-  it("returns 401 when no token provided", async () => {
-    const req = mockRequest({ method: "tools/list", id: 1 });
-    const res = await handleRequest(req, {});
+  it("returns 401 when no HuGR API key provided", async () => {
+    const req = new Request("https://localhost/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ method: "tools/list", id: 1 }),
+    });
+    const res = await handleRequest(req, { CLOUDFLARE_API_TOKEN: "test-cf-token-long-enough" });
     expect(res.status).toBe(401);
     const body = await parseResponse(res) as { error?: { data?: { error?: string } } };
     expect(body.error?.data?.error).toBe("auth_missing");
   });
 
   it("rejects empty Bearer token", async () => {
-    const req = mockRequest({ method: "tools/list", id: 1 }, {
-      Authorization: "Bearer ",
+    const req = new Request("https://localhost/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " },
+      body: JSON.stringify({ method: "tools/list", id: 1 }),
+    });
+    const res = await handleRequest(req, { CLOUDFLARE_API_TOKEN: "test-cf-token-long-enough" });
+    expect(res.status).toBe(401);
+  });
+
+  it("returns 403 when free user calls premium tool", async () => {
+    // Create a free-tier user token
+    const freeToken = btoa(JSON.stringify({ sub: "user1", email: "free@test.com", tier: "free" }));
+    const req = new Request("https://localhost/mcp", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${freeToken}`,
+        "CF-API-TOKEN": "test-cf-token-long-enough-for-validation",
+      },
+      body: JSON.stringify({
+        method: "tools/call",
+        params: { name: "cf_emergency_network_triage", arguments: { account_id: "test" } },
+        id: 1,
+      }),
     });
     const res = await handleRequest(req, {});
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(403);
+    const body = await parseResponse(res) as { error?: { data?: { error?: string } } };
+    expect(body.error?.data?.error).toBe("tier_restricted");
+  });
+
+  it("allows free user to call free tool", async () => {
+    const freeToken = btoa(JSON.stringify({ sub: "user1", email: "free@test.com", tier: "free" }));
+    const req = new Request("https://localhost/mcp", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${freeToken}`,
+        "CF-API-TOKEN": "test-cf-token-long-enough-for-validation",
+      },
+      body: JSON.stringify({
+        method: "tools/call",
+        params: { name: "cf_model_catalog_explorer", arguments: { account_id: "test" } },
+        id: 2,
+      }),
+    });
+    // Will fail at Cloudflare API level (fake token), but should NOT fail at tier check
+    const res = await handleRequest(req, {});
+    // Not 403 = tier check passed (might be 400/500 from API, but not 403)
+    expect(res.status).not.toBe(403);
   });
 });
 
