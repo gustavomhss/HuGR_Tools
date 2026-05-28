@@ -16,7 +16,7 @@
 
 import { describe, it, expect, beforeAll } from "vitest";
 import * as fc from "fast-check";
-import { CloudflareClient } from "../../cloudflare/client.js";
+import { CloudflareClient } from "../../adapter/client.js";
 import type { ToolContext } from "../../server.js";
 import { ToolExecutionError } from "../../formatter/errors.js";
 

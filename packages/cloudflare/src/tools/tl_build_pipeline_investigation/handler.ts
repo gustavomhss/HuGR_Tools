@@ -1,5 +1,4 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { CloudflareClient } from "../../adapter/client";
 import { BuildPipelineInvestigationInput } from "./schema.js";
 import type {
   BuildPipelineInvestigationParams,

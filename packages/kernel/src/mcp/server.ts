@@ -44,10 +44,11 @@ function checkRateLimit(
   entry.count++;
 }
 
-function errorToToolResult(err: unknown): ToolResult {
+function errorToToolResult(err: unknown, toolName?: string): ToolResult {
   const toolError = handleError(err);
+  const prefix = toolName ? `${toolName}: ` : "";
   return {
-    content: `Error: ${toolError.message}\nHint: ${toolError.hint}`,
+    content: `${prefix}Error: ${toolError.message}\nHint: ${toolError.hint}`,
     hints: toolError.hint ? [toolError.hint] : [],
   };
 }
@@ -195,7 +196,7 @@ export function createServer<TProvider>(
           });
         } catch (handlerErr) {
           // Step 11: Graceful degradation — convert handler errors to clean ToolResult
-          result = errorToToolResult(handlerErr);
+          result = errorToToolResult(handlerErr, tool.name);
         }
 
         // Step 12: Return result

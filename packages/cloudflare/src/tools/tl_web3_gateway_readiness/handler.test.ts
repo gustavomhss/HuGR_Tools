@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { web3GatewayReadinessHandler } from "./handler.js";
-import { CloudflareClient } from "../../cloudflare/client.js";
+import { CloudflareClient } from "../../adapter/client.js";
 import type { ToolContext } from "@hugr/kernel/tool";
 import { ToolExecutionError } from "../../formatter/errors.js";
 

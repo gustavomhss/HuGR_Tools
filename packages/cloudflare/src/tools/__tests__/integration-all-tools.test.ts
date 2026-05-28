@@ -14,7 +14,7 @@
  *   5. Content contains expected keywords where applicable
  */
 import { describe, it, expect } from "vitest";
-import { CloudflareClient } from "../../cloudflare/client.js";
+import { CloudflareClient } from "../../adapter/client.js";
 import type { ToolContext, ToolHandler } from "../../server.js";
 
 // --- Test data IDs from cloudflare-test-ids.json (codegen pipeline) ---

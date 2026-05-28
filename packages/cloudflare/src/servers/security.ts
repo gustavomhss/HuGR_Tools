@@ -1,97 +1,57 @@
-// Security server — 16 tools
-// Covers: WAF, DLP, credentials, device posture, Zero Trust Access,
-// Gateway, enrollment, account security, security posture, PageShield
+// security server — 16 tools, thin createServer over @hugr/kernel.
 
-import { createServer } from "../server-factory.js";
+import { createServer } from "@hugr/kernel/mcp";
+import { inlineJwtIdentity } from "@hugr/kernel/identity";
+import { ToolExecutionError } from "@hugr/kernel/formatter";
+import { CloudflareClient } from "../adapter/client.js";
+import { MCP_SERVER_VERSION } from "../constants.js";
+import { toolByName } from "../manifest.js";
 
-// --- Handler imports ---
-import { wafIncidentTriageHandler } from "../tools/tl_waf_incident_triage/handler.js";
-import { wafRuleInvestigationHandler } from "../tools/tl_waf_rule_investigation/handler.js";
-import { firewallEffectivenessAuditHandler } from "../tools/tl_firewall_effectiveness_audit/handler.js";
-import { botDefenseTuningHandler } from "../tools/tl_bot_defense_tuning/handler.js";
-import { credentialLeakAssessmentHandler } from "../tools/tl_credential_leak_assessment/handler.js";
-import { credentialRotationAuditHandler } from "../tools/tl_credential_rotation_audit/handler.js";
-import { dlpComplianceMappingHandler } from "../tools/tl_dlp_compliance_mapping/handler.js";
-import { dlpViolationTriageHandler } from "../tools/tl_dlp_violation_triage/handler.js";
-import { devicePostureTriageHandler } from "../tools/tl_device_posture_triage/handler.js";
-import { accessArchitectureLandscapeHandler } from "../tools/tl_access_architecture_landscape/handler.js";
-import { identityIncidentTriageHandler } from "../tools/tl_identity_incident_triage/handler.js";
-import { gatewayRuleAuditHandler } from "../tools/tl_gateway_rule_audit/handler.js";
-import { enrollmentInvestigationHandler } from "../tools/tl_enrollment_investigation/handler.js";
-import { accountSecurityInvestigationHandler } from "../tools/tl_account_security_investigation/handler.js";
-import { securityPostureAuditHandler } from "../tools/tl_security_posture_audit/handler.js";
-import { clientSideThreatAnalysisHandler } from "../tools/tl_client_side_threat_analysis/handler.js";
+const TOOL_NAMES = [
+  "cf_access_architecture_landscape",
+  "cf_account_security_investigation",
+  "cf_bot_defense_tuning",
+  "cf_client_side_threat_analysis",
+  "cf_credential_leak_assessment",
+  "cf_credential_rotation_audit",
+  "cf_device_posture_triage",
+  "cf_dlp_compliance_mapping",
+  "cf_dlp_violation_triage",
+  "cf_enrollment_investigation",
+  "cf_firewall_effectiveness_audit",
+  "cf_gateway_rule_audit",
+  "cf_identity_incident_triage",
+  "cf_security_posture_audit",
+  "cf_waf_incident_triage",
+  "cf_waf_rule_investigation",
+] as const;
 
-// --- Schema imports ---
-import { WafIncidentTriageInput } from "../tools/tl_waf_incident_triage/schema.js";
-import { WafRuleInvestigationInput } from "../tools/tl_waf_rule_investigation/schema.js";
-import { FirewallEffectivenessAuditInput } from "../tools/tl_firewall_effectiveness_audit/schema.js";
-import { BotDefenseTuningInput } from "../tools/tl_bot_defense_tuning/schema.js";
-import { CredentialLeakAssessmentInput } from "../tools/tl_credential_leak_assessment/schema.js";
-import { CredentialRotationAuditInput } from "../tools/tl_credential_rotation_audit/schema.js";
-import { DlpComplianceMappingInput } from "../tools/tl_dlp_compliance_mapping/schema.js";
-import { DlpViolationTriageInput } from "../tools/tl_dlp_violation_triage/schema.js";
-import { DevicePostureTriageInput } from "../tools/tl_device_posture_triage/schema.js";
-import { AccessArchitectureLandscapeInput } from "../tools/tl_access_architecture_landscape/schema.js";
-import { IdentityIncidentTriageInput } from "../tools/tl_identity_incident_triage/schema.js";
-import { GatewayRuleAuditInput } from "../tools/tl_gateway_rule_audit/schema.js";
-import { EnrollmentInvestigationInput } from "../tools/tl_enrollment_investigation/schema.js";
-import { AccountSecurityInvestigationInput } from "../tools/tl_account_security_investigation/schema.js";
-import { SecurityPostureAuditInput } from "../tools/tl_security_posture_audit/schema.js";
-import { ClientSideThreatAnalysisInput } from "../tools/tl_client_side_threat_analysis/schema.js";
+const tools = TOOL_NAMES.map((n) => toolByName[n]).filter((t): t is NonNullable<typeof t> => Boolean(t));
 
-// --- Description imports ---
-import { TOOL_DESCRIPTIONS } from "../tools/descriptions.js";
+const identity = inlineJwtIdentity({
+  headerName: "Authorization",
+  devModeEnvKey: "HUGR_DEV_MODE",
+  providerTokenHeader: "CF-API-TOKEN",
+  trialGating: true,
+});
 
-const tools = {
-  cf_waf_incident_triage: wafIncidentTriageHandler,
-  cf_waf_rule_investigation: wafRuleInvestigationHandler,
-  cf_firewall_effectiveness_audit: firewallEffectivenessAuditHandler,
-  cf_bot_defense_tuning: botDefenseTuningHandler,
-  cf_credential_leak_assessment: credentialLeakAssessmentHandler,
-  cf_credential_rotation_audit: credentialRotationAuditHandler,
-  cf_dlp_compliance_mapping: dlpComplianceMappingHandler,
-  cf_dlp_violation_triage: dlpViolationTriageHandler,
-  cf_device_posture_triage: devicePostureTriageHandler,
-  cf_access_architecture_landscape: accessArchitectureLandscapeHandler,
-  cf_identity_incident_triage: identityIncidentTriageHandler,
-  cf_gateway_rule_audit: gatewayRuleAuditHandler,
-  cf_enrollment_investigation: enrollmentInvestigationHandler,
-  cf_account_security_investigation: accountSecurityInvestigationHandler,
-  cf_security_posture_audit: securityPostureAuditHandler,
-  cf_client_side_threat_analysis: clientSideThreatAnalysisHandler,
-} as const;
-
-const schemas = {
-  cf_waf_incident_triage: WafIncidentTriageInput,
-  cf_waf_rule_investigation: WafRuleInvestigationInput,
-  cf_firewall_effectiveness_audit: FirewallEffectivenessAuditInput,
-  cf_bot_defense_tuning: BotDefenseTuningInput,
-  cf_credential_leak_assessment: CredentialLeakAssessmentInput,
-  cf_credential_rotation_audit: CredentialRotationAuditInput,
-  cf_dlp_compliance_mapping: DlpComplianceMappingInput,
-  cf_dlp_violation_triage: DlpViolationTriageInput,
-  cf_device_posture_triage: DevicePostureTriageInput,
-  cf_access_architecture_landscape: AccessArchitectureLandscapeInput,
-  cf_identity_incident_triage: IdentityIncidentTriageInput,
-  cf_gateway_rule_audit: GatewayRuleAuditInput,
-  cf_enrollment_investigation: EnrollmentInvestigationInput,
-  cf_account_security_investigation: AccountSecurityInvestigationInput,
-  cf_security_posture_audit: SecurityPostureAuditInput,
-  cf_client_side_threat_analysis: ClientSideThreatAnalysisInput,
-} as const;
-
-const toolNames = Object.keys(tools) as Array<keyof typeof tools>;
-const descriptions: Record<string, string> = {};
-for (const name of toolNames) {
-  descriptions[name] = TOOL_DESCRIPTIONS[name];
-}
-
-export const securityServer = createServer({
+export const securityServer = createServer<CloudflareClient>({
   name: "hugr-cloudflare-security",
+  version: MCP_SERVER_VERSION,
+  identity,
   tools,
-  schemas,
-  descriptions,
+  buildProvider: (user, env) => {
+    const headerToken = (user.extras as { providerToken?: string } | undefined)?.providerToken;
+    const envToken = typeof env["CLOUDFLARE_API_TOKEN"] === "string"
+      ? (env["CLOUDFLARE_API_TOKEN"] as string)
+      : undefined;
+    const apiToken = headerToken ?? envToken;
+    if (!apiToken) {
+      throw new ToolExecutionError("auth_missing", "Missing Cloudflare API token.", "Include 'CF-API-TOKEN' header or set CLOUDFLARE_API_TOKEN env var.");
+    }
+    return new CloudflareClient({ apiToken });
+  },
+  corsHeaders: ["CF-API-TOKEN"],
 });
 
 export const { handleRequest, listTools } = securityServer;
