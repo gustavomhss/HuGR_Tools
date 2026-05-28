@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { PeriodRevenueExportInput } from "./schema.js";
 import type {
   PeriodRevenueExportParams,
@@ -22,7 +23,7 @@ const VALID_MODES = ["reconciliation", "tax_audit"] as const;
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchInvoices(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PeriodRevenueExportParams,
 ): Promise<StripeListResponse<InvoiceRecord>> {
   const q: Record<string, string> = {
@@ -32,11 +33,11 @@ async function fetchInvoices(
     "limit": String(params.limit ?? 100),
   };
   if (params.currency) q["currency"] = params.currency;
-  return ctx.stripe.get<StripeListResponse<InvoiceRecord>>("/v1/invoices", q);
+  return ctx.provider.get<StripeListResponse<InvoiceRecord>>("/v1/invoices", q);
 }
 
 async function fetchCreditNotes(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PeriodRevenueExportParams,
 ): Promise<StripeListResponse<CreditNoteRecord>> {
   const q: Record<string, string> = {
@@ -44,15 +45,15 @@ async function fetchCreditNotes(
     "created[lte]": String(params.period_end),
     "limit": String(params.limit ?? 100),
   };
-  return ctx.stripe.get<StripeListResponse<CreditNoteRecord>>("/v1/credit_notes", q);
+  return ctx.provider.get<StripeListResponse<CreditNoteRecord>>("/v1/credit_notes", q);
 }
 
-async function fetchTaxSettings(ctx: ToolContext): Promise<TaxSettings> {
-  return ctx.stripe.get<TaxSettings>("/v1/tax/settings", {});
+async function fetchTaxSettings(ctx: ToolContext<StripeClient>): Promise<TaxSettings> {
+  return ctx.provider.get<TaxSettings>("/v1/tax/settings", {});
 }
 
-async function fetchTaxRate(ctx: ToolContext, taxRateId: string): Promise<TaxRateDetail> {
-  return ctx.stripe.get<TaxRateDetail>(`/v1/tax_rates/${taxRateId}`, {});
+async function fetchTaxRate(ctx: ToolContext<StripeClient>, taxRateId: string): Promise<TaxRateDetail> {
+  return ctx.provider.get<TaxRateDetail>(`/v1/tax_rates/${taxRateId}`, {});
 }
 
 // ─── Tax data composite fetch ─────────────────────────────────────
@@ -63,7 +64,7 @@ interface TaxDataResult {
   degraded: string[];
 }
 
-async function fetchTaxData(ctx: ToolContext, invoices: InvoiceRecord[]): Promise<TaxDataResult> {
+async function fetchTaxData(ctx: ToolContext<StripeClient>, invoices: InvoiceRecord[]): Promise<TaxDataResult> {
   const firstTaxRateId = invoices[0]?.default_tax_rates?.[0]?.id;
   const taxDegraded: string[] = [];
   const settingsP = fetchTaxSettings(ctx);
@@ -322,7 +323,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const periodRevenueExportHandler: ToolHandler = async (rawParams, ctx) => {
+export const periodRevenueExportHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "mode");
   const modeRaw = String(p["mode"]);

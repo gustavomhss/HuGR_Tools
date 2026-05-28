@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { CustomerProfileVerifierInput } from "./schema.js";
 import type {
   CustomerProfileVerifierParams,
@@ -13,21 +14,21 @@ import { noDataError, validateRequiredString} from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchCustomers(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: { customer_email: string; limit: number },
 ): Promise<CustomerListResponse> {
   const queryParams: Record<string, string> = {
     email: params.customer_email,
     limit: String(params.limit ?? 5),
   };
-  return ctx.stripe.get<CustomerListResponse>("/v1/customers", queryParams);
+  return ctx.provider.get<CustomerListResponse>("/v1/customers", queryParams);
 }
 
 async function fetchCustomer(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   customerId: string,
 ): Promise<CustomerRecord> {
-  return ctx.stripe.get<CustomerRecord>(`/v1/customers/${customerId}`);
+  return ctx.provider.get<CustomerRecord>(`/v1/customers/${customerId}`);
 }
 
 // ─── Compute helpers ─────────────────────────────────────────────
@@ -122,7 +123,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const customerProfileVerifierHandler: ToolHandler = async (rawParams, ctx) => {
+export const customerProfileVerifierHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "customer_email");
   const params = rawParams as unknown as CustomerProfileVerifierParams;

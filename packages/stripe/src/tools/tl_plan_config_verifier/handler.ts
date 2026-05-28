@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { PlanConfigVerifierInput } from "./schema.js";
 import type {
   PlanConfigVerifierParams,
@@ -18,36 +19,36 @@ import { noDataError, validateRequiredString} from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchProduct(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PlanConfigVerifierParams,
 ): Promise<ProductResponse> {
-  return ctx.stripe.get<ProductResponse>(`/v1/products/${params.product_id}`, {});
+  return ctx.provider.get<ProductResponse>(`/v1/products/${params.product_id}`, {});
 }
 
 async function fetchProductFeatures(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PlanConfigVerifierParams,
 ): Promise<ProductFeaturesResponse> {
   const qp: Record<string, string> = { limit: String(params.limit ?? 100) };
-  return ctx.stripe.get<ProductFeaturesResponse>(
+  return ctx.provider.get<ProductFeaturesResponse>(
     `/v1/products/${params.product_id}/features`,
     qp,
   );
 }
 
 async function fetchPrice(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PlanConfigVerifierParams,
 ): Promise<PriceResponse> {
-  return ctx.stripe.get<PriceResponse>(`/v1/prices/${params.price_id}`, {});
+  return ctx.provider.get<PriceResponse>(`/v1/prices/${params.price_id}`, {});
 }
 
 async function fetchEntitlementFeatures(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PlanConfigVerifierParams,
 ): Promise<EntitlementFeaturesResponse> {
   const qp: Record<string, string> = { limit: String(params.limit ?? 100) };
-  return ctx.stripe.get<EntitlementFeaturesResponse>("/v1/entitlements/features", qp);
+  return ctx.provider.get<EntitlementFeaturesResponse>("/v1/entitlements/features", qp);
 }
 
 // ─── Transform helpers ────────────────────────────────────────────
@@ -200,7 +201,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const planConfigVerifierHandler: ToolHandler = async (rawParams, ctx) => {
+export const planConfigVerifierHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "product_id");
   validateRequiredString(p, "price_id");

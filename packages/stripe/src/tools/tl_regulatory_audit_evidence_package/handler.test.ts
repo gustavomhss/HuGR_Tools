@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { regulatoryAuditEvidencePackageHandler } from "./handler.js";
-import { StripeClient } from "../../stripe/client.js";
-import type { ToolContext } from "../../server.js";
+import { StripeClient } from "../../adapter/client.js";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
@@ -13,7 +12,7 @@ function mockApiResponse(data: unknown) {
 }
 
 function makeCtx(): ToolContext {
-  return { stripe: new StripeClient({ apiToken: "sk_test_token_for_unit_tests_only_1234567890" }) };
+  return { provider: new StripeClient({ apiToken: "sk_test_token_for_unit_tests_only_1234567890" }) };
 }
 
 // ─── Tests ───────────────────────────────────────────────────────

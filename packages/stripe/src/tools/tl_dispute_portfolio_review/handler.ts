@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { DisputePortfolioReviewInput } from "./schema.js";
 import type {
   DisputePortfolioReviewParams,
@@ -17,31 +18,31 @@ import { noDataError, isFeatureNotActivatedError, featureNotActivatedResult } fr
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchDisputes(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: DisputePortfolioReviewParams,
 ): Promise<StripeListResponse<IssuingDispute>> {
   const qp: Record<string, string> = { limit: String(params.limit ?? 100) };
   if (params.status != null) qp["status"] = params.status;
   if (params.created_gte != null) qp["created[gte]"] = String(params.created_gte);
   if (params.created_lte != null) qp["created[lte]"] = String(params.created_lte);
-  return ctx.stripe.get<StripeListResponse<IssuingDispute>>("/v1/issuing/disputes", qp);
+  return ctx.provider.get<StripeListResponse<IssuingDispute>>("/v1/issuing/disputes", qp);
 }
 
 async function fetchTransactions(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: DisputePortfolioReviewParams,
 ): Promise<StripeListResponse<IssuingTransaction>> {
   const qp: Record<string, string> = { limit: String(params.limit ?? 100) };
   if (params.created_gte != null) qp["created[gte]"] = String(params.created_gte);
   if (params.created_lte != null) qp["created[lte]"] = String(params.created_lte);
-  return ctx.stripe.get<StripeListResponse<IssuingTransaction>>("/v1/issuing/transactions", qp);
+  return ctx.provider.get<StripeListResponse<IssuingTransaction>>("/v1/issuing/transactions", qp);
 }
 
 async function fetchDisputeDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   disputeId: string,
 ): Promise<IssuingDisputeDetail> {
-  return ctx.stripe.get<IssuingDisputeDetail>(`/v1/issuing/disputes/${disputeId}`, {});
+  return ctx.provider.get<IssuingDisputeDetail>(`/v1/issuing/disputes/${disputeId}`, {});
 }
 
 // ─── Transform helpers ───────────────────────────────────────────
@@ -215,7 +216,7 @@ function buildHints(m: PortfolioMetrics, degraded: string[]): string[] {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const disputePortfolioReviewHandler: ToolHandler = async (rawParams, ctx) => {
+export const disputePortfolioReviewHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as DisputePortfolioReviewParams;
 
   // Step 1: Fetch c1 (CRITICAL) — throws on failure

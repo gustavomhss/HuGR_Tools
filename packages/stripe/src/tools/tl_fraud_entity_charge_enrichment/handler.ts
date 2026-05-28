@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { FraudEntityChargeEnrichmentInput } from "./schema.js";
 import type { FraudEntityChargeEnrichmentParams } from "./types.js";
 import type { DisputeItem, EFWItem, ReviewItem, ChargeDetail, EnrichedDispute, SummaryData, ValueListEntry } from "./types.js";
@@ -7,7 +8,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "..
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchDisputes(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: FraudEntityChargeEnrichmentParams,
   limit: number,
 ): Promise<{ data: DisputeItem[]; has_more: boolean }> {
@@ -18,11 +19,11 @@ async function fetchDisputes(
     q["created[gte]"] = String(params.created_after);
     if (params.created_before != null) q["created[lte]"] = String(params.created_before);
   }
-  return ctx.stripe.get<{ data: DisputeItem[]; has_more: boolean }>("/v1/disputes", q);
+  return ctx.provider.get<{ data: DisputeItem[]; has_more: boolean }>("/v1/disputes", q);
 }
 
 async function fetchEarlyFraudWarnings(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: FraudEntityChargeEnrichmentParams,
   limit: number,
 ): Promise<{ data: EFWItem[]; has_more: boolean }> {
@@ -33,11 +34,11 @@ async function fetchEarlyFraudWarnings(
     q["created[gte]"] = String(params.created_after);
     if (params.created_before != null) q["created[lte]"] = String(params.created_before);
   }
-  return ctx.stripe.get<{ data: EFWItem[]; has_more: boolean }>("/v1/radar/early_fraud_warnings", q);
+  return ctx.provider.get<{ data: EFWItem[]; has_more: boolean }>("/v1/radar/early_fraud_warnings", q);
 }
 
 async function fetchReviews(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: FraudEntityChargeEnrichmentParams,
   limit: number,
 ): Promise<{ data: ReviewItem[]; has_more: boolean }> {
@@ -46,17 +47,17 @@ async function fetchReviews(
     q["created[gte]"] = String(params.created_after);
     if (params.created_before != null) q["created[lte]"] = String(params.created_before);
   }
-  return ctx.stripe.get<{ data: ReviewItem[]; has_more: boolean }>("/v1/reviews", q);
+  return ctx.provider.get<{ data: ReviewItem[]; has_more: boolean }>("/v1/reviews", q);
 }
 
-async function fetchCharge(ctx: ToolContext, chargeId: string): Promise<ChargeDetail> {
-  return ctx.stripe.get<ChargeDetail>(`/v1/charges/${chargeId}`, {});
+async function fetchCharge(ctx: ToolContext<StripeClient>, chargeId: string): Promise<ChargeDetail> {
+  return ctx.provider.get<ChargeDetail>(`/v1/charges/${chargeId}`, {});
 }
 
 // ─── Build helpers ───────────────────────────────────────────────
 
 async function buildChargeMap(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   disputes: DisputeItem[],
 ): Promise<Map<string, ChargeDetail>> {
   const uniqueIds = [...new Set(disputes.map((d) => d.charge))];
@@ -227,7 +228,7 @@ function formatValueListTable(entries: ValueListEntry[]): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const fraudEntityChargeEnrichmentHandler: ToolHandler = async (rawParams, ctx) => {
+export const fraudEntityChargeEnrichmentHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as FraudEntityChargeEnrichmentParams;
   const limit = params.limit ?? 25;
 

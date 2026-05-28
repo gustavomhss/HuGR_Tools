@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { BalanceFundFlowReconciliationInput } from "./schema.js";
 import type {
   BalanceFundFlowReconciliationParams,
@@ -16,12 +17,12 @@ import { noDataError } from "../../formatter/errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchBalance(ctx: ToolContext): Promise<BalanceResponse> {
-  return ctx.stripe.get<BalanceResponse>("/v1/balance", {});
+async function fetchBalance(ctx: ToolContext<StripeClient>): Promise<BalanceResponse> {
+  return ctx.provider.get<BalanceResponse>("/v1/balance", {});
 }
 
 async function fetchBalanceTransactions(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: BalanceFundFlowReconciliationParams,
 ): Promise<{ data: BalanceTxn[]; has_more: boolean }> {
   const qp: Record<string, string> = {
@@ -30,11 +31,11 @@ async function fetchBalanceTransactions(
     limit: String(params.limit ?? 100),
   };
   if (params.currency) qp["currency"] = params.currency;
-  return ctx.stripe.get<{ data: BalanceTxn[]; has_more: boolean }>("/v1/balance_transactions", qp);
+  return ctx.provider.get<{ data: BalanceTxn[]; has_more: boolean }>("/v1/balance_transactions", qp);
 }
 
 async function fetchTransfers(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: BalanceFundFlowReconciliationParams,
 ): Promise<{ data: Transfer[]; has_more: boolean }> {
   const qp: Record<string, string> = {
@@ -42,11 +43,11 @@ async function fetchTransfers(
     "created[lte]": String(params.date_to),
     limit: String(params.limit ?? 100),
   };
-  return ctx.stripe.get<{ data: Transfer[]; has_more: boolean }>("/v1/transfers", qp);
+  return ctx.provider.get<{ data: Transfer[]; has_more: boolean }>("/v1/transfers", qp);
 }
 
 async function fetchPayouts(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: BalanceFundFlowReconciliationParams,
 ): Promise<{ data: Payout[]; has_more: boolean }> {
   const qp: Record<string, string> = {
@@ -54,7 +55,7 @@ async function fetchPayouts(
     "created[lte]": String(params.date_to),
     limit: String(params.limit ?? 100),
   };
-  return ctx.stripe.get<{ data: Payout[]; has_more: boolean }>("/v1/payouts", qp);
+  return ctx.provider.get<{ data: Payout[]; has_more: boolean }>("/v1/payouts", qp);
 }
 
 // ─── Extract / Transform helpers ─────────────────────────────────
@@ -290,7 +291,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const balanceFundFlowReconciliationHandler: ToolHandler = async (rawParams, ctx) => {
+export const balanceFundFlowReconciliationHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as BalanceFundFlowReconciliationParams;
 
   // Step 1: Fetch all data concurrently (c1 ENRICHMENT, c2/c3/c4 CRITICAL)

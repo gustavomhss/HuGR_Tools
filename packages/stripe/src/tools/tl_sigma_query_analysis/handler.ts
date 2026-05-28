@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { SigmaQueryAnalysisInput } from "./schema.js";
 import type {
   SigmaQueryAnalysisParams,
@@ -23,20 +24,20 @@ import { noDataError, validateRequiredString} from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchScheduledQueryRuns(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: { limit: number },
 ): Promise<ScheduledQueryRunList> {
-  return ctx.stripe.get<ScheduledQueryRunList>("/v1/sigma/scheduled_query_runs", {
+  return ctx.provider.get<ScheduledQueryRunList>("/v1/sigma/scheduled_query_runs", {
     limit: String(params.limit ?? 100),
   });
 }
 
 async function fetchScheduledQueryRun(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   runId: string,
 ): Promise<ScheduledQueryRunDetail | null> {
   try {
-    return await ctx.stripe.get<ScheduledQueryRunDetail>(
+    return await ctx.provider.get<ScheduledQueryRunDetail>(
       `/v1/sigma/scheduled_query_runs/${runId}`,
       {},
     );
@@ -46,21 +47,21 @@ async function fetchScheduledQueryRun(
 }
 
 async function fetchReportType(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: { report_type_id: string },
 ): Promise<ReportType> {
-  return ctx.stripe.get<ReportType>(
+  return ctx.provider.get<ReportType>(
     `/v1/reporting/report_types/${params.report_type_id}`,
     {},
   );
 }
 
 async function fetchReportRun(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   runId: string,
 ): Promise<ReportRun | null> {
   try {
-    return await ctx.stripe.get<ReportRun>(`/v1/reporting/report_runs/${runId}`, {});
+    return await ctx.provider.get<ReportRun>(`/v1/reporting/report_runs/${runId}`, {});
   } catch {
     return null;
   }
@@ -188,7 +189,7 @@ function formatRunStatusSection(status: RunStatus): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const sigmaQueryAnalysisHandler: ToolHandler = async (rawParams, ctx) => {
+export const sigmaQueryAnalysisHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "report_type_id");
   const params = rawParams as unknown as SigmaQueryAnalysisParams;

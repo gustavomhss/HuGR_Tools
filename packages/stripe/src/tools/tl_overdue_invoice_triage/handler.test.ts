@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { overdueInvoiceTriageHandler } from "./handler.js";
-import { StripeClient } from "../../stripe/client.js";
-import type { ToolContext } from "../../server.js";
+import { StripeClient } from "../../adapter/client.js";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
@@ -20,7 +19,7 @@ function mockMultiUrl(routes: Array<[string, unknown, number]>) {
 }
 
 function makeCtx(): ToolContext {
-  return { stripe: new StripeClient({ apiToken: "sk_test_token_for_unit_tests_only_1234567890" }) };
+  return { provider: new StripeClient({ apiToken: "sk_test_token_for_unit_tests_only_1234567890" }) };
 }
 
 const subActiveData = { id: "sub_active", status: "active", customer: "cus_high", cancel_at_period_end: false, current_period_end: 1712000000, items: { data: [{ price: { id: "price_xxx", unit_amount: 50000, currency: "usd", recurring: { interval: "month" } } }] } };

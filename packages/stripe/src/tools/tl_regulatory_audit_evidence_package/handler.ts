@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { RegulatoryAuditEvidencePackageInput } from "./schema.js";
 import type { RegulatoryAuditEvidencePackageParams } from "./types.js";
 import type {
@@ -18,57 +19,57 @@ import { noDataError, validateRequiredString, isFeatureNotActivatedError, featur
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchRegistrations(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: { registration_status: string },
 ): Promise<ListResponse<TaxRegistration>> {
   const queryParams: Record<string, string> = {
     status: params.registration_status,
   };
-  return ctx.stripe.get<ListResponse<TaxRegistration>>("/v1/tax/registrations", queryParams);
+  return ctx.provider.get<ListResponse<TaxRegistration>>("/v1/tax/registrations", queryParams);
 }
 
 async function fetchRegistrationDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   id: string,
 ): Promise<TaxRegistrationDetail | null> {
   try {
-    return await ctx.stripe.get<TaxRegistrationDetail>(`/v1/tax/registrations/${id}`, {});
+    return await ctx.provider.get<TaxRegistrationDetail>(`/v1/tax/registrations/${id}`, {});
   } catch {
     return null;
   }
 }
 
 async function fetchTaxRates(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
 ): Promise<ListResponse<TaxRate>> {
-  return ctx.stripe.get<ListResponse<TaxRate>>("/v1/tax_rates", { limit: "100" });
+  return ctx.provider.get<ListResponse<TaxRate>>("/v1/tax_rates", { limit: "100" });
 }
 
 async function fetchTaxRateDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   rateId: string,
 ): Promise<TaxRateDetail | null> {
   try {
-    return await ctx.stripe.get<TaxRateDetail>(`/v1/tax_rates/${rateId}`, {});
+    return await ctx.provider.get<TaxRateDetail>(`/v1/tax_rates/${rateId}`, {});
   } catch {
     return null;
   }
 }
 
 async function fetchCustomers(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: { customer_limit: number },
 ): Promise<ListResponse<Customer>> {
-  return ctx.stripe.get<ListResponse<Customer>>("/v1/customers", {
+  return ctx.provider.get<ListResponse<Customer>>("/v1/customers", {
     limit: String(params.customer_limit),
   });
 }
 
 async function fetchTaxIds(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
 ): Promise<ListResponse<TaxId>> {
   try {
-    return await ctx.stripe.get<ListResponse<TaxId>>("/v1/tax_ids", { limit: "100" });
+    return await ctx.provider.get<ListResponse<TaxId>>("/v1/tax_ids", { limit: "100" });
   } catch {
     return { data: [], has_more: false };
   }
@@ -111,7 +112,7 @@ function buildKvSection(title: string, pairs: Record<string, string>): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const regulatoryAuditEvidencePackageHandler: ToolHandler = async (rawParams, ctx) => {
+export const regulatoryAuditEvidencePackageHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "jurisdiction");
   validateRequiredString(p, "period_start");

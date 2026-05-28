@@ -1,6 +1,7 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { TransactionDisputeEvidenceChainInput } from "./schema.js";
 import type {
   TransactionDisputeEvidenceChainParams,
@@ -17,40 +18,40 @@ import { noDataError, isFeatureNotActivatedError, featureNotActivatedResult } fr
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchDisputeById(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   disputeId: string,
 ): Promise<IssuingDisputeRecord> {
-  return ctx.stripe.get<IssuingDisputeRecord>(
+  return ctx.provider.get<IssuingDisputeRecord>(
     `/v1/issuing/disputes/${disputeId}`,
     {},
   );
 }
 
 async function fetchTransaction(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   transactionId: string,
 ): Promise<IssuingTransactionRecord> {
-  return ctx.stripe.get<IssuingTransactionRecord>(
+  return ctx.provider.get<IssuingTransactionRecord>(
     `/v1/issuing/transactions/${transactionId}`,
     {},
   );
 }
 
 async function fetchDisputeList(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   transactionId: string,
 ): Promise<IssuingDisputeListResponse> {
-  return ctx.stripe.get<IssuingDisputeListResponse>("/v1/issuing/disputes", {
+  return ctx.provider.get<IssuingDisputeListResponse>("/v1/issuing/disputes", {
     transaction: transactionId,
     limit: "10",
   });
 }
 
 async function fetchAuthorization(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   authorizationId: string,
 ): Promise<IssuingAuthorizationRecord> {
-  return ctx.stripe.get<IssuingAuthorizationRecord>(
+  return ctx.provider.get<IssuingAuthorizationRecord>(
     `/v1/issuing/authorizations/${authorizationId}`,
     {},
   );

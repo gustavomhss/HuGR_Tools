@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { WebhookHealthInvestigationInput } from "./schema.js";
 import type {
   WebhookHealthInvestigationParams,
@@ -19,53 +20,53 @@ import { validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchAccount(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   accountId: string,
 ): Promise<AccountResponse | null> {
   try {
-    return await ctx.stripe.get<AccountResponse>(`/v1/accounts/${accountId}`, {});
+    return await ctx.provider.get<AccountResponse>(`/v1/accounts/${accountId}`, {});
   } catch {
     return null;
   }
 }
 
 async function fetchWebhookEndpoints(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
 ): Promise<StripeListResponse<WebhookEndpointResponse>> {
-  return ctx.stripe.get<StripeListResponse<WebhookEndpointResponse>>(
+  return ctx.provider.get<StripeListResponse<WebhookEndpointResponse>>(
     "/v1/webhook_endpoints",
     { limit: "100" },
   );
 }
 
 async function fetchWebhookEndpoint(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   endpointId: string,
 ): Promise<WebhookEndpointResponse> {
-  return ctx.stripe.get<WebhookEndpointResponse>(
+  return ctx.provider.get<WebhookEndpointResponse>(
     `/v1/webhook_endpoints/${endpointId}`,
     {},
   );
 }
 
 async function fetchEvents(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: WebhookHealthInvestigationParams,
 ): Promise<StripeListResponse<EventItem>> {
   const limit = Math.min(params.event_limit ?? 20, 100);
   const createdGte = Math.floor(Date.now() / 1000) - ((params.time_range_hours ?? 24) * 3600);
-  return ctx.stripe.get<StripeListResponse<EventItem>>("/v1/events", {
+  return ctx.provider.get<StripeListResponse<EventItem>>("/v1/events", {
     limit: String(limit),
     "created[gte]": String(createdGte),
   });
 }
 
 async function fetchEventDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   eventId: string,
 ): Promise<EventItem | null> {
   try {
-    return await ctx.stripe.get<EventItem>(`/v1/events/${eventId}`, {});
+    return await ctx.provider.get<EventItem>(`/v1/events/${eventId}`, {});
   } catch {
     return null;
   }
@@ -252,7 +253,7 @@ function buildHints(summary: HealthSummary, timeRangeHours: number): string[] {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const webhookHealthInvestigationHandler: ToolHandler = async (rawParams, ctx) => {
+export const webhookHealthInvestigationHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "webhook_endpoint_id");
   const params = rawParams as unknown as WebhookHealthInvestigationParams;

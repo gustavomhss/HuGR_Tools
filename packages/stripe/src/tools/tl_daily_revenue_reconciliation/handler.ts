@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { DailyRevenueReconciliationInput } from "./schema.js";
 import type {
   DailyRevenueReconciliationParams,
@@ -36,7 +37,7 @@ function formatCreated(unix: number): string {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchCharges(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: DailyRevenueReconciliationParams,
 ): Promise<StripeListResponse<StripeCharge>> {
   const q: Record<string, string> = {
@@ -45,11 +46,11 @@ async function fetchCharges(
     "limit": String(params.limit ?? 100),
   };
   if (params.currency) q["currency"] = params.currency;
-  return ctx.stripe.get<StripeListResponse<StripeCharge>>("/v1/charges", q);
+  return ctx.provider.get<StripeListResponse<StripeCharge>>("/v1/charges", q);
 }
 
 async function fetchRefunds(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: DailyRevenueReconciliationParams,
 ): Promise<StripeListResponse<StripeRefund>> {
   const q: Record<string, string> = {
@@ -57,11 +58,11 @@ async function fetchRefunds(
     "created[lte]": String(toEndOfDay(params.date)),
     "limit": String(params.limit ?? 100),
   };
-  return ctx.stripe.get<StripeListResponse<StripeRefund>>("/v1/refunds", q);
+  return ctx.provider.get<StripeListResponse<StripeRefund>>("/v1/refunds", q);
 }
 
 async function fetchPaymentRecords(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: DailyRevenueReconciliationParams,
 ): Promise<StripeListResponse<StripePaymentAttemptRecord>> {
   const q: Record<string, string> = {
@@ -69,7 +70,7 @@ async function fetchPaymentRecords(
     "created[lte]": String(toEndOfDay(params.date)),
     "limit": String(params.limit ?? 100),
   };
-  return ctx.stripe.get<StripeListResponse<StripePaymentAttemptRecord>>("/v1/payment_attempt_records", q);
+  return ctx.provider.get<StripeListResponse<StripePaymentAttemptRecord>>("/v1/payment_attempt_records", q);
 }
 
 // ─── Transform helpers ────────────────────────────────────────────
@@ -242,7 +243,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const dailyRevenueReconciliationHandler: ToolHandler = async (rawParams, ctx) => {
+export const dailyRevenueReconciliationHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "date");
   const params = rawParams as unknown as DailyRevenueReconciliationParams;

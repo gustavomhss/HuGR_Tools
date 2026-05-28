@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { TerminalFleetAuditInput } from "./schema.js";
 import type {
   TerminalFleetAuditParams,
@@ -36,40 +37,40 @@ interface ConfigRef {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchLocations(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: TerminalFleetAuditParams,
 ): Promise<ListResponse<TerminalLocation>> {
-  return ctx.stripe.get<ListResponse<TerminalLocation>>(
+  return ctx.provider.get<ListResponse<TerminalLocation>>(
     "/v1/terminal/locations",
     { limit: String(params.limit ?? 100) },
   );
 }
 
 async function fetchConfiguration(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: TerminalFleetAuditParams,
 ): Promise<TerminalConfiguration> {
-  return ctx.stripe.get<TerminalConfiguration>(
+  return ctx.provider.get<TerminalConfiguration>(
     `/v1/terminal/configurations/${params.corporate_config_id}`,
     {},
   );
 }
 
 async function fetchReaders(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: TerminalFleetAuditParams,
 ): Promise<ListResponse<TerminalReader>> {
-  return ctx.stripe.get<ListResponse<TerminalReader>>(
+  return ctx.provider.get<ListResponse<TerminalReader>>(
     "/v1/terminal/readers",
     { location: params.location_id, limit: String(params.limit ?? 100) },
   );
 }
 
 async function fetchReaderDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   readerId: string,
 ): Promise<TerminalReaderDetail> {
-  return ctx.stripe.get<TerminalReaderDetail>(
+  return ctx.provider.get<TerminalReaderDetail>(
     `/v1/terminal/readers/${readerId}`,
     {},
   );
@@ -235,7 +236,7 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const terminalFleetAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const terminalFleetAuditHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "location_id");
   validateRequiredString(p, "corporate_config_id");

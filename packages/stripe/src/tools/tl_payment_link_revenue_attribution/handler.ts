@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { PaymentLinkRevenueAttributionInput } from "./schema.js";
 import type {
   PaymentLinkRevenueAttributionParams,
@@ -14,7 +15,7 @@ import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatt
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchPaymentLinks(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PaymentLinkRevenueAttributionParams,
 ): Promise<PaymentLinkData[]> {
   const all: PaymentLinkData[] = [];
@@ -22,7 +23,7 @@ async function fetchPaymentLinks(
     "active": String(params.active_only ?? true),
     "limit": String(params.limit ?? 100),
   };
-  let resp = await ctx.stripe.get<{ data: PaymentLinkData[]; has_more: boolean }>(
+  let resp = await ctx.provider.get<{ data: PaymentLinkData[]; has_more: boolean }>(
     "/v1/payment_links",
     qp,
   );
@@ -30,7 +31,7 @@ async function fetchPaymentLinks(
   while (resp.has_more && resp.data.length > 0) {
     const lastId = resp.data[resp.data.length - 1]?.id;
     if (!lastId) break;
-    resp = await ctx.stripe.get<{ data: PaymentLinkData[]; has_more: boolean }>(
+    resp = await ctx.provider.get<{ data: PaymentLinkData[]; has_more: boolean }>(
       "/v1/payment_links",
       { ...qp, "starting_after": lastId },
     );
@@ -40,7 +41,7 @@ async function fetchPaymentLinks(
 }
 
 async function fetchCheckoutSessions(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PaymentLinkRevenueAttributionParams,
 ): Promise<CheckoutSessionData[]> {
   const all: CheckoutSessionData[] = [];
@@ -50,7 +51,7 @@ async function fetchCheckoutSessions(
     "limit": String(params.limit ?? 100),
   };
   if (params.currency) qp["currency"] = params.currency;
-  let resp = await ctx.stripe.get<{ data: CheckoutSessionData[]; has_more: boolean }>(
+  let resp = await ctx.provider.get<{ data: CheckoutSessionData[]; has_more: boolean }>(
     "/v1/checkout/sessions",
     qp,
   );
@@ -58,7 +59,7 @@ async function fetchCheckoutSessions(
   while (resp.has_more && resp.data.length > 0) {
     const lastId = resp.data[resp.data.length - 1]?.id;
     if (!lastId) break;
-    resp = await ctx.stripe.get<{ data: CheckoutSessionData[]; has_more: boolean }>(
+    resp = await ctx.provider.get<{ data: CheckoutSessionData[]; has_more: boolean }>(
       "/v1/checkout/sessions",
       { ...qp, "starting_after": lastId },
     );
@@ -222,7 +223,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const paymentLinkRevenueAttributionHandler: ToolHandler = async (rawParams, ctx) => {
+export const paymentLinkRevenueAttributionHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as PaymentLinkRevenueAttributionParams;
 
   // Step 1: Fetch (Tier B — 2 parallel CRITICAL calls)

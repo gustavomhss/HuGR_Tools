@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { PaymentLinkSetupCheckerInput } from "./schema.js";
 import type {
   PaymentLinkSetupCheckerParams,
@@ -18,33 +19,33 @@ import { noDataError, validateRequiredString} from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchShippingRates(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PaymentLinkSetupCheckerParams,
 ): Promise<ShippingRateItem[]> {
   const qp: Record<string, string> = {
     "limit": "20",
     "active": String(params.active_only ?? true),
   };
-  const resp = await ctx.stripe.get<{ data: ShippingRateItem[] }>("/v1/shipping_rates", qp);
+  const resp = await ctx.provider.get<{ data: ShippingRateItem[] }>("/v1/shipping_rates", qp);
   return resp.data;
 }
 
 async function fetchPaymentLinks(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PaymentLinkSetupCheckerParams,
 ): Promise<PaymentLinkItem[]> {
   const qp: Record<string, string> = {
     "limit": String(params.links_limit ?? 20),
   };
-  const resp = await ctx.stripe.get<{ data: PaymentLinkItem[] }>("/v1/payment_links", qp);
+  const resp = await ctx.provider.get<{ data: PaymentLinkItem[] }>("/v1/payment_links", qp);
   return resp.data;
 }
 
 async function fetchTargetPaymentLink(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PaymentLinkSetupCheckerParams,
 ): Promise<TargetPaymentLink> {
-  return ctx.stripe.get<TargetPaymentLink>(
+  return ctx.provider.get<TargetPaymentLink>(
     `/v1/payment_links/${params.payment_link_id}`,
     {},
   );
@@ -239,7 +240,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const paymentLinkSetupCheckerHandler: ToolHandler = async (rawParams, ctx) => {
+export const paymentLinkSetupCheckerHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "payment_link_id");
   const params = rawParams as unknown as PaymentLinkSetupCheckerParams;

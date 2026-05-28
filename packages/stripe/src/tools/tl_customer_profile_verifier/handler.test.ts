@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { customerProfileVerifierHandler } from "./handler.js";
-import { StripeClient } from "../../stripe/client.js";
-import type { ToolContext } from "../../server.js";
+import { StripeClient } from "../../adapter/client.js";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {
@@ -20,7 +19,7 @@ function makeSequentialMock(responses: unknown[]) {
 }
 
 function makeCtx(): ToolContext {
-  return { stripe: new StripeClient({ apiToken: "sk_test_token_for_unit_tests_only_1234567890" }) };
+  return { provider: new StripeClient({ apiToken: "sk_test_token_for_unit_tests_only_1234567890" }) };
 }
 
 const c1SingleMatch = {

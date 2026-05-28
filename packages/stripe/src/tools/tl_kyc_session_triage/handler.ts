@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { KycSessionTriageInput } from "./schema.js";
 import type {
   KycSessionTriageParams,
@@ -18,33 +19,33 @@ import { noDataError, validateRequiredString} from "../../formatter/errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchSession(ctx: ToolContext, sessionId: string): Promise<VerificationSession> {
-  return ctx.stripe.get<VerificationSession>(
+async function fetchSession(ctx: ToolContext<StripeClient>, sessionId: string): Promise<VerificationSession> {
+  return ctx.provider.get<VerificationSession>(
     `/v1/identity/verification_sessions/${sessionId}`,
     {},
   );
 }
 
-async function fetchReport(ctx: ToolContext, reportId: string): Promise<VerificationReport> {
-  return ctx.stripe.get<VerificationReport>(
+async function fetchReport(ctx: ToolContext<StripeClient>, reportId: string): Promise<VerificationReport> {
+  return ctx.provider.get<VerificationReport>(
     `/v1/identity/verification_reports/${reportId}`,
     {},
   );
 }
 
 async function fetchSessionHistory(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   customerId: string,
   limit: number,
 ): Promise<SessionListResponse> {
-  return ctx.stripe.get<SessionListResponse>("/v1/identity/verification_sessions", {
+  return ctx.provider.get<SessionListResponse>("/v1/identity/verification_sessions", {
     customer: customerId,
     limit: String(limit),
   });
 }
 
-async function fetchCustomer(ctx: ToolContext, customerId: string): Promise<CustomerResponse> {
-  return ctx.stripe.get<CustomerResponse>(`/v1/customers/${customerId}`, {});
+async function fetchCustomer(ctx: ToolContext<StripeClient>, customerId: string): Promise<CustomerResponse> {
+  return ctx.provider.get<CustomerResponse>(`/v1/customers/${customerId}`, {});
 }
 
 // ─── Extract helpers ─────────────────────────────────────────────
@@ -264,7 +265,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const kycSessionTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const kycSessionTriageHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "session_id");
   const params = rawParams as unknown as KycSessionTriageParams;

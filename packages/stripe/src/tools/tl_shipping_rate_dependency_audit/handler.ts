@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { ShippingRateDependencyAuditInput } from "./schema.js";
 import type {
   ShippingRateDependencyAuditParams,
@@ -33,25 +34,25 @@ function formatAmount(rate: ShippingRate): string {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchShippingRates(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: ShippingRateDependencyAuditParams,
 ): Promise<ShippingRateListResponse> {
   const queryParams: Record<string, string> = { limit: "100" };
   if (params.active_rates_only) queryParams["active"] = "true";
-  return ctx.stripe.get<ShippingRateListResponse>("/v1/shipping_rates", queryParams);
+  return ctx.provider.get<ShippingRateListResponse>("/v1/shipping_rates", queryParams);
 }
 
 async function fetchPaymentLinks(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: ShippingRateDependencyAuditParams,
 ): Promise<PaymentLinkListResponse> {
   const queryParams: Record<string, string> = { limit: "100" };
   if (!params.include_inactive_links) queryParams["active"] = "true";
-  return ctx.stripe.get<PaymentLinkListResponse>("/v1/payment_links", queryParams);
+  return ctx.provider.get<PaymentLinkListResponse>("/v1/payment_links", queryParams);
 }
 
-async function fetchPaymentLinkDetail(ctx: ToolContext, linkId: string): Promise<PaymentLinkBase> {
-  return ctx.stripe.get<PaymentLinkBase>(`/v1/payment_links/${linkId}`, {});
+async function fetchPaymentLinkDetail(ctx: ToolContext<StripeClient>, linkId: string): Promise<PaymentLinkBase> {
+  return ctx.provider.get<PaymentLinkBase>(`/v1/payment_links/${linkId}`, {});
 }
 
 // ─── Transformation helpers ──────────────────────────────────────
@@ -197,7 +198,7 @@ function buildHints(orphanedCount: number, unlinkedRateCount: number, enrichment
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const shippingRateDependencyAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const shippingRateDependencyAuditHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as ShippingRateDependencyAuditParams;
 
   // 1. Fetch c1 and c2 in parallel (both CRITICAL)

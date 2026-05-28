@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { InvoiceDisputeAnalyzerInput } from "./schema.js";
 import type { InvoiceDisputeAnalyzerParams } from "./types.js";
 import type {
@@ -31,20 +32,20 @@ function formatAmount(cents: number, currency: string): string {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchDisputedInvoice(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   invoiceId: string,
 ): Promise<InvoiceApiResponse> {
-  return ctx.stripe.get<InvoiceApiResponse>(`/v1/invoices/${invoiceId}`, {});
+  return ctx.provider.get<InvoiceApiResponse>(`/v1/invoices/${invoiceId}`, {});
 }
 
 async function fetchCustomerInvoices(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: InvoiceDisputeAnalyzerParams,
 ): Promise<InvoiceListApiResponse> {
   const lookbackDays = params.lookback_days ?? 90;
   const invoiceListLimit = params.invoice_list_limit ?? 20;
   const createdGte = Math.floor(Date.now() / 1000 - lookbackDays * 86400);
-  return ctx.stripe.get<InvoiceListApiResponse>("/v1/invoices", {
+  return ctx.provider.get<InvoiceListApiResponse>("/v1/invoices", {
     customer: params.customer_id,
     limit: String(invoiceListLimit),
     "created[gte]": String(createdGte),
@@ -52,27 +53,27 @@ async function fetchCustomerInvoices(
 }
 
 async function fetchCustomer(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   customerId: string,
 ): Promise<CustomerProfile> {
-  return ctx.stripe.get<CustomerProfile>(`/v1/customers/${customerId}`, {});
+  return ctx.provider.get<CustomerProfile>(`/v1/customers/${customerId}`, {});
 }
 
 async function fetchCreditNotes(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   invoiceId: string,
 ): Promise<CreditNoteListApiResponse> {
-  return ctx.stripe.get<CreditNoteListApiResponse>("/v1/credit_notes", {
+  return ctx.provider.get<CreditNoteListApiResponse>("/v1/credit_notes", {
     invoice: invoiceId,
     limit: "10",
   });
 }
 
 async function fetchCreditNoteDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   id: string,
 ): Promise<CreditNoteDetailResponse> {
-  return ctx.stripe.get<CreditNoteDetailResponse>(`/v1/credit_notes/${id}`, {});
+  return ctx.provider.get<CreditNoteDetailResponse>(`/v1/credit_notes/${id}`, {});
 }
 
 // ─── Extract / Compute helpers ────────────────────────────────────
@@ -327,7 +328,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const invoiceDisputeAnalyzerHandler: ToolHandler = async (rawParams, ctx) => {
+export const invoiceDisputeAnalyzerHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "invoice_id");
   validateRequiredString(p, "customer_id");

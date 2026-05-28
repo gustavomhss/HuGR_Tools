@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { AccountCapabilityInspectorInput } from "./schema.js";
 import type {
   AccountCapabilityInspectorParams,
@@ -18,22 +19,22 @@ import { noDataError, validateRequiredString} from "../../formatter/errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchAccount(ctx: ToolContext, accountId: string): Promise<AccountResponse> {
-  return ctx.stripe.get<AccountResponse>(`/v1/accounts/${accountId}`, {});
+async function fetchAccount(ctx: ToolContext<StripeClient>, accountId: string): Promise<AccountResponse> {
+  return ctx.provider.get<AccountResponse>(`/v1/accounts/${accountId}`, {});
 }
 
 async function fetchCapabilities(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   accountId: string,
 ): Promise<StripeListResponse<CapabilityItem>> {
-  return ctx.stripe.get<StripeListResponse<CapabilityItem>>(
+  return ctx.provider.get<StripeListResponse<CapabilityItem>>(
     `/v1/accounts/${accountId}/capabilities`,
     {},
   );
 }
 
 async function fetchCharges(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: AccountCapabilityInspectorParams,
 ): Promise<StripeListResponse<ChargeItem>> {
   const sevenDaysAgo = Math.floor(Date.now() / 1000) - 604800;
@@ -41,11 +42,11 @@ async function fetchCharges(
     limit: String(params.charge_limit ?? 20),
     "created[gte]": String(params.created_after != null ? params.created_after : sevenDaysAgo),
   };
-  return ctx.stripe.get<StripeListResponse<ChargeItem>>("/v1/charges", qp);
+  return ctx.provider.get<StripeListResponse<ChargeItem>>("/v1/charges", qp);
 }
 
-async function fetchAccountList(ctx: ToolContext): Promise<StripeListResponse<AccountSummary>> {
-  return ctx.stripe.get<StripeListResponse<AccountSummary>>("/v1/accounts", { limit: "10" });
+async function fetchAccountList(ctx: ToolContext<StripeClient>): Promise<StripeListResponse<AccountSummary>> {
+  return ctx.provider.get<StripeListResponse<AccountSummary>>("/v1/accounts", { limit: "10" });
 }
 
 // ─── Extract / Derive helpers ────────────────────────────────────
@@ -301,7 +302,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const accountCapabilityInspectorHandler: ToolHandler = async (rawParams, ctx) => {
+export const accountCapabilityInspectorHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "account_id");
   const params = rawParams as unknown as AccountCapabilityInspectorParams;

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { Payment3dsDiagnosisInput } from "./schema.js";
 import type {
   Payment3dsDiagnosisParams,
@@ -15,28 +16,28 @@ import { noDataError, validateRequiredString} from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchPaymentIntent(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   intentId: string,
 ): Promise<PaymentIntentDetail> {
-  return ctx.stripe.get<PaymentIntentDetail>(`/v1/payment_intents/${intentId}`, {});
+  return ctx.provider.get<PaymentIntentDetail>(`/v1/payment_intents/${intentId}`, {});
 }
 
 async function fetchSiblingIntents(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: { customer: string; limit: number },
 ): Promise<PaymentIntentListResponse> {
   const qp: Record<string, string> = {
     customer: params.customer,
     limit: String(params.limit ?? 100),
   };
-  return ctx.stripe.get<PaymentIntentListResponse>("/v1/payment_intents", qp);
+  return ctx.provider.get<PaymentIntentListResponse>("/v1/payment_intents", qp);
 }
 
 async function fetchPaymentMethod(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   paymentMethodId: string,
 ): Promise<PaymentMethodDetail> {
-  return ctx.stripe.get<PaymentMethodDetail>(`/v1/payment_methods/${paymentMethodId}`, {});
+  return ctx.provider.get<PaymentMethodDetail>(`/v1/payment_methods/${paymentMethodId}`, {});
 }
 
 // ─── Compute helpers ─────────────────────────────────────────────
@@ -180,7 +181,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const payment3dsDiagnosisHandler: ToolHandler = async (rawParams, ctx) => {
+export const payment3dsDiagnosisHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "payment_intent_id");
   const params = rawParams as unknown as Payment3dsDiagnosisParams;

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { QuoteAcceptanceVerifierInput } from "./schema.js";
 import type { QuoteAcceptanceVerifierParams } from "./types.js";
 import type {
@@ -16,20 +17,20 @@ import { noDataError, validateRequiredString} from "../../formatter/errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchQuote(ctx: ToolContext, quoteId: string): Promise<QuoteResponse> {
-  return ctx.stripe.get<QuoteResponse>(`/v1/quotes/${quoteId}`, {});
+async function fetchQuote(ctx: ToolContext<StripeClient>, quoteId: string): Promise<QuoteResponse> {
+  return ctx.provider.get<QuoteResponse>(`/v1/quotes/${quoteId}`, {});
 }
 
-async function fetchLineItems(ctx: ToolContext, quoteId: string): Promise<LineItemsResponse> {
-  return ctx.stripe.get<LineItemsResponse>(`/v1/quotes/${quoteId}/line_items`, {});
+async function fetchLineItems(ctx: ToolContext<StripeClient>, quoteId: string): Promise<LineItemsResponse> {
+  return ctx.provider.get<LineItemsResponse>(`/v1/quotes/${quoteId}/line_items`, {});
 }
 
-async function fetchCustomer(ctx: ToolContext, customerId: string): Promise<CustomerResponse> {
-  return ctx.stripe.get<CustomerResponse>(`/v1/customers/${customerId}`, {});
+async function fetchCustomer(ctx: ToolContext<StripeClient>, customerId: string): Promise<CustomerResponse> {
+  return ctx.provider.get<CustomerResponse>(`/v1/customers/${customerId}`, {});
 }
 
-async function fetchSubscription(ctx: ToolContext, subscriptionId: string): Promise<SubscriptionResponse> {
-  return ctx.stripe.get<SubscriptionResponse>(`/v1/subscriptions/${subscriptionId}`, {});
+async function fetchSubscription(ctx: ToolContext<StripeClient>, subscriptionId: string): Promise<SubscriptionResponse> {
+  return ctx.provider.get<SubscriptionResponse>(`/v1/subscriptions/${subscriptionId}`, {});
 }
 
 // ─── Format helpers ──────────────────────────────────────────────
@@ -174,7 +175,7 @@ function buildSubscriptionSection(si: SubscriptionInfo): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const quoteAcceptanceVerifierHandler: ToolHandler = async (rawParams, ctx) => {
+export const quoteAcceptanceVerifierHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "quote_id");
   const params = rawParams as unknown as QuoteAcceptanceVerifierParams;

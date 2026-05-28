@@ -16,8 +16,9 @@
  *   5. Content contains expected keywords where applicable
  */
 import { describe, it, expect } from "vitest";
-import { StripeClient } from "../../stripe/client.js";
-import type { ToolContext, ToolHandler } from "../../server.js";
+import { StripeClient } from "../../adapter/client.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+type ToolHandler = (params: Record<string, unknown>, ctx: ToolContext<StripeClient>) => Promise<{ content: string; hints?: string[] }>;
 
 // ─── Test data IDs from stripe-test-ids.json (codegen pipeline) ────
 const IDS = {
@@ -175,7 +176,7 @@ const SK = process.env.STRIPE_API_KEY ?? "";
 
 function makeCtx(): ToolContext {
   if (!SK) throw new Error("STRIPE_API_KEY env var required");
-  return { stripe: new StripeClient({ apiToken: SK }) };
+  return { provider: new StripeClient({ apiToken: SK }) };
 }
 
 // ─── Secret leak check ──────────────────────────────────────────

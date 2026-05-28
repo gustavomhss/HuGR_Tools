@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { PromotionCodeVerifierInput } from "./schema.js";
 import type {
   PromotionCodeVerifierParams,
@@ -20,20 +21,20 @@ import { noDataError, validateRequiredString} from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchCoupon(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   couponId: string,
 ): Promise<CouponResponse> {
-  return ctx.stripe.get<CouponResponse>(`/v1/coupons/${couponId}`, {});
+  return ctx.provider.get<CouponResponse>(`/v1/coupons/${couponId}`, {});
 }
 
 async function fetchCouponList(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
 ): Promise<StripeListResponse<CouponListItem>> {
-  return ctx.stripe.get<StripeListResponse<CouponListItem>>("/v1/coupons", { limit: "10" });
+  return ctx.provider.get<StripeListResponse<CouponListItem>>("/v1/coupons", { limit: "10" });
 }
 
 async function fetchPromotionCodes(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PromotionCodeVerifierParams,
 ): Promise<StripeListResponse<PromotionCode>> {
   const qp: Record<string, string> = {
@@ -41,14 +42,14 @@ async function fetchPromotionCodes(
     limit: "100",
   };
   if (params.active_only != null) qp["active"] = String(params.active_only);
-  return ctx.stripe.get<StripeListResponse<PromotionCode>>("/v1/promotion_codes", qp);
+  return ctx.provider.get<StripeListResponse<PromotionCode>>("/v1/promotion_codes", qp);
 }
 
 async function fetchSubscription(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   subscriptionId: string,
 ): Promise<SubscriptionResponse> {
-  return ctx.stripe.get<SubscriptionResponse>(`/v1/subscriptions/${subscriptionId}`, {});
+  return ctx.provider.get<SubscriptionResponse>(`/v1/subscriptions/${subscriptionId}`, {});
 }
 
 // ─── Compute helpers ─────────────────────────────────────────────
@@ -318,7 +319,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const promotionCodeVerifierHandler: ToolHandler = async (rawParams, ctx) => {
+export const promotionCodeVerifierHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "coupon_id");
   const params = rawParams as unknown as PromotionCodeVerifierParams;

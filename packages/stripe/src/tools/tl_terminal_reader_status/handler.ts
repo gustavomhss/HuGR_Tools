@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { TerminalReaderStatusInput } from "./schema.js";
 import type {
   TerminalReaderStatusParams,
@@ -14,14 +15,14 @@ import { noDataError, validateRequiredString} from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchReader(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: TerminalReaderStatusParams,
 ): Promise<TerminalReaderResponse> {
-  return ctx.stripe.get<TerminalReaderResponse>(`/v1/terminal/readers/${params.reader_id}`);
+  return ctx.provider.get<TerminalReaderResponse>(`/v1/terminal/readers/${params.reader_id}`);
 }
 
 async function fetchLocationReaders(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: TerminalReaderStatusParams,
   reader: TerminalReaderResponse,
 ): Promise<LocationReader[]> {
@@ -30,7 +31,7 @@ async function fetchLocationReaders(
   if (locationId) queryParams["location"] = locationId;
   if (params.status_filter) queryParams["status"] = params.status_filter;
   queryParams["limit"] = String(params.limit ?? 100);
-  const response = await ctx.stripe.get<TerminalReadersListResponse>(
+  const response = await ctx.provider.get<TerminalReadersListResponse>(
     "/v1/terminal/readers",
     queryParams,
   );
@@ -140,7 +141,7 @@ function formatKvSection(enriched: EnrichedStatus): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const terminalReaderStatusHandler: ToolHandler = async (rawParams, ctx) => {
+export const terminalReaderStatusHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "reader_id");
   const params = rawParams as unknown as TerminalReaderStatusParams;
@@ -153,7 +154,7 @@ export const terminalReaderStatusHandler: ToolHandler = async (rawParams, ctx) =
     // Reader not found — list available readers and return info
     let availableReaders: LocationReader[] = [];
     try {
-      const listResp = await ctx.stripe.get<TerminalReadersListResponse>(
+      const listResp = await ctx.provider.get<TerminalReadersListResponse>(
         "/v1/terminal/readers",
         { limit: "10" },
       );

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { AccountCapabilityAuditInput } from "./schema.js";
 import type { AccountCapabilityAuditParams } from "./types.js";
 import type {
@@ -16,7 +17,7 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchAccounts(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: AccountCapabilityAuditParams,
 ): Promise<AccountListResponse> {
   const queryParams: Record<string, string> = {};
@@ -24,14 +25,14 @@ async function fetchAccounts(
   if (params.created_after != null) {
     queryParams["created[gte]"] = String(params.created_after);
   }
-  return ctx.stripe.get<AccountListResponse>("/v1/accounts", queryParams);
+  return ctx.provider.get<AccountListResponse>("/v1/accounts", queryParams);
 }
 
 async function fetchAccountDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   accountId: string,
 ): Promise<AccountDetail> {
-  return ctx.stripe.get<AccountDetail>(`/v1/accounts/${accountId}`, {});
+  return ctx.provider.get<AccountDetail>(`/v1/accounts/${accountId}`, {});
 }
 
 // ─── Compute / Derive helpers ────────────────────────────────────
@@ -125,7 +126,7 @@ function formatGapTable(shown: ClassifiedAccount[]): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const accountCapabilityAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const accountCapabilityAuditHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as AccountCapabilityAuditParams;
 
   // ── Step 1: Fetch accounts (CRITICAL) ──────────────────────────

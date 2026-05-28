@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { PriceMigrationVerifierInput } from "./schema.js";
 import type {
   PriceMigrationVerifierParams,
@@ -29,10 +30,10 @@ interface InvoiceListResponse {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchNewPriceSubscriptions(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PriceMigrationVerifierParams,
 ): Promise<SubscriptionListResponse> {
-  return ctx.stripe.get<SubscriptionListResponse>("/v1/subscriptions", {
+  return ctx.provider.get<SubscriptionListResponse>("/v1/subscriptions", {
     price: params.new_price_id,
     limit: String(params.limit ?? 20),
     "expand[]": "data.items",
@@ -40,28 +41,28 @@ async function fetchNewPriceSubscriptions(
 }
 
 async function fetchOldPriceSubscriptions(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PriceMigrationVerifierParams,
 ): Promise<SubscriptionListResponse> {
-  return ctx.stripe.get<SubscriptionListResponse>("/v1/subscriptions", {
+  return ctx.provider.get<SubscriptionListResponse>("/v1/subscriptions", {
     price: params.old_price_id,
     limit: String(params.limit ?? 20),
   });
 }
 
 async function fetchNewPrice(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PriceMigrationVerifierParams,
 ): Promise<Price> {
-  return ctx.stripe.get<Price>(`/v1/prices/${params.new_price_id}`, {});
+  return ctx.provider.get<Price>(`/v1/prices/${params.new_price_id}`, {});
 }
 
 async function fetchSampleInvoices(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PriceMigrationVerifierParams,
   subscriptionId: string,
 ): Promise<InvoiceListResponse> {
-  return ctx.stripe.get<InvoiceListResponse>("/v1/invoices", {
+  return ctx.provider.get<InvoiceListResponse>("/v1/invoices", {
     subscription: subscriptionId,
     limit: String(params.invoice_sample_limit ?? 3),
     "expand[]": "data.lines",
@@ -262,7 +263,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const priceMigrationVerifierHandler: ToolHandler = async (rawParams, ctx) => {
+export const priceMigrationVerifierHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "old_price_id");
   validateRequiredString(p, "new_price_id");

@@ -1,6 +1,7 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { PaymentRecordInspectorInput } from "./schema.js";
 import type {
   PaymentRecordInspectorParams,
@@ -12,7 +13,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "..
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchAttemptRecords(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PaymentRecordInspectorParams,
 ): Promise<AttemptListResponse> {
   // /v1/payment_attempt_records requires 'payment_record' as a mandatory filter.
@@ -26,15 +27,15 @@ async function fetchAttemptRecords(
   };
   const limit = Math.min(Math.max(1, Math.floor(params.limit ?? 100)), 100);
   queryParams["limit"] = String(limit);
-  return ctx.stripe.get<AttemptListResponse>("/v1/payment_attempt_records", queryParams);
+  return ctx.provider.get<AttemptListResponse>("/v1/payment_attempt_records", queryParams);
 }
 
 async function fetchPaymentRecord(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   id: string,
 ): Promise<PaymentRecordDetail | null> {
   try {
-    return await ctx.stripe.get<PaymentRecordDetail>(`/v1/payment_records/${id}`, {});
+    return await ctx.provider.get<PaymentRecordDetail>(`/v1/payment_records/${id}`, {});
   } catch {
     return null;
   }
@@ -57,7 +58,7 @@ function computeFieldTemplateKV(fieldTemplate: PaymentRecordDetail): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const paymentRecordInspectorHandler: ToolHandler = async (rawParams, ctx) => {
+export const paymentRecordInspectorHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as PaymentRecordInspectorParams;
 
   // ── Step 1: Fetch c1 (CRITICAL) ────────────────────────────

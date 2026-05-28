@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { QuarterlyTaxReconciliationInput } from "./schema.js";
 import type {
   QuarterlyTaxReconciliationParams,
@@ -23,16 +24,16 @@ import { noDataError, validateRequiredString, isFeatureNotActivatedError, featur
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchTaxRegistrations(ctx: ToolContext): Promise<TaxRegistration[]> {
-  const resp = await ctx.stripe.get<{ data: TaxRegistration[]; has_more: boolean }>(
+async function fetchTaxRegistrations(ctx: ToolContext<StripeClient>): Promise<TaxRegistration[]> {
+  const resp = await ctx.provider.get<{ data: TaxRegistration[]; has_more: boolean }>(
     "/v1/tax/registrations",
     { status: "active", limit: "100" },
   );
   return resp.data ?? [];
 }
 
-async function fetchTaxRates(ctx: ToolContext): Promise<TaxRate[]> {
-  const resp = await ctx.stripe.get<{ data: TaxRate[]; has_more: boolean }>(
+async function fetchTaxRates(ctx: ToolContext<StripeClient>): Promise<TaxRate[]> {
+  const resp = await ctx.provider.get<{ data: TaxRate[]; has_more: boolean }>(
     "/v1/tax_rates",
     { active: "true", limit: "100" },
   );
@@ -40,7 +41,7 @@ async function fetchTaxRates(ctx: ToolContext): Promise<TaxRate[]> {
 }
 
 async function fetchInvoices(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: QuarterlyTaxReconciliationParams,
 ): Promise<Invoice[]> {
   const queryParams: Record<string, string> = {
@@ -49,15 +50,15 @@ async function fetchInvoices(
     status: params.invoice_status ?? "paid",
     limit: String(params.limit ?? 100),
   };
-  const resp = await ctx.stripe.get<{ data: Invoice[]; has_more: boolean }>(
+  const resp = await ctx.provider.get<{ data: Invoice[]; has_more: boolean }>(
     "/v1/invoices",
     queryParams,
   );
   return resp.data ?? [];
 }
 
-async function fetchCustomers(ctx: ToolContext): Promise<Customer[]> {
-  const resp = await ctx.stripe.get<{ data: Customer[]; has_more: boolean }>(
+async function fetchCustomers(ctx: ToolContext<StripeClient>): Promise<Customer[]> {
+  const resp = await ctx.provider.get<{ data: Customer[]; has_more: boolean }>(
     "/v1/customers",
     { limit: "100", "expand[]": "tax_ids" },
   );
@@ -65,10 +66,10 @@ async function fetchCustomers(ctx: ToolContext): Promise<Customer[]> {
 }
 
 async function fetchExchangeRates(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: QuarterlyTaxReconciliationParams,
 ): Promise<ExchangeRateResponse> {
-  return ctx.stripe.get<ExchangeRateResponse>(
+  return ctx.provider.get<ExchangeRateResponse>(
     `/v1/exchange_rates/${params.reporting_currency}`,
     {},
   );
@@ -393,7 +394,7 @@ function buildOutputContent(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const quarterlyTaxReconciliationHandler: ToolHandler = async (rawParams, ctx) => {
+export const quarterlyTaxReconciliationHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "reporting_currency");
   const params = rawParams as unknown as QuarterlyTaxReconciliationParams;
