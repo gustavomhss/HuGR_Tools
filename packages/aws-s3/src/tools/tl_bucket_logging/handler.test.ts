@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("bucketLoggingHandler", () => {
@@ -15,7 +15,7 @@ describe("bucketLoggingHandler", () => {
 
   it("returns enabled logging", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       LoggingEnabled: { TargetBucket: "logs-bucket", TargetPrefix: "s3-access/" },
     });
 
@@ -27,7 +27,7 @@ describe("bucketLoggingHandler", () => {
 
   it("flags disabled logging", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({});
+    ctx.provider.send.mockResolvedValueOnce({});
 
     const result = await bucketLoggingHandler({ bucket: "my-bucket" }, ctx);
     expect(result.content).toContain("Disabled");

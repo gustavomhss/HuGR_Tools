@@ -1,15 +1,18 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { S3Client } from "../../adapter/client.js";
 import type { BucketNotificationParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import { GetBucketNotificationConfigurationCommand } from "@aws-sdk/client-s3";
 
-export const bucketNotificationHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as BucketNotificationParams;
-  validateRequiredString(rawParams, "bucket", "Bucket name");
+export const bucketNotificationHandler = async (
+  params: BucketNotificationParams,
+  ctx: ToolContext<S3Client>,
+): Promise<ToolResult> => {
+  validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
 
-  const response = await ctx.aws.send(
+  const response = await ctx.provider.send(
     new GetBucketNotificationConfigurationCommand({ Bucket: params.bucket }),
   );
 

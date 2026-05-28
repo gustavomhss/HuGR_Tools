@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { S3Client } from "../../adapter/client.js";
 import type { BucketPolicyParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -27,13 +28,15 @@ function flattenResource(resource: unknown): string {
   return String(resource);
 }
 
-export const bucketPolicyHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as BucketPolicyParams;
-  validateRequiredString(rawParams, "bucket", "Bucket name");
+export const bucketPolicyHandler = async (
+  params: BucketPolicyParams,
+  ctx: ToolContext<S3Client>,
+): Promise<ToolResult> => {
+  validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
 
   let policyJson: string;
   try {
-    const response = await ctx.aws.send(new GetBucketPolicyCommand({ Bucket: params.bucket }));
+    const response = await ctx.provider.send(new GetBucketPolicyCommand({ Bucket: params.bucket }));
     policyJson = response.Policy ?? "{}";
   } catch (err: unknown) {
     const error = err as Error;

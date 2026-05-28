@@ -1,14 +1,17 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { S3Client } from "../../adapter/client.js";
 import type { BucketLocationParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import { GetBucketLocationCommand } from "@aws-sdk/client-s3";
 
-export const bucketLocationHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as BucketLocationParams;
-  validateRequiredString(rawParams, "bucket", "Bucket name");
+export const bucketLocationHandler = async (
+  params: BucketLocationParams,
+  ctx: ToolContext<S3Client>,
+): Promise<ToolResult> => {
+  validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
 
-  const response = await ctx.aws.send(new GetBucketLocationCommand({ Bucket: params.bucket }));
+  const response = await ctx.provider.send(new GetBucketLocationCommand({ Bucket: params.bucket }));
 
   // AWS returns null/empty for us-east-1
   const region = response.LocationConstraint ?? "us-east-1";

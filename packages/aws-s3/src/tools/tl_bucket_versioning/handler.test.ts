@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("bucketVersioningHandler", () => {
@@ -15,7 +15,7 @@ describe("bucketVersioningHandler", () => {
 
   it("returns enabled versioning", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ Status: "Enabled", MFADelete: "Disabled" });
+    ctx.provider.send.mockResolvedValueOnce({ Status: "Enabled", MFADelete: "Disabled" });
 
     const result = await bucketVersioningHandler({ bucket: "my-bucket" }, ctx);
     expect(result.content).toContain("Status: Enabled");
@@ -24,7 +24,7 @@ describe("bucketVersioningHandler", () => {
 
   it("warns when versioning not enabled", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({});
+    ctx.provider.send.mockResolvedValueOnce({});
 
     const result = await bucketVersioningHandler({ bucket: "my-bucket" }, ctx);
     expect(result.content).toContain("Not enabled");

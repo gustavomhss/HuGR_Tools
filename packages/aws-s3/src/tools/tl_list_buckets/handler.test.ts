@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("listBucketsHandler", () => {
@@ -15,7 +15,7 @@ describe("listBucketsHandler", () => {
 
   it("returns bucket list", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       Buckets: [
         { Name: "my-app-data", CreationDate: new Date("2024-01-15") },
         { Name: "my-app-logs", CreationDate: new Date("2024-03-20") },
@@ -33,7 +33,7 @@ describe("listBucketsHandler", () => {
 
   it("filters by prefix", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       Buckets: [
         { Name: "my-app-data", CreationDate: new Date("2024-01-15") },
         { Name: "my-app-logs", CreationDate: new Date("2024-03-20") },
@@ -49,7 +49,7 @@ describe("listBucketsHandler", () => {
 
   it("throws noDataError when no buckets", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ Buckets: [] });
+    ctx.provider.send.mockResolvedValueOnce({ Buckets: [] });
 
     await expect(listBucketsHandler({}, ctx)).rejects.toThrow("No data found");
   });

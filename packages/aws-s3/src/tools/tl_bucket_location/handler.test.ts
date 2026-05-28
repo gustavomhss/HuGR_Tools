@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("bucketLocationHandler", () => {
@@ -15,7 +15,7 @@ describe("bucketLocationHandler", () => {
 
   it("returns bucket region", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ LocationConstraint: "eu-west-1" });
+    ctx.provider.send.mockResolvedValueOnce({ LocationConstraint: "eu-west-1" });
 
     const result = await bucketLocationHandler({ bucket: "my-bucket" }, ctx);
     expect(result.content).toContain("eu-west-1");
@@ -24,7 +24,7 @@ describe("bucketLocationHandler", () => {
 
   it("defaults to us-east-1 when null", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ LocationConstraint: null });
+    ctx.provider.send.mockResolvedValueOnce({ LocationConstraint: null });
 
     const result = await bucketLocationHandler({ bucket: "my-bucket" }, ctx);
     expect(result.content).toContain("us-east-1");

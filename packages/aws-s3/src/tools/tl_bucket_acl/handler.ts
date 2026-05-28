@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { S3Client } from "../../adapter/client.js";
 import type { BucketAclParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -10,11 +11,13 @@ const PUBLIC_URIS = new Set([
   "http://acs.amazonaws.com/groups/global/AuthenticatedUsers",
 ]);
 
-export const bucketAclHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as BucketAclParams;
-  validateRequiredString(rawParams, "bucket", "Bucket name");
+export const bucketAclHandler = async (
+  params: BucketAclParams,
+  ctx: ToolContext<S3Client>,
+): Promise<ToolResult> => {
+  validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
 
-  const response = await ctx.aws.send(new GetBucketAclCommand({ Bucket: params.bucket }));
+  const response = await ctx.provider.send(new GetBucketAclCommand({ Bucket: params.bucket }));
 
   const owner = response.Owner?.DisplayName ?? response.Owner?.ID ?? "N/A";
   const grants = response.Grants ?? [];

@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("bucketEncryptionHandler", () => {
@@ -15,7 +15,7 @@ describe("bucketEncryptionHandler", () => {
 
   it("returns encryption config with SSE-S3", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       ServerSideEncryptionConfiguration: {
         Rules: [{ ApplyServerSideEncryptionByDefault: { SSEAlgorithm: "AES256" }, BucketKeyEnabled: false }],
       },
@@ -28,7 +28,7 @@ describe("bucketEncryptionHandler", () => {
 
   it("returns encryption config with SSE-KMS", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       ServerSideEncryptionConfiguration: {
         Rules: [{
           ApplyServerSideEncryptionByDefault: {
@@ -50,7 +50,7 @@ describe("bucketEncryptionHandler", () => {
     const ctx = makeCtx();
     const noConfig = new Error("encryption configuration was not found");
     noConfig.name = "ServerSideEncryptionConfigurationNotFoundError";
-    ctx.aws.send.mockRejectedValueOnce(noConfig);
+    ctx.provider.send.mockRejectedValueOnce(noConfig);
 
     const result = await bucketEncryptionHandler({ bucket: "my-bucket" }, ctx);
     expect(result.content).toContain("No server-side encryption");

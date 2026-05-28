@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("listObjectsHandler", () => {
@@ -15,7 +15,7 @@ describe("listObjectsHandler", () => {
 
   it("returns objects with storage distribution", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       Contents: [
         { Key: "data/file1.csv", Size: 1048576, StorageClass: "STANDARD", LastModified: new Date("2024-06-01") },
         { Key: "data/file2.csv", Size: 2097152, StorageClass: "STANDARD", LastModified: new Date("2024-06-02") },
@@ -34,7 +34,7 @@ describe("listObjectsHandler", () => {
 
   it("throws noDataError when no objects", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ Contents: [], KeyCount: 0 });
+    ctx.provider.send.mockResolvedValueOnce({ Contents: [], KeyCount: 0 });
 
     await expect(listObjectsHandler({ bucket: "empty-bucket" }, ctx)).rejects.toThrow("No data found");
   });
@@ -46,7 +46,7 @@ describe("listObjectsHandler", () => {
 
   it("indicates truncation in hints", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       Contents: [
         { Key: "file.txt", Size: 100, StorageClass: "STANDARD", LastModified: new Date() },
       ],

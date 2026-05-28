@@ -1,14 +1,17 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { S3Client } from "../../adapter/client.js";
 import type { ListBucketsParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListBucketsCommand } from "@aws-sdk/client-s3";
 
-export const listBucketsHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ListBucketsParams;
+export const listBucketsHandler = async (
+  params: ListBucketsParams,
+  ctx: ToolContext<S3Client>,
+): Promise<ToolResult> => {
 
-  const response = await ctx.aws.send(new ListBucketsCommand({}));
+  const response = await ctx.provider.send(new ListBucketsCommand({}));
   let buckets = response.Buckets ?? [];
 
   if (params.prefix_filter) {

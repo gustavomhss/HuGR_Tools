@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("publicAccessBlockHandler", () => {
@@ -15,7 +15,7 @@ describe("publicAccessBlockHandler", () => {
 
   it("returns all blocked config", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       PublicAccessBlockConfiguration: {
         BlockPublicAcls: true,
         IgnorePublicAcls: true,
@@ -31,7 +31,7 @@ describe("publicAccessBlockHandler", () => {
 
   it("warns on partially disabled", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       PublicAccessBlockConfiguration: {
         BlockPublicAcls: true,
         IgnorePublicAcls: false,
@@ -50,7 +50,7 @@ describe("publicAccessBlockHandler", () => {
     const ctx = makeCtx();
     const noConfig = new Error("NoSuchPublicAccessBlockConfiguration");
     noConfig.name = "NoSuchPublicAccessBlockConfiguration";
-    ctx.aws.send.mockRejectedValueOnce(noConfig);
+    ctx.provider.send.mockRejectedValueOnce(noConfig);
 
     const result = await publicAccessBlockHandler({ bucket: "my-bucket" }, ctx);
     expect(result.content).toContain("CRITICAL");

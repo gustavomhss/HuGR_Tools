@@ -1,17 +1,20 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { S3Client } from "../../adapter/client.js";
 import type { BucketTaggingParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import { GetBucketTaggingCommand } from "@aws-sdk/client-s3";
 
-export const bucketTaggingHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as BucketTaggingParams;
-  validateRequiredString(rawParams, "bucket", "Bucket name");
+export const bucketTaggingHandler = async (
+  params: BucketTaggingParams,
+  ctx: ToolContext<S3Client>,
+): Promise<ToolResult> => {
+  validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
 
   let tagSet;
   try {
-    const response = await ctx.aws.send(new GetBucketTaggingCommand({ Bucket: params.bucket }));
+    const response = await ctx.provider.send(new GetBucketTaggingCommand({ Bucket: params.bucket }));
     tagSet = response.TagSet ?? [];
   } catch (err: unknown) {
     const error = err as Error;
