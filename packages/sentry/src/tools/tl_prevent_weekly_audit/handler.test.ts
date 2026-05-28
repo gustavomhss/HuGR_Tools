@@ -299,7 +299,7 @@ describe("preventWeeklyAuditHandler", () => {
   it("sync health table headers present", async () => {
     const c1 = { owners: [{ name: "acme-org", type: "github" }] };
     const c2 = { repositories: [{ id: "r1", name: "api-server", owner: "acme-org", status: "active", lastSyncAt: "2026-03-17T08:00:00.000Z" }] };
-    const c3 = { owner: "acme-org", syncedAt: "2026-03-17T08:00:00.000Z", status: "ok", isPending: false };
+    const c3 = { owner: "acme-org", syncedAt: new Date(Date.now() - 1 * 86400000).toISOString(), status: "ok", isPending: false };
     const c4 = { findings: [] };
 
     globalThis.fetch = makeMultiFetch([
@@ -352,8 +352,8 @@ describe("preventWeeklyAuditHandler", () => {
     const c2AcmeLabs = { repositories: [
       { id: "r3", name: "ml-pipeline", owner: "acme-labs", status: "active", lastSyncAt: "2026-03-17T09:00:00.000Z" },
     ]};
-    const c3AcmeOrg = { owner: "acme-org", syncedAt: "2026-03-17T08:00:00.000Z", status: "ok", isPending: false };
-    const c3AcmeLabs = { owner: "acme-labs", syncedAt: "2026-03-17T09:00:00.000Z", status: "ok", isPending: false };
+    const c3AcmeOrg = { owner: "acme-org", syncedAt: new Date(Date.now() - 1 * 86400000).toISOString(), status: "ok", isPending: false };
+    const c3AcmeLabs = { owner: "acme-labs", syncedAt: new Date(Date.now() - 1 * 86400000).toISOString(), status: "ok", isPending: false };
     const c4 = { findings: [
       { id: "f1", title: "AWS_SECRET_KEY exposed in .env", severity: "critical", status: "open", repository: "api-server", owner: "acme-org", createdAt: "2026-03-01T00:00:00.000Z" },
       { id: "f2", title: "Slack webhook token in config", severity: "high", status: "open", repository: "frontend", owner: "acme-org", createdAt: "2026-03-10T00:00:00.000Z" },
@@ -905,7 +905,7 @@ describe("preventWeeklyAuditHandler", () => {
     const c1 = { owners: [{ name: "owner-a", type: "github" }, { name: "owner-b", type: "github" }] };
     const c2A = { repositories: [{ id: "r1", name: "repo-a", owner: "owner-a", status: "active", lastSyncAt: "2026-03-17T08:00:00.000Z" }] };
     const c2B = { repositories: [{ id: "r2", name: "repo-b", owner: "owner-b", status: "active", lastSyncAt: "2026-03-17T08:00:00.000Z" }] };
-    const c3A = { owner: "owner-a", syncedAt: "2026-03-17T08:00:00.000Z", status: "ok", isPending: false };
+    const c3A = { owner: "owner-a", syncedAt: new Date(Date.now() - 1 * 86400000).toISOString(), status: "ok", isPending: false };
     const c3B = { owner: "owner-b", syncedAt: null, status: "failed", isPending: false };
     const c4 = { findings: [] };
 
