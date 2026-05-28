@@ -27,14 +27,17 @@ export type {
   DetailLevel,
 } from "./types/index.js";
 
-// AWS client
+// AWS provider adapter
 export {
-  createAwsClient,
-  GlueClient,
+  createAwsDataProvider,
+  createAthenaClient,
+  createEMRClient,
+  createGlueClient,
   AthenaClient,
   EMRClient,
-} from "./aws/client.js";
-export type { AwsClientConfig, DataClient } from "./aws/client.js";
+  GlueClient,
+} from "./adapter/client.js";
+export type { AwsClientConfig, AwsDataProvider } from "./adapter/client.js";
 
 // Formatter
 export {
@@ -60,12 +63,7 @@ export {
 } from "./formatter/sanitize.js";
 
 // Server
-export {
-  registerTool,
-  handleRequest,
-} from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
-} from "./server.js";
+export { handleRequest, listTools } from "./server.js";
+
+// Manifest
+export { tools, toolByName } from "./manifest.js";

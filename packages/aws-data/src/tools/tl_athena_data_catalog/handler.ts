@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsDataProvider } from "../../adapter/client.js";
 import type { AthenaDataCatalogParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -8,11 +9,11 @@ import {
   GetDataCatalogCommand,
 } from "@aws-sdk/client-athena";
 
-export const athenaDataCatalogHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as AthenaDataCatalogParams;
+export const athenaDataCatalogHandler = async (rawParams: AthenaDataCatalogParams, ctx: ToolContext<AwsDataProvider>): Promise<ToolResult> => {
+  const params = rawParams;
   const maxItems = params.limit ?? 50;
 
-  const listResp = await ctx.aws.athena.send(
+  const listResp = await ctx.provider.athena.send(
     new ListDataCatalogsCommand({ MaxResults: Math.min(maxItems, 50) }),
   );
   const catalogs = listResp.DataCatalogsSummary ?? [];
@@ -23,7 +24,7 @@ export const athenaDataCatalogHandler: ToolHandler = async (rawParams, ctx) => {
 
   // Fetch details per catalog (best-effort, parallel)
   const detailPromises = catalogs.map(cat =>
-    ctx.aws.athena.send(new GetDataCatalogCommand({ Name: cat.CatalogName! }))
+    ctx.provider.athena.send(new GetDataCatalogCommand({ Name: cat.CatalogName! }))
       .then(r => r.DataCatalog ?? null)
       .catch(() => null),
   );

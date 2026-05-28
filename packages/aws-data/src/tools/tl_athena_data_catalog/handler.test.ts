@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-athena", () => ({
 
 function makeCtx() {
   return {
-    aws: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
+    provider: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("athenaDataCatalogHandler", () => {
 
   it("returns formatted catalog list with types", async () => {
     const ctx = makeCtx();
-    ctx.aws.athena.send
+    ctx.provider.athena.send
       .mockResolvedValueOnce({
         DataCatalogsSummary: [
           { CatalogName: "AwsDataCatalog", Type: "GLUE", Status: "CREATE_COMPLETE" },
@@ -43,14 +43,14 @@ describe("athenaDataCatalogHandler", () => {
 
   it("throws noDataError when no catalogs", async () => {
     const ctx = makeCtx();
-    ctx.aws.athena.send.mockResolvedValueOnce({ DataCatalogsSummary: [] });
+    ctx.provider.athena.send.mockResolvedValueOnce({ DataCatalogsSummary: [] });
 
     await expect(athenaDataCatalogHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("handles detail fetch failures gracefully", async () => {
     const ctx = makeCtx();
-    ctx.aws.athena.send
+    ctx.provider.athena.send
       .mockResolvedValueOnce({
         DataCatalogsSummary: [{ CatalogName: "AwsDataCatalog", Type: "GLUE", Status: "CREATE_COMPLETE" }],
       })

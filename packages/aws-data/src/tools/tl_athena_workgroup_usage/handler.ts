@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsDataProvider } from "../../adapter/client.js";
 import type { AthenaWorkgroupUsageParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -8,11 +9,11 @@ import {
   GetWorkGroupCommand,
 } from "@aws-sdk/client-athena";
 
-export const athenaWorkgroupUsageHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as AthenaWorkgroupUsageParams;
+export const athenaWorkgroupUsageHandler = async (rawParams: AthenaWorkgroupUsageParams, ctx: ToolContext<AwsDataProvider>): Promise<ToolResult> => {
+  const params = rawParams;
   const maxItems = params.limit ?? 50;
 
-  const listResp = await ctx.aws.athena.send(new ListWorkGroupsCommand({ MaxResults: Math.min(maxItems, 50) }));
+  const listResp = await ctx.provider.athena.send(new ListWorkGroupsCommand({ MaxResults: Math.min(maxItems, 50) }));
   const workgroups = listResp.WorkGroups ?? [];
 
   if (workgroups.length === 0) {
@@ -21,7 +22,7 @@ export const athenaWorkgroupUsageHandler: ToolHandler = async (rawParams, ctx) =
 
   // Fetch details for each workgroup (best-effort, parallel)
   const detailPromises = workgroups.map(wg =>
-    ctx.aws.athena.send(new GetWorkGroupCommand({ WorkGroup: wg.Name! }))
+    ctx.provider.athena.send(new GetWorkGroupCommand({ WorkGroup: wg.Name! }))
       .then(r => r.WorkGroup ?? null)
       .catch(() => null),
   );

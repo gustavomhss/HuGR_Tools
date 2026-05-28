@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsDataProvider } from "../../adapter/client.js";
 import type { AthenaQueryPerformanceParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,13 +9,13 @@ import {
   BatchGetQueryExecutionCommand,
 } from "@aws-sdk/client-athena";
 
-export const athenaQueryPerformanceHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as AthenaQueryPerformanceParams;
+export const athenaQueryPerformanceHandler = async (rawParams: AthenaQueryPerformanceParams, ctx: ToolContext<AwsDataProvider>): Promise<ToolResult> => {
+  const params = rawParams;
   const workgroup = params.workgroup ?? "primary";
   const maxItems = params.limit ?? 20;
 
   // List recent query execution IDs
-  const listResp = await ctx.aws.athena.send(
+  const listResp = await ctx.provider.athena.send(
     new ListQueryExecutionsCommand({ WorkGroup: workgroup, MaxResults: Math.min(maxItems, 50) }),
   );
   const queryIds = listResp.QueryExecutionIds ?? [];
@@ -24,7 +25,7 @@ export const athenaQueryPerformanceHandler: ToolHandler = async (rawParams, ctx)
   }
 
   // Batch get query details (max 50 per call)
-  const batchResp = await ctx.aws.athena.send(
+  const batchResp = await ctx.provider.athena.send(
     new BatchGetQueryExecutionCommand({ QueryExecutionIds: queryIds.slice(0, 50) }),
   );
   const executions = batchResp.QueryExecutions ?? [];

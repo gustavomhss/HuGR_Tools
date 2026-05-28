@@ -1,15 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsDataProvider } from "../../adapter/client.js";
 import type { GlueCrawlerStatusParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { GetCrawlersCommand } from "@aws-sdk/client-glue";
 
-export const glueCrawlerStatusHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as GlueCrawlerStatusParams;
+export const glueCrawlerStatusHandler = async (rawParams: GlueCrawlerStatusParams, ctx: ToolContext<AwsDataProvider>): Promise<ToolResult> => {
+  const params = rawParams;
   const maxItems = params.limit ?? 50;
 
-  const response = await ctx.aws.glue.send(new GetCrawlersCommand({ MaxResults: Math.min(maxItems, 100) }));
+  const response = await ctx.provider.glue.send(new GetCrawlersCommand({ MaxResults: Math.min(maxItems, 100) }));
   let crawlers = response.Crawlers ?? [];
 
   if (crawlers.length === 0) {

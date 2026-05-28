@@ -13,7 +13,8 @@
 
 import { describe, it, expect, vi, afterEach } from "vitest";
 import * as fc from "fast-check";
-import type { ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { AwsDataProvider } from "../../adapter/client.js";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 // --- Mock all AWS SDK commands ---
@@ -75,7 +76,7 @@ import { emrInstanceFleetStatusHandler } from "../tl_emr_instance_fleet_status/h
 // --- Tool registry for iteration ---
 interface ToolSpec {
   name: string;
-  handler: typeof glueJobInventoryHandler;
+  handler: (params: any, ctx: ToolContext<AwsDataProvider>) => Promise<any>;
   validParams: Record<string, unknown>;
   requiresJobName?: boolean;
   requiresClusterId?: boolean;
@@ -96,7 +97,7 @@ const ALL_TOOLS: ToolSpec[] = [
 ];
 
 // --- Mock context that returns realistic data ---
-function makeCtx(overrideSend?: Record<string, (cmd: unknown) => unknown>): ToolContext {
+function makeCtx(overrideSend?: Record<string, (cmd: unknown) => unknown>): ToolContext<AwsDataProvider> {
   const glueSend = vi.fn().mockImplementation((cmd: Record<string, unknown>) => {
     if (overrideSend?.glue) return Promise.resolve(overrideSend.glue(cmd));
     return Promise.resolve(defaultGlueResponse(cmd));
@@ -110,7 +111,7 @@ function makeCtx(overrideSend?: Record<string, (cmd: unknown) => unknown>): Tool
     return Promise.resolve(defaultEmrResponse(cmd));
   });
   return {
-    aws: { glue: { send: glueSend }, athena: { send: athenaSend }, emr: { send: emrSend } } as any,
+    provider: { glue: { send: glueSend }, athena: { send: athenaSend }, emr: { send: emrSend } } as any,
     user: { id: "test", tier: "enterprise" },
   };
 }

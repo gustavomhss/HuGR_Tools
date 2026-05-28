@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-athena", () => ({
 
 function makeCtx() {
   return {
-    aws: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
+    provider: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("athenaQueryPerformanceHandler", () => {
 
   it("returns formatted query performance with cost estimate", async () => {
     const ctx = makeCtx();
-    ctx.aws.athena.send
+    ctx.provider.athena.send
       .mockResolvedValueOnce({
         QueryExecutionIds: ["q-001", "q-002"],
       })
@@ -52,14 +52,14 @@ describe("athenaQueryPerformanceHandler", () => {
 
   it("throws noDataError when no query executions", async () => {
     const ctx = makeCtx();
-    ctx.aws.athena.send.mockResolvedValueOnce({ QueryExecutionIds: [] });
+    ctx.provider.athena.send.mockResolvedValueOnce({ QueryExecutionIds: [] });
 
     await expect(athenaQueryPerformanceHandler({ workgroup: "empty" }, ctx)).rejects.toThrow("No data found");
   });
 
   it("uses default workgroup when none specified", async () => {
     const ctx = makeCtx();
-    ctx.aws.athena.send
+    ctx.provider.athena.send
       .mockResolvedValueOnce({ QueryExecutionIds: ["q-001"] })
       .mockResolvedValueOnce({
         QueryExecutions: [{

@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-emr", () => ({
 
 function makeCtx() {
   return {
-    aws: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
+    provider: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("emrStepFailureTriageHandler", () => {
 
   it("returns failure triage with error patterns", async () => {
     const ctx = makeCtx();
-    ctx.aws.emr.send
+    ctx.provider.emr.send
       .mockResolvedValueOnce({
         Cluster: { Name: "spark-prod", ReleaseLabel: "emr-7.0.0", Status: { State: "RUNNING" } },
       })
@@ -49,7 +49,7 @@ describe("emrStepFailureTriageHandler", () => {
     const ctx = makeCtx();
     const err = new Error("Cluster id is not valid");
     err.name = "InvalidRequestException";
-    ctx.aws.emr.send
+    ctx.provider.emr.send
       .mockResolvedValueOnce({ Cluster: null })
       .mockRejectedValueOnce(err);
 
@@ -59,7 +59,7 @@ describe("emrStepFailureTriageHandler", () => {
 
   it("handles no failed steps gracefully", async () => {
     const ctx = makeCtx();
-    ctx.aws.emr.send
+    ctx.provider.emr.send
       .mockResolvedValueOnce({ Cluster: { Name: "healthy", Status: { State: "RUNNING" } } })
       .mockResolvedValueOnce({
         Steps: [

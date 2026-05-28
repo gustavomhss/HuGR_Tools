@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsDataProvider } from "../../adapter/client.js";
 import type { GlueEtlFailureTriageParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,16 +9,16 @@ import {
   GetJobCommand,
 } from "@aws-sdk/client-glue";
 
-export const glueEtlFailureTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const glueEtlFailureTriageHandler = async (rawParams: GlueEtlFailureTriageParams, ctx: ToolContext<AwsDataProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "job_name");
-  const params = rawParams as unknown as GlueEtlFailureTriageParams;
+  const params = rawParams;
   const maxRuns = params.limit ?? 10;
 
   // Fetch job metadata and runs in parallel
   const [rJob, rRuns] = await Promise.allSettled([
-    ctx.aws.glue.send(new GetJobCommand({ JobName: params.job_name })),
-    ctx.aws.glue.send(new GetJobRunsCommand({ JobName: params.job_name, MaxResults: Math.min(maxRuns * 3, 100) })),
+    ctx.provider.glue.send(new GetJobCommand({ JobName: params.job_name })),
+    ctx.provider.glue.send(new GetJobRunsCommand({ JobName: params.job_name, MaxResults: Math.min(maxRuns * 3, 100) })),
   ]);
 
   if (rRuns.status === "rejected") {

@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsDataProvider } from "../../adapter/client.js";
 import type { GlueJobInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -8,11 +9,11 @@ import {
   GetJobRunsCommand,
 } from "@aws-sdk/client-glue";
 
-export const glueJobInventoryHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as GlueJobInventoryParams;
+export const glueJobInventoryHandler = async (rawParams: GlueJobInventoryParams, ctx: ToolContext<AwsDataProvider>): Promise<ToolResult> => {
+  const params = rawParams;
   const maxItems = params.limit ?? 50;
 
-  const response = await ctx.aws.glue.send(new GetJobsCommand({ MaxResults: Math.min(maxItems, 100) }));
+  const response = await ctx.provider.glue.send(new GetJobsCommand({ MaxResults: Math.min(maxItems, 100) }));
   let jobs = response.Jobs ?? [];
 
   if (jobs.length === 0) {
@@ -29,7 +30,7 @@ export const glueJobInventoryHandler: ToolHandler = async (rawParams, ctx) => {
 
   // Fetch last run for each job (best-effort, parallel)
   const runPromises = jobs.map(j =>
-    ctx.aws.glue.send(new GetJobRunsCommand({ JobName: j.Name!, MaxResults: 1 }))
+    ctx.provider.glue.send(new GetJobRunsCommand({ JobName: j.Name!, MaxResults: 1 }))
       .then(r => r.JobRuns?.[0] ?? null)
       .catch(() => null),
   );

@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsDataProvider } from "../../adapter/client.js";
 import type { EmrStepFailureTriageParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,15 +9,15 @@ import {
   DescribeClusterCommand,
 } from "@aws-sdk/client-emr";
 
-export const emrStepFailureTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const emrStepFailureTriageHandler = async (rawParams: EmrStepFailureTriageParams, ctx: ToolContext<AwsDataProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "cluster_id");
-  const params = rawParams as unknown as EmrStepFailureTriageParams;
+  const params = rawParams;
 
   // Fetch cluster info and steps in parallel
   const [rCluster, rSteps] = await Promise.allSettled([
-    ctx.aws.emr.send(new DescribeClusterCommand({ ClusterId: params.cluster_id })),
-    ctx.aws.emr.send(new ListStepsCommand({ ClusterId: params.cluster_id })),
+    ctx.provider.emr.send(new DescribeClusterCommand({ ClusterId: params.cluster_id })),
+    ctx.provider.emr.send(new ListStepsCommand({ ClusterId: params.cluster_id })),
   ]);
 
   if (rSteps.status === "rejected") {

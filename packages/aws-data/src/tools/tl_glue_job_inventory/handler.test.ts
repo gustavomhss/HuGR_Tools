@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-glue", () => ({
 
 function makeCtx() {
   return {
-    aws: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
+    provider: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("glueJobInventoryHandler", () => {
 
   it("returns formatted job inventory with run info", async () => {
     const ctx = makeCtx();
-    ctx.aws.glue.send
+    ctx.provider.glue.send
       .mockResolvedValueOnce({
         Jobs: [
           { Name: "etl-daily", Command: { Name: "glueetl" }, GlueVersion: "4.0", WorkerType: "G.1X", NumberOfWorkers: 10, Timeout: 120 },
@@ -39,14 +39,14 @@ describe("glueJobInventoryHandler", () => {
 
   it("throws noDataError when no jobs", async () => {
     const ctx = makeCtx();
-    ctx.aws.glue.send.mockResolvedValueOnce({ Jobs: [] });
+    ctx.provider.glue.send.mockResolvedValueOnce({ Jobs: [] });
 
     await expect(glueJobInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("filters by name", async () => {
     const ctx = makeCtx();
-    ctx.aws.glue.send
+    ctx.provider.glue.send
       .mockResolvedValueOnce({
         Jobs: [
           { Name: "etl-daily", Command: { Name: "glueetl" }, GlueVersion: "4.0" },
@@ -62,7 +62,7 @@ describe("glueJobInventoryHandler", () => {
 
   it("handles run fetch failures gracefully", async () => {
     const ctx = makeCtx();
-    ctx.aws.glue.send
+    ctx.provider.glue.send
       .mockResolvedValueOnce({
         Jobs: [{ Name: "test-job", Command: { Name: "glueetl" }, GlueVersion: "3.0" }],
       })

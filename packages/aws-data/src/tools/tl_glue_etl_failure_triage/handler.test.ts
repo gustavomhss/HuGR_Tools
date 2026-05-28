@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-glue", () => ({
 
 function makeCtx() {
   return {
-    aws: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
+    provider: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("glueEtlFailureTriageHandler", () => {
 
   it("returns failure triage with error patterns", async () => {
     const ctx = makeCtx();
-    ctx.aws.glue.send
+    ctx.provider.glue.send
       .mockResolvedValueOnce({
         Job: { Name: "etl-daily", Command: { Name: "glueetl" }, GlueVersion: "4.0", WorkerType: "G.1X", NumberOfWorkers: 10, Timeout: 120, MaxRetries: 1 },
       })
@@ -48,7 +48,7 @@ describe("glueEtlFailureTriageHandler", () => {
     const ctx = makeCtx();
     const err = new Error("Job not found");
     err.name = "EntityNotFoundException";
-    ctx.aws.glue.send
+    ctx.provider.glue.send
       .mockResolvedValueOnce({ Job: null })
       .mockRejectedValueOnce(err);
 
@@ -58,7 +58,7 @@ describe("glueEtlFailureTriageHandler", () => {
 
   it("handles no failed runs gracefully", async () => {
     const ctx = makeCtx();
-    ctx.aws.glue.send
+    ctx.provider.glue.send
       .mockResolvedValueOnce({ Job: { Name: "healthy-job", Command: { Name: "glueetl" } } })
       .mockResolvedValueOnce({
         JobRuns: [
