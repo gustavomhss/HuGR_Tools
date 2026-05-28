@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("monitor_detail", () => {
   it("returns YAML with monitor configuration", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitor as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getMonitor as ReturnType<typeof vi.fn>).mockResolvedValue({
       id: 123,
       name: "API Error Rate",
       type: "metric alert",
@@ -30,7 +30,7 @@ describe("monitor_detail", () => {
 
   it("throws noDataError when monitor not found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitor as ReturnType<typeof vi.fn>).mockResolvedValue({});
+    (ctx.provider.getMonitor as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
     await expect(
       monitorDetailHandler({ monitor_id: 999, detail: "concise" }, ctx),
@@ -39,7 +39,7 @@ describe("monitor_detail", () => {
 
   it("includes modification date in hints", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitor as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getMonitor as ReturnType<typeof vi.fn>).mockResolvedValue({
       id: 1, name: "test", type: "metric", overall_state: "OK", modified: "2024-03-01T10:00:00Z",
     });
 

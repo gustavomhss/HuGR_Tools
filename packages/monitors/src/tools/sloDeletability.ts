@@ -2,7 +2,8 @@
 // Checks SLO delete safety via checkCanDeleteSLO API
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { SloDeletabilityParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -13,13 +14,16 @@ interface SloDeletabilityRow {
   blocking_reason: string;
 }
 
-export const sloDeletabilityHandler: ToolHandler = async (rawParams, ctx) => {
+export const sloDeletabilityHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as SloDeletabilityParams;
   const detail = params.detail as DetailLevel;
 
   // checkCanDeleteSLO takes a comma-separated string of IDs
   const idsString = params.slo_ids.join(",");
-  const raw = (await ctx.datadog.checkCanDeleteSLO(idsString)) as {
+  const raw = (await ctx.provider.checkCanDeleteSLO(idsString)) as {
     data?: {
       ok?: string[];
       errors?: Record<string, string[]>;

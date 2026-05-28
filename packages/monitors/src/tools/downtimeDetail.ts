@@ -2,7 +2,8 @@
 // Retrieves full downtime details via getDowntime API
 // YAML output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { DowntimeDetailParams } from "../schemas/index.js";
 import { formatYAML, enforceTokenBudget, getTokenBudget, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -31,11 +32,14 @@ interface DowntimeResponse {
   };
 }
 
-export const downtimeDetailHandler: ToolHandler = async (rawParams, ctx) => {
+export const downtimeDetailHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as DowntimeDetailParams;
   const detail = params.detail as DetailLevel;
 
-  const raw = (await ctx.datadog.getDowntime(params.downtime_id)) as DowntimeResponse;
+  const raw = (await ctx.provider.getDowntime(params.downtime_id)) as DowntimeResponse;
 
   if (!raw.data?.id) {
     throw noDataError(`downtime ${params.downtime_id}`, "current");

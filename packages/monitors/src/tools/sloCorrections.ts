@@ -2,7 +2,8 @@
 // Lists status corrections for a specific SLO via getSLOCorrections API
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { SloCorrectionsParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -33,11 +34,14 @@ interface CorrectionEntry {
   };
 }
 
-export const sloCorrectionsHandler: ToolHandler = async (rawParams, ctx) => {
+export const sloCorrectionsHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as SloCorrectionsParams;
   const detail = params.detail as DetailLevel;
 
-  const raw = (await ctx.datadog.getSLOCorrections(params.slo_id)) as {
+  const raw = (await ctx.provider.getSLOCorrections(params.slo_id)) as {
     data?: CorrectionEntry[];
   };
 

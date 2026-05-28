@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("slo_report", () => {
   it("returns YAML with report status", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOReportStatus as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOReportStatus as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         id: "report-1",
         attributes: {
@@ -27,7 +27,7 @@ describe("slo_report", () => {
 
   it("throws noDataError when report not found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOReportStatus as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
+    (ctx.provider.getSLOReportStatus as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
 
     await expect(
       sloReportHandler({ report_id: "nonexistent", detail: "concise" }, ctx),
@@ -36,7 +36,7 @@ describe("slo_report", () => {
 
   it("handles in-progress report", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOReportStatus as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOReportStatus as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         id: "report-2",
         attributes: { status: "in_progress", created_at: "2024-03-01T12:00:00Z" },

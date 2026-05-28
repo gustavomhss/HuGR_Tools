@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("slo_corrections", () => {
   it("returns CSV with corrections", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOCorrections as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOCorrections as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           id: "corr-1",
@@ -29,7 +29,7 @@ describe("slo_corrections", () => {
 
   it("handles empty corrections (valid state)", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOCorrections as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.getSLOCorrections as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     const result = await sloCorrectionsHandler({ slo_id: "slo-1", detail: "concise" }, ctx);
 
@@ -41,7 +41,7 @@ describe("slo_corrections", () => {
     const data = Array.from({ length: 15 }, (_, i) => ({
       id: `corr-${i}`, attributes: { category: "deployment", description: `Fix ${i}`, start: 1709200000, end: 1709203600, duration: 3600, creator: { email: "dev@co.com" } },
     }));
-    (ctx.datadog.getSLOCorrections as ReturnType<typeof vi.fn>).mockResolvedValue({ data });
+    (ctx.provider.getSLOCorrections as ReturnType<typeof vi.fn>).mockResolvedValue({ data });
 
     const result = await sloCorrectionsHandler({ slo_id: "slo-x", detail: "concise" }, ctx);
 
@@ -50,11 +50,11 @@ describe("slo_corrections", () => {
 
   it("passes slo_id to API", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOCorrections as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.getSLOCorrections as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     await sloCorrectionsHandler({ slo_id: "slo-abc", detail: "concise" }, ctx);
 
-    const call = (ctx.datadog.getSLOCorrections as ReturnType<typeof vi.fn>).mock.calls[0]!;
+    const call = (ctx.provider.getSLOCorrections as ReturnType<typeof vi.fn>).mock.calls[0]!;
     expect(call[0]).toBe("slo-abc");
   });
 });

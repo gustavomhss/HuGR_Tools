@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("downtime_list", () => {
   it("returns CSV with downtimes", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.listDowntimes as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.listDowntimes as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           id: "dt-1", attributes: { scope: "env:production", message: "Maintenance", schedule: { start: "2024-03-01T10:00:00Z", end: "2024-03-01T12:00:00Z" }, status: "active" },
@@ -29,7 +29,7 @@ describe("downtime_list", () => {
 
   it("handles empty downtimes list (valid state)", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.listDowntimes as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.listDowntimes as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     const result = await downtimeListHandler({ current_only: true, detail: "concise" }, ctx);
 
@@ -42,7 +42,7 @@ describe("downtime_list", () => {
       id: `dt-${i}`, attributes: { scope: `env:test${i}`, message: "", schedule: { start: "", end: "" }, status: "ended" },
       relationships: { created_by: { data: { id: "user" } } },
     }));
-    (ctx.datadog.listDowntimes as ReturnType<typeof vi.fn>).mockResolvedValue({ data });
+    (ctx.provider.listDowntimes as ReturnType<typeof vi.fn>).mockResolvedValue({ data });
 
     const result = await downtimeListHandler({ current_only: false, detail: "concise" }, ctx);
 
@@ -51,11 +51,11 @@ describe("downtime_list", () => {
 
   it("passes current_only to API", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.listDowntimes as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.listDowntimes as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     await downtimeListHandler({ current_only: false, detail: "concise" }, ctx);
 
-    const call = (ctx.datadog.listDowntimes as ReturnType<typeof vi.fn>).mock.calls[0]!;
+    const call = (ctx.provider.listDowntimes as ReturnType<typeof vi.fn>).mock.calls[0]!;
     expect(call[0]).toBe(false);
   });
 });

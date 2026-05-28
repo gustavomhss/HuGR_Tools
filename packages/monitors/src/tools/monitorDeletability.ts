@@ -2,7 +2,8 @@
 // Checks monitor delete safety via checkCanDeleteMonitor API
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { MonitorDeletabilityParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -13,11 +14,14 @@ interface DeletabilityRow {
   blocking_reason: string;
 }
 
-export const monitorDeletabilityHandler: ToolHandler = async (rawParams, ctx) => {
+export const monitorDeletabilityHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as MonitorDeletabilityParams;
   const detail = params.detail as DetailLevel;
 
-  const raw = (await ctx.datadog.checkCanDeleteMonitor(params.monitor_ids)) as {
+  const raw = (await ctx.provider.checkCanDeleteMonitor(params.monitor_ids)) as {
     data?: {
       ok?: number[];
       errors?: Record<string, string[]>;

@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("slo_detail", () => {
   it("returns YAML with SLO details and status", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLO as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLO as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         id: "slo-1",
         name: "API Availability",
@@ -16,7 +16,7 @@ describe("slo_detail", () => {
         monitor_ids: [123, 456],
       },
     });
-    (ctx.datadog.getSLOStatus as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOStatus as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         attributes: {
           overall_status: "ok",
@@ -37,8 +37,8 @@ describe("slo_detail", () => {
 
   it("throws noDataError when SLO not found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLO as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
-    (ctx.datadog.getSLOStatus as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
+    (ctx.provider.getSLO as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
+    (ctx.provider.getSLOStatus as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
 
     await expect(
       sloDetailHandler({ slo_id: "nonexistent", timeframe: "30d", detail: "concise" }, ctx),
@@ -47,14 +47,14 @@ describe("slo_detail", () => {
 
   it("passes timeframe to getSLOStatus", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLO as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLO as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { id: "slo-1", name: "test", type: "metric" },
     });
-    (ctx.datadog.getSLOStatus as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
+    (ctx.provider.getSLOStatus as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
 
     await sloDetailHandler({ slo_id: "slo-1", timeframe: "7d", detail: "concise" }, ctx);
 
-    const call = (ctx.datadog.getSLOStatus as ReturnType<typeof vi.fn>).mock.calls[0]!;
+    const call = (ctx.provider.getSLOStatus as ReturnType<typeof vi.fn>).mock.calls[0]!;
     expect(call[0]).toBe("slo-1");
     // from and to should be number timestamps
     expect(typeof call[1]).toBe("number");

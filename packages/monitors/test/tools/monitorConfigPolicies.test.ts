@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("monitor_config_policies", () => {
   it("returns CSV with config policies", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.listMonitorConfigPolicies as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.listMonitorConfigPolicies as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { id: "policy-1", attributes: { policy_type: "tag", policy: { tag_key: "env", tag_value: "production" } } },
       ],
@@ -20,7 +20,7 @@ describe("monitor_config_policies", () => {
 
   it("handles empty policies list (valid state)", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.listMonitorConfigPolicies as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.listMonitorConfigPolicies as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     const result = await monitorConfigPoliciesHandler({ detail: "concise" }, ctx);
 
@@ -32,7 +32,7 @@ describe("monitor_config_policies", () => {
     const policies = Array.from({ length: 15 }, (_, i) => ({
       id: `policy-${i}`, attributes: { policy_type: "tag", policy: { tag_key: "env", tag_value: `val-${i}` } },
     }));
-    (ctx.datadog.listMonitorConfigPolicies as ReturnType<typeof vi.fn>).mockResolvedValue({ data: policies });
+    (ctx.provider.listMonitorConfigPolicies as ReturnType<typeof vi.fn>).mockResolvedValue({ data: policies });
 
     const result = await monitorConfigPoliciesHandler({ detail: "concise" }, ctx);
 

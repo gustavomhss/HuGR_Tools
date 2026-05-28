@@ -2,7 +2,8 @@
 // Searches monitors by query/tags via searchMonitors API
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { MonitorListParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -18,7 +19,10 @@ interface MonitorRow {
   modified: string;
 }
 
-export const monitorListHandler: ToolHandler = async (rawParams, ctx) => {
+export const monitorListHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as MonitorListParams;
   const detail = params.detail as DetailLevel;
 
@@ -28,7 +32,7 @@ export const monitorListHandler: ToolHandler = async (rawParams, ctx) => {
   if (params.tags) queryParts.push(`tag:"${params.tags}"`);
   const query = queryParts.length > 0 ? queryParts.join(" ") : undefined;
 
-  const raw = (await ctx.datadog.searchMonitors(
+  const raw = (await ctx.provider.searchMonitors(
     query,
     params.page,
     params.limit,

@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("monitor_downtimes", () => {
   it("returns CSV with downtimes for monitor", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitorDowntimes as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getMonitorDowntimes as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { id: "dt-1", attributes: { scope: "env:prod", schedule: { start: "2024-03-01T10:00:00Z", end: "2024-03-01T12:00:00Z" }, status: "active" } },
         { id: "dt-2", attributes: { scope: "env:prod", schedule: { start: "2024-02-01T10:00:00Z", end: "2024-02-01T12:00:00Z" }, status: "ended" } },
@@ -21,7 +21,7 @@ describe("monitor_downtimes", () => {
 
   it("handles empty downtimes (valid state)", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitorDowntimes as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.getMonitorDowntimes as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     const result = await monitorDowntimesHandler({ monitor_id: 456, detail: "concise" }, ctx);
 
@@ -33,7 +33,7 @@ describe("monitor_downtimes", () => {
     const data = Array.from({ length: 15 }, (_, i) => ({
       id: `dt-${i}`, attributes: { scope: `env:test${i}`, schedule: { start: "", end: "" }, status: "ended" },
     }));
-    (ctx.datadog.getMonitorDowntimes as ReturnType<typeof vi.fn>).mockResolvedValue({ data });
+    (ctx.provider.getMonitorDowntimes as ReturnType<typeof vi.fn>).mockResolvedValue({ data });
 
     const result = await monitorDowntimesHandler({ monitor_id: 100, detail: "concise" }, ctx);
 
@@ -42,11 +42,11 @@ describe("monitor_downtimes", () => {
 
   it("passes monitor_id to API", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitorDowntimes as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.getMonitorDowntimes as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     await monitorDowntimesHandler({ monitor_id: 789, detail: "concise" }, ctx);
 
-    const call = (ctx.datadog.getMonitorDowntimes as ReturnType<typeof vi.fn>).mock.calls[0]!;
+    const call = (ctx.provider.getMonitorDowntimes as ReturnType<typeof vi.fn>).mock.calls[0]!;
     expect(call[0]).toBe(789);
   });
 });
