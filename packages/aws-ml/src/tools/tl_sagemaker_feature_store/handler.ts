@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SageMakerClient } from "../../adapter/client.js";
 import type { SagemakerFeatureStoreParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,12 +9,14 @@ import {
   DescribeFeatureGroupCommand,
 } from "@aws-sdk/client-sagemaker";
 
-export const sagemakerFeatureStoreHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as SagemakerFeatureStoreParams;
+export const sagemakerFeatureStoreHandler = async (
+  params: SagemakerFeatureStoreParams,
+  ctx: ToolContext<SageMakerClient>,
+): Promise<ToolResult> => {
 
   // Single feature group deep-dive
   if (params.feature_group_name) {
-    const detail = await ctx.sagemaker.send(
+    const detail = await ctx.provider.send(
       new DescribeFeatureGroupCommand({ FeatureGroupName: params.feature_group_name }),
     );
 
@@ -85,7 +88,7 @@ export const sagemakerFeatureStoreHandler: ToolHandler = async (rawParams, ctx) 
   }
 
   // List all feature groups
-  const response = await ctx.sagemaker.send(
+  const response = await ctx.provider.send(
     new ListFeatureGroupsCommand({
       MaxResults: params.limit ?? 20,
       SortBy: "CreationTime",

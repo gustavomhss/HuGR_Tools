@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-sagemaker", () => ({
 
 function makeCtx() {
   return {
-    sagemaker: { send: vi.fn() },
+    provider: { send: vi.fn() },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("sagemakerPipelineStatusHandler", () => {
 
   it("returns pipeline list", async () => {
     const ctx = makeCtx();
-    ctx.sagemaker.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       PipelineSummaries: [
         { PipelineName: "pipe-1", CreationTime: new Date("2026-01-01"), LastModifiedTime: new Date("2026-01-15"), LastExecutionTime: new Date("2026-01-10") },
         { PipelineName: "pipe-2", CreationTime: new Date("2026-02-01"), LastModifiedTime: new Date("2026-02-15") },
@@ -34,7 +34,7 @@ describe("sagemakerPipelineStatusHandler", () => {
 
   it("returns execution history for a specific pipeline", async () => {
     const ctx = makeCtx();
-    ctx.sagemaker.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       PipelineExecutionSummaries: [
         { PipelineExecutionArn: "arn:aws:sagemaker:us-east-1:123:pipeline/pipe-1/execution/exec-1", PipelineExecutionStatus: "Succeeded", StartTime: new Date("2026-01-10") },
         { PipelineExecutionArn: "arn:aws:sagemaker:us-east-1:123:pipeline/pipe-1/execution/exec-2", PipelineExecutionStatus: "Failed", StartTime: new Date("2026-01-11") },
@@ -51,21 +51,21 @@ describe("sagemakerPipelineStatusHandler", () => {
 
   it("throws noDataError when no pipelines found", async () => {
     const ctx = makeCtx();
-    ctx.sagemaker.send.mockResolvedValueOnce({ PipelineSummaries: [] });
+    ctx.provider.send.mockResolvedValueOnce({ PipelineSummaries: [] });
 
     await expect(sagemakerPipelineStatusHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("throws noDataError when no executions found", async () => {
     const ctx = makeCtx();
-    ctx.sagemaker.send.mockResolvedValueOnce({ PipelineExecutionSummaries: [] });
+    ctx.provider.send.mockResolvedValueOnce({ PipelineExecutionSummaries: [] });
 
     await expect(sagemakerPipelineStatusHandler({ pipeline_name: "empty-pipe" }, ctx)).rejects.toThrow("No data found");
   });
 
   it("detects high failure rate and generates hints", async () => {
     const ctx = makeCtx();
-    ctx.sagemaker.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       PipelineExecutionSummaries: [
         { PipelineExecutionArn: "arn:aws:sagemaker:us-east-1:123:pipeline/p/execution/e1", PipelineExecutionStatus: "Failed", StartTime: new Date("2026-01-10") },
         { PipelineExecutionArn: "arn:aws:sagemaker:us-east-1:123:pipeline/p/execution/e2", PipelineExecutionStatus: "Failed", StartTime: new Date("2026-01-11") },
