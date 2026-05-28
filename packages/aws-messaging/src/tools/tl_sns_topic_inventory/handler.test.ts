@@ -9,10 +9,12 @@ vi.mock("@aws-sdk/client-sns", () => ({
 
 function makeCtx() {
   return {
-    sns: { send: vi.fn() },
-    sqs: { send: vi.fn() },
-    eventbridge: { send: vi.fn() },
-    sfn: { send: vi.fn() },
+    provider: {
+      eventbridge: { send: vi.fn() },
+      sfn: { send: vi.fn() },
+      sns: { send: vi.fn() },
+      sqs: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -22,7 +24,7 @@ describe("snsTopicInventoryHandler", () => {
 
   it("returns topic inventory", async () => {
     const ctx = makeCtx();
-    ctx.sns.send
+    ctx.provider.sns.send
       .mockResolvedValueOnce({ Topics: [{ TopicArn: "arn:aws:sns:us-east-1:123:my-topic" }] })
       .mockResolvedValueOnce({
         Attributes: { TopicArn: "arn:aws:sns:us-east-1:123:my-topic", SubscriptionsConfirmed: "3", SubscriptionsPending: "0" },
@@ -35,7 +37,7 @@ describe("snsTopicInventoryHandler", () => {
 
   it("throws noDataError when no topics", async () => {
     const ctx = makeCtx();
-    ctx.sns.send.mockResolvedValueOnce({ Topics: [] });
+    ctx.provider.sns.send.mockResolvedValueOnce({ Topics: [] });
     await expect(snsTopicInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

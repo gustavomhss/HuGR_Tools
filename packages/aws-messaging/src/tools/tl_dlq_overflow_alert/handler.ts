@@ -1,14 +1,15 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsMessagingProvider } from "../../adapter/client.js";
 import type { DlqOverflowAlertParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListQueuesCommand, GetQueueAttributesCommand } from "@aws-sdk/client-sqs";
 
-export const dlqOverflowAlertHandler: ToolHandler = async (rawParams, ctx) => {
+export const dlqOverflowAlertHandler: (params: unknown, ctx: ToolContext<AwsMessagingProvider>) => Promise<ToolResult> = async (rawParams, ctx) => {
   const params = rawParams as unknown as DlqOverflowAlertParams;
   const threshold = params.dlq_threshold ?? 10;
 
-  const queuesResp = await ctx.sqs.send(new ListQueuesCommand({}));
+  const queuesResp = await ctx.provider.sqs.send(new ListQueuesCommand({}));
   const urls = (queuesResp.QueueUrls ?? []).filter(u => u.toLowerCase().includes("dlq") || u.toLowerCase().includes("dead"));
 
   const sections: string[] = [];
@@ -16,7 +17,7 @@ export const dlqOverflowAlertHandler: ToolHandler = async (rawParams, ctx) => {
 
   for (const url of urls) {
     const name = sanitizeForOutput(url.split("/").pop() ?? "");
-    const attrsResp = await ctx.sqs.send(
+    const attrsResp = await ctx.provider.sqs.send(
       new GetQueueAttributesCommand({ QueueUrl: url, AttributeNames: ["All"] }),
     );
     const a = attrsResp.Attributes ?? {};

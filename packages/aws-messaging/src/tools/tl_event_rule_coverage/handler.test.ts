@@ -9,10 +9,12 @@ vi.mock("@aws-sdk/client-eventbridge", () => ({
 
 function makeCtx() {
   return {
-    sns: { send: vi.fn() },
-    sqs: { send: vi.fn() },
-    eventbridge: { send: vi.fn() },
-    sfn: { send: vi.fn() },
+    provider: {
+      eventbridge: { send: vi.fn() },
+      sfn: { send: vi.fn() },
+      sns: { send: vi.fn() },
+      sqs: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -22,7 +24,7 @@ describe("eventRuleCoverageHandler", () => {
 
   it("returns rule coverage", async () => {
     const ctx = makeCtx();
-    ctx.eventbridge.send
+    ctx.provider.eventbridge.send
       .mockResolvedValueOnce({
         Rules: [{ Name: "rule-with-target", State: "ENABLED" }, { Name: "rule-no-target", State: "ENABLED" }],
       })

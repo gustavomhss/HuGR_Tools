@@ -1,15 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsMessagingProvider } from "../../adapter/client.js";
 import type { QueueDepthMonitorParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListQueuesCommand, GetQueueAttributesCommand } from "@aws-sdk/client-sqs";
 
-export const queueDepthMonitorHandler: ToolHandler = async (rawParams, ctx) => {
+export const queueDepthMonitorHandler: (params: unknown, ctx: ToolContext<AwsMessagingProvider>) => Promise<ToolResult> = async (rawParams, ctx) => {
   const params = rawParams as unknown as QueueDepthMonitorParams;
   const threshold = params.threshold ?? 100;
 
-  const queuesResp = await ctx.sqs.send(new ListQueuesCommand({}));
+  const queuesResp = await ctx.provider.sqs.send(new ListQueuesCommand({}));
   const urls = queuesResp.QueueUrls ?? [];
   if (urls.length === 0) throw noDataError("SQS queues", "this account/region");
 
@@ -18,7 +19,7 @@ export const queueDepthMonitorHandler: ToolHandler = async (rawParams, ctx) => {
 
   for (const url of urls) {
     const name = sanitizeForOutput(url.split("/").pop() ?? "");
-    const attrsResp = await ctx.sqs.send(
+    const attrsResp = await ctx.provider.sqs.send(
       new GetQueueAttributesCommand({ QueueUrl: url, AttributeNames: ["All"] }),
     );
     const a = attrsResp.Attributes ?? {};

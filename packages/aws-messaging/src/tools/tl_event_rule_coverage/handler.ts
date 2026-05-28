@@ -1,14 +1,15 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsMessagingProvider } from "../../adapter/client.js";
 import type { EventRuleCoverageParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListRulesCommand, ListTargetsByRuleCommand } from "@aws-sdk/client-eventbridge";
 
-export const eventRuleCoverageHandler: ToolHandler = async (rawParams, ctx) => {
+export const eventRuleCoverageHandler: (params: unknown, ctx: ToolContext<AwsMessagingProvider>) => Promise<ToolResult> = async (rawParams, ctx) => {
   const params = rawParams as unknown as EventRuleCoverageParams;
   const busName = params.event_bus_name ?? "default";
 
-  const rulesResp = await ctx.eventbridge.send(new ListRulesCommand({ EventBusName: busName }));
+  const rulesResp = await ctx.provider.eventbridge.send(new ListRulesCommand({ EventBusName: busName }));
   const rules = rulesResp.Rules ?? [];
 
   const sections: string[] = [];
@@ -20,7 +21,7 @@ export const eventRuleCoverageHandler: ToolHandler = async (rawParams, ctx) => {
   for (const rule of rules) {
     const name = sanitizeForOutput(rule.Name ?? "");
     const state = sanitizeForOutput(rule.State ?? "");
-    const targetsResp = await ctx.eventbridge.send(
+    const targetsResp = await ctx.provider.eventbridge.send(
       new ListTargetsByRuleCommand({ Rule: rule.Name!, EventBusName: busName }),
     );
     const targets = targetsResp.Targets ?? [];
