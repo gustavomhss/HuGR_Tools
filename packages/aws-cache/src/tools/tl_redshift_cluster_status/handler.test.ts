@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-redshift", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { elasticache: { send: vi.fn() }, redshift: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { elasticache: { send: vi.fn() }, redshift: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("redshiftClusterStatusHandler", () => {
@@ -15,7 +15,7 @@ describe("redshiftClusterStatusHandler", () => {
 
   it("returns Redshift cluster status", async () => {
     const ctx = makeCtx();
-    ctx.aws.redshift.send.mockResolvedValueOnce({
+    ctx.provider.redshift.send.mockResolvedValueOnce({
       Clusters: [
         { ClusterIdentifier: "analytics-prod", NodeType: "dc2.large", NumberOfNodes: 4, ClusterStatus: "available", DBName: "analytics", Encrypted: true, ClusterVersion: "1.0", VpcId: "vpc-abc123", PubliclyAccessible: false },
         { ClusterIdentifier: "test-cluster", NodeType: "dc2.large", NumberOfNodes: 1, ClusterStatus: "available", DBName: "test", Encrypted: false, ClusterVersion: "1.0", VpcId: "vpc-abc123", PubliclyAccessible: true },
@@ -30,7 +30,7 @@ describe("redshiftClusterStatusHandler", () => {
 
   it("throws noDataError when no clusters", async () => {
     const ctx = makeCtx();
-    ctx.aws.redshift.send.mockResolvedValueOnce({ Clusters: [] });
+    ctx.provider.redshift.send.mockResolvedValueOnce({ Clusters: [] });
     await expect(redshiftClusterStatusHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

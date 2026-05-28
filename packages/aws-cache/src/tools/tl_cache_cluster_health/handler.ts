@@ -1,17 +1,20 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCacheProvider } from "../../adapter/client.js";
 import type { CacheClusterHealthParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeCacheClustersCommand, DescribeReplicationGroupsCommand } from "@aws-sdk/client-elasticache";
 
-export const cacheClusterHealthHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as CacheClusterHealthParams;
+export const cacheClusterHealthHandler = async (
+  params: CacheClusterHealthParams,
+  ctx: ToolContext<AwsCacheProvider>,
+): Promise<ToolResult> => {
   const limit = params.limit ?? 20;
 
   const [clustersResp, replResp] = await Promise.all([
-    ctx.aws.elasticache.send(new DescribeCacheClustersCommand({ MaxRecords: Math.min(limit, 100), ShowCacheNodeInfo: true })),
-    ctx.aws.elasticache.send(new DescribeReplicationGroupsCommand({ MaxRecords: Math.min(limit, 100) })),
+    ctx.provider.elasticache.send(new DescribeCacheClustersCommand({ MaxRecords: Math.min(limit, 100), ShowCacheNodeInfo: true })),
+    ctx.provider.elasticache.send(new DescribeReplicationGroupsCommand({ MaxRecords: Math.min(limit, 100) })),
   ]);
 
   const clusters = clustersResp.CacheClusters ?? [];

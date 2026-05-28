@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-redshift", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { elasticache: { send: vi.fn() }, redshift: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { elasticache: { send: vi.fn() }, redshift: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("redshiftQueryPerformanceHandler", () => {
@@ -16,7 +16,7 @@ describe("redshiftQueryPerformanceHandler", () => {
 
   it("returns performance overview with reserved nodes", async () => {
     const ctx = makeCtx();
-    ctx.aws.redshift.send
+    ctx.provider.redshift.send
       .mockResolvedValueOnce({ ReservedNodes: [
         { ReservedNodeId: "rn-abc", NodeType: "dc2.large", NodeCount: 4, State: "active", Duration: 31536000, FixedPrice: 0, RecurringCharges: [{ RecurringChargeAmount: 0.25 }] },
       ]})
@@ -31,7 +31,7 @@ describe("redshiftQueryPerformanceHandler", () => {
 
   it("throws noDataError when no data", async () => {
     const ctx = makeCtx();
-    ctx.aws.redshift.send
+    ctx.provider.redshift.send
       .mockResolvedValueOnce({ ReservedNodes: [] })
       .mockResolvedValueOnce({ Clusters: [] });
     await expect(redshiftQueryPerformanceHandler({}, ctx)).rejects.toThrow("No data found");

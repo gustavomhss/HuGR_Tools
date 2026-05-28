@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-elasticache", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { elasticache: { send: vi.fn() }, redshift: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { elasticache: { send: vi.fn() }, redshift: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("cacheParameterAuditHandler", () => {
@@ -15,7 +15,7 @@ describe("cacheParameterAuditHandler", () => {
 
   it("returns parameter groups", async () => {
     const ctx = makeCtx();
-    ctx.aws.elasticache.send.mockResolvedValueOnce({
+    ctx.provider.elasticache.send.mockResolvedValueOnce({
       CacheParameterGroups: [
         { CacheParameterGroupName: "default.redis7", CacheParameterGroupFamily: "redis7", Description: "Default for Redis 7", IsGlobal: false },
         { CacheParameterGroupName: "custom-prod", CacheParameterGroupFamily: "redis7", Description: "Production config", IsGlobal: false },
@@ -28,7 +28,7 @@ describe("cacheParameterAuditHandler", () => {
 
   it("throws noDataError when no groups", async () => {
     const ctx = makeCtx();
-    ctx.aws.elasticache.send.mockResolvedValueOnce({ CacheParameterGroups: [] });
+    ctx.provider.elasticache.send.mockResolvedValueOnce({ CacheParameterGroups: [] });
     await expect(cacheParameterAuditHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

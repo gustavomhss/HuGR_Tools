@@ -1,15 +1,18 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCacheProvider } from "../../adapter/client.js";
 import type { RedshiftSnapshotComplianceParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeClusterSnapshotsCommand } from "@aws-sdk/client-redshift";
 
-export const redshiftSnapshotComplianceHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as RedshiftSnapshotComplianceParams;
+export const redshiftSnapshotComplianceHandler = async (
+  params: RedshiftSnapshotComplianceParams,
+  ctx: ToolContext<AwsCacheProvider>,
+): Promise<ToolResult> => {
   const limit = params.limit ?? 20;
 
-  const response = await ctx.aws.redshift.send(new DescribeClusterSnapshotsCommand({
+  const response = await ctx.provider.redshift.send(new DescribeClusterSnapshotsCommand({
     MaxRecords: Math.min(limit, 100),
     ...(params.cluster_identifier ? { ClusterIdentifier: params.cluster_identifier } : {}),
   }));

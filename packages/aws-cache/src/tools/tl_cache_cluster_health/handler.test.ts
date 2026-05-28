@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-elasticache", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { elasticache: { send: vi.fn() }, redshift: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { elasticache: { send: vi.fn() }, redshift: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("cacheClusterHealthHandler", () => {
@@ -16,7 +16,7 @@ describe("cacheClusterHealthHandler", () => {
 
   it("returns cluster health overview", async () => {
     const ctx = makeCtx();
-    ctx.aws.elasticache.send
+    ctx.provider.elasticache.send
       .mockResolvedValueOnce({ CacheClusters: [
         { CacheClusterId: "redis-prod", Engine: "redis", CacheNodeType: "cache.r6g.large", NumCacheNodes: 3, CacheClusterStatus: "available", EngineVersion: "7.0" },
       ]})
@@ -31,7 +31,7 @@ describe("cacheClusterHealthHandler", () => {
 
   it("throws noDataError when no clusters", async () => {
     const ctx = makeCtx();
-    ctx.aws.elasticache.send
+    ctx.provider.elasticache.send
       .mockResolvedValueOnce({ CacheClusters: [] })
       .mockResolvedValueOnce({ ReplicationGroups: [] });
     await expect(cacheClusterHealthHandler({}, ctx)).rejects.toThrow("No data found");

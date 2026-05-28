@@ -1,15 +1,18 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCacheProvider } from "../../adapter/client.js";
 import type { CacheParameterAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeCacheParameterGroupsCommand } from "@aws-sdk/client-elasticache";
 
-export const cacheParameterAuditHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as CacheParameterAuditParams;
+export const cacheParameterAuditHandler = async (
+  params: CacheParameterAuditParams,
+  ctx: ToolContext<AwsCacheProvider>,
+): Promise<ToolResult> => {
   const limit = params.limit ?? 20;
 
-  const response = await ctx.aws.elasticache.send(new DescribeCacheParameterGroupsCommand({ MaxRecords: Math.min(limit, 100) }));
+  const response = await ctx.provider.elasticache.send(new DescribeCacheParameterGroupsCommand({ MaxRecords: Math.min(limit, 100) }));
   const groups = response.CacheParameterGroups ?? [];
 
   if (groups.length === 0) {
