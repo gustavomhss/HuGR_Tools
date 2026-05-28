@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsBackupProvider } from "../../adapter/client.js";
 import type { FsxFilesystemHealthParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,7 +9,7 @@ import {
   DescribeBackupsCommand,
 } from "@aws-sdk/client-fsx";
 
-export const fsxFilesystemHealthHandler: ToolHandler = async (rawParams, ctx) => {
+export const fsxFilesystemHealthHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as FsxFilesystemHealthParams;
 
   // Fetch file systems
@@ -20,8 +21,8 @@ export const fsxFilesystemHealthHandler: ToolHandler = async (rawParams, ctx) =>
   }
 
   const [fsResponse, backupsResponse] = await Promise.allSettled([
-    ctx.fsx.send(new DescribeFileSystemsCommand(fsParams)),
-    ctx.fsx.send(new DescribeBackupsCommand({
+    ctx.provider.fsx.send(new DescribeFileSystemsCommand(fsParams)),
+    ctx.provider.fsx.send(new DescribeBackupsCommand({
       MaxResults: 20,
       ...(params.filesystem_id ? { Filters: [{ Name: "file-system-id", Values: [params.filesystem_id] }] } : {}),
     })),

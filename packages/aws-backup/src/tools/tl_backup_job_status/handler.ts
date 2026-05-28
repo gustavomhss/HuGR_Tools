@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsBackupProvider } from "../../adapter/client.js";
 import type { BackupJobStatusParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,7 +9,7 @@ import {
   type BackupJobState,
 } from "@aws-sdk/client-backup";
 
-export const backupJobStatusHandler: ToolHandler = async (rawParams, ctx) => {
+export const backupJobStatusHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as BackupJobStatusParams;
 
   const listParams: { ByState?: BackupJobState; ByResourceType?: string; MaxResults?: number } = {
@@ -21,7 +22,7 @@ export const backupJobStatusHandler: ToolHandler = async (rawParams, ctx) => {
     listParams.ByResourceType = params.resource_type;
   }
 
-  const response = await ctx.backup.send(new ListBackupJobsCommand(listParams));
+  const response = await ctx.provider.backup.send(new ListBackupJobsCommand(listParams));
   const jobs = response.BackupJobs ?? [];
 
   if (jobs.length === 0) {

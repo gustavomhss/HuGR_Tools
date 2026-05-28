@@ -9,10 +9,13 @@ vi.mock("@aws-sdk/client-backup", () => ({
 
 function makeCtx() {
   return {
-    backup: { send: vi.fn() },
-    glacier: { send: vi.fn() },
-    fsx: { send: vi.fn() },
+    provider: {
+      backup: { send: vi.fn() },
+      glacier: { send: vi.fn() },
+      fsx: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
+    clock: { now: () => new Date() },
   } as any;
 }
 
@@ -21,7 +24,7 @@ describe("backupPlanComplianceHandler", () => {
 
   it("returns backup plan list", async () => {
     const ctx = makeCtx();
-    ctx.backup.send.mockResolvedValueOnce({
+    ctx.provider.backup.send.mockResolvedValueOnce({
       BackupPlansList: [
         { BackupPlanName: "daily-plan", BackupPlanId: "plan-123", CreationDate: new Date("2026-01-01"), LastExecutionDate: new Date("2026-03-20") },
         { BackupPlanName: "weekly-plan", BackupPlanId: "plan-456", CreationDate: new Date("2026-02-01") },
@@ -36,7 +39,7 @@ describe("backupPlanComplianceHandler", () => {
 
   it("returns detailed compliance report for a specific plan", async () => {
     const ctx = makeCtx();
-    ctx.backup.send.mockResolvedValueOnce({
+    ctx.provider.backup.send.mockResolvedValueOnce({
       BackupPlan: {
         BackupPlanName: "my-plan",
         Rules: [
@@ -64,14 +67,14 @@ describe("backupPlanComplianceHandler", () => {
 
   it("throws noDataError when no plans found", async () => {
     const ctx = makeCtx();
-    ctx.backup.send.mockResolvedValueOnce({ BackupPlansList: [] });
+    ctx.provider.backup.send.mockResolvedValueOnce({ BackupPlansList: [] });
 
     await expect(backupPlanComplianceHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("detects compliance issues in plan rules", async () => {
     const ctx = makeCtx();
-    ctx.backup.send.mockResolvedValueOnce({
+    ctx.provider.backup.send.mockResolvedValueOnce({
       BackupPlan: {
         BackupPlanName: "bad-plan",
         Rules: [

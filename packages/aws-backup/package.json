@@ -12,8 +12,9 @@
   },
   "dependencies": {
     "@aws-sdk/client-backup": "^3.800.0",
-    "@aws-sdk/client-glacier": "^3.800.0",
     "@aws-sdk/client-fsx": "^3.800.0",
+    "@aws-sdk/client-glacier": "^3.800.0",
+    "@hugr/kernel": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.27.1",
     "zod": "^4.3.6"
   },
