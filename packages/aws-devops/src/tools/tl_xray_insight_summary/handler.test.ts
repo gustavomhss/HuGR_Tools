@@ -8,12 +8,14 @@ vi.mock("@aws-sdk/client-xray", () => ({
 
 function makeCtx() {
   return {
-    codepipeline: { send: vi.fn() },
-    codebuild: { send: vi.fn() },
-    ecr: { send: vi.fn() },
-    ssm: { send: vi.fn() },
-    autoscaling: { send: vi.fn() },
-    xray: { send: vi.fn() },
+    provider: {
+      codepipeline: { send: vi.fn() },
+      codebuild: { send: vi.fn() },
+      ecr: { send: vi.fn() },
+      ssm: { send: vi.fn() },
+      autoscaling: { send: vi.fn() },
+      xray: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -23,7 +25,7 @@ describe("xrayInsightSummaryHandler", () => {
 
   it("returns insight summaries", async () => {
     const ctx = makeCtx();
-    ctx.xray.send.mockResolvedValueOnce({
+    ctx.provider.xray.send.mockResolvedValueOnce({
       InsightSummaries: [{
         InsightId: "insight-abc", GroupName: "Default", State: "ACTIVE",
         Summary: "Increased latency in downstream service",

@@ -1,14 +1,15 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { AwsDevopsProvider } from "../../adapter/client.js";
 import type { AutoscalingCapacityReviewParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeAutoScalingGroupsCommand } from "@aws-sdk/client-auto-scaling";
 
-export const autoscalingCapacityReviewHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as AutoscalingCapacityReviewParams;
+export const autoscalingCapacityReviewHandler = async (rawParams: AutoscalingCapacityReviewParams, ctx: ToolContext<AwsDevopsProvider>) => {
+  const params = rawParams;
   const input = params.group_name ? { AutoScalingGroupNames: [params.group_name] } : {};
-  const resp = await ctx.autoscaling.send(new DescribeAutoScalingGroupsCommand(input));
+  const resp = await ctx.provider.autoscaling.send(new DescribeAutoScalingGroupsCommand(input));
   const groups = resp.AutoScalingGroups ?? [];
   if (groups.length === 0) throw noDataError("Auto Scaling groups", "this account/region");
 

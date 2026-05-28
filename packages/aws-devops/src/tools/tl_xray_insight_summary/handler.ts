@@ -1,16 +1,17 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { AwsDevopsProvider } from "../../adapter/client.js";
 import type { XrayInsightSummaryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetInsightSummariesCommand } from "@aws-sdk/client-xray";
 
-export const xrayInsightSummaryHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as XrayInsightSummaryParams;
+export const xrayInsightSummaryHandler = async (rawParams: XrayInsightSummaryParams, ctx: ToolContext<AwsDevopsProvider>) => {
+  const params = rawParams;
   const now = new Date();
   const startTime = params.start_time ? new Date(params.start_time) : new Date(now.getTime() - 86400_000);
   const endTime = params.end_time ? new Date(params.end_time) : now;
 
-  const resp = await ctx.xray.send(new GetInsightSummariesCommand({
+  const resp = await ctx.provider.xray.send(new GetInsightSummariesCommand({
     StartTime: startTime,
     EndTime: endTime,
     States: ["ACTIVE"],

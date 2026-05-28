@@ -1,19 +1,20 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { AwsDevopsProvider } from "../../adapter/client.js";
 import type { BuildProjectInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListProjectsCommand, BatchGetProjectsCommand } from "@aws-sdk/client-codebuild";
 
-export const buildProjectInventoryHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as BuildProjectInventoryParams;
+export const buildProjectInventoryHandler = async (rawParams: BuildProjectInventoryParams, ctx: ToolContext<AwsDevopsProvider>) => {
+  const params = rawParams;
 
-  const listResp = await ctx.codebuild.send(new ListProjectsCommand({}));
+  const listResp = await ctx.provider.codebuild.send(new ListProjectsCommand({}));
   const names = listResp.projects ?? [];
   if (names.length === 0) throw noDataError("build projects", "this account/region");
 
   const shown = names.slice(0, params.max_projects ?? 50);
-  const detailResp = await ctx.codebuild.send(new BatchGetProjectsCommand({ names: shown }));
+  const detailResp = await ctx.provider.codebuild.send(new BatchGetProjectsCommand({ names: shown }));
   const projects = detailResp.projects ?? [];
 
   const sections: string[] = [];

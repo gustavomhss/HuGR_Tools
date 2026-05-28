@@ -9,12 +9,14 @@ vi.mock("@aws-sdk/client-ecr", () => ({
 
 function makeCtx() {
   return {
-    codepipeline: { send: vi.fn() },
-    codebuild: { send: vi.fn() },
-    ecr: { send: vi.fn() },
-    ssm: { send: vi.fn() },
-    autoscaling: { send: vi.fn() },
-    xray: { send: vi.fn() },
+    provider: {
+      codepipeline: { send: vi.fn() },
+      codebuild: { send: vi.fn() },
+      ecr: { send: vi.fn() },
+      ssm: { send: vi.fn() },
+      autoscaling: { send: vi.fn() },
+      xray: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -24,7 +26,7 @@ describe("ecrLifecycleAuditHandler", () => {
 
   it("returns lifecycle audit", async () => {
     const ctx = makeCtx();
-    ctx.ecr.send
+    ctx.provider.ecr.send
       .mockResolvedValueOnce({ repositories: [{ repositoryName: "my-app", repositoryUri: "123.dkr.ecr.us-east-1.amazonaws.com/my-app" }] })
       .mockResolvedValueOnce({
         lifecyclePolicyText: JSON.stringify({ rules: [{ rulePriority: 1, description: "Keep last 10" }] }),
