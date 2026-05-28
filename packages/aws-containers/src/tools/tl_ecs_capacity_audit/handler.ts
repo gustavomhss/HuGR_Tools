@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsContainersProvider } from "../../adapter/client.js";
 import type { EcsCapacityAuditParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -10,7 +11,10 @@ import {
   DescribeClustersCommand,
 } from "@aws-sdk/client-ecs";
 
-export const ecsCapacityAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const ecsCapacityAuditHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<AwsContainersProvider>,
+): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "cluster");
   const params = rawParams as unknown as EcsCapacityAuditParams;
@@ -18,8 +22,8 @@ export const ecsCapacityAuditHandler: ToolHandler = async (rawParams, ctx) => {
 
   // Get cluster info + capacity providers in parallel
   const [clusterResp, instanceListResp] = await Promise.allSettled([
-    ctx.ecs.send(new DescribeClustersCommand({ clusters: [cluster], include: ["STATISTICS", "SETTINGS"] })),
-    ctx.ecs.send(new ListContainerInstancesCommand({ cluster, maxResults: 100 })),
+    ctx.provider.ecs.send(new DescribeClustersCommand({ clusters: [cluster], include: ["STATISTICS", "SETTINGS"] })),
+    ctx.provider.ecs.send(new ListContainerInstancesCommand({ cluster, maxResults: 100 })),
   ]);
 
   if (clusterResp.status === "rejected") {
@@ -37,7 +41,7 @@ export const ecsCapacityAuditHandler: ToolHandler = async (rawParams, ctx) => {
   // Capacity Providers
   const cpNames = clusterInfo.capacityProviders ?? [];
   if (cpNames.length > 0) {
-    const cpResp = await ctx.ecs.send(new DescribeCapacityProvidersCommand({
+    const cpResp = await ctx.provider.ecs.send(new DescribeCapacityProvidersCommand({
       capacityProviders: cpNames,
     }));
     const cps = cpResp.capacityProviders ?? [];
@@ -66,7 +70,7 @@ export const ecsCapacityAuditHandler: ToolHandler = async (rawParams, ctx) => {
     : [];
 
   if (instanceArns.length > 0) {
-    const descResp = await ctx.ecs.send(new DescribeContainerInstancesCommand({
+    const descResp = await ctx.provider.ecs.send(new DescribeContainerInstancesCommand({
       cluster,
       containerInstances: instanceArns,
     }));

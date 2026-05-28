@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsContainersProvider } from "../../adapter/client.js";
 import type { EksFargateProfilesParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,13 +9,16 @@ import {
   DescribeFargateProfileCommand,
 } from "@aws-sdk/client-eks";
 
-export const eksFargateProfilesHandler: ToolHandler = async (rawParams, ctx) => {
+export const eksFargateProfilesHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<AwsContainersProvider>,
+): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "cluster");
   const params = rawParams as unknown as EksFargateProfilesParams;
   const cluster = params.cluster;
 
-  const listResp = await ctx.eks.send(new ListFargateProfilesCommand({ clusterName: cluster, maxResults: 50 }));
+  const listResp = await ctx.provider.eks.send(new ListFargateProfilesCommand({ clusterName: cluster, maxResults: 50 }));
   const profileNames = listResp.fargateProfileNames ?? [];
 
   if (profileNames.length === 0) {
@@ -22,7 +26,7 @@ export const eksFargateProfilesHandler: ToolHandler = async (rawParams, ctx) => 
   }
 
   const descResults = await Promise.allSettled(
-    profileNames.map(fp => ctx.eks.send(new DescribeFargateProfileCommand({ clusterName: cluster, fargateProfileName: fp })))
+    profileNames.map(fp => ctx.provider.eks.send(new DescribeFargateProfileCommand({ clusterName: cluster, fargateProfileName: fp })))
   );
 
   const profiles = descResults

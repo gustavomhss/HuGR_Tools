@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsContainersProvider } from "../../adapter/client.js";
 import type { EksClusterStatusParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -12,7 +13,10 @@ import {
   ListUpdatesCommand,
 } from "@aws-sdk/client-eks";
 
-export const eksClusterStatusHandler: ToolHandler = async (rawParams, ctx) => {
+export const eksClusterStatusHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<AwsContainersProvider>,
+): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "cluster");
   const params = rawParams as unknown as EksClusterStatusParams;
@@ -20,10 +24,10 @@ export const eksClusterStatusHandler: ToolHandler = async (rawParams, ctx) => {
 
   // Fetch cluster + nodegroups + addons + updates in parallel
   const [rCluster, rNodegroups, rAddons, rUpdates] = await Promise.allSettled([
-    ctx.eks.send(new DescribeClusterCommand({ name: cluster })),
-    ctx.eks.send(new ListNodegroupsCommand({ clusterName: cluster, maxResults: 50 })),
-    ctx.eks.send(new ListAddonsCommand({ clusterName: cluster, maxResults: 50 })),
-    ctx.eks.send(new ListUpdatesCommand({ name: cluster, maxResults: 10 })),
+    ctx.provider.eks.send(new DescribeClusterCommand({ name: cluster })),
+    ctx.provider.eks.send(new ListNodegroupsCommand({ clusterName: cluster, maxResults: 50 })),
+    ctx.provider.eks.send(new ListAddonsCommand({ clusterName: cluster, maxResults: 50 })),
+    ctx.provider.eks.send(new ListUpdatesCommand({ name: cluster, maxResults: 10 })),
   ]);
 
   if (rCluster.status === "rejected") {
@@ -90,7 +94,7 @@ export const eksClusterStatusHandler: ToolHandler = async (rawParams, ctx) => {
 
     const ngResults = await Promise.allSettled(
       nodegroupNames.slice(0, 10).map(ng =>
-        ctx.eks.send(new DescribeNodegroupCommand({ clusterName: cluster, nodegroupName: ng }))
+        ctx.provider.eks.send(new DescribeNodegroupCommand({ clusterName: cluster, nodegroupName: ng }))
       )
     );
 
@@ -123,7 +127,7 @@ export const eksClusterStatusHandler: ToolHandler = async (rawParams, ctx) => {
 
     const addonResults = await Promise.allSettled(
       addonNames.slice(0, 20).map(a =>
-        ctx.eks.send(new DescribeAddonCommand({ clusterName: cluster, addonName: a }))
+        ctx.provider.eks.send(new DescribeAddonCommand({ clusterName: cluster, addonName: a }))
       )
     );
 

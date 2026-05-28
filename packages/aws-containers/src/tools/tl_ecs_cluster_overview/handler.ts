@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsContainersProvider } from "../../adapter/client.js";
 import type { EcsClusterOverviewParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -8,18 +9,21 @@ import {
   DescribeClustersCommand,
 } from "@aws-sdk/client-ecs";
 
-export const ecsClusterOverviewHandler: ToolHandler = async (rawParams, ctx) => {
+export const ecsClusterOverviewHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<AwsContainersProvider>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as EcsClusterOverviewParams;
   const maxItems = params.limit ?? 50;
 
-  const listResp = await ctx.ecs.send(new ListClustersCommand({ maxResults: Math.min(maxItems, 100) }));
+  const listResp = await ctx.provider.ecs.send(new ListClustersCommand({ maxResults: Math.min(maxItems, 100) }));
   const clusterArns = listResp.clusterArns ?? [];
 
   if (clusterArns.length === 0) {
     throw noDataError("ECS clusters", "this account/region");
   }
 
-  const descResp = await ctx.ecs.send(new DescribeClustersCommand({
+  const descResp = await ctx.provider.ecs.send(new DescribeClustersCommand({
     clusters: clusterArns,
     include: ["STATISTICS", "SETTINGS"],
   }));

@@ -9,8 +9,10 @@ vi.mock("@aws-sdk/client-ecs", () => ({
 
 function makeCtx() {
   return {
-    ecs: { send: vi.fn() },
-    eks: { send: vi.fn() },
+    provider: {
+      ecs: { send: vi.fn() },
+      eks: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -20,7 +22,7 @@ describe("ecsClusterOverviewHandler", () => {
 
   it("returns cluster overview with stats", async () => {
     const ctx = makeCtx();
-    ctx.ecs.send
+    ctx.provider.ecs.send
       .mockResolvedValueOnce({ clusterArns: ["arn:aws:ecs:us-east-1:123:cluster/prod"] })
       .mockResolvedValueOnce({
         clusters: [
@@ -42,14 +44,14 @@ describe("ecsClusterOverviewHandler", () => {
 
   it("throws noDataError when no clusters", async () => {
     const ctx = makeCtx();
-    ctx.ecs.send.mockResolvedValueOnce({ clusterArns: [] });
+    ctx.provider.ecs.send.mockResolvedValueOnce({ clusterArns: [] });
 
     await expect(ecsClusterOverviewHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("handles multiple clusters", async () => {
     const ctx = makeCtx();
-    ctx.ecs.send
+    ctx.provider.ecs.send
       .mockResolvedValueOnce({ clusterArns: ["arn1", "arn2"] })
       .mockResolvedValueOnce({
         clusters: [

@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsContainersProvider } from "../../adapter/client.js";
 import type { EksAddonInventoryParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,13 +9,16 @@ import {
   DescribeAddonCommand,
 } from "@aws-sdk/client-eks";
 
-export const eksAddonInventoryHandler: ToolHandler = async (rawParams, ctx) => {
+export const eksAddonInventoryHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<AwsContainersProvider>,
+): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "cluster");
   const params = rawParams as unknown as EksAddonInventoryParams;
   const cluster = params.cluster;
 
-  const listResp = await ctx.eks.send(new ListAddonsCommand({ clusterName: cluster, maxResults: 50 }));
+  const listResp = await ctx.provider.eks.send(new ListAddonsCommand({ clusterName: cluster, maxResults: 50 }));
   const addonNames = listResp.addons ?? [];
 
   if (addonNames.length === 0) {
@@ -23,7 +27,7 @@ export const eksAddonInventoryHandler: ToolHandler = async (rawParams, ctx) => {
 
   // Describe all addons
   const descResults = await Promise.allSettled(
-    addonNames.map(a => ctx.eks.send(new DescribeAddonCommand({ clusterName: cluster, addonName: a })))
+    addonNames.map(a => ctx.provider.eks.send(new DescribeAddonCommand({ clusterName: cluster, addonName: a })))
   );
 
   const addons = descResults
