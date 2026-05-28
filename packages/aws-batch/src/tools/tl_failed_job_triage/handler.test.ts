@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-batch", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", plan: "enterprise", scopes: [] } } as any;
 }
 
 describe("failedJobTriageHandler", () => {
@@ -16,7 +16,7 @@ describe("failedJobTriageHandler", () => {
 
   it("returns failed job details with reasons", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         jobSummaryList: [
           { jobId: "job-001", jobName: "etl-run", status: "FAILED", statusReason: "Essential container exited", createdAt: 1700000000000 },
@@ -43,7 +43,7 @@ describe("failedJobTriageHandler", () => {
 
   it("throws noDataError when no failed jobs found", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ jobSummaryList: [] });
+    ctx.provider.send.mockResolvedValueOnce({ jobSummaryList: [] });
     await expect(failedJobTriageHandler({ job_queue: "clean-queue" }, ctx)).rejects.toThrow("No data found");
   });
 });

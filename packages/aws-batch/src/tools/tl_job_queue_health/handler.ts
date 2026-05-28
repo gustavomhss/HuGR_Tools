@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { BatchClient } from "../../adapter/client.js";
 import type { JobQueueHealthParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -6,10 +7,11 @@ import { noDataError } from "../../formatter/errors.js";
 import { DescribeJobQueuesCommand } from "@aws-sdk/client-batch";
 import type { JobQueueFinding } from "./types.js";
 
-export const jobQueueHealthHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as JobQueueHealthParams;
-
-  const response = await ctx.aws.send(new DescribeJobQueuesCommand({
+export const jobQueueHealthHandler = async (
+  params: JobQueueHealthParams,
+  ctx: ToolContext<BatchClient>,
+): Promise<ToolResult> => {
+  const response = await ctx.provider.send(new DescribeJobQueuesCommand({
     jobQueues: params.job_queues,
   }));
 

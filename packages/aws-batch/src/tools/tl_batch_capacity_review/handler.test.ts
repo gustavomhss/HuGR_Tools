@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-batch", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", plan: "enterprise", scopes: [] } } as any;
 }
 
 describe("batchCapacityReviewHandler", () => {
@@ -16,7 +16,7 @@ describe("batchCapacityReviewHandler", () => {
 
   it("returns capacity overview", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         computeEnvironments: [
           { computeEnvironmentName: "prod-env", status: "VALID", state: "ENABLED", type: "MANAGED", computeResources: { minvCpus: 0, maxvCpus: 256, desiredvCpus: 64 } },
@@ -38,7 +38,7 @@ describe("batchCapacityReviewHandler", () => {
 
   it("detects high utilization", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         computeEnvironments: [
           { computeEnvironmentName: "hot-env", status: "VALID", state: "ENABLED", type: "MANAGED", computeResources: { minvCpus: 0, maxvCpus: 100, desiredvCpus: 95 } },
@@ -53,7 +53,7 @@ describe("batchCapacityReviewHandler", () => {
 
   it("throws noDataError when no environments found", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ computeEnvironments: [] });
+    ctx.provider.send.mockResolvedValueOnce({ computeEnvironments: [] });
     await expect(batchCapacityReviewHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

@@ -1,4 +1,4 @@
-// AWS Batch SDK client factory
+// AWS Batch SDK client factory — adapter for @hugr/kernel.
 // Auth: AWS default credential chain (env vars, IAM role, SSO, etc.)
 // SDK handles retry, backoff, and credential rotation automatically.
 
@@ -55,6 +55,6 @@ export function createAwsClient(config?: AwsClientConfig): BatchClient {
   return new BatchClient(clientConfig);
 }
 
-// Re-export the client class and config type for handler type annotations
+// Re-export the client class for handler type annotations
 export { BatchClient };
 export type { BatchClientConfig };

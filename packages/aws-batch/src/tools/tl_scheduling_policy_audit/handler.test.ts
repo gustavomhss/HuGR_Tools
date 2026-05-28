@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-batch", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", plan: "enterprise", scopes: [] } } as any;
 }
 
 describe("schedulingPolicyAuditHandler", () => {
@@ -16,7 +16,7 @@ describe("schedulingPolicyAuditHandler", () => {
 
   it("returns scheduling policy details", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         schedulingPolicies: [{ arn: "arn:aws:batch:us-east-1:123:scheduling-policy/fair-share" }],
       })
@@ -45,7 +45,7 @@ describe("schedulingPolicyAuditHandler", () => {
 
   it("throws noDataError when no policies found", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ schedulingPolicies: [] });
+    ctx.provider.send.mockResolvedValueOnce({ schedulingPolicies: [] });
     await expect(schedulingPolicyAuditHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

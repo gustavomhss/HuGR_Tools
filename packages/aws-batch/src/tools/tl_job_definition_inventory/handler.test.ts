@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-batch", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", plan: "enterprise", scopes: [] } } as any;
 }
 
 describe("jobDefinitionInventoryHandler", () => {
@@ -15,7 +15,7 @@ describe("jobDefinitionInventoryHandler", () => {
 
   it("returns job definition inventory", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       jobDefinitions: [
         { jobDefinitionName: "etl-job", revision: 5, type: "container", status: "ACTIVE", containerProperties: { image: "123.dkr.ecr.us-east-1.amazonaws.com/etl:latest", vcpus: 4, memory: 8192 }, platformCapabilities: ["EC2"] },
         { jobDefinitionName: "ml-train", revision: 3, type: "container", status: "ACTIVE", containerProperties: { image: "ml-image:v2", vcpus: 8, memory: 16384 }, platformCapabilities: ["FARGATE"] },
@@ -30,7 +30,7 @@ describe("jobDefinitionInventoryHandler", () => {
 
   it("detects privileged containers", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       jobDefinitions: [
         { jobDefinitionName: "risky-job", revision: 1, type: "container", status: "ACTIVE", containerProperties: { image: "img", vcpus: 2, memory: 4096, privileged: true } },
       ],
@@ -43,7 +43,7 @@ describe("jobDefinitionInventoryHandler", () => {
 
   it("throws noDataError when no definitions found", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ jobDefinitions: [] });
+    ctx.provider.send.mockResolvedValueOnce({ jobDefinitions: [] });
     await expect(jobDefinitionInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

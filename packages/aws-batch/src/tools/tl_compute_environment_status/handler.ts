@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { BatchClient } from "../../adapter/client.js";
 import type { ComputeEnvironmentStatusParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -6,10 +7,11 @@ import { noDataError } from "../../formatter/errors.js";
 import { DescribeComputeEnvironmentsCommand } from "@aws-sdk/client-batch";
 import type { ComputeEnvFinding } from "./types.js";
 
-export const computeEnvironmentStatusHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ComputeEnvironmentStatusParams;
-
-  const response = await ctx.aws.send(new DescribeComputeEnvironmentsCommand({
+export const computeEnvironmentStatusHandler = async (
+  params: ComputeEnvironmentStatusParams,
+  ctx: ToolContext<BatchClient>,
+): Promise<ToolResult> => {
+  const response = await ctx.provider.send(new DescribeComputeEnvironmentsCommand({
     computeEnvironments: params.compute_environments,
   }));
 

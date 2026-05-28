@@ -1,14 +1,19 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { BatchClient } from "../../adapter/client.js";
+import type { BatchCapacityReviewParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeComputeEnvironmentsCommand, DescribeJobQueuesCommand } from "@aws-sdk/client-batch";
 import type { CapacityFinding } from "./types.js";
 
-export const batchCapacityReviewHandler: ToolHandler = async (_rawParams, ctx) => {
+export const batchCapacityReviewHandler = async (
+  _rawParams: BatchCapacityReviewParams,
+  ctx: ToolContext<BatchClient>,
+): Promise<ToolResult> => {
   const [rEnvs, rQueues] = await Promise.allSettled([
-    ctx.aws.send(new DescribeComputeEnvironmentsCommand({})),
-    ctx.aws.send(new DescribeJobQueuesCommand({})),
+    ctx.provider.send(new DescribeComputeEnvironmentsCommand({})),
+    ctx.provider.send(new DescribeJobQueuesCommand({})),
   ]);
 
   if (rEnvs.status === "rejected") throw rEnvs.reason;

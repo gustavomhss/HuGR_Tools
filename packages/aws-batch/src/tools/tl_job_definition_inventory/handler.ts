@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { BatchClient } from "../../adapter/client.js";
 import type { JobDefinitionInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -6,10 +7,11 @@ import { noDataError } from "../../formatter/errors.js";
 import { DescribeJobDefinitionsCommand } from "@aws-sdk/client-batch";
 import type { JobDefFinding } from "./types.js";
 
-export const jobDefinitionInventoryHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as JobDefinitionInventoryParams;
-
-  const response = await ctx.aws.send(new DescribeJobDefinitionsCommand({
+export const jobDefinitionInventoryHandler = async (
+  params: JobDefinitionInventoryParams,
+  ctx: ToolContext<BatchClient>,
+): Promise<ToolResult> => {
+  const response = await ctx.provider.send(new DescribeJobDefinitionsCommand({
     jobDefinitionName: params.job_definition_name,
     status: params.status ?? "ACTIVE",
     maxResults: 100,

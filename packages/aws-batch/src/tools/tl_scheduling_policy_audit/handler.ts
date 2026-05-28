@@ -1,16 +1,18 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { BatchClient } from "../../adapter/client.js";
 import type { SchedulingPolicyAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeSchedulingPoliciesCommand, ListSchedulingPoliciesCommand } from "@aws-sdk/client-batch";
 
-export const schedulingPolicyAuditHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as SchedulingPolicyAuditParams;
-
+export const schedulingPolicyAuditHandler = async (
+  params: SchedulingPolicyAuditParams,
+  ctx: ToolContext<BatchClient>,
+): Promise<ToolResult> => {
   let arns = params.arns;
   if (!arns || arns.length === 0) {
-    const listResponse = await ctx.aws.send(new ListSchedulingPoliciesCommand({}));
+    const listResponse = await ctx.provider.send(new ListSchedulingPoliciesCommand({}));
     arns = (listResponse.schedulingPolicies ?? []).map(p => p.arn!).filter(Boolean);
   }
 
@@ -18,7 +20,7 @@ export const schedulingPolicyAuditHandler: ToolHandler = async (rawParams, ctx) 
     throw noDataError("scheduling policies", "this account/region");
   }
 
-  const response = await ctx.aws.send(new DescribeSchedulingPoliciesCommand({
+  const response = await ctx.provider.send(new DescribeSchedulingPoliciesCommand({
     arns,
   }));
 
