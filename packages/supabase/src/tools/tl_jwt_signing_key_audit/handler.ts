@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { JwtSigningKeyAuditInput } from "./schema.js";
 import type {
   JwtSigningKeyAuditParams,
@@ -15,22 +17,22 @@ import { noDataError } from "../../formatter/errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-async function fetchSigningKeys(ctx: ToolContext, ref: string): Promise<SigningKeyItem[]> {
-  const response = await ctx.supabase.get<{ keys: SigningKeyItem[] }>(`/v1/projects/${ref}/config/auth/signing-keys`);
+async function fetchSigningKeys(ctx: ToolContext<SupabaseProvider>, ref: string): Promise<SigningKeyItem[]> {
+  const response = await ctx.provider.supabase.get<{ keys: SigningKeyItem[] }>(`/v1/projects/${ref}/config/auth/signing-keys`);
   return response.keys ?? [];
 }
 
-async function fetchSigningKey(ctx: ToolContext, ref: string, id: string): Promise<SigningKeyItem | null> {
+async function fetchSigningKey(ctx: ToolContext<SupabaseProvider>, ref: string, id: string): Promise<SigningKeyItem | null> {
   try {
-    return await ctx.supabase.get<SigningKeyItem>(`/v1/projects/${ref}/config/auth/signing-keys/${id}`);
+    return await ctx.provider.supabase.get<SigningKeyItem>(`/v1/projects/${ref}/config/auth/signing-keys/${id}`);
   } catch {
     return null;
   }
 }
 
-async function fetchLegacyKey(ctx: ToolContext, ref: string): Promise<SigningKeyItem | null> {
+async function fetchLegacyKey(ctx: ToolContext<SupabaseProvider>, ref: string): Promise<SigningKeyItem | null> {
   try {
-    return await ctx.supabase.get<SigningKeyItem>(`/v1/projects/${ref}/config/auth/signing-keys/legacy`);
+    return await ctx.provider.supabase.get<SigningKeyItem>(`/v1/projects/${ref}/config/auth/signing-keys/legacy`);
   } catch {
     return null;
   }
@@ -221,7 +223,7 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const jwtSigningKeyAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const jwtSigningKeyAuditHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as JwtSigningKeyAuditParams;
 
   // Step 1: Fetch c1 + c4 in parallel

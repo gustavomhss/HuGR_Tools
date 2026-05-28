@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { AuthComplianceSweepInput } from "./schema.js";
 import type {
   AuthComplianceSweepParams,
@@ -27,25 +29,25 @@ const AUDIT_HEADERS = ["Event Action", "Count"];
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-async function fetchAuthConfig(ctx: ToolContext, ref: string): Promise<AuthConfigResponse> {
-  return ctx.supabase.get<AuthConfigResponse>(`/v1/projects/${ref}/config/auth`);
+async function fetchAuthConfig(ctx: ToolContext<SupabaseProvider>, ref: string): Promise<AuthConfigResponse> {
+  return ctx.provider.supabase.get<AuthConfigResponse>(`/v1/projects/${ref}/config/auth`);
 }
 
-async function fetchSigningKeys(ctx: ToolContext, ref: string): Promise<SigningKeyResponse[]> {
-  const response = await ctx.supabase.get<{ keys: SigningKeyResponse[] }>(`/v1/projects/${ref}/config/auth/signing-keys`);
+async function fetchSigningKeys(ctx: ToolContext<SupabaseProvider>, ref: string): Promise<SigningKeyResponse[]> {
+  const response = await ctx.provider.supabase.get<{ keys: SigningKeyResponse[] }>(`/v1/projects/${ref}/config/auth/signing-keys`);
   return response.keys ?? [];
 }
 
-async function fetchOAuthClients(ctx: ToolContext): Promise<OAuthClientResponse[]> {
-  return ctx.supabase.get<OAuthClientResponse[]>(`/auth/admin/oauth/clients`);
+async function fetchOAuthClients(ctx: ToolContext<SupabaseProvider>): Promise<OAuthClientResponse[]> {
+  return ctx.provider.supabase.get<OAuthClientResponse[]>(`/auth/admin/oauth/clients`);
 }
 
-async function fetchSsoProviders(ctx: ToolContext, ref: string): Promise<SsoRawResponse> {
-  return ctx.supabase.get<SsoRawResponse>(`/v1/projects/${ref}/config/auth/sso/providers`);
+async function fetchSsoProviders(ctx: ToolContext<SupabaseProvider>, ref: string): Promise<SsoRawResponse> {
+  return ctx.provider.supabase.get<SsoRawResponse>(`/v1/projects/${ref}/config/auth/sso/providers`);
 }
 
 async function fetchAuditLogPages(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   pageSize: number,
   degraded: string[],
 ): Promise<AuditEventResponse[]> {
@@ -53,7 +55,7 @@ async function fetchAuditLogPages(
   let page = 1;
   try {
     while (true) {
-      const resp = await ctx.supabase.get<{ entries?: AuditEventResponse[] }>(
+      const resp = await ctx.provider.supabase.get<{ entries?: AuditEventResponse[] }>(
         `/auth/admin/audit`,
         { page: String(page), page_size: String(pageSize) },
       );
@@ -228,7 +230,7 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const authComplianceSweepHandler: ToolHandler = async (rawParams, ctx) => {
+export const authComplianceSweepHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as AuthComplianceSweepParams;
   const degraded: string[] = [];
   const maxAge = params.rotation_max_age_days ?? 90;

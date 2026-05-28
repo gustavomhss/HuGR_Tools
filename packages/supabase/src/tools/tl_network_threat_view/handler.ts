@@ -1,9 +1,12 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { NetworkThreatViewInput } from "./schema.js";
 import type {
   NetworkThreatViewParams,
+  NetworkBan,
   NetworkBanResponse,
   NetworkRestrictionResponse,
   EnrichedBan,
@@ -34,7 +37,7 @@ function isIpInAnyCidr(ip: string, cidrs: string[]): boolean {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchNetworkBans(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: NetworkThreatViewParams,
 ): Promise<NetworkBanResponse> {
   const body: Record<string, unknown> = {};
@@ -44,12 +47,12 @@ async function fetchNetworkBans(
   // Try enriched endpoint first, fall back to standard retrieve
   let raw: Record<string, unknown>;
   try {
-    raw = await ctx.supabase.post<Record<string, unknown>>(
+    raw = await ctx.provider.supabase.post<Record<string, unknown>>(
       `/v1/projects/${params.project_ref}/network-bans/retrieve/enriched`,
       body,
     );
   } catch {
-    raw = await ctx.supabase.post<Record<string, unknown>>(
+    raw = await ctx.provider.supabase.post<Record<string, unknown>>(
       `/v1/projects/${params.project_ref}/network-bans/retrieve`,
       body,
     );
@@ -61,10 +64,10 @@ async function fetchNetworkBans(
 }
 
 async function fetchNetworkRestrictions(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: NetworkThreatViewParams,
 ): Promise<NetworkRestrictionResponse> {
-  const raw = await ctx.supabase.get<Record<string, unknown>>(
+  const raw = await ctx.provider.supabase.get<Record<string, unknown>>(
     `/v1/projects/${params.project_ref}/network-restrictions`,
   );
   // Supabase API returns {config: {dbAllowedCidrs: [...]}, entitlement, status}
@@ -120,7 +123,7 @@ function buildSummarySection(summary: ThreatSummary): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const networkThreatViewHandler: ToolHandler = async (rawParams, ctx) => {
+export const networkThreatViewHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as NetworkThreatViewParams;
 
   // ── Step 1: Fetch data (parallel) ──────────────────────────

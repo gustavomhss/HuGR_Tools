@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { secretInventoryHandler } from "./handler.js";
-import { SupabaseManagementClient } from "../../supabase/client.js";
-import type { ToolContext } from "../../server.js";
+import { SupabaseManagementClient } from "../../adapter/client.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { SupabaseProvider } from "../../adapter/client.js";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {
@@ -17,8 +18,8 @@ function mockApiResponse(data: unknown) {
   });
 }
 
-function makeCtx(): ToolContext {
-  return { supabase: new SupabaseManagementClient({ apiToken: "sbp_test_token_for_unit_tests_only" }) };
+function makeCtx(): ToolContext<SupabaseProvider> {
+  return { provider: { supabase: new SupabaseManagementClient({ apiToken: "sbp_test_token_for_unit_tests_only" }) } };
 }
 
 // ─── Mock data ──────────────────────────────────────────────────────

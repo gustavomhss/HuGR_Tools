@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { FleetCostAuditInput } from "./schema.js";
 import type { FleetCostAuditParams } from "./types.js";
 import type {
@@ -18,25 +20,25 @@ import { sanitizeForOutput } from "../../formatter/sanitize.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchOrganizations(ctx: ToolContext): Promise<OrganizationItem[]> {
-  return ctx.supabase.get<OrganizationItem[]>("/v1/organizations");
+async function fetchOrganizations(ctx: ToolContext<SupabaseProvider>): Promise<OrganizationItem[]> {
+  return ctx.provider.supabase.get<OrganizationItem[]>("/v1/organizations");
 }
 
-async function fetchOrgProjects(ctx: ToolContext, slug: string): Promise<ProjectItem[]> {
+async function fetchOrgProjects(ctx: ToolContext<SupabaseProvider>, slug: string): Promise<ProjectItem[]> {
   // API returns { projects: [...] } wrapper, not a bare array
-  const raw = await ctx.supabase.get<{ projects?: ProjectItem[] } | ProjectItem[]>(
+  const raw = await ctx.provider.supabase.get<{ projects?: ProjectItem[] } | ProjectItem[]>(
     `/v1/organizations/${slug}/projects`,
   );
   if (Array.isArray(raw)) return raw;
   return (raw as { projects?: ProjectItem[] }).projects ?? [];
 }
 
-async function fetchBillingAddons(ctx: ToolContext, ref: string): Promise<BillingAddonResponse> {
-  return ctx.supabase.get<BillingAddonResponse>(`/v1/projects/${ref}/billing/addons`);
+async function fetchBillingAddons(ctx: ToolContext<SupabaseProvider>, ref: string): Promise<BillingAddonResponse> {
+  return ctx.provider.supabase.get<BillingAddonResponse>(`/v1/projects/${ref}/billing/addons`);
 }
 
-async function fetchProjectDetail(ctx: ToolContext, ref: string): Promise<ProjectItem> {
-  return ctx.supabase.get<ProjectItem>(`/v1/projects/${ref}`);
+async function fetchProjectDetail(ctx: ToolContext<SupabaseProvider>, ref: string): Promise<ProjectItem> {
+  return ctx.provider.supabase.get<ProjectItem>(`/v1/projects/${ref}`);
 }
 
 // ─── Transform helpers ───────────────────────────────────────────
@@ -77,7 +79,7 @@ type AddonAuditResult = {
 };
 
 async function buildAddonAudit(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   activeProjects: ActiveProject[],
   maxResults: number,
 ): Promise<AddonAuditResult> {
@@ -123,7 +125,7 @@ async function buildAddonAudit(
 type IdleClassificationResult = { content: string; pauseCandidateCount: number };
 
 async function buildIdleClassification(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   devStagingOrgSlugs: string[] | undefined,
   activeProjects: ActiveProject[],
   maxResults: number,
@@ -194,7 +196,7 @@ function buildKnownLimitations(): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const fleetCostAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const fleetCostAuditHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as FleetCostAuditParams;
 
   // Step 1: Fetch data

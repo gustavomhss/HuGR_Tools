@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { UserProfileLookupInput } from "./schema.js";
 import type { UserProfileLookupParams, AuthUserResponse, UserProfile } from "./types.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,16 +10,16 @@ import { noDataError } from "../../formatter/errors.js";
 // Uses GoTrue Admin API: GET /admin/users/{id}
 
 async function fetchAuthUser(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { user_id: string },
 ): Promise<AuthUserResponse> {
-  if (!ctx.gotrue) {
+  if (!ctx.provider.gotrue) {
     throw noDataError(
       "AuthUser",
       "User profile lookup requires the GoTrue Admin API. Set SUPABASE_PROJECT_REF and SUPABASE_SERVICE_ROLE_KEY environment variables.",
     );
   }
-  return ctx.gotrue.get<AuthUserResponse>(`/admin/users/${params.user_id}`);
+  return ctx.provider.gotrue.get<AuthUserResponse>(`/admin/users/${params.user_id}`);
 }
 
 // ─── Compute helpers ─────────────────────────────────────────────
@@ -43,7 +45,7 @@ function computeDaysSinceLastSignIn(lastSignInAt: string | null | undefined): nu
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const userProfileLookupHandler: ToolHandler = async (rawParams, ctx) => {
+export const userProfileLookupHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as UserProfileLookupParams;
 
   // ── Step 1: Fetch ──────────────────────────────────────────────

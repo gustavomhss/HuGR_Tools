@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { JitAccessLifecycleInput } from "./schema.js";
 import type {
   JitAccessLifecycleParams,
@@ -15,36 +17,36 @@ import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "..
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchJitGrants(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: JitAccessLifecycleParams,
 ): Promise<unknown> {
-  return ctx.supabase.get<unknown>(
+  return ctx.provider.supabase.get<unknown>(
     `/v1/projects/${params.project_ref}/database/jit/list`,
     {},
   );
 }
 
 async function fetchJitConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: JitAccessLifecycleParams,
 ): Promise<JitConfig> {
-  return ctx.supabase.get<JitConfig>(
+  return ctx.provider.supabase.get<JitConfig>(
     `/v1/projects/${params.project_ref}/jit-access`,
     {},
   );
 }
 
 async function fetchAuthUsers(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: JitAccessLifecycleParams,
 ): Promise<AuthUsersListResponse> {
   const queryParams: Record<string, string> = { page: "1", per_page: "50" };
   if (params.user_email) queryParams["email"] = params.user_email;
-  return ctx.supabase.get<AuthUsersListResponse>("/auth/admin/users", queryParams);
+  return ctx.provider.supabase.get<AuthUsersListResponse>("/auth/admin/users", queryParams);
 }
 
-async function fetchAuthUser(ctx: ToolContext, userId: string): Promise<RawAuthUser> {
-  return ctx.supabase.get<RawAuthUser>(`/auth/admin/users/${userId}`, {});
+async function fetchAuthUser(ctx: ToolContext<SupabaseProvider>, userId: string): Promise<RawAuthUser> {
+  return ctx.provider.supabase.get<RawAuthUser>(`/auth/admin/users/${userId}`, {});
 }
 
 // ─── Normalize helpers ────────────────────────────────────────────
@@ -206,7 +208,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const jitAccessLifecycleHandler: ToolHandler = async (rawParams, ctx) => {
+export const jitAccessLifecycleHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as JitAccessLifecycleParams;
 
   // Step 1: Fetch c1, c2, c3 in parallel

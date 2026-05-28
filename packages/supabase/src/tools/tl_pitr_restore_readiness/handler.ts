@@ -1,6 +1,8 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { PitrRestoreReadinessInput } from "./schema.js";
 import type {
   PitrRestoreReadinessParams,
@@ -20,26 +22,26 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchProject(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string },
 ): Promise<ProjectResponse> {
-  return ctx.supabase.get<ProjectResponse>(`/v1/projects/${params.project_ref}`);
+  return ctx.provider.supabase.get<ProjectResponse>(`/v1/projects/${params.project_ref}`);
 }
 
 async function fetchDatabaseBackups(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string },
 ): Promise<BackupsResponse> {
-  return ctx.supabase.get<BackupsResponse>(
+  return ctx.provider.supabase.get<BackupsResponse>(
     `/v1/projects/${params.project_ref}/database/backups`,
   );
 }
 
 async function fetchConnectionStats(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string },
 ): Promise<DatabaseQueryResponse> {
-  return ctx.supabase.post<DatabaseQueryResponse>(
+  return ctx.provider.supabase.post<DatabaseQueryResponse>(
     `/v1/projects/${params.project_ref}/database/query/read-only`,
     {
       query:
@@ -244,7 +246,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const pitrRestoreReadinessHandler: ToolHandler = async (rawParams, ctx) => {
+export const pitrRestoreReadinessHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as PitrRestoreReadinessParams;
 
   // ── Step 1: Fetch c1 (CRITICAL, sequential) ────────────────

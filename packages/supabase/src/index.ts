@@ -29,22 +29,9 @@ export type {
   DetailLevel,
 } from "./types/index.js";
 
-// Supabase client
-export {
-  SupabaseManagementClient,
-} from "./supabase/client.js";
-export type { SupabaseClientConfig } from "./supabase/client.js";
-
-// GoTrue Admin client
-export {
-  GoTrueAdminClient,
-} from "./supabase/gotrue-client.js";
-export type { GoTrueClientConfig } from "./supabase/gotrue-client.js";
-
-// Supabase resilience
-export { withRetry } from "./supabase/retry.js";
-export type { RetryOptions } from "./supabase/retry.js";
-export { CircuitBreaker } from "./supabase/circuitBreaker.js";
+// Adapter — provider clients + SupabaseProvider
+export { SupabaseManagementClient, GoTrueAdminClient } from "./adapter/index.js";
+export type { SupabaseManagementClientConfig, GoTrueAdminClientConfig, SupabaseProvider } from "./adapter/index.js";
 
 // Formatter
 export {
@@ -64,12 +51,4 @@ export {
 } from "./formatter/errors.js";
 
 // Server
-export {
-  registerTool,
-  handleRequest,
-} from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
-} from "./server.js";
+export { handleRequest, listTools } from "./server.js";

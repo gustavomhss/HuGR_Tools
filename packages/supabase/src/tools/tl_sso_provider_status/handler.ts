@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { SsoProviderStatusInput } from "./schema.js";
 import type {
   SsoProviderStatusParams,
@@ -17,37 +19,37 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchSsoProviders(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   projectRef: string,
 ): Promise<unknown> {
-  return ctx.supabase.get<unknown>(
+  return ctx.provider.supabase.get<unknown>(
     `/v1/projects/${projectRef}/config/auth/sso/providers`,
     {},
   );
 }
 
 async function fetchSsoProviderDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   projectRef: string,
   providerId: string,
 ): Promise<SsoProviderDetail | null> {
-  return ctx.supabase.get<SsoProviderDetail | null>(
+  return ctx.provider.supabase.get<SsoProviderDetail | null>(
     `/v1/projects/${projectRef}/config/auth/sso/providers/${providerId}`,
     {},
   );
 }
 
-async function fetchSamlMetadata(ctx: ToolContext): Promise<SamlMetadataResponse | null> {
-  return ctx.supabase.get<SamlMetadataResponse | null>("/auth/saml/metadata", {});
+async function fetchSamlMetadata(ctx: ToolContext<SupabaseProvider>): Promise<SamlMetadataResponse | null> {
+  return ctx.provider.supabase.get<SamlMetadataResponse | null>("/auth/saml/metadata", {});
 }
 
 async function fetchAuditLogs(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   failureOnsetTime: string | null,
 ): Promise<AuditLogResponse | null> {
   const defaultOnset = new Date(Date.now() - 86400000).toISOString();
   const queryFrom = failureOnsetTime ?? defaultOnset;
-  return ctx.supabase.get<AuditLogResponse | null>("/auth/admin/audit", {
+  return ctx.provider.supabase.get<AuditLogResponse | null>("/auth/admin/audit", {
     query_from: queryFrom,
     page: "1",
     per_page: "100",
@@ -396,7 +398,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const ssoProviderStatusHandler: ToolHandler = async (rawParams, ctx) => {
+export const ssoProviderStatusHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as SsoProviderStatusParams;
 
   // Step 1: c1 — CRITICAL

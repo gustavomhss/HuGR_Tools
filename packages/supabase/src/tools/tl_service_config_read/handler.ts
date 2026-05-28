@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { ServiceConfigReadInput } from "./schema.js";
 import type {
   ServiceConfigReadParams,
@@ -11,19 +13,19 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchPostgRESTConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { ref: string },
 ): Promise<PostgRESTConfigResponse> {
-  return ctx.supabase.get<PostgRESTConfigResponse>(
+  return ctx.provider.supabase.get<PostgRESTConfigResponse>(
     `/v1/projects/${params.ref}/postgrest`,
   );
 }
 
 async function fetchRealtimeConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { ref: string },
 ): Promise<RealtimeConfigResponse> {
-  return ctx.supabase.get<RealtimeConfigResponse>(
+  return ctx.provider.supabase.get<RealtimeConfigResponse>(
     `/v1/projects/${params.ref}/config/realtime`,
   );
 }
@@ -85,7 +87,7 @@ function buildRealtimeKVPairs(cfg: RealtimeConfigResponse): Array<[string, strin
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const serviceConfigReadHandler: ToolHandler = async (rawParams, ctx) => {
+export const serviceConfigReadHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as ServiceConfigReadParams;
 
   // Step 1: Fetch data in parallel (Tier B — Promise.allSettled)

@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { OauthProviderSetupInput } from "./schema.js";
 import type {
   OauthProviderSetupParams,
@@ -17,16 +19,16 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchAuthConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   ref: string,
 ): Promise<AuthConfigResponse> {
-  return ctx.supabase.get<AuthConfigResponse>(`/v1/projects/${ref}/config/auth`);
+  return ctx.provider.supabase.get<AuthConfigResponse>(`/v1/projects/${ref}/config/auth`);
 }
 
 // NOTE: OAuth client registry is a GoTrue Admin API endpoint
 // (https://{ref}.supabase.co/auth/v1/admin/oauth/clients) not available via Management API.
 // This fetch is ENRICHMENT — the tool works without it (auth config is the CRITICAL call).
-async function fetchOAuthClients(_ctx: ToolContext): Promise<OAuthClientRecord[]> {
+async function fetchOAuthClients(_ctx: ToolContext<SupabaseProvider>): Promise<OAuthClientRecord[]> {
   // Return empty array — OAuth client listing not available via Management API token.
   return [];
 }
@@ -252,7 +254,7 @@ const STATIC_HINTS: string[] = [
 // ─── Phase handlers ──────────────────────────────────────────────
 
 async function handleSnapshotPhase(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: OauthProviderSetupParams,
   budget: number,
 ) {
@@ -287,7 +289,7 @@ async function handleSnapshotPhase(
 }
 
 async function handleVerifyPhase(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: OauthProviderSetupParams,
   budget: number,
 ) {
@@ -330,7 +332,7 @@ async function handleVerifyPhase(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const oauthProviderSetupHandler: ToolHandler = async (rawParams, ctx) => {
+export const oauthProviderSetupHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as OauthProviderSetupParams;
   const phase = params.phase ?? "snapshot";
   const budget = getTokenBudget("concise");

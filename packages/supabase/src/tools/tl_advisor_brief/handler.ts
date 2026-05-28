@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { AdvisorBriefInput } from "./schema.js";
 import type { AdvisorBriefParams } from "./types.js";
 import type {
@@ -24,16 +26,16 @@ const SEVERITY_PRIORITY: Record<string, number> = {
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchProject(ctx: ToolContext, ref: string): Promise<ProjectInfo> {
-  return ctx.supabase.get<ProjectInfo>(`/v1/projects/${ref}`);
+async function fetchProject(ctx: ToolContext<SupabaseProvider>, ref: string): Promise<ProjectInfo> {
+  return ctx.provider.supabase.get<ProjectInfo>(`/v1/projects/${ref}`);
 }
 
 async function fetchAdvisors(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   ref: string,
   type: "performance" | "security",
 ): Promise<AdvisorItem[]> {
-  const raw = await ctx.supabase.get<AdvisorRawResponse>(
+  const raw = await ctx.provider.supabase.get<AdvisorRawResponse>(
     `/v1/projects/${ref}/advisors/${type}`,
   );
   return extractAdvisors(raw);
@@ -140,7 +142,7 @@ function buildSection(title: string, items: TaggedAdvisorItem[], headers: string
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const advisorBriefHandler: ToolHandler = async (rawParams, ctx) => {
+export const advisorBriefHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as AdvisorBriefParams;
 
   // Step 1: Fetch project (CRITICAL — gates all downstream)

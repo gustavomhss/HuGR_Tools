@@ -1,6 +1,8 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { JwtRotationScopeInput } from "./schema.js";
 import type {
   JwtRotationScopeParams,
@@ -22,35 +24,35 @@ function maskJwtSecret(secret: string): string {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchPostgRESTConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   projectRef: string,
 ): Promise<PostgRESTConfigResponse> {
-  return ctx.supabase.get<PostgRESTConfigResponse>(
+  return ctx.provider.supabase.get<PostgRESTConfigResponse>(
     `/v1/projects/${projectRef}/postgrest`,
   );
 }
 
 async function fetchEdgeFunctions(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   projectRef: string,
 ): Promise<EdgeFunctionResponse[]> {
-  return ctx.supabase.get<EdgeFunctionResponse[]>(
+  return ctx.provider.supabase.get<EdgeFunctionResponse[]>(
     `/v1/projects/${projectRef}/functions`,
   );
 }
 
 async function fetchSecrets(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   projectRef: string,
 ): Promise<SecretResponse[]> {
-  return ctx.supabase.get<SecretResponse[]>(
+  return ctx.provider.supabase.get<SecretResponse[]>(
     `/v1/projects/${projectRef}/secrets`,
   );
 }
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const jwtRotationScopeHandler: ToolHandler = async (rawParams, ctx) => {
+export const jwtRotationScopeHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as JwtRotationScopeParams;
 
   // ── Step 1: Fetch data (Tier B — Promise.allSettled) ───────────

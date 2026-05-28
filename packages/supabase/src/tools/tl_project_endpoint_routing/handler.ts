@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { ProjectEndpointRoutingInput } from "./schema.js";
 import type {
   ProjectEndpointRoutingParams,
@@ -15,25 +17,25 @@ import { sanitizeForOutput } from "../../formatter/sanitize.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchProjects(ctx: ToolContext): Promise<ProjectInfo[]> {
-  return ctx.supabase.get<ProjectInfo[]>("/v1/projects", {});
+async function fetchProjects(ctx: ToolContext<SupabaseProvider>): Promise<ProjectInfo[]> {
+  return ctx.provider.supabase.get<ProjectInfo[]>("/v1/projects", {});
 }
 
 async function fetchCustomHostname(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   ref: string,
 ): Promise<CustomHostnameResponse> {
-  return ctx.supabase.get<CustomHostnameResponse>(
+  return ctx.provider.supabase.get<CustomHostnameResponse>(
     `/v1/projects/${ref}/custom-hostname`,
     {},
   );
 }
 
 async function fetchVanitySubdomain(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   ref: string,
 ): Promise<VanitySubdomainResponse> {
-  return ctx.supabase.get<VanitySubdomainResponse>(
+  return ctx.provider.supabase.get<VanitySubdomainResponse>(
     `/v1/projects/${ref}/vanity-subdomain`,
     {},
   );
@@ -110,7 +112,7 @@ function buildInvestigationContent(
   ].join("\n\n");
 }
 
-async function buildAuditContent(ctx: ToolContext, projects: ProjectInfo[]): Promise<string> {
+async function buildAuditContent(ctx: ToolContext<SupabaseProvider>, projects: ProjectInfo[]): Promise<string> {
   const headers = ["Project", "Ref", "Routing Type", "Active Endpoint", "Custom Hostname Status", "Vanity Subdomain Status"];
   const fallbackCh: CustomHostnameResponse = { custom_hostname: null, status: "unknown", ssl: { status: "unknown" }, data: [] };
   const fallbackVs: VanitySubdomainResponse = { custom_domain: null, status: "unknown" };
@@ -145,7 +147,7 @@ async function buildAuditContent(ctx: ToolContext, projects: ProjectInfo[]): Pro
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const projectEndpointRoutingHandler: ToolHandler = async (rawParams, ctx) => {
+export const projectEndpointRoutingHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as ProjectEndpointRoutingParams;
   const mode = params.mode ?? "investigation";
   const budget = getTokenBudget("concise");

@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { SchemaDeployGateInput } from "./schema.js";
 import type { SchemaDeployGateParams, MigrationItem, PoolerConfig, BlockerItem, WarningItem } from "./types.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -22,30 +24,30 @@ interface ContentBuilderParams {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchMigrations(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string },
 ): Promise<MigrationItem[]> {
-  return ctx.supabase.get<MigrationItem[]>(
+  return ctx.provider.supabase.get<MigrationItem[]>(
     `/v1/projects/${params.project_ref}/database/migrations`,
     {},
   );
 }
 
 async function fetchMigrationDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string; migration_version: string },
 ): Promise<MigrationItem> {
-  return ctx.supabase.get<MigrationItem>(
+  return ctx.provider.supabase.get<MigrationItem>(
     `/v1/projects/${params.project_ref}/database/migrations/${params.migration_version}`,
     {},
   );
 }
 
 async function fetchPoolerConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string },
 ): Promise<PoolerConfig> {
-  return ctx.supabase.get<PoolerConfig>(
+  return ctx.provider.supabase.get<PoolerConfig>(
     `/v1/projects/${params.project_ref}/config/database/pooler`,
     {},
   );
@@ -148,7 +150,7 @@ function buildContent(p: ContentBuilderParams): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const schemaDeployGateHandler: ToolHandler = async (rawParams, ctx) => {
+export const schemaDeployGateHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as SchemaDeployGateParams;
 
   // Step 1: Fetch c1 (migrations list) and c3 (pooler config) in parallel

@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { PgsodiumEncryptionAuditInput } from "./schema.js";
 import type {
   PgsodiumEncryptionAuditParams,
@@ -12,19 +14,19 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchPgsodiumConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   projectRef: string,
 ): Promise<PgsodiumConfigResponse> {
-  return ctx.supabase.get<PgsodiumConfigResponse>(
+  return ctx.provider.supabase.get<PgsodiumConfigResponse>(
     `/v1/projects/${projectRef}/pgsodium`,
   );
 }
 
 async function fetchPostgRESTConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   projectRef: string,
 ): Promise<PostgRESTConfigResponse> {
-  return ctx.supabase.get<PostgRESTConfigResponse>(
+  return ctx.provider.supabase.get<PostgRESTConfigResponse>(
     `/v1/projects/${projectRef}/postgrest`,
   );
 }
@@ -73,7 +75,7 @@ function buildAuditSnapshot(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const pgsodiumEncryptionAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const pgsodiumEncryptionAuditHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as PgsodiumEncryptionAuditParams;
 
   // ── Step 1: Fetch data (Tier B — Promise.allSettled, FAIL_FAST) ──

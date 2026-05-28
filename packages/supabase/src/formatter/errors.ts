@@ -1,20 +1,14 @@
-// Pedagogic error handler for Supabase
+// Supabase formatter/errors — re-exports kernel ToolExecutionError so instanceof checks
+// in tests and handlers resolve to the same class as the adapter's kernel imports.
 // INVARIANT: never exposes stack trace, internal paths, or API tokens (INV-S005)
 
+export { ToolExecutionError } from "@hugr/kernel/formatter";
+import { ToolExecutionError } from "@hugr/kernel/formatter";
 import type { ToolError } from "../types/index.js";
 import { sanitizeForOutput } from "./sanitize.js";
 
-export class ToolExecutionError extends Error {
-  constructor(
-    public readonly code: string,
-    message: string,
-    public readonly hint: string,
-    public readonly suggestions?: string[],
-  ) {
-    super(message);
-    this.name = "ToolExecutionError";
-  }
-}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyCode = any;
 
 export function handleError(error: unknown): ToolError {
   if (error instanceof ToolExecutionError) {
@@ -54,7 +48,7 @@ export function handleError(error: unknown): ToolError {
 
     if (error.message.includes("timeout") || error.message.includes("Timeout")) {
       return {
-        error: "timeout",
+        error: "provider_error",
         message: "Request to Supabase API timed out.",
         hint: "Try a more specific query or reduce the scope of the request.",
       };
@@ -62,7 +56,7 @@ export function handleError(error: unknown): ToolError {
 
     if (error.message.includes("ECONNREFUSED") || error.message.includes("fetch failed")) {
       return {
-        error: "network_error",
+        error: "provider_error",
         message: "Could not reach Supabase API.",
         hint: "Check network connectivity. Supabase API may be experiencing issues — check https://status.supabase.com/",
       };
@@ -70,7 +64,7 @@ export function handleError(error: unknown): ToolError {
 
     if (error.message.includes("Circuit breaker open")) {
       return {
-        error: "circuit_open",
+        error: "provider_error",
         message: "Too many recent failures for this endpoint. Circuit breaker engaged.",
         hint: "Wait 60 seconds for the circuit breaker to reset, then retry.",
       };
@@ -79,7 +73,7 @@ export function handleError(error: unknown): ToolError {
     // Supabase API 5xx errors (after retries exhausted)
     if (/\b5\d{2}\b/.test(error.message)) {
       return {
-        error: "upstream_error",
+        error: "provider_error",
         message: "Supabase API returned a server error after retries.",
         hint: "This is a Supabase-side issue. Check https://status.supabase.com/ and retry later.",
       };
@@ -88,7 +82,7 @@ export function handleError(error: unknown): ToolError {
 
   // Catch-all: never expose internals
   return {
-    error: "internal_error",
+    error: "internal",
     message: "An unexpected error occurred while processing your request.",
     hint: "Please retry. If the issue persists, check your parameters.",
   };
@@ -101,7 +95,7 @@ export function noDataError(
   context: string,
 ): ToolExecutionError {
   return new ToolExecutionError(
-    "no_data",
+    "no_data" as AnyCode,
     `No data found for '${sanitizeForOutput(resource)}' in ${sanitizeForOutput(context)}.`,
     "Verify the resource exists and you have the correct project/organization ID.",
   );
@@ -111,7 +105,7 @@ export function projectNotFoundError(
   ref: string,
 ): ToolExecutionError {
   return new ToolExecutionError(
-    "project_not_found",
+    "no_data" as AnyCode,
     `Project '${sanitizeForOutput(ref)}' not found.`,
     "Check the project ref or ID. Use sb_list_projects to see available projects.",
   );
@@ -121,7 +115,7 @@ export function organizationNotFoundError(
   id: string,
 ): ToolExecutionError {
   return new ToolExecutionError(
-    "organization_not_found",
+    "no_data" as AnyCode,
     `Organization '${sanitizeForOutput(id)}' not found.`,
     "Check the organization ID. Use sb_list_organizations to see available organizations.",
   );
@@ -132,7 +126,7 @@ export function validationError(
   message: string,
 ): ToolExecutionError {
   return new ToolExecutionError(
-    "validation_error",
+    "invalid_params" as AnyCode,
     `Invalid parameter '${sanitizeForOutput(field)}': ${sanitizeForOutput(message)}`,
     "Check the parameter values and try again.",
   );

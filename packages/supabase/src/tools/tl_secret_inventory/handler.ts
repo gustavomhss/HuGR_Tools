@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { SecretInventoryInput } from "./schema.js";
 import type { SecretInventoryParams, SecretEntry } from "./types.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -6,15 +8,15 @@ import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "..
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchSecrets(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { ref: string },
 ): Promise<SecretEntry[]> {
-  return ctx.supabase.get<SecretEntry[]>(`/v1/projects/${params.ref}/secrets`);
+  return ctx.provider.supabase.get<SecretEntry[]>(`/v1/projects/${params.ref}/secrets`);
 }
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const secretInventoryHandler: ToolHandler = async (rawParams, ctx) => {
+export const secretInventoryHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as SecretInventoryParams;
 
   // ── Step 1: Fetch ──────────────────────────────────────────────

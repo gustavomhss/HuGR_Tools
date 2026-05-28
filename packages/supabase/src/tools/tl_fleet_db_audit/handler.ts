@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { FleetDbAuditInput } from "./schema.js";
 import type {
   FleetDbAuditParams,
@@ -17,31 +19,31 @@ import {
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchProjects(ctx: ToolContext): Promise<ProjectItem[]> {
-  return ctx.supabase.get<ProjectItem[]>("/v1/projects");
+async function fetchProjects(ctx: ToolContext<SupabaseProvider>): Promise<ProjectItem[]> {
+  return ctx.provider.supabase.get<ProjectItem[]>("/v1/projects");
 }
 
 async function fetchProjectBackups(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   ref: string,
 ): Promise<DatabaseBackup[]> {
-  return ctx.supabase.get<DatabaseBackup[]>(
+  return ctx.provider.supabase.get<DatabaseBackup[]>(
     `/v1/projects/${ref}/database/backups`,
   );
 }
 
 async function fetchProjectDiskConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   ref: string,
 ): Promise<DiskConfig | null> {
-  return ctx.supabase.get<DiskConfig | null>(`/v1/projects/${ref}/config/disk`);
+  return ctx.provider.supabase.get<DiskConfig | null>(`/v1/projects/${ref}/config/disk`);
 }
 
 async function fetchProjectDiskUtil(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   ref: string,
 ): Promise<DiskUtil | null> {
-  return ctx.supabase.get<DiskUtil | null>(
+  return ctx.provider.supabase.get<DiskUtil | null>(
     `/v1/projects/${ref}/config/disk/util`,
   );
 }
@@ -70,7 +72,7 @@ type ProjectDataMaps = {
 };
 
 async function fetchPerProjectData(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   projects: ProjectItem[],
 ): Promise<ProjectDataMaps> {
   const backupsMap = new Map<string, DatabaseBackup[]>();
@@ -236,7 +238,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const fleetDbAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const fleetDbAuditHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as FleetDbAuditParams;
 
   // Step 1: Fetch all projects (c1)

@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { IncidentTriageInput } from "./schema.js";
 import type {
   IncidentTriageParams,
@@ -21,10 +23,10 @@ import {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchApiRequestCount(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { projectRef: string; timestampStart: string; timestampEnd: string },
 ): Promise<AnalyticsRow[]> {
-  const response = await ctx.supabase.get<{ result: AnalyticsRow[] }>(
+  const response = await ctx.provider.supabase.get<{ result: AnalyticsRow[] }>(
     `/v1/projects/${params.projectRef}/analytics/endpoints/usage.api-requests-count`,
     { iso_timestamp_start: params.timestampStart, iso_timestamp_end: params.timestampEnd },
   );
@@ -32,11 +34,11 @@ async function fetchApiRequestCount(
 }
 
 async function fetchLogs(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { projectRef: string; timestampStart: string; timestampEnd: string },
 ): Promise<LogEntry[]> {
   try {
-    const response = await ctx.supabase.get<{ result: LogEntry[] }>(
+    const response = await ctx.provider.supabase.get<{ result: LogEntry[] }>(
       `/v1/projects/${params.projectRef}/analytics/endpoints/logs.all`,
       { iso_timestamp_start: params.timestampStart, iso_timestamp_end: params.timestampEnd },
     );
@@ -47,11 +49,11 @@ async function fetchLogs(
 }
 
 async function fetchFunctionStats(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { projectRef: string; timestampStart: string; timestampEnd: string },
 ): Promise<FunctionStat[]> {
   try {
-    const response = await ctx.supabase.get<{ result: FunctionStat[] }>(
+    const response = await ctx.provider.supabase.get<{ result: FunctionStat[] }>(
       `/v1/projects/${params.projectRef}/analytics/endpoints/functions.combined-stats`,
       { iso_timestamp_start: params.timestampStart, iso_timestamp_end: params.timestampEnd },
     );
@@ -62,11 +64,11 @@ async function fetchFunctionStats(
 }
 
 async function fetchEdgeFunctions(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { projectRef: string },
 ): Promise<EdgeFunctionItem[]> {
   try {
-    return await ctx.supabase.get<EdgeFunctionItem[]>(
+    return await ctx.provider.supabase.get<EdgeFunctionItem[]>(
       `/v1/projects/${params.projectRef}/functions`,
       {},
     );
@@ -385,7 +387,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const incidentTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const incidentTriageHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as IncidentTriageParams;
   const mode = params.mode ?? "api_error";
   const timeWindow = params.time_window_minutes ?? 60;
