@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsContainersProvider } from "../../adapter/client.js";
 import type { EcsTaskDefinitionInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -8,7 +9,10 @@ import {
   DescribeTaskDefinitionCommand,
 } from "@aws-sdk/client-ecs";
 
-export const ecsTaskDefinitionInventoryHandler: ToolHandler = async (rawParams, ctx) => {
+export const ecsTaskDefinitionInventoryHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<AwsContainersProvider>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as EcsTaskDefinitionInventoryParams;
   const limit = params.limit ?? 20;
 
@@ -21,7 +25,7 @@ export const ecsTaskDefinitionInventoryHandler: ToolHandler = async (rawParams, 
     listOpts["familyPrefix"] = params.family;
   }
 
-  const listResp = await ctx.ecs.send(new ListTaskDefinitionsCommand(listOpts as any));
+  const listResp = await ctx.provider.ecs.send(new ListTaskDefinitionsCommand(listOpts as any));
   const tdArns = listResp.taskDefinitionArns ?? [];
 
   if (tdArns.length === 0) {
@@ -33,7 +37,7 @@ export const ecsTaskDefinitionInventoryHandler: ToolHandler = async (rawParams, 
   const toDescribe = tdArns.slice(0, maxResults);
 
   const descResults = await Promise.allSettled(
-    toDescribe.map(arn => ctx.ecs.send(new DescribeTaskDefinitionCommand({ taskDefinition: arn })))
+    toDescribe.map(arn => ctx.provider.ecs.send(new DescribeTaskDefinitionCommand({ taskDefinition: arn })))
   );
 
   const taskDefs = descResults

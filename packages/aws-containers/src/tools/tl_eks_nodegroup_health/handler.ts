@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsContainersProvider } from "../../adapter/client.js";
 import type { EksNodegroupHealthParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,7 +9,10 @@ import {
   DescribeNodegroupCommand,
 } from "@aws-sdk/client-eks";
 
-export const eksNodegroupHealthHandler: ToolHandler = async (rawParams, ctx) => {
+export const eksNodegroupHealthHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<AwsContainersProvider>,
+): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "cluster");
   const params = rawParams as unknown as EksNodegroupHealthParams;
@@ -19,7 +23,7 @@ export const eksNodegroupHealthHandler: ToolHandler = async (rawParams, ctx) => 
   if (params.nodegroup) {
     ngNames = [params.nodegroup];
   } else {
-    const listResp = await ctx.eks.send(new ListNodegroupsCommand({ clusterName: cluster, maxResults: 50 }));
+    const listResp = await ctx.provider.eks.send(new ListNodegroupsCommand({ clusterName: cluster, maxResults: 50 }));
     ngNames = listResp.nodegroups ?? [];
   }
 
@@ -29,7 +33,7 @@ export const eksNodegroupHealthHandler: ToolHandler = async (rawParams, ctx) => 
 
   // Describe all nodegroups
   const descResults = await Promise.allSettled(
-    ngNames.map(ng => ctx.eks.send(new DescribeNodegroupCommand({ clusterName: cluster, nodegroupName: ng })))
+    ngNames.map(ng => ctx.provider.eks.send(new DescribeNodegroupCommand({ clusterName: cluster, nodegroupName: ng })))
   );
 
   const nodegroups = descResults

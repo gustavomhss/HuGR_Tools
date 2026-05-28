@@ -11,8 +11,10 @@ vi.mock("@aws-sdk/client-ecs", () => ({
 
 function makeCtx() {
   return {
-    ecs: { send: vi.fn() },
-    eks: { send: vi.fn() },
+    provider: {
+      ecs: { send: vi.fn() },
+      eks: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -23,7 +25,7 @@ describe("ecsCapacityAuditHandler", () => {
   it("returns capacity audit with instances", async () => {
     const ctx = makeCtx();
     // DescribeClusters + ListContainerInstances (Promise.allSettled)
-    ctx.ecs.send
+    ctx.provider.ecs.send
       .mockResolvedValueOnce({
         clusters: [{
           clusterName: "prod", status: "ACTIVE",
@@ -69,7 +71,7 @@ describe("ecsCapacityAuditHandler", () => {
 
   it("handles Fargate-only cluster (no instances)", async () => {
     const ctx = makeCtx();
-    ctx.ecs.send
+    ctx.provider.ecs.send
       .mockResolvedValueOnce({
         clusters: [{ clusterName: "fargate-cluster", status: "ACTIVE", capacityProviders: ["FARGATE"] }],
       })

@@ -9,8 +9,10 @@ vi.mock("@aws-sdk/client-eks", () => ({
 
 function makeCtx() {
   return {
-    ecs: { send: vi.fn() },
-    eks: { send: vi.fn() },
+    provider: {
+      ecs: { send: vi.fn() },
+      eks: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -20,7 +22,7 @@ describe("eksFargateProfilesHandler", () => {
 
   it("returns Fargate profiles with selectors", async () => {
     const ctx = makeCtx();
-    ctx.eks.send
+    ctx.provider.eks.send
       .mockResolvedValueOnce({ fargateProfileNames: ["default"] })
       .mockResolvedValueOnce({
         fargateProfile: {
@@ -47,7 +49,7 @@ describe("eksFargateProfilesHandler", () => {
 
   it("throws noDataError when no profiles", async () => {
     const ctx = makeCtx();
-    ctx.eks.send.mockResolvedValueOnce({ fargateProfileNames: [] });
+    ctx.provider.eks.send.mockResolvedValueOnce({ fargateProfileNames: [] });
 
     await expect(eksFargateProfilesHandler({ cluster: "prod" }, ctx)).rejects.toThrow("No data found");
   });

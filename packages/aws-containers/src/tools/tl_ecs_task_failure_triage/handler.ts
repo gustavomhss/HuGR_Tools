@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsContainersProvider } from "../../adapter/client.js";
 import type { EcsTaskFailureTriageParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,7 +9,10 @@ import {
   DescribeTasksCommand,
 } from "@aws-sdk/client-ecs";
 
-export const ecsTaskFailureTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const ecsTaskFailureTriageHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<AwsContainersProvider>,
+): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "cluster");
   const params = rawParams as unknown as EcsTaskFailureTriageParams;
@@ -25,7 +29,7 @@ export const ecsTaskFailureTriageHandler: ToolHandler = async (rawParams, ctx) =
     listOpts["serviceName"] = params.service;
   }
 
-  const listResp = await ctx.ecs.send(new ListTasksCommand(listOpts as any));
+  const listResp = await ctx.provider.ecs.send(new ListTasksCommand(listOpts as any));
   const taskArns = listResp.taskArns ?? [];
 
   if (taskArns.length === 0) {
@@ -33,7 +37,7 @@ export const ecsTaskFailureTriageHandler: ToolHandler = async (rawParams, ctx) =
   }
 
   // Describe tasks (batch max 100)
-  const descResp = await ctx.ecs.send(new DescribeTasksCommand({
+  const descResp = await ctx.provider.ecs.send(new DescribeTasksCommand({
     cluster,
     tasks: taskArns.slice(0, 100),
   }));

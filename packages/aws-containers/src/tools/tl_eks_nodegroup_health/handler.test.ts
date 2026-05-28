@@ -9,8 +9,10 @@ vi.mock("@aws-sdk/client-eks", () => ({
 
 function makeCtx() {
   return {
-    ecs: { send: vi.fn() },
-    eks: { send: vi.fn() },
+    provider: {
+      ecs: { send: vi.fn() },
+      eks: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -20,7 +22,7 @@ describe("eksNodegroupHealthHandler", () => {
 
   it("returns nodegroup health overview", async () => {
     const ctx = makeCtx();
-    ctx.eks.send
+    ctx.provider.eks.send
       .mockResolvedValueOnce({ nodegroups: ["workers"] })
       .mockResolvedValueOnce({
         nodegroup: {
@@ -46,14 +48,14 @@ describe("eksNodegroupHealthHandler", () => {
 
   it("throws noDataError when no nodegroups", async () => {
     const ctx = makeCtx();
-    ctx.eks.send.mockResolvedValueOnce({ nodegroups: [] });
+    ctx.provider.eks.send.mockResolvedValueOnce({ nodegroups: [] });
 
     await expect(eksNodegroupHealthHandler({ cluster: "prod" }, ctx)).rejects.toThrow("No data found");
   });
 
   it("warns about health issues", async () => {
     const ctx = makeCtx();
-    ctx.eks.send
+    ctx.provider.eks.send
       .mockResolvedValueOnce({ nodegroups: ["sick"] })
       .mockResolvedValueOnce({
         nodegroup: {

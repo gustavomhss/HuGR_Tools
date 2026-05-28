@@ -9,8 +9,10 @@ vi.mock("@aws-sdk/client-ecs", () => ({
 
 function makeCtx() {
   return {
-    ecs: { send: vi.fn() },
-    eks: { send: vi.fn() },
+    provider: {
+      ecs: { send: vi.fn() },
+      eks: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -20,7 +22,7 @@ describe("ecsTaskDefinitionInventoryHandler", () => {
 
   it("returns task definition inventory", async () => {
     const ctx = makeCtx();
-    ctx.ecs.send
+    ctx.provider.ecs.send
       .mockResolvedValueOnce({ taskDefinitionArns: ["arn:td/api:5"] })
       .mockResolvedValueOnce({
         taskDefinition: {
@@ -41,14 +43,14 @@ describe("ecsTaskDefinitionInventoryHandler", () => {
 
   it("throws noDataError when no task definitions", async () => {
     const ctx = makeCtx();
-    ctx.ecs.send.mockResolvedValueOnce({ taskDefinitionArns: [] });
+    ctx.provider.ecs.send.mockResolvedValueOnce({ taskDefinitionArns: [] });
 
     await expect(ecsTaskDefinitionInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("filters by family", async () => {
     const ctx = makeCtx();
-    ctx.ecs.send
+    ctx.provider.ecs.send
       .mockResolvedValueOnce({ taskDefinitionArns: ["arn:td/web:3"] })
       .mockResolvedValueOnce({
         taskDefinition: {

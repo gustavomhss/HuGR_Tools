@@ -12,8 +12,10 @@ vi.mock("@aws-sdk/client-ecs", () => ({
 
 function makeCtx() {
   return {
-    ecs: { send: vi.fn() },
-    eks: { send: vi.fn() },
+    provider: {
+      ecs: { send: vi.fn() },
+      eks: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -23,7 +25,7 @@ describe("ecsServiceHealthHandler", () => {
 
   it("returns service health for a cluster", async () => {
     const ctx = makeCtx();
-    ctx.ecs.send
+    ctx.provider.ecs.send
       .mockResolvedValueOnce({ clusters: [{ clusterName: "prod", status: "ACTIVE", runningTasksCount: 10, pendingTasksCount: 0 }] })
       .mockResolvedValueOnce({ serviceArns: ["arn:svc1"] })
       .mockResolvedValueOnce({
@@ -49,7 +51,7 @@ describe("ecsServiceHealthHandler", () => {
 
   it("shows health warnings when running < desired", async () => {
     const ctx = makeCtx();
-    ctx.ecs.send
+    ctx.provider.ecs.send
       .mockResolvedValueOnce({ clusters: [{ clusterName: "prod", status: "ACTIVE", runningTasksCount: 5, pendingTasksCount: 2 }] })
       .mockResolvedValueOnce({ serviceArns: ["arn:svc1"] })
       .mockResolvedValueOnce({
@@ -69,7 +71,7 @@ describe("ecsServiceHealthHandler", () => {
 
   it("shows active deployments", async () => {
     const ctx = makeCtx();
-    ctx.ecs.send
+    ctx.provider.ecs.send
       .mockResolvedValueOnce({ clusters: [{ clusterName: "prod", status: "ACTIVE", runningTasksCount: 8, pendingTasksCount: 0 }] })
       .mockResolvedValueOnce({ serviceArns: ["arn:svc1"] })
       .mockResolvedValueOnce({

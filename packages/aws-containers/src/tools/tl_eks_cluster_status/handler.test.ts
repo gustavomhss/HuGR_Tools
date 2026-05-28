@@ -13,8 +13,10 @@ vi.mock("@aws-sdk/client-eks", () => ({
 
 function makeCtx() {
   return {
-    ecs: { send: vi.fn() },
-    eks: { send: vi.fn() },
+    provider: {
+      ecs: { send: vi.fn() },
+      eks: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -24,7 +26,7 @@ describe("eksClusterStatusHandler", () => {
 
   it("returns cluster status with nodegroups and addons", async () => {
     const ctx = makeCtx();
-    ctx.eks.send
+    ctx.provider.eks.send
       // DescribeCluster, ListNodegroups, ListAddons, ListUpdates
       .mockResolvedValueOnce({
         cluster: {
@@ -72,14 +74,14 @@ describe("eksClusterStatusHandler", () => {
     const ctx = makeCtx();
     const err = new Error("Cluster not found");
     err.name = "ResourceNotFoundException";
-    ctx.eks.send.mockRejectedValueOnce(err);
+    ctx.provider.eks.send.mockRejectedValueOnce(err);
 
     await expect(eksClusterStatusHandler({ cluster: "no-such" }, ctx)).rejects.toThrow("No data found");
   });
 
   it("warns about public access from 0.0.0.0/0", async () => {
     const ctx = makeCtx();
-    ctx.eks.send
+    ctx.provider.eks.send
       .mockResolvedValueOnce({
         cluster: {
           name: "open-cluster", status: "ACTIVE", version: "1.29", platformVersion: "eks.8",

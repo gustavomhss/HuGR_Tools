@@ -9,8 +9,10 @@ vi.mock("@aws-sdk/client-ecs", () => ({
 
 function makeCtx() {
   return {
-    ecs: { send: vi.fn() },
-    eks: { send: vi.fn() },
+    provider: {
+      ecs: { send: vi.fn() },
+      eks: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -20,7 +22,7 @@ describe("ecsTaskFailureTriageHandler", () => {
 
   it("returns failed tasks with patterns", async () => {
     const ctx = makeCtx();
-    ctx.ecs.send
+    ctx.provider.ecs.send
       .mockResolvedValueOnce({ taskArns: ["arn:task/abc123"] })
       .mockResolvedValueOnce({
         tasks: [{
@@ -51,14 +53,14 @@ describe("ecsTaskFailureTriageHandler", () => {
 
   it("throws noDataError when no stopped tasks", async () => {
     const ctx = makeCtx();
-    ctx.ecs.send.mockResolvedValueOnce({ taskArns: [] });
+    ctx.provider.ecs.send.mockResolvedValueOnce({ taskArns: [] });
 
     await expect(ecsTaskFailureTriageHandler({ cluster: "prod" }, ctx)).rejects.toThrow("No data found");
   });
 
   it("detects OOM pattern", async () => {
     const ctx = makeCtx();
-    ctx.ecs.send
+    ctx.provider.ecs.send
       .mockResolvedValueOnce({ taskArns: ["arn:task/oom1"] })
       .mockResolvedValueOnce({
         tasks: [{

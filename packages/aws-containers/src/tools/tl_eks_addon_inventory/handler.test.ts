@@ -9,8 +9,10 @@ vi.mock("@aws-sdk/client-eks", () => ({
 
 function makeCtx() {
   return {
-    ecs: { send: vi.fn() },
-    eks: { send: vi.fn() },
+    provider: {
+      ecs: { send: vi.fn() },
+      eks: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -20,7 +22,7 @@ describe("eksAddonInventoryHandler", () => {
 
   it("returns addon inventory", async () => {
     const ctx = makeCtx();
-    ctx.eks.send
+    ctx.provider.eks.send
       .mockResolvedValueOnce({ addons: ["vpc-cni", "coredns", "kube-proxy"] })
       .mockResolvedValueOnce({ addon: { addonName: "vpc-cni", addonVersion: "v1.16.0", status: "ACTIVE", health: { issues: [] } } })
       .mockResolvedValueOnce({ addon: { addonName: "coredns", addonVersion: "v1.10.1", status: "ACTIVE", health: { issues: [] } } })
@@ -40,14 +42,14 @@ describe("eksAddonInventoryHandler", () => {
 
   it("throws noDataError when no addons", async () => {
     const ctx = makeCtx();
-    ctx.eks.send.mockResolvedValueOnce({ addons: [] });
+    ctx.provider.eks.send.mockResolvedValueOnce({ addons: [] });
 
     await expect(eksAddonInventoryHandler({ cluster: "prod" }, ctx)).rejects.toThrow("No data found");
   });
 
   it("warns about degraded addons", async () => {
     const ctx = makeCtx();
-    ctx.eks.send
+    ctx.provider.eks.send
       .mockResolvedValueOnce({ addons: ["vpc-cni"] })
       .mockResolvedValueOnce({
         addon: {

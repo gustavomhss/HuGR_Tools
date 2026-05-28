@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsContainersProvider } from "../../adapter/client.js";
 import type { EcsServiceHealthParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -11,14 +12,17 @@ import {
   DescribeTasksCommand,
 } from "@aws-sdk/client-ecs";
 
-export const ecsServiceHealthHandler: ToolHandler = async (rawParams, ctx) => {
+export const ecsServiceHealthHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<AwsContainersProvider>,
+): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "cluster");
   const params = rawParams as unknown as EcsServiceHealthParams;
   const cluster = params.cluster;
 
   // Get cluster info
-  const clusterResp = await ctx.ecs.send(new DescribeClustersCommand({
+  const clusterResp = await ctx.provider.ecs.send(new DescribeClustersCommand({
     clusters: [cluster],
     include: ["STATISTICS"],
   }));
@@ -32,7 +36,7 @@ export const ecsServiceHealthHandler: ToolHandler = async (rawParams, ctx) => {
   if (params.service) {
     serviceArns = [params.service];
   } else {
-    const listResp = await ctx.ecs.send(new ListServicesCommand({ cluster, maxResults: 50 }));
+    const listResp = await ctx.provider.ecs.send(new ListServicesCommand({ cluster, maxResults: 50 }));
     serviceArns = listResp.serviceArns ?? [];
   }
 
@@ -44,7 +48,7 @@ export const ecsServiceHealthHandler: ToolHandler = async (rawParams, ctx) => {
   const allServices = [];
   for (let i = 0; i < serviceArns.length; i += 10) {
     const batch = serviceArns.slice(i, i + 10);
-    const descResp = await ctx.ecs.send(new DescribeServicesCommand({ cluster, services: batch }));
+    const descResp = await ctx.provider.ecs.send(new DescribeServicesCommand({ cluster, services: batch }));
     allServices.push(...(descResp.services ?? []));
   }
 
