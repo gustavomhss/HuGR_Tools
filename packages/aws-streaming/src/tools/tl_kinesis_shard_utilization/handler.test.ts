@@ -9,9 +9,11 @@ vi.mock("@aws-sdk/client-kinesis", () => ({
 
 function makeCtx() {
   return {
-    kinesis: { send: vi.fn() },
-    kafka: { send: vi.fn() },
-    mq: { send: vi.fn() },
+    provider: {
+      kinesis: { send: vi.fn() },
+      kafka: { send: vi.fn() },
+      mq: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -21,7 +23,7 @@ describe("kinesisShardUtilizationHandler", () => {
 
   it("returns shard utilization for a provisioned stream", async () => {
     const ctx = makeCtx();
-    ctx.kinesis.send
+    ctx.provider.kinesis.send
       .mockResolvedValueOnce({
         StreamDescriptionSummary: {
           StreamName: "my-stream",
@@ -56,7 +58,7 @@ describe("kinesisShardUtilizationHandler", () => {
     const ctx = makeCtx();
     const err = new Error("Stream not found");
     err.name = "ResourceNotFoundException";
-    ctx.kinesis.send.mockRejectedValueOnce(err);
+    ctx.provider.kinesis.send.mockRejectedValueOnce(err);
 
     await expect(kinesisShardUtilizationHandler({ stream_name: "no-such" }, ctx))
       .rejects.toThrow("No data found");
@@ -64,7 +66,7 @@ describe("kinesisShardUtilizationHandler", () => {
 
   it("warns about single shard provisioned stream", async () => {
     const ctx = makeCtx();
-    ctx.kinesis.send
+    ctx.provider.kinesis.send
       .mockResolvedValueOnce({
         StreamDescriptionSummary: {
           StreamName: "tiny-stream",
@@ -86,7 +88,7 @@ describe("kinesisShardUtilizationHandler", () => {
 
   it("detects closed shards from resharding", async () => {
     const ctx = makeCtx();
-    ctx.kinesis.send
+    ctx.provider.kinesis.send
       .mockResolvedValueOnce({
         StreamDescriptionSummary: {
           StreamName: "resharded",

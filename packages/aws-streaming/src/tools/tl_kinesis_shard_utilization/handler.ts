@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsStreamingProvider } from "../../adapter/client.js";
 import type { KinesisShardUtilizationParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,14 +9,17 @@ import {
   ListShardsCommand,
 } from "@aws-sdk/client-kinesis";
 
-export const kinesisShardUtilizationHandler: ToolHandler = async (rawParams, ctx) => {
+export const kinesisShardUtilizationHandler = async (
+  rawParams: KinesisShardUtilizationParams,
+  ctx: ToolContext<AwsStreamingProvider>,
+): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "stream_name");
   const params = rawParams as unknown as KinesisShardUtilizationParams;
 
   const [summaryResp, shardsResp] = await Promise.allSettled([
-    ctx.kinesis.send(new DescribeStreamSummaryCommand({ StreamName: params.stream_name })),
-    ctx.kinesis.send(new ListShardsCommand({ StreamName: params.stream_name, MaxResults: 100 })),
+    ctx.provider.kinesis.send(new DescribeStreamSummaryCommand({ StreamName: params.stream_name })),
+    ctx.provider.kinesis.send(new ListShardsCommand({ StreamName: params.stream_name, MaxResults: 100 })),
   ]);
 
   if (summaryResp.status === "rejected") {

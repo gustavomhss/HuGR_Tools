@@ -9,9 +9,11 @@ vi.mock("@aws-sdk/client-kafka", () => ({
 
 function makeCtx() {
   return {
-    kinesis: { send: vi.fn() },
-    kafka: { send: vi.fn() },
-    mq: { send: vi.fn() },
+    provider: {
+      kinesis: { send: vi.fn() },
+      kafka: { send: vi.fn() },
+      mq: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -21,7 +23,7 @@ describe("mskBrokerStatusHandler", () => {
 
   it("returns broker details with bootstrap strings", async () => {
     const ctx = makeCtx();
-    ctx.kafka.send
+    ctx.provider.kafka.send
       .mockResolvedValueOnce({
         NodeInfoList: [
           {
@@ -77,7 +79,7 @@ describe("mskBrokerStatusHandler", () => {
 
   it("throws noDataError when no nodes", async () => {
     const ctx = makeCtx();
-    ctx.kafka.send
+    ctx.provider.kafka.send
       .mockResolvedValueOnce({ NodeInfoList: [] })
       .mockResolvedValueOnce({});
 
@@ -91,7 +93,7 @@ describe("mskBrokerStatusHandler", () => {
 
   it("warns when brokers in single AZ", async () => {
     const ctx = makeCtx();
-    ctx.kafka.send
+    ctx.provider.kafka.send
       .mockResolvedValueOnce({
         NodeInfoList: [
           {

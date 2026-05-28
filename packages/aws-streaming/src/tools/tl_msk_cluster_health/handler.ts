@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsStreamingProvider } from "../../adapter/client.js";
 import type { MskClusterHealthParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,12 +9,15 @@ import {
   DescribeClusterV2Command,
 } from "@aws-sdk/client-kafka";
 
-export const mskClusterHealthHandler: ToolHandler = async (rawParams, ctx) => {
+export const mskClusterHealthHandler = async (
+  rawParams: MskClusterHealthParams,
+  ctx: ToolContext<AwsStreamingProvider>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as MskClusterHealthParams;
 
   if (params.cluster_arn) {
     // Single cluster detailed health
-    const resp = await ctx.kafka.send(
+    const resp = await ctx.provider.kafka.send(
       new DescribeClusterV2Command({ ClusterArn: params.cluster_arn }),
     ).catch((err: Error) => {
       if (err.name === "NotFoundException") {
@@ -107,7 +111,7 @@ export const mskClusterHealthHandler: ToolHandler = async (rawParams, ctx) => {
   }
 
   // List all clusters
-  const listResp = await ctx.kafka.send(new ListClustersV2Command({ MaxResults: 100 }));
+  const listResp = await ctx.provider.kafka.send(new ListClustersV2Command({ MaxResults: 100 }));
   const clusters = listResp.ClusterInfoList ?? [];
 
   if (clusters.length === 0) {

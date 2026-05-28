@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsStreamingProvider } from "../../adapter/client.js";
 import type { KinesisConsumerStatusParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,12 +9,15 @@ import {
   DescribeStreamConsumerCommand,
 } from "@aws-sdk/client-kinesis";
 
-export const kinesisConsumerStatusHandler: ToolHandler = async (rawParams, ctx) => {
+export const kinesisConsumerStatusHandler = async (
+  rawParams: KinesisConsumerStatusParams,
+  ctx: ToolContext<AwsStreamingProvider>,
+): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "stream_arn");
   const params = rawParams as unknown as KinesisConsumerStatusParams;
 
-  const listResp = await ctx.kinesis.send(
+  const listResp = await ctx.provider.kinesis.send(
     new ListStreamConsumersCommand({ StreamARN: params.stream_arn, MaxResults: 100 }),
   );
 
@@ -25,7 +29,7 @@ export const kinesisConsumerStatusHandler: ToolHandler = async (rawParams, ctx) 
 
   // Fetch details for each consumer
   const detailPromises = consumers.map((c) =>
-    ctx.kinesis.send(
+    ctx.provider.kinesis.send(
       new DescribeStreamConsumerCommand({
         StreamARN: params.stream_arn,
         ConsumerName: c.ConsumerName,

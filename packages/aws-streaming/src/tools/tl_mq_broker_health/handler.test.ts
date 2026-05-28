@@ -9,9 +9,11 @@ vi.mock("@aws-sdk/client-mq", () => ({
 
 function makeCtx() {
   return {
-    kinesis: { send: vi.fn() },
-    kafka: { send: vi.fn() },
-    mq: { send: vi.fn() },
+    provider: {
+      kinesis: { send: vi.fn() },
+      kafka: { send: vi.fn() },
+      mq: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -21,7 +23,7 @@ describe("mqBrokerHealthHandler", () => {
 
   it("returns detailed health for a specific broker", async () => {
     const ctx = makeCtx();
-    ctx.mq.send.mockResolvedValueOnce({
+    ctx.provider.mq.send.mockResolvedValueOnce({
       BrokerName: "prod-broker",
       BrokerState: "RUNNING",
       EngineType: "ACTIVEMQ",
@@ -54,7 +56,7 @@ describe("mqBrokerHealthHandler", () => {
 
   it("lists all brokers when no broker_id provided", async () => {
     const ctx = makeCtx();
-    ctx.mq.send.mockResolvedValueOnce({
+    ctx.provider.mq.send.mockResolvedValueOnce({
       BrokerSummaries: [
         { BrokerName: "prod-broker", BrokerState: "RUNNING", EngineType: "ACTIVEMQ", DeploymentMode: "ACTIVE_STANDBY_MULTI_AZ" },
         { BrokerName: "dev-rabbit", BrokerState: "RUNNING", EngineType: "RABBITMQ", DeploymentMode: "SINGLE_INSTANCE" },
@@ -70,14 +72,14 @@ describe("mqBrokerHealthHandler", () => {
 
   it("throws noDataError when no brokers exist", async () => {
     const ctx = makeCtx();
-    ctx.mq.send.mockResolvedValueOnce({ BrokerSummaries: [] });
+    ctx.provider.mq.send.mockResolvedValueOnce({ BrokerSummaries: [] });
 
     await expect(mqBrokerHealthHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("flags security risks for publicly accessible single instance", async () => {
     const ctx = makeCtx();
-    ctx.mq.send.mockResolvedValueOnce({
+    ctx.provider.mq.send.mockResolvedValueOnce({
       BrokerName: "bad-broker",
       BrokerState: "RUNNING",
       EngineType: "RABBITMQ",
@@ -103,7 +105,7 @@ describe("mqBrokerHealthHandler", () => {
     const ctx = makeCtx();
     const err = new Error("Broker not found");
     err.name = "NotFoundException";
-    ctx.mq.send.mockRejectedValueOnce(err);
+    ctx.provider.mq.send.mockRejectedValueOnce(err);
 
     await expect(mqBrokerHealthHandler({ broker_id: "no-such" }, ctx))
       .rejects.toThrow("No data found");

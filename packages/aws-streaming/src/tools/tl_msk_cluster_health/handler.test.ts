@@ -9,9 +9,11 @@ vi.mock("@aws-sdk/client-kafka", () => ({
 
 function makeCtx() {
   return {
-    kinesis: { send: vi.fn() },
-    kafka: { send: vi.fn() },
-    mq: { send: vi.fn() },
+    provider: {
+      kinesis: { send: vi.fn() },
+      kafka: { send: vi.fn() },
+      mq: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -21,7 +23,7 @@ describe("mskClusterHealthHandler", () => {
 
   it("returns detailed health for a specific cluster", async () => {
     const ctx = makeCtx();
-    ctx.kafka.send.mockResolvedValueOnce({
+    ctx.provider.kafka.send.mockResolvedValueOnce({
       ClusterInfo: {
         ClusterName: "prod-kafka",
         State: "ACTIVE",
@@ -59,7 +61,7 @@ describe("mskClusterHealthHandler", () => {
 
   it("lists all clusters when no cluster_arn provided", async () => {
     const ctx = makeCtx();
-    ctx.kafka.send.mockResolvedValueOnce({
+    ctx.provider.kafka.send.mockResolvedValueOnce({
       ClusterInfoList: [
         { ClusterName: "prod-kafka", State: "ACTIVE", ClusterType: "PROVISIONED" },
         { ClusterName: "dev-kafka", State: "ACTIVE", ClusterType: "SERVERLESS" },
@@ -75,14 +77,14 @@ describe("mskClusterHealthHandler", () => {
 
   it("throws noDataError when no clusters exist", async () => {
     const ctx = makeCtx();
-    ctx.kafka.send.mockResolvedValueOnce({ ClusterInfoList: [] });
+    ctx.provider.kafka.send.mockResolvedValueOnce({ ClusterInfoList: [] });
 
     await expect(mskClusterHealthHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("flags security risks for plaintext encryption", async () => {
     const ctx = makeCtx();
-    ctx.kafka.send.mockResolvedValueOnce({
+    ctx.provider.kafka.send.mockResolvedValueOnce({
       ClusterInfo: {
         ClusterName: "insecure-kafka",
         State: "ACTIVE",

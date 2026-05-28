@@ -9,9 +9,11 @@ vi.mock("@aws-sdk/client-kinesis", () => ({
 
 function makeCtx() {
   return {
-    kinesis: { send: vi.fn() },
-    kafka: { send: vi.fn() },
-    mq: { send: vi.fn() },
+    provider: {
+      kinesis: { send: vi.fn() },
+      kafka: { send: vi.fn() },
+      mq: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -21,7 +23,7 @@ describe("kinesisConsumerStatusHandler", () => {
 
   it("returns consumer status for a stream", async () => {
     const ctx = makeCtx();
-    ctx.kinesis.send
+    ctx.provider.kinesis.send
       .mockResolvedValueOnce({
         Consumers: [
           {
@@ -59,7 +61,7 @@ describe("kinesisConsumerStatusHandler", () => {
 
   it("throws noDataError when no consumers", async () => {
     const ctx = makeCtx();
-    ctx.kinesis.send.mockResolvedValueOnce({ Consumers: [] });
+    ctx.provider.kinesis.send.mockResolvedValueOnce({ Consumers: [] });
 
     await expect(
       kinesisConsumerStatusHandler(
@@ -71,7 +73,7 @@ describe("kinesisConsumerStatusHandler", () => {
 
   it("flags non-active consumers", async () => {
     const ctx = makeCtx();
-    ctx.kinesis.send
+    ctx.provider.kinesis.send
       .mockResolvedValueOnce({
         Consumers: [
           {

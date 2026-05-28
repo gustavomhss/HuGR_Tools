@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsStreamingProvider } from "../../adapter/client.js";
 import type { KinesisStreamHealthParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -9,14 +10,17 @@ import {
   ListStreamConsumersCommand,
 } from "@aws-sdk/client-kinesis";
 
-export const kinesisStreamHealthHandler: ToolHandler = async (rawParams, ctx) => {
+export const kinesisStreamHealthHandler = async (
+  rawParams: KinesisStreamHealthParams,
+  ctx: ToolContext<AwsStreamingProvider>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as KinesisStreamHealthParams;
 
   if (params.stream_name) {
     // Single stream detailed health
     const [summaryResp, consumersResp] = await Promise.allSettled([
-      ctx.kinesis.send(new DescribeStreamSummaryCommand({ StreamName: params.stream_name })),
-      ctx.kinesis.send(new ListStreamConsumersCommand({ StreamARN: undefined })),
+      ctx.provider.kinesis.send(new DescribeStreamSummaryCommand({ StreamName: params.stream_name })),
+      ctx.provider.kinesis.send(new ListStreamConsumersCommand({ StreamARN: undefined })),
     ]);
 
     if (summaryResp.status === "rejected") {
@@ -101,7 +105,7 @@ export const kinesisStreamHealthHandler: ToolHandler = async (rawParams, ctx) =>
   }
 
   // List all streams with summary
-  const listResp = await ctx.kinesis.send(new ListStreamsCommand({ Limit: 100 }));
+  const listResp = await ctx.provider.kinesis.send(new ListStreamsCommand({ Limit: 100 }));
   const streamSummaries = listResp.StreamSummaries ?? [];
   const streamNames = listResp.StreamNames ?? [];
 

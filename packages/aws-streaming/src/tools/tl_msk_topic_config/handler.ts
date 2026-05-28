@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsStreamingProvider } from "../../adapter/client.js";
 import type { MskTopicConfigParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -10,13 +11,16 @@ import {
   DescribeConfigurationRevisionCommand,
 } from "@aws-sdk/client-kafka";
 
-export const mskTopicConfigHandler: ToolHandler = async (rawParams, ctx) => {
+export const mskTopicConfigHandler = async (
+  rawParams: MskTopicConfigParams,
+  ctx: ToolContext<AwsStreamingProvider>,
+): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "cluster_arn");
   const params = rawParams as unknown as MskTopicConfigParams;
 
   // Get cluster info to find the configuration ARN
-  const clusterResp = await ctx.kafka.send(
+  const clusterResp = await ctx.provider.kafka.send(
     new DescribeClusterV2Command({ ClusterArn: params.cluster_arn }),
   ).catch((err: Error) => {
     if (err.name === "NotFoundException") {
@@ -39,9 +43,9 @@ export const mskTopicConfigHandler: ToolHandler = async (rawParams, ctx) => {
   if (configArn) {
     // Fetch the configuration details and revision
     const [configResp, revisionResp] = await Promise.allSettled([
-      ctx.kafka.send(new DescribeConfigurationCommand({ Arn: configArn })),
+      ctx.provider.kafka.send(new DescribeConfigurationCommand({ Arn: configArn })),
       configRevision
-        ? ctx.kafka.send(
+        ? ctx.provider.kafka.send(
             new DescribeConfigurationRevisionCommand({
               Arn: configArn,
               Revision: configRevision,
@@ -125,7 +129,7 @@ export const mskTopicConfigHandler: ToolHandler = async (rawParams, ctx) => {
   }
 
   // Also list available configurations
-  const listResp = await ctx.kafka.send(new ListConfigurationsCommand({ MaxResults: 20 }));
+  const listResp = await ctx.provider.kafka.send(new ListConfigurationsCommand({ MaxResults: 20 }));
   const configs = listResp.Configurations ?? [];
   if (configs.length > 0) {
     sections.push(`\n## Available Configurations (${configs.length})`);
