@@ -4,9 +4,29 @@ import type { ZodType } from "zod";
 import type { User } from "../ports/identity.js";
 import type { Clock } from "../ports/clock.js";
 
+/**
+ * Optional pagination envelope. Tools that paginate their output (CSV with
+ * cursor, page tokens, etc.) attach this to the ToolResult so the host can
+ * surface "next page" hints uniformly.
+ */
+export interface PaginationInfo {
+  /** Total items available across all pages (if known). */
+  totalItems?: number;
+  /** Items included in this response. */
+  shownItems?: number;
+  /** Current offset/cursor. */
+  offset?: number | string;
+  /** Cursor / token to request the next page. */
+  nextCursor?: string;
+  /** Whether more items exist after this page. */
+  hasMore?: boolean;
+}
+
 export interface ToolResult {
   content: string;
   hints?: string[];
+  /** Optional pagination metadata for tools that page their output. */
+  pagination?: PaginationInfo;
 }
 
 export interface ToolContext<TProvider = unknown> {

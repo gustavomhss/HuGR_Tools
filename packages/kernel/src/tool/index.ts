@@ -1,1 +1,1 @@
-export type { ToolResult, ToolContext, ToolModule } from "./types.js";
+export type { ToolResult, ToolContext, ToolModule, PaginationInfo } from "./types.js";
