@@ -1,14 +1,18 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { EC2Client } from "../../adapter/client.js";
 import type { ElasticIpInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeAddressesCommand } from "@aws-sdk/client-ec2";
 
-export const elasticIpInventoryHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ElasticIpInventoryParams;
+export const elasticIpInventoryHandler = async (
+  rawParams: ElasticIpInventoryParams,
+  ctx: ToolContext<EC2Client>,
+): Promise<ToolResult> => {
+  const params = rawParams;
 
-  const response = await ctx.aws.send(new DescribeAddressesCommand({
+  const response = await ctx.provider.send(new DescribeAddressesCommand({
     AllocationIds: params.allocation_ids,
   }));
 
@@ -51,5 +55,5 @@ export const elasticIpInventoryHandler: ToolHandler = async (rawParams, ctx) => 
     ...(unassociated > 0 ? [`Release ${unassociated} unassociated EIP(s) to avoid charges`] : []),
   ];
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints };
 };

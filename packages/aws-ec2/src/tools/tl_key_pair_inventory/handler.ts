@@ -1,14 +1,18 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { EC2Client } from "../../adapter/client.js";
 import type { KeyPairInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeKeyPairsCommand } from "@aws-sdk/client-ec2";
 
-export const keyPairInventoryHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as KeyPairInventoryParams;
+export const keyPairInventoryHandler = async (
+  rawParams: KeyPairInventoryParams,
+  ctx: ToolContext<EC2Client>,
+): Promise<ToolResult> => {
+  const params = rawParams;
 
-  const response = await ctx.aws.send(new DescribeKeyPairsCommand({
+  const response = await ctx.provider.send(new DescribeKeyPairsCommand({
     KeyNames: params.key_names,
     IncludePublicKey: true,
   }));
@@ -53,5 +57,5 @@ export const keyPairInventoryHandler: ToolHandler = async (rawParams, ctx) => {
     "Consider using EC2 Instance Connect or SSM Session Manager instead of SSH key pairs",
   ];
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints };
 };

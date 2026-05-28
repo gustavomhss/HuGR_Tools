@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { EC2Client } from "../../adapter/client.js";
 import type { SecurityGroupAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -12,15 +13,18 @@ const DANGEROUS_PORT_NAMES: Record<number, string> = {
   1433: "MSSQL", 6379: "Redis", 27017: "MongoDB", 9200: "Elasticsearch", 11211: "Memcached",
 };
 
-export const securityGroupAuditHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as SecurityGroupAuditParams;
+export const securityGroupAuditHandler = async (
+  rawParams: SecurityGroupAuditParams,
+  ctx: ToolContext<EC2Client>,
+): Promise<ToolResult> => {
+  const params = rawParams;
 
   const filters: Filter[] = [];
   if (params.vpc_id) {
     filters.push({ Name: "vpc-id", Values: [params.vpc_id] });
   }
 
-  const response = await ctx.aws.send(new DescribeSecurityGroupsCommand({
+  const response = await ctx.provider.send(new DescribeSecurityGroupsCommand({
     GroupIds: params.group_ids,
     Filters: filters.length > 0 ? filters : undefined,
     MaxResults: Math.min(params.limit ?? 50, 1000),
@@ -161,5 +165,5 @@ export const securityGroupAuditHandler: ToolHandler = async (rawParams, ctx) => 
     ...(high > 0 ? [`HIGH: ${high} security group(s) with dangerous ports (SSH/RDP/DB) open to the internet`] : []),
   ];
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints };
 };

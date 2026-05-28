@@ -1,14 +1,18 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { EC2Client } from "../../adapter/client.js";
 import type { RegionServiceMapParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeRegionsCommand } from "@aws-sdk/client-ec2";
 
-export const regionServiceMapHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as RegionServiceMapParams;
+export const regionServiceMapHandler = async (
+  rawParams: RegionServiceMapParams,
+  ctx: ToolContext<EC2Client>,
+): Promise<ToolResult> => {
+  const params = rawParams;
 
-  const response = await ctx.aws.send(new DescribeRegionsCommand({
+  const response = await ctx.provider.send(new DescribeRegionsCommand({
     RegionNames: params.region_names,
     AllRegions: true,
   }));
@@ -51,5 +55,5 @@ export const regionServiceMapHandler: ToolHandler = async (rawParams, ctx) => {
     "Opt-in regions must be explicitly enabled in the AWS Management Console",
   ];
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints };
 };

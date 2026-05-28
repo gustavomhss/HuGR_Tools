@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { EC2Client } from "../../adapter/client.js";
 import type { InstanceHealthTriageParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -11,16 +12,19 @@ import {
   type Filter,
 } from "@aws-sdk/client-ec2";
 
-export const instanceHealthTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const instanceHealthTriageHandler = async (
+  rawParams: InstanceHealthTriageParams,
+  ctx: ToolContext<EC2Client>,
+): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "instance_id");
-  const params = rawParams as unknown as InstanceHealthTriageParams;
+  const params = rawParams;
 
   const instId = params.instance_id;
 
   const [rInst, rStatus] = await Promise.allSettled([
-    ctx.aws.send(new DescribeInstancesCommand({ InstanceIds: [instId] })),
-    ctx.aws.send(new DescribeInstanceStatusCommand({ InstanceIds: [instId], IncludeAllInstances: true })),
+    ctx.provider.send(new DescribeInstancesCommand({ InstanceIds: [instId] })),
+    ctx.provider.send(new DescribeInstanceStatusCommand({ InstanceIds: [instId], IncludeAllInstances: true })),
   ]);
 
   if (rInst.status === "rejected") {
@@ -51,10 +55,10 @@ export const instanceHealthTriageHandler: ToolHandler = async (rawParams, ctx) =
 
   const [rVolumes, rSgs] = await Promise.allSettled([
     volumeIds.length > 0
-      ? ctx.aws.send(new DescribeVolumesCommand({ VolumeIds: volumeIds }))
+      ? ctx.provider.send(new DescribeVolumesCommand({ VolumeIds: volumeIds }))
       : Promise.resolve({ Volumes: [] }),
     sgIds.length > 0
-      ? ctx.aws.send(new DescribeSecurityGroupsCommand({ GroupIds: sgIds }))
+      ? ctx.provider.send(new DescribeSecurityGroupsCommand({ GroupIds: sgIds }))
       : Promise.resolve({ SecurityGroups: [] }),
   ]);
 
@@ -181,5 +185,5 @@ export const instanceHealthTriageHandler: ToolHandler = async (rawParams, ctx) =
     ...(state === "stopped" ? ["Instance is stopped — check if intentional or if it crashed"] : []),
   ];
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints };
 };

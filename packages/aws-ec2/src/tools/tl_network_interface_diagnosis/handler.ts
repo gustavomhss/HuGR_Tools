@@ -1,12 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { EC2Client } from "../../adapter/client.js";
 import type { NetworkInterfaceDiagnosisParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeNetworkInterfacesCommand, type Filter } from "@aws-sdk/client-ec2";
 
-export const networkInterfaceDiagnosisHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as NetworkInterfaceDiagnosisParams;
+export const networkInterfaceDiagnosisHandler = async (
+  rawParams: NetworkInterfaceDiagnosisParams,
+  ctx: ToolContext<EC2Client>,
+): Promise<ToolResult> => {
+  const params = rawParams;
 
   const filters: Filter[] = [];
   if (params.instance_id) {
@@ -16,7 +20,7 @@ export const networkInterfaceDiagnosisHandler: ToolHandler = async (rawParams, c
     filters.push({ Name: "vpc-id", Values: [params.vpc_id] });
   }
 
-  const response = await ctx.aws.send(new DescribeNetworkInterfacesCommand({
+  const response = await ctx.provider.send(new DescribeNetworkInterfacesCommand({
     Filters: filters.length > 0 ? filters : undefined,
     MaxResults: Math.min(params.limit ?? 50, 1000),
   }));
@@ -76,5 +80,5 @@ export const networkInterfaceDiagnosisHandler: ToolHandler = async (rawParams, c
     ...(detachedCount > 0 ? [`${detachedCount} detached ENI(s) — consider cleaning up unused interfaces`] : []),
   ];
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints };
 };

@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("natGatewayOverviewHandler", () => {
@@ -15,7 +15,7 @@ describe("natGatewayOverviewHandler", () => {
 
   it("returns NAT gateway overview", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       NatGateways: [
         { NatGatewayId: "nat-001", State: "available", VpcId: "vpc-001", SubnetId: "subnet-001", ConnectivityType: "public", NatGatewayAddresses: [{ PublicIp: "54.1.2.3" }], CreateTime: new Date("2026-01-01"), Tags: [{ Key: "Name", Value: "prod-nat" }] },
       ],
@@ -29,7 +29,7 @@ describe("natGatewayOverviewHandler", () => {
 
   it("throws noDataError when no NAT gateways found", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ NatGateways: [] });
+    ctx.provider.send.mockResolvedValueOnce({ NatGateways: [] });
     await expect(natGatewayOverviewHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

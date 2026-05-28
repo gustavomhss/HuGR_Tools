@@ -1,4 +1,4 @@
-// AWS EC2 SDK client factory
+// AWS EC2 SDK client factory — adapter for @hugr/kernel
 // Auth: AWS default credential chain (env vars, IAM role, SSO, etc.)
 // SDK handles retry, backoff, and credential rotation automatically.
 

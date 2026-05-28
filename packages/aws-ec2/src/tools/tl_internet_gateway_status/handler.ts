@@ -1,19 +1,23 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { EC2Client } from "../../adapter/client.js";
 import type { InternetGatewayStatusParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeInternetGatewaysCommand, type Filter } from "@aws-sdk/client-ec2";
 
-export const internetGatewayStatusHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as InternetGatewayStatusParams;
+export const internetGatewayStatusHandler = async (
+  rawParams: InternetGatewayStatusParams,
+  ctx: ToolContext<EC2Client>,
+): Promise<ToolResult> => {
+  const params = rawParams;
 
   const filters: Filter[] = [];
   if (params.vpc_id) {
     filters.push({ Name: "attachment.vpc-id", Values: [params.vpc_id] });
   }
 
-  const response = await ctx.aws.send(new DescribeInternetGatewaysCommand({
+  const response = await ctx.provider.send(new DescribeInternetGatewaysCommand({
     Filters: filters.length > 0 ? filters : undefined,
   }));
 
@@ -53,5 +57,5 @@ export const internetGatewayStatusHandler: ToolHandler = async (rawParams, ctx) 
     ...(detachedCount > 0 ? [`${detachedCount} detached IGW(s) — consider cleaning up`] : []),
   ];
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints };
 };

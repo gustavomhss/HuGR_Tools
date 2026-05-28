@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("keyPairInventoryHandler", () => {
@@ -15,7 +15,7 @@ describe("keyPairInventoryHandler", () => {
 
   it("returns key pair inventory", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       KeyPairs: [
         { KeyName: "prod-key", KeyPairId: "key-001", KeyType: "ed25519", KeyFingerprint: "ab:cd:ef:12:34", CreateTime: new Date("2026-01-01") },
         { KeyName: "dev-key", KeyPairId: "key-002", KeyType: "rsa", KeyFingerprint: "12:34:56:78:90", CreateTime: new Date("2025-06-01") },
@@ -31,7 +31,7 @@ describe("keyPairInventoryHandler", () => {
 
   it("throws noDataError when no key pairs found", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ KeyPairs: [] });
+    ctx.provider.send.mockResolvedValueOnce({ KeyPairs: [] });
     await expect(keyPairInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { EC2Client } from "../../adapter/client.js";
 import type { VpcTopologySnapshotParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -12,29 +13,32 @@ import {
   type Filter,
 } from "@aws-sdk/client-ec2";
 
-export const vpcTopologySnapshotHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as VpcTopologySnapshotParams;
+export const vpcTopologySnapshotHandler = async (
+  rawParams: VpcTopologySnapshotParams,
+  ctx: ToolContext<EC2Client>,
+): Promise<ToolResult> => {
+  const params = rawParams;
 
   const vpcFilters: Filter[] = params.vpc_id
     ? [{ Name: "vpc-id", Values: [params.vpc_id] }]
     : [];
 
   const [rVpcs, rSubnets, rRts, rIgws, rNgws] = await Promise.allSettled([
-    ctx.aws.send(new DescribeVpcsCommand({
+    ctx.provider.send(new DescribeVpcsCommand({
       VpcIds: params.vpc_id ? [params.vpc_id] : undefined,
     })),
-    ctx.aws.send(new DescribeSubnetsCommand({
+    ctx.provider.send(new DescribeSubnetsCommand({
       Filters: vpcFilters.length > 0 ? vpcFilters : undefined,
     })),
-    ctx.aws.send(new DescribeRouteTablesCommand({
+    ctx.provider.send(new DescribeRouteTablesCommand({
       Filters: vpcFilters.length > 0 ? vpcFilters : undefined,
     })),
-    ctx.aws.send(new DescribeInternetGatewaysCommand({
+    ctx.provider.send(new DescribeInternetGatewaysCommand({
       Filters: params.vpc_id
         ? [{ Name: "attachment.vpc-id", Values: [params.vpc_id] }]
         : undefined,
     })),
-    ctx.aws.send(new DescribeNatGatewaysCommand({
+    ctx.provider.send(new DescribeNatGatewaysCommand({
       Filter: params.vpc_id
         ? [{ Name: "vpc-id", Values: [params.vpc_id] }]
         : undefined,
@@ -135,5 +139,5 @@ export const vpcTopologySnapshotHandler: ToolHandler = async (rawParams, ctx) =>
     ...(igws.length === 0 ? ["No internet gateways found — this VPC has no internet access"] : []),
   ];
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints };
 };

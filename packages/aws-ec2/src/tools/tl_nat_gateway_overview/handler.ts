@@ -1,19 +1,23 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { EC2Client } from "../../adapter/client.js";
 import type { NatGatewayOverviewParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeNatGatewaysCommand, type Filter } from "@aws-sdk/client-ec2";
 
-export const natGatewayOverviewHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as NatGatewayOverviewParams;
+export const natGatewayOverviewHandler = async (
+  rawParams: NatGatewayOverviewParams,
+  ctx: ToolContext<EC2Client>,
+): Promise<ToolResult> => {
+  const params = rawParams;
 
   const filter: Filter[] = [];
   if (params.vpc_id) {
     filter.push({ Name: "vpc-id", Values: [params.vpc_id] });
   }
 
-  const response = await ctx.aws.send(new DescribeNatGatewaysCommand({
+  const response = await ctx.provider.send(new DescribeNatGatewaysCommand({
     Filter: filter.length > 0 ? filter : undefined,
     MaxResults: 100,
   }));
@@ -67,5 +71,5 @@ export const natGatewayOverviewHandler: ToolHandler = async (rawParams, ctx) => 
     ...(failed > 0 ? [`CRITICAL: ${failed} NAT gateway(s) in failed state`] : []),
   ];
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints };
 };

@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("instanceStatusCheckHandler", () => {
@@ -15,7 +15,7 @@ describe("instanceStatusCheckHandler", () => {
 
   it("returns status check results", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       InstanceStatuses: [
         { InstanceId: "i-001", InstanceState: { Name: "running" }, SystemStatus: { Status: "ok" }, InstanceStatus: { Status: "ok" }, AvailabilityZone: "us-east-1a", Events: [] },
         { InstanceId: "i-002", InstanceState: { Name: "running" }, SystemStatus: { Status: "impaired" }, InstanceStatus: { Status: "ok" }, AvailabilityZone: "us-east-1b", Events: [] },
@@ -30,7 +30,7 @@ describe("instanceStatusCheckHandler", () => {
 
   it("throws noDataError when no statuses found", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ InstanceStatuses: [] });
+    ctx.provider.send.mockResolvedValueOnce({ InstanceStatuses: [] });
     await expect(instanceStatusCheckHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

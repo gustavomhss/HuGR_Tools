@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("imageCatalogHandler", () => {
@@ -15,7 +15,7 @@ describe("imageCatalogHandler", () => {
 
   it("returns AMI catalog", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       Images: [
         { ImageId: "ami-001", Name: "my-app-v1", State: "available", Architecture: "x86_64", Public: false, CreationDate: "2026-01-15", PlatformDetails: "Linux/UNIX" },
         { ImageId: "ami-002", Name: "my-app-v2", State: "available", Architecture: "arm64", Public: true, CreationDate: "2026-03-01", PlatformDetails: "Linux/UNIX" },
@@ -31,7 +31,7 @@ describe("imageCatalogHandler", () => {
 
   it("throws noDataError when no AMIs found", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ Images: [] });
+    ctx.provider.send.mockResolvedValueOnce({ Images: [] });
     await expect(imageCatalogHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

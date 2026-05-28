@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("routeTableAnalysisHandler", () => {
@@ -15,7 +15,7 @@ describe("routeTableAnalysisHandler", () => {
 
   it("returns route table analysis", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       RouteTables: [
         {
           RouteTableId: "rtb-001", VpcId: "vpc-001",
@@ -38,7 +38,7 @@ describe("routeTableAnalysisHandler", () => {
 
   it("throws noDataError when no route tables found", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ RouteTables: [] });
+    ctx.provider.send.mockResolvedValueOnce({ RouteTables: [] });
     await expect(routeTableAnalysisHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

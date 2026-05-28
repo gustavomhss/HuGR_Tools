@@ -1,19 +1,23 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { EC2Client } from "../../adapter/client.js";
 import type { RouteTableAnalysisParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeRouteTablesCommand, type Filter } from "@aws-sdk/client-ec2";
 
-export const routeTableAnalysisHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as RouteTableAnalysisParams;
+export const routeTableAnalysisHandler = async (
+  rawParams: RouteTableAnalysisParams,
+  ctx: ToolContext<EC2Client>,
+): Promise<ToolResult> => {
+  const params = rawParams;
 
   const filters: Filter[] = [];
   if (params.vpc_id) {
     filters.push({ Name: "vpc-id", Values: [params.vpc_id] });
   }
 
-  const response = await ctx.aws.send(new DescribeRouteTablesCommand({
+  const response = await ctx.provider.send(new DescribeRouteTablesCommand({
     Filters: filters.length > 0 ? filters : undefined,
   }));
 
@@ -68,5 +72,5 @@ export const routeTableAnalysisHandler: ToolHandler = async (rawParams, ctx) => 
     "Use tl_nat_gateway_overview for NAT gateway details",
   ];
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints };
 };

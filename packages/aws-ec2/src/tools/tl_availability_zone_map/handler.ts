@@ -1,14 +1,18 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { EC2Client } from "../../adapter/client.js";
 import type { AvailabilityZoneMapParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeAvailabilityZonesCommand } from "@aws-sdk/client-ec2";
 
-export const availabilityZoneMapHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as AvailabilityZoneMapParams;
+export const availabilityZoneMapHandler = async (
+  rawParams: AvailabilityZoneMapParams,
+  ctx: ToolContext<EC2Client>,
+): Promise<ToolResult> => {
+  const params = rawParams;
 
-  const response = await ctx.aws.send(new DescribeAvailabilityZonesCommand({
+  const response = await ctx.provider.send(new DescribeAvailabilityZonesCommand({
     ZoneNames: params.zone_names,
     AllAvailabilityZones: true,
   }));
@@ -61,5 +65,5 @@ export const availabilityZoneMapHandler: ToolHandler = async (rawParams, ctx) =>
     "Zone IDs (e.g., use1-az1) are consistent across accounts, unlike zone names",
   ];
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints };
 };

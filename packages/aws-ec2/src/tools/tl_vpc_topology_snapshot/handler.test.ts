@@ -11,7 +11,7 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("vpcTopologySnapshotHandler", () => {
@@ -19,7 +19,7 @@ describe("vpcTopologySnapshotHandler", () => {
 
   it("returns VPC topology", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         Vpcs: [{ VpcId: "vpc-001", CidrBlock: "10.0.0.0/16", State: "available", IsDefault: false, Tags: [{ Key: "Name", Value: "prod-vpc" }] }],
       })
@@ -45,7 +45,7 @@ describe("vpcTopologySnapshotHandler", () => {
 
   it("throws noDataError when no VPCs found", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ Vpcs: [] })
       .mockResolvedValueOnce({ Subnets: [] })
       .mockResolvedValueOnce({ RouteTables: [] })

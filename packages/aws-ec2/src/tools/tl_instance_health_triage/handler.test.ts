@@ -10,7 +10,7 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("instanceHealthTriageHandler", () => {
@@ -18,7 +18,7 @@ describe("instanceHealthTriageHandler", () => {
 
   it("returns detailed instance health", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         Reservations: [{
           Instances: [{

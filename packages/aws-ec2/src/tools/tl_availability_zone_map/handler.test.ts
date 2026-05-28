@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("availabilityZoneMapHandler", () => {
@@ -15,7 +15,7 @@ describe("availabilityZoneMapHandler", () => {
 
   it("returns AZ map with zone details", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       AvailabilityZones: [
         { ZoneName: "us-east-1a", ZoneId: "use1-az1", State: "available", ZoneType: "availability-zone", GroupName: "us-east-1" },
         { ZoneName: "us-east-1b", ZoneId: "use1-az2", State: "available", ZoneType: "availability-zone", GroupName: "us-east-1" },
@@ -32,7 +32,7 @@ describe("availabilityZoneMapHandler", () => {
 
   it("throws noDataError when no zones found", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ AvailabilityZones: [] });
+    ctx.provider.send.mockResolvedValueOnce({ AvailabilityZones: [] });
     await expect(availabilityZoneMapHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

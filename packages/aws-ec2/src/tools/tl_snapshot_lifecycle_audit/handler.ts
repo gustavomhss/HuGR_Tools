@@ -1,19 +1,23 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { EC2Client } from "../../adapter/client.js";
 import type { SnapshotLifecycleAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeSnapshotsCommand, type Filter } from "@aws-sdk/client-ec2";
 
-export const snapshotLifecycleAuditHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as SnapshotLifecycleAuditParams;
+export const snapshotLifecycleAuditHandler = async (
+  rawParams: SnapshotLifecycleAuditParams,
+  ctx: ToolContext<EC2Client>,
+): Promise<ToolResult> => {
+  const params = rawParams;
 
   const filters: Filter[] = [];
   if (params.volume_id) {
     filters.push({ Name: "volume-id", Values: [params.volume_id] });
   }
 
-  const response = await ctx.aws.send(new DescribeSnapshotsCommand({
+  const response = await ctx.provider.send(new DescribeSnapshotsCommand({
     OwnerIds: ["self"],
     Filters: filters.length > 0 ? filters : undefined,
     MaxResults: Math.min(params.limit ?? 50, 1000),
@@ -75,5 +79,5 @@ export const snapshotLifecycleAuditHandler: ToolHandler = async (rawParams, ctx)
     ...(oldCount > 0 ? [`${oldCount} snapshot(s) older than 90 days — review retention policy`] : []),
   ];
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints };
 };
