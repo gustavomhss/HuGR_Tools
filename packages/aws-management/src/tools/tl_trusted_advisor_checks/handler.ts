@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsManagementProvider } from "../../adapter/client.js";
 import type { TrustedAdvisorChecksParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,12 +9,12 @@ import {
   DescribeTrustedAdvisorCheckSummariesCommand,
 } from "@aws-sdk/client-support";
 
-export const trustedAdvisorChecksHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as TrustedAdvisorChecksParams;
+export const trustedAdvisorChecksHandler = async (rawParams: TrustedAdvisorChecksParams, ctx: ToolContext<AwsManagementProvider>): Promise<ToolResult> => {
+  const params = rawParams;
   const language = params.language ?? "en";
 
   // Get all available checks
-  const checksResp = await ctx.aws.support.send(
+  const checksResp = await ctx.provider.support.send(
     new DescribeTrustedAdvisorChecksCommand({ language }),
   );
   const checks = checksResp.checks ?? [];
@@ -24,7 +25,7 @@ export const trustedAdvisorChecksHandler: ToolHandler = async (rawParams, ctx) =
 
   // Get summaries for all checks
   const checkIds = checks.map((c) => c.id).filter((id): id is string => !!id);
-  const summariesResp = await ctx.aws.support.send(
+  const summariesResp = await ctx.provider.support.send(
     new DescribeTrustedAdvisorCheckSummariesCommand({ checkIds }),
   );
   const summaries = summariesResp.summaries ?? [];

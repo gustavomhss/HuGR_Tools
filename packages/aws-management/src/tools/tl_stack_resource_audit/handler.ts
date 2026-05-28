@@ -1,14 +1,15 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsManagementProvider } from "../../adapter/client.js";
 import type { StackResourceAuditParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { ListStackResourcesCommand } from "@aws-sdk/client-cloudformation";
 
-export const stackResourceAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const stackResourceAuditHandler = async (rawParams: StackResourceAuditParams, ctx: ToolContext<AwsManagementProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "stack_name");
-  const params = rawParams as unknown as StackResourceAuditParams;
+  const params = rawParams;
 
   const stackName = params.stack_name;
 
@@ -24,7 +25,7 @@ export const stackResourceAuditHandler: ToolHandler = async (rawParams, ctx) => 
   }> = [];
 
   do {
-    const resp = await ctx.aws.cloudformation.send(
+    const resp = await ctx.provider.cloudformation.send(
       new ListStackResourcesCommand({
         StackName: stackName,
         NextToken: nextToken,

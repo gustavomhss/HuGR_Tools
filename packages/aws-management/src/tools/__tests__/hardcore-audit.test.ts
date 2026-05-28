@@ -1,7 +1,7 @@
 /**
  * HARDCORE AUDIT TEST SUITE -- AWS Management Toolkit (8 tools)
  * ---------------------------------------------------------------
- * All tests mock ctx.aws.{cloudformation,servicecatalog,support}.send — no real AWS calls.
+ * All tests mock ctx.provider.{cloudformation,servicecatalog,support}.send — no real AWS calls.
  *
  * Sections:
  *   1. INPUT VALIDATION (tools with empty/null/wrong-type params)
@@ -12,7 +12,7 @@
 
 import { describe, it, expect, vi, afterEach } from "vitest";
 import * as fc from "fast-check";
-import type { ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 // --- Mock all AWS SDK commands ---
@@ -98,7 +98,7 @@ function makeCtx(overrides?: {
   cloudformation?: (cmd: unknown) => unknown;
   servicecatalog?: (cmd: unknown) => unknown;
   support?: (cmd: unknown) => unknown;
-}): ToolContext {
+}): ToolContext<any> {
   const cfSend = vi.fn().mockImplementation((cmd: Record<string, unknown>) => {
     if (overrides?.cloudformation) return Promise.resolve(overrides.cloudformation(cmd));
     return Promise.resolve(defaultCfResponse(cmd));
@@ -113,7 +113,7 @@ function makeCtx(overrides?: {
   });
 
   return {
-    aws: {
+    provider: {
       cloudformation: { send: cfSend },
       servicecatalog: { send: scSend },
       support: { send: spSend },

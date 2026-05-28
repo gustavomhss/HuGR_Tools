@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsManagementProvider } from "../../adapter/client.js";
 import type { StackDriftDetectionParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -12,15 +13,15 @@ import {
 const POLL_INTERVAL_MS = 2_000;
 const MAX_POLLS = 15;
 
-export const stackDriftDetectionHandler: ToolHandler = async (rawParams, ctx) => {
+export const stackDriftDetectionHandler = async (rawParams: StackDriftDetectionParams, ctx: ToolContext<AwsManagementProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "stack_name");
-  const params = rawParams as unknown as StackDriftDetectionParams;
+  const params = rawParams;
 
   const stackName = params.stack_name;
 
   // Initiate drift detection
-  const detectResp = await ctx.aws.cloudformation.send(
+  const detectResp = await ctx.provider.cloudformation.send(
     new DetectStackDriftCommand({ StackName: stackName }),
   );
   const detectionId = detectResp.StackDriftDetectionId;
@@ -35,7 +36,7 @@ export const stackDriftDetectionHandler: ToolHandler = async (rawParams, ctx) =>
   let timestamp = "";
 
   for (let i = 0; i < MAX_POLLS; i++) {
-    const statusResp = await ctx.aws.cloudformation.send(
+    const statusResp = await ctx.provider.cloudformation.send(
       new DescribeStackDriftDetectionStatusCommand({
         StackDriftDetectionId: detectionId,
       }),
@@ -59,7 +60,7 @@ export const stackDriftDetectionHandler: ToolHandler = async (rawParams, ctx) =>
 
   // If drifted, get resource-level details
   if (driftStatus === "DRIFTED" && driftedCount > 0) {
-    const driftsResp = await ctx.aws.cloudformation.send(
+    const driftsResp = await ctx.provider.cloudformation.send(
       new DescribeStackResourceDriftsCommand({
         StackName: stackName,
         StackResourceDriftStatusFilters: ["MODIFIED", "DELETED"],

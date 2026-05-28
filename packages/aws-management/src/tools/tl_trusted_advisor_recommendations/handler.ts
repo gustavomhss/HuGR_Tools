@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsManagementProvider } from "../../adapter/client.js";
 import type { TrustedAdvisorRecommendationsParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,14 +9,14 @@ import {
   DescribeTrustedAdvisorCheckResultCommand,
 } from "@aws-sdk/client-support";
 
-export const trustedAdvisorRecommendationsHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as TrustedAdvisorRecommendationsParams;
+export const trustedAdvisorRecommendationsHandler = async (rawParams: TrustedAdvisorRecommendationsParams, ctx: ToolContext<AwsManagementProvider>): Promise<ToolResult> => {
+  const params = rawParams;
   const category = params.category;
   const language = params.language ?? "en";
   const limit = params.limit ?? 10;
 
   // Get all checks
-  const checksResp = await ctx.aws.support.send(
+  const checksResp = await ctx.provider.support.send(
     new DescribeTrustedAdvisorChecksCommand({ language }),
   );
   const allChecks = checksResp.checks ?? [];
@@ -34,7 +35,7 @@ export const trustedAdvisorRecommendationsHandler: ToolHandler = async (rawParam
   const checksToInspect = categoryChecks.slice(0, limit);
   const results = await Promise.allSettled(
     checksToInspect.map((check) =>
-      ctx.aws.support.send(
+      ctx.provider.support.send(
         new DescribeTrustedAdvisorCheckResultCommand({
           checkId: check.id!,
           language,

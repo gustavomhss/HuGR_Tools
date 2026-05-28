@@ -10,7 +10,7 @@ vi.mock("@aws-sdk/client-cloudformation", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       cloudformation: { send: vi.fn() },
       servicecatalog: { send: vi.fn() },
       support: { send: vi.fn() },
@@ -24,7 +24,7 @@ describe("stackDriftDetectionHandler", () => {
 
   it("detects drift and returns drifted resources", async () => {
     const ctx = makeCtx();
-    ctx.aws.cloudformation.send
+    ctx.provider.cloudformation.send
       // DetectStackDrift
       .mockResolvedValueOnce({ StackDriftDetectionId: "detect-123" })
       // DescribeStackDriftDetectionStatus — completed immediately
@@ -63,7 +63,7 @@ describe("stackDriftDetectionHandler", () => {
 
   it("reports IN_SYNC when no drift detected", async () => {
     const ctx = makeCtx();
-    ctx.aws.cloudformation.send
+    ctx.provider.cloudformation.send
       .mockResolvedValueOnce({ StackDriftDetectionId: "detect-456" })
       .mockResolvedValueOnce({
         DetectionStatus: "DETECTION_COMPLETE",
@@ -84,7 +84,7 @@ describe("stackDriftDetectionHandler", () => {
 
   it("throws noDataError when detection ID not returned", async () => {
     const ctx = makeCtx();
-    ctx.aws.cloudformation.send.mockResolvedValueOnce({});
+    ctx.provider.cloudformation.send.mockResolvedValueOnce({});
 
     await expect(stackDriftDetectionHandler({ stack_name: "ghost" }, ctx)).rejects.toThrow("No data found");
   });

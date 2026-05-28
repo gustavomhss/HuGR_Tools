@@ -10,7 +10,7 @@ vi.mock("@aws-sdk/client-cloudformation", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       cloudformation: { send: vi.fn() },
       servicecatalog: { send: vi.fn() },
       support: { send: vi.fn() },
@@ -24,7 +24,7 @@ describe("stackFailureTriageHandler", () => {
 
   it("triages a specific failed stack with root cause", async () => {
     const ctx = makeCtx();
-    ctx.aws.cloudformation.send
+    ctx.provider.cloudformation.send
       // DescribeStackEvents
       .mockResolvedValueOnce({
         StackEvents: [
@@ -50,7 +50,7 @@ describe("stackFailureTriageHandler", () => {
 
   it("discovers failed stacks across account when no stack_name given", async () => {
     const ctx = makeCtx();
-    ctx.aws.cloudformation.send
+    ctx.provider.cloudformation.send
       // ListStacks
       .mockResolvedValueOnce({
         StackSummaries: [
@@ -83,7 +83,7 @@ describe("stackFailureTriageHandler", () => {
 
   it("throws noDataError when no failed stacks found", async () => {
     const ctx = makeCtx();
-    ctx.aws.cloudformation.send.mockResolvedValueOnce({ StackSummaries: [] });
+    ctx.provider.cloudformation.send.mockResolvedValueOnce({ StackSummaries: [] });
 
     await expect(stackFailureTriageHandler({}, ctx)).rejects.toThrow("No data found");
   });

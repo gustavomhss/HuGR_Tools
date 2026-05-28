@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-cloudformation", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       cloudformation: { send: vi.fn() },
       servicecatalog: { send: vi.fn() },
       support: { send: vi.fn() },
@@ -22,7 +22,7 @@ describe("stackResourceAuditHandler", () => {
 
   it("returns resource list with type distribution", async () => {
     const ctx = makeCtx();
-    ctx.aws.cloudformation.send.mockResolvedValueOnce({
+    ctx.provider.cloudformation.send.mockResolvedValueOnce({
       StackResourceSummaries: [
         { LogicalResourceId: "WebBucket", PhysicalResourceId: "my-bucket-123", ResourceType: "AWS::S3::Bucket", ResourceStatus: "CREATE_COMPLETE", DriftInformation: { StackResourceDriftStatus: "IN_SYNC" } },
         { LogicalResourceId: "ApiFunction", PhysicalResourceId: "my-func-456", ResourceType: "AWS::Lambda::Function", ResourceStatus: "CREATE_COMPLETE", DriftInformation: { StackResourceDriftStatus: "MODIFIED" } },
@@ -40,7 +40,7 @@ describe("stackResourceAuditHandler", () => {
 
   it("highlights failed resources", async () => {
     const ctx = makeCtx();
-    ctx.aws.cloudformation.send.mockResolvedValueOnce({
+    ctx.provider.cloudformation.send.mockResolvedValueOnce({
       StackResourceSummaries: [
         { LogicalResourceId: "BrokenResource", ResourceType: "AWS::EC2::Instance", ResourceStatus: "CREATE_FAILED", DriftInformation: {} },
         { LogicalResourceId: "OkResource", ResourceType: "AWS::S3::Bucket", ResourceStatus: "CREATE_COMPLETE", DriftInformation: {} },
@@ -59,7 +59,7 @@ describe("stackResourceAuditHandler", () => {
 
   it("throws noDataError when no resources", async () => {
     const ctx = makeCtx();
-    ctx.aws.cloudformation.send.mockResolvedValueOnce({ StackResourceSummaries: [] });
+    ctx.provider.cloudformation.send.mockResolvedValueOnce({ StackResourceSummaries: [] });
 
     await expect(stackResourceAuditHandler({ stack_name: "empty" }, ctx)).rejects.toThrow("No data found");
   });

@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-support", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       cloudformation: { send: vi.fn() },
       servicecatalog: { send: vi.fn() },
       support: { send: vi.fn() },
@@ -23,7 +23,7 @@ describe("trustedAdvisorRecommendationsHandler", () => {
 
   it("returns detailed recommendations for cost_optimizing", async () => {
     const ctx = makeCtx();
-    ctx.aws.support.send
+    ctx.provider.support.send
       // DescribeTrustedAdvisorChecks
       .mockResolvedValueOnce({
         checks: [
@@ -65,7 +65,7 @@ describe("trustedAdvisorRecommendationsHandler", () => {
 
   it("returns security recommendations with flagged resources", async () => {
     const ctx = makeCtx();
-    ctx.aws.support.send
+    ctx.provider.support.send
       .mockResolvedValueOnce({
         checks: [
           { id: "chk-sec-1", name: "Security Groups - Unrestricted Access", category: "security", description: "Checks for open security groups" },
@@ -88,7 +88,7 @@ describe("trustedAdvisorRecommendationsHandler", () => {
 
   it("throws noDataError when no checks for category", async () => {
     const ctx = makeCtx();
-    ctx.aws.support.send.mockResolvedValueOnce({
+    ctx.provider.support.send.mockResolvedValueOnce({
       checks: [
         { id: "chk-1", name: "Some Check", category: "security" },
       ],
@@ -101,7 +101,7 @@ describe("trustedAdvisorRecommendationsHandler", () => {
 
   it("handles check result fetch failures gracefully", async () => {
     const ctx = makeCtx();
-    ctx.aws.support.send
+    ctx.provider.support.send
       .mockResolvedValueOnce({
         checks: [
           { id: "chk-perf-1", name: "CloudFront Alt Names", category: "performance" },

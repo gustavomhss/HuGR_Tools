@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsManagementProvider } from "../../adapter/client.js";
 import type { ChangesetReviewParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,17 +9,17 @@ import {
   DescribeChangeSetCommand,
 } from "@aws-sdk/client-cloudformation";
 
-export const changesetReviewHandler: ToolHandler = async (rawParams, ctx) => {
+export const changesetReviewHandler = async (rawParams: ChangesetReviewParams, ctx: ToolContext<AwsManagementProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "stack_name");
-  const params = rawParams as unknown as ChangesetReviewParams;
+  const params = rawParams;
 
   const stackName = params.stack_name;
   const sections: string[] = [];
 
   if (params.changeset_name) {
     // Describe a specific changeset in detail
-    const descResp = await ctx.aws.cloudformation.send(
+    const descResp = await ctx.provider.cloudformation.send(
       new DescribeChangeSetCommand({
         StackName: stackName,
         ChangeSetName: params.changeset_name,
@@ -84,7 +85,7 @@ export const changesetReviewHandler: ToolHandler = async (rawParams, ctx) => {
     }
   } else {
     // List all changesets for the stack
-    const listResp = await ctx.aws.cloudformation.send(
+    const listResp = await ctx.provider.cloudformation.send(
       new ListChangeSetsCommand({ StackName: stackName }),
     );
     const changesets = listResp.Summaries ?? [];

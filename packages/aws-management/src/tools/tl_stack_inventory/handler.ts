@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsManagementProvider } from "../../adapter/client.js";
 import type { StackInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -9,8 +10,8 @@ import {
   type StackStatus,
 } from "@aws-sdk/client-cloudformation";
 
-export const stackInventoryHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as StackInventoryParams;
+export const stackInventoryHandler = async (rawParams: StackInventoryParams, ctx: ToolContext<AwsManagementProvider>): Promise<ToolResult> => {
+  const params = rawParams;
   const maxItems = params.limit ?? 50;
 
   // ListStacks returns summary info including deleted stacks
@@ -18,7 +19,7 @@ export const stackInventoryHandler: ToolHandler = async (rawParams, ctx) => {
     ? [params.status_filter as StackStatus]
     : undefined;
 
-  const listResp = await ctx.aws.cloudformation.send(
+  const listResp = await ctx.provider.cloudformation.send(
     new ListStacksCommand({ StackStatusFilter: statusFilter }),
   );
   let summaries = listResp.StackSummaries ?? [];
@@ -41,7 +42,7 @@ export const stackInventoryHandler: ToolHandler = async (rawParams, ctx) => {
     // DescribeStacks only takes one name at a time for non-wildcard, so batch individually
     const descResults = await Promise.allSettled(
       detailNames.map((name) =>
-        ctx.aws.cloudformation.send(new DescribeStacksCommand({ StackName: name })),
+        ctx.provider.cloudformation.send(new DescribeStacksCommand({ StackName: name })),
       ),
     );
 

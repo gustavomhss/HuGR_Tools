@@ -14,8 +14,8 @@
  *   5. Content contains expected keywords where applicable
  */
 import { describe, it, expect, afterAll } from "vitest";
-import type { ToolContext } from "../../server.js";
-import { createAwsClients } from "../../aws/client.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import { createAwsManagementProvider, type AwsManagementProvider } from "../../adapter/client.js";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 // --- Handler imports (all 8 tools) ---
@@ -34,9 +34,9 @@ const AWS_SECRET = process.env.AWS_SECRET_ACCESS_KEY ?? "";
 const HAS_CREDS = AWS_KEY.length > 5 && AWS_SECRET.length > 5;
 
 // --- Context factory ---
-function makeCtx(): ToolContext {
+function makeCtx(): ToolContext<AwsManagementProvider> {
   return {
-    aws: createAwsClients({
+    provider: createAwsManagementProvider({
       accessKeyId: AWS_KEY,
       secretAccessKey: AWS_SECRET,
       region: process.env.AWS_REGION ?? "us-east-1",
@@ -221,7 +221,7 @@ describe.skipIf(!HAS_CREDS)("Integration: All 8 AWS Management Tools", () => {
     const ctx = makeCtx();
     try {
       const { ListStacksCommand } = await import("@aws-sdk/client-cloudformation");
-      const resp = await ctx.aws.cloudformation.send(new ListStacksCommand({ StackStatusFilter: ["CREATE_COMPLETE", "UPDATE_COMPLETE"] }));
+      const resp = await ctx.provider.cloudformation.send(new ListStacksCommand({ StackStatusFilter: ["CREATE_COMPLETE", "UPDATE_COMPLETE"] }));
       const stacks = resp.StackSummaries ?? [];
       if (stacks.length > 0 && stacks[0]!.StackName) {
         REAL_STACK_NAME = stacks[0]!.StackName;

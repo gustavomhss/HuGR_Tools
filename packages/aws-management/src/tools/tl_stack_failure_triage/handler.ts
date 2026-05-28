@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsManagementProvider } from "../../adapter/client.js";
 import type { StackFailureTriageParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -20,8 +21,8 @@ const FAILED_STATUSES: StackStatus[] = [
   "UPDATE_FAILED",
 ];
 
-export const stackFailureTriageHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as StackFailureTriageParams;
+export const stackFailureTriageHandler = async (rawParams: StackFailureTriageParams, ctx: ToolContext<AwsManagementProvider>): Promise<ToolResult> => {
+  const params = rawParams;
   const maxItems = params.limit ?? 10;
 
   let stackNames: string[] = [];
@@ -30,7 +31,7 @@ export const stackFailureTriageHandler: ToolHandler = async (rawParams, ctx) => 
     stackNames = [params.stack_name];
   } else {
     // Find all failed stacks
-    const listResp = await ctx.aws.cloudformation.send(
+    const listResp = await ctx.provider.cloudformation.send(
       new ListStacksCommand({ StackStatusFilter: FAILED_STATUSES }),
     );
     const summaries = listResp.StackSummaries ?? [];
@@ -58,10 +59,10 @@ export const stackFailureTriageHandler: ToolHandler = async (rawParams, ctx) => 
 
     // Get stack events (most recent first) to find failure reason
     const [eventsResult, resourcesResult] = await Promise.allSettled([
-      ctx.aws.cloudformation.send(
+      ctx.provider.cloudformation.send(
         new DescribeStackEventsCommand({ StackName: stackName }),
       ),
-      ctx.aws.cloudformation.send(
+      ctx.provider.cloudformation.send(
         new ListStackResourcesCommand({ StackName: stackName }),
       ),
     ]);

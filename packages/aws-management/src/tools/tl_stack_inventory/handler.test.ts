@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-cloudformation", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       cloudformation: { send: vi.fn() },
       servicecatalog: { send: vi.fn() },
       support: { send: vi.fn() },
@@ -23,7 +23,7 @@ describe("stackInventoryHandler", () => {
 
   it("returns stack list with status distribution", async () => {
     const ctx = makeCtx();
-    ctx.aws.cloudformation.send
+    ctx.provider.cloudformation.send
       .mockResolvedValueOnce({
         StackSummaries: [
           { StackName: "web-app", StackStatus: "CREATE_COMPLETE", CreationTimestamp: new Date("2026-01-01"), TemplateDescription: "Web application" },
@@ -51,14 +51,14 @@ describe("stackInventoryHandler", () => {
 
   it("throws noDataError when no stacks", async () => {
     const ctx = makeCtx();
-    ctx.aws.cloudformation.send.mockResolvedValueOnce({ StackSummaries: [] });
+    ctx.provider.cloudformation.send.mockResolvedValueOnce({ StackSummaries: [] });
 
     await expect(stackInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("filters by status", async () => {
     const ctx = makeCtx();
-    ctx.aws.cloudformation.send
+    ctx.provider.cloudformation.send
       .mockResolvedValueOnce({
         StackSummaries: [
           { StackName: "failed-stack", StackStatus: "DELETE_FAILED", CreationTimestamp: new Date("2026-01-01") },
