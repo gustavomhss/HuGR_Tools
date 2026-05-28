@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("log_custom_destinations", () => {
   it("returns CSV with custom destinations", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.listLogCustomDestinations as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.listLogCustomDestinations as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           id: "dest-1",

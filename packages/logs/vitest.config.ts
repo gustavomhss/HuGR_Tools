@@ -8,7 +8,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["packages/logs/test/**/*.test.ts"],
+    include: ["test/**/*.test.ts"],
     environment: "node",
     coverage: {
       provider: "v8",

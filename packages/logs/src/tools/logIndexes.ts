@@ -2,7 +2,8 @@
 // Lists configured log indexes with order via getLogIndexOrder + listLogIndexes
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { LogIndexesParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -17,16 +18,19 @@ interface LogIndexRow {
   order: string;
 }
 
-export const logIndexesHandler: ToolHandler = async (rawParams, ctx) => {
+export const logIndexesHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as LogIndexesParams;
   const detail = params.detail as DetailLevel;
 
   // Fetch index order and index list in parallel
   const [orderRaw, indexesRaw] = await Promise.all([
-    ctx.datadog.getLogIndexOrder() as Promise<{
+    ctx.provider.getLogIndexOrder() as Promise<{
       index_names?: string[];
     }>,
-    ctx.datadog.listLogIndexes() as Promise<{
+    ctx.provider.listLogIndexes() as Promise<{
       indexes?: Array<{
         name?: string;
         filter?: { query?: string };

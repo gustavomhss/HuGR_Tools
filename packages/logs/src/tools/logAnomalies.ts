@@ -2,7 +2,8 @@
 // Detects anomalous log patterns by comparing current vs baseline period.
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { LogAnomaliesParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -21,7 +22,10 @@ interface Bucket {
   computes: Record<string, number>;
 }
 
-export const logAnomaliesHandler: ToolHandler = async (rawParams, ctx) => {
+export const logAnomaliesHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as LogAnomaliesParams;
   const now = Date.now();
   const windowMs = TIMEFRAME_MS[params.timeframe]!;
@@ -41,12 +45,12 @@ export const logAnomaliesHandler: ToolHandler = async (rawParams, ctx) => {
 
   // Fetch current and baseline in parallel
   const [currentRaw, baselineRaw] = await Promise.all([
-    ctx.datadog.aggregateLogs({
+    ctx.provider.aggregateLogs({
       filter: { query, from: currentFrom, to: currentTo },
       group_by: [{ facet: "@message_pattern", limit: 20 }],
       compute: [{ aggregation: "count" }],
     }) as Promise<{ data?: { buckets?: Bucket[] } }>,
-    ctx.datadog.aggregateLogs({
+    ctx.provider.aggregateLogs({
       filter: { query, from: baselineFrom, to: baselineTo },
       group_by: [{ facet: "@message_pattern", limit: 20 }],
       compute: [{ aggregation: "count" }],

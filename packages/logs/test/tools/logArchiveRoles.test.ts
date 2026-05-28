@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("log_archive_roles", () => {
   it("returns CSV with roles", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.listLogArchiveRoles as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.listLogArchiveRoles as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { id: "role-1", type: "roles", attributes: { name: "Admin" } },
         { id: "role-2", type: "roles", attributes: { name: "Read Only" } },

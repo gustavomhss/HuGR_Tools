@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("log_tail", () => {
   it("returns CSV with recent logs", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: "2024-01-01T12:00:00Z", service: "checkout", tags: ["source:python"], status: "info", message: "Order created" } },
         { attributes: { timestamp: "2024-01-01T12:01:00Z", service: "checkout", tags: ["source:python"], status: "warn", message: "Slow payment" } },
@@ -23,7 +23,7 @@ describe("log_tail", () => {
 
   it("throws noDataError when no logs found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     await expect(
       logTailHandler(
@@ -35,7 +35,7 @@ describe("log_tail", () => {
 
   it("uses 5-minute window regardless of other params", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: "2024-01-01T12:00:00Z", service: "svc", status: "info", message: "test" } },
       ],
@@ -46,7 +46,7 @@ describe("log_tail", () => {
       ctx,
     );
 
-    const mockFn = ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>;
+    const mockFn = ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>;
     const call = mockFn.mock.calls[0]![0];
     const fromMs = new Date(call.filter.from).getTime();
     const toMs = new Date(call.filter.to).getTime();
@@ -67,7 +67,7 @@ describe("log_tail", () => {
         message: `Log entry ${i}`,
       },
     }));
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: logs });
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: logs });
 
     const result = await logTailHandler(
       { service: "web", environment: "production", limit: 20, detail: "concise" },

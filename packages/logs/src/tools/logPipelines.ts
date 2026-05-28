@@ -2,7 +2,8 @@
 // Lists configured log pipelines with order via getLogPipelineOrder + listLogPipelines
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { LogPipelinesParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -15,16 +16,19 @@ interface LogPipelineRow {
   order: string;
 }
 
-export const logPipelinesHandler: ToolHandler = async (rawParams, ctx) => {
+export const logPipelinesHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as LogPipelinesParams;
   const detail = params.detail as DetailLevel;
 
   // Fetch pipeline order and pipeline list in parallel
   const [orderRaw, pipelines] = await Promise.all([
-    ctx.datadog.getLogPipelineOrder() as Promise<{
+    ctx.provider.getLogPipelineOrder() as Promise<{
       pipeline_ids?: string[];
     }>,
-    ctx.datadog.listLogPipelines() as Promise<
+    ctx.provider.listLogPipelines() as Promise<
       Array<{
         id?: string;
         name?: string;

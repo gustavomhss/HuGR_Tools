@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("log_user_restrictions", () => {
   it("returns CSV with user restrictions", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getLogUserRestrictionQueries as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getLogUserRestrictionQueries as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           id: "rq-1",

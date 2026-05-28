@@ -2,7 +2,8 @@
 // Aggregates logs by message pattern for a service, computing count and pct of total.
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { LogPatternsParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -20,7 +21,10 @@ interface Bucket {
   computes: Record<string, number>;
 }
 
-export const logPatternsHandler: ToolHandler = async (rawParams, ctx) => {
+export const logPatternsHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as LogPatternsParams;
   const now = Date.now();
   const windowMs = TIMEFRAME_MS[params.timeframe]!;
@@ -32,7 +36,7 @@ export const logPatternsHandler: ToolHandler = async (rawParams, ctx) => {
 
   const query = `service:${escapeQueryValue(service)} env:${escapeQueryValue(env)}`;
 
-  const raw = (await ctx.datadog.aggregateLogs({
+  const raw = (await ctx.provider.aggregateLogs({
     filter: { query, from, to },
     group_by: [{ facet: "@message_pattern", limit: 20 }],
     compute: [{ aggregation: "count" }],

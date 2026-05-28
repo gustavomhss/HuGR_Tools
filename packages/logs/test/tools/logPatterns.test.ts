@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("log_patterns", () => {
   it("returns CSV with log patterns", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         buckets: [
           { by: { "@message_pattern": "GET /api/* 200" }, computes: { c0: 500 } },
@@ -26,7 +26,7 @@ describe("log_patterns", () => {
 
   it("throws noDataError when no patterns", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { buckets: [] },
     });
 
@@ -40,7 +40,7 @@ describe("log_patterns", () => {
 
   it("computes correct pct_of_total", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         buckets: [
           { by: { "@message_pattern": "pattern_a" }, computes: { c0: 750 } },
@@ -64,7 +64,7 @@ describe("log_patterns", () => {
       by: { "@message_pattern": `pattern_${i}` },
       computes: { c0: 1000 - i * 50 },
     }));
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { buckets },
     });
 
@@ -81,7 +81,7 @@ describe("log_patterns", () => {
 
   it("includes environment in query", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         buckets: [
           { by: { "@message_pattern": "GET /api/*" }, computes: { c0: 100 } },
@@ -94,7 +94,7 @@ describe("log_patterns", () => {
       ctx,
     );
 
-    const call = (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    const call = (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls[0][0];
     expect(call.filter.query).toContain("env:staging");
     expect(call.filter.query).toContain("service:api");
   });

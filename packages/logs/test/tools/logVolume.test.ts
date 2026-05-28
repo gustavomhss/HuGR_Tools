@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("log_volume", () => {
   it("returns CSV with volume breakdown", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         buckets: [
           { by: { service: "checkout", source: "java", status: "info" }, computes: { c0: 5000 } },
@@ -28,7 +28,7 @@ describe("log_volume", () => {
 
   it("throws noDataError when no volume data", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { buckets: [] },
     });
 
@@ -47,7 +47,7 @@ describe("log_volume", () => {
       by: { service: `svc-${i}`, source: "java", status: "info" },
       computes: { c0: 1000 - i * 10 },
     }));
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { buckets },
     });
 
@@ -64,7 +64,7 @@ describe("log_volume", () => {
 
   it("filters by service when provided", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         buckets: [
           { by: { service: "api-gateway", source: "go", status: "info" }, computes: { c0: 2000 } },
@@ -77,7 +77,7 @@ describe("log_volume", () => {
       ctx,
     );
 
-    const call = (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    const call = (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls[0][0];
     expect(call.filter.query).toContain("service:api-gateway");
     expect(call.filter.query).toContain("env:production");
   });

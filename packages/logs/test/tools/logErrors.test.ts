@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("log_errors", () => {
   it("returns CSV with error logs", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: "2024-01-01T12:00:00Z", service: "api", tags: ["source:python"], status: "error", message: "ValueError: invalid input", attributes: { error: { kind: "ValueError" } } } },
         { attributes: { timestamp: "2024-01-01T12:01:00Z", service: "api", tags: ["source:python"], status: "critical", message: "OutOfMemory", attributes: { error: { type: "OOM" } } } },
@@ -21,14 +21,14 @@ describe("log_errors", () => {
     expect(result.hints).toContain("Found 2 error/critical logs in 1h");
 
     // Verify env is in the query
-    const mockFn = ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>;
+    const mockFn = ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>;
     const call = mockFn.mock.calls[0]![0];
     expect(call.filter.query).toContain("env:production");
   });
 
   it("throws noDataError when no errors found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     await expect(
       logErrorsHandler(
@@ -40,7 +40,7 @@ describe("log_errors", () => {
 
   it("identifies top source in hints", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: "2024-01-01T12:00:00Z", service: "api", tags: ["source:python"], status: "error", message: "err1" } },
         { attributes: { timestamp: "2024-01-01T12:01:00Z", service: "api", tags: ["source:python"], status: "error", message: "err2" } },
@@ -59,7 +59,7 @@ describe("log_errors", () => {
   it("truncates long messages to 200 chars", async () => {
     const ctx = createMockContext();
     const longMessage = "A".repeat(300);
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: "2024-01-01T12:00:00Z", service: "api", tags: ["source:python"], status: "error", message: longMessage } },
       ],
@@ -88,7 +88,7 @@ describe("log_errors", () => {
         attributes: { error: { kind: "RuntimeError" } },
       },
     }));
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: logs });
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: logs });
 
     const result = await logErrorsHandler(
       { service: "api", environment: "production", timeframe: "1h", detail: "concise" },

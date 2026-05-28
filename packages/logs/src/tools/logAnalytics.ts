@@ -2,7 +2,8 @@
 // Runs custom aggregation queries on Datadog logs with flexible group_by and compute.
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { LogAnalyticsParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -13,7 +14,10 @@ interface Bucket {
   computes: Record<string, number>;
 }
 
-export const logAnalyticsHandler: ToolHandler = async (rawParams, ctx) => {
+export const logAnalyticsHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as LogAnalyticsParams;
   const now = Date.now();
   const windowMs = TIMEFRAME_MS[params.timeframe]!;
@@ -37,7 +41,7 @@ export const logAnalyticsHandler: ToolHandler = async (rawParams, ctx) => {
     compute.push(computeEntry);
   }
 
-  const raw = (await ctx.datadog.aggregateLogs({
+  const raw = (await ctx.provider.aggregateLogs({
     filter: { query, from, to },
     group_by: [{ facet: params.group_by }],
     compute,
