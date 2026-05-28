@@ -1,0 +1,1 @@
+{"plugins":["@stryker-mutator/vitest-runner"],"mutate":["src/tools/tl_period_revenue_export/handler.ts"],"testRunner":"vitest","reporters":["json"],"timeoutMS":60000,"dryRunTimeoutMinutes":10,"thresholds":{"break":null},"vitest":{"configFile":"vitest.stryker.config.ts"},"ignoreStatic":true}

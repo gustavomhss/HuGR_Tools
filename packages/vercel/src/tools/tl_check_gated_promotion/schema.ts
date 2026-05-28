@@ -1,0 +1,39 @@
+import { z } from "zod";
+
+export const CheckGatedPromotionInput = z.object({
+  project_id: z
+    .string()
+    .describe("The Vercel project ID or name to retrieve deployments for"),
+  mode: z
+    .string()
+    .describe(
+      "Operational mode: 'pre_promotion' to assess alias swap readiness, or 'pipeline_unblock' to diagnose a blocking CI check",
+    ),
+  deployment_id: z
+    .string()
+    .optional()
+    .describe(
+      "Specific deployment ID to inspect directly, bypassing the deployment list step when the target deployment is already known",
+    ),
+  branch: z
+    .string()
+    .optional()
+    .default("main")
+    .describe(
+      "Git branch name to filter candidate deployments by when listing (e.g. main, feature/my-branch)",
+    ),
+  alias: z
+    .string()
+    .optional()
+    .describe(
+      "The production alias name to check against (e.g. my-project.vercel.app). Used in pre_promotion mode to determine whether the alias already points to this deployment",
+    ),
+  team_id: z
+    .string()
+    .optional()
+    .describe(
+      "Vercel team ID to scope all API calls to a specific team account; omit to use the personal account",
+    ),
+});
+
+export type CheckGatedPromotionParams = z.infer<typeof CheckGatedPromotionInput>;

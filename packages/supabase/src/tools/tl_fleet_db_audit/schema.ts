@@ -1,0 +1,18 @@
+import { z } from "zod";
+
+export const FleetDbAuditInput = z.object({
+  project_refs: z
+    .array(z.string())
+    .optional()
+    .describe(
+      "List of project refs to restrict the audit to. If omitted or empty, all projects across all 37 workers are audited.",
+    ),
+  org_id: z
+    .string()
+    .optional()
+    .describe(
+      "Organization ID used to filter projects. If omitted, projects across all organizations are included in the audit.",
+    ),
+});
+
+export type FleetDbAuditParams = z.infer<typeof FleetDbAuditInput>;

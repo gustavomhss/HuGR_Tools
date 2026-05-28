@@ -1,0 +1,46 @@
+import { z } from "zod";
+
+export const AuthorizationPatternAnalysisInput = z.object({
+  analysis_mode: z
+    .string()
+    .describe(
+      "Adaptive analysis mode selector: 'spend_spike' groups authorizations by MCC and cardholder to surface anomalous spend concentration; 'decline_rate' ranks decline reason codes by frequency and total impact amount.",
+    ),
+  created_gte: z
+    .number()
+    .describe(
+      "Unix timestamp (seconds since epoch) for the start of the analysis window. All authorizations created at or after this time are included in the pattern computation.",
+    ),
+  created_lte: z
+    .number()
+    .optional()
+    .describe(
+      "Unix timestamp (seconds since epoch) for the end of the analysis window. If omitted, defaults to the current time.",
+    ),
+  card_id: z
+    .string()
+    .optional()
+    .describe(
+      "Optional Issuing card ID (ic_xxx) to restrict authorization analysis to a single card's authorization history.",
+    ),
+  cardholder_id: z
+    .string()
+    .optional()
+    .describe(
+      "Optional Issuing cardholder ID (ich_xxx) to restrict analysis to authorizations from a specific cardholder.",
+    ),
+  status: z
+    .string()
+    .optional()
+    .describe(
+      "Optional filter for authorization status. Accepted values: 'pending', 'closed', or 'reversed'. Omit to include all statuses.",
+    ),
+  limit: z
+    .number()
+    .default(100)
+    .describe(
+      "Maximum number of authorizations to retrieve (1–100). Defaults to 100 for comprehensive pattern analysis across the time window.",
+    ),
+});
+
+export type AuthorizationPatternAnalysisParams = z.infer<typeof AuthorizationPatternAnalysisInput>;

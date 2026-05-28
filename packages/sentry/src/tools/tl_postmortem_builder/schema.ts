@@ -1,0 +1,19 @@
+import { z } from "zod";
+
+export const PostmortemBuilderInput = z.object({
+  organization_slug: z
+    .string()
+    .describe("The Sentry organization slug or ID used to scope all API requests"),
+  incident_id: z
+    .string()
+    .describe("The numeric ID of the resolved Sentry incident to build a postmortem for"),
+  include_system_activity: z
+    .boolean()
+    .optional()
+    .default(false)
+    .describe(
+      "When true, includes system-generated activity entries (user: null) in addition to human responder actions in the timeline",
+    ),
+});
+
+export type PostmortemBuilderParams = z.infer<typeof PostmortemBuilderInput>;

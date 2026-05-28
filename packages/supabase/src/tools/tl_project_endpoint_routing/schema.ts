@@ -1,0 +1,18 @@
+import { z } from "zod";
+
+export const ProjectEndpointRoutingInput = z.object({
+  project_ref: z
+    .string()
+    .describe(
+      "The Supabase project reference identifier (e.g. abcdefghijkl) used to scope endpoint routing queries to a specific project",
+    ),
+  mode: z
+    .string()
+    .optional()
+    .default("investigation")
+    .describe(
+      "Execution mode: 'investigation' for single-project routing deep-dive, or 'audit' for fleet-wide endpoint routing scan across all accessible projects",
+    ),
+});
+
+export type ProjectEndpointRoutingParams = z.infer<typeof ProjectEndpointRoutingInput>;

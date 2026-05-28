@@ -1,0 +1,21 @@
+import { z } from "zod";
+
+export const RedirectDeploymentVerifyInput = z.object({
+  project_id: z.string().describe(
+    "Project ID (required). Bulk redirects are scoped per project in the Vercel API.",
+  ),
+  mode: z.string().describe(
+    "Operation mode: 'baseline' captures current redirect count before a write operation; 'verify' computes delta against expected_count and returns go/no-go",
+  ),
+  expected_count: z.number().optional().describe(
+    "Expected total redirect count after the operation; required when mode is 'verify' to compute the delta assertion and produce a verdict",
+  ),
+  team_id: z.string().optional().describe(
+    "Vercel team ID to scope the bulk redirect queries; defaults to personal account if omitted",
+  ),
+  limit: z.number().optional().default(100).describe(
+    "Maximum number of redirect entries to retrieve per list page for sampling; controls pagination page size",
+  ),
+});
+
+export type RedirectDeploymentVerifyParams = z.infer<typeof RedirectDeploymentVerifyInput>;

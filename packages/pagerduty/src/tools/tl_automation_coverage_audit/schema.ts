@@ -1,0 +1,24 @@
+import { z } from "zod";
+
+export const AutomationCoverageAuditInput = z.object({
+  mode: z
+    .string()
+    .describe(
+      "Audit mode: 'routing_coverage' maps services to Ruleset and EventOrchestration ownership by team; 'workflow_gap' identifies services with no incident workflow trigger associations.",
+    ),
+  team_id: z
+    .string()
+    .optional()
+    .describe(
+      "Restrict analysis to services and rulesets owned by this team ID. If omitted, all teams are included in the audit.",
+    ),
+  limit: z
+    .number()
+    .optional()
+    .default(100)
+    .describe(
+      "Maximum number of services to return per page when listing services. Applies to the /services API call.",
+    ),
+});
+
+export type AutomationCoverageAuditParams = z.infer<typeof AutomationCoverageAuditInput>;

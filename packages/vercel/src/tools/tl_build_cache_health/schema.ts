@@ -1,0 +1,22 @@
+import { z } from "zod";
+
+export const BuildCacheHealthInput = z.object({
+  project_id: z
+    .string()
+    .describe("The Vercel project ID or name to investigate for build cache regressions"),
+  team_id: z
+    .string()
+    .optional()
+    .describe(
+      "Vercel team ID or slug to scope the investigation to a specific team account",
+    ),
+  limit: z
+    .number()
+    .optional()
+    .default(10)
+    .describe(
+      "Number of recent deployments to analyze for build time regression detection",
+    ),
+});
+
+export type BuildCacheHealthParams = z.infer<typeof BuildCacheHealthInput>;

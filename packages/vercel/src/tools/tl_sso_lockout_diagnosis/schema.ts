@@ -1,0 +1,19 @@
+import { z } from "zod";
+
+export const SsoLockoutDiagnosisInput = z.object({
+  team_id: z.string().describe("The Vercel team ID to investigate for the SSO lockout incident"),
+  user_email: z
+    .string()
+    .describe(
+      "The email address of the user experiencing the SSO lockout to check membership and pending invitations",
+    ),
+  member_limit: z
+    .number()
+    .optional()
+    .default(100)
+    .describe(
+      "Maximum number of team members to retrieve per page when searching for the locked-out user",
+    ),
+});
+
+export type SsoLockoutDiagnosisParams = z.infer<typeof SsoLockoutDiagnosisInput>;

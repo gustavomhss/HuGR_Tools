@@ -1,0 +1,18 @@
+import { z } from "zod";
+
+export const DomainRegistrarOpsInput = z.object({
+  domain: z.string().describe(
+    "The fully qualified domain name to investigate (e.g., 'example.com'). Used as path parameter in availability and price lookups.",
+  ),
+  team_id: z.string().optional().describe(
+    "Vercel team ID to scope registrar operations to a specific team. Omit to use personal account.",
+  ),
+  mode: z.string().optional().default("acquisition").describe(
+    "Workflow mode: 'acquisition' for new domain purchase readiness check, or 'transfer' for domain transfer initiation context.",
+  ),
+  limit: z.number().optional().default(50).describe(
+    "Maximum number of registrar portfolio domains to return in the portfolio listing section.",
+  ),
+});
+
+export type DomainRegistrarOpsParams = z.infer<typeof DomainRegistrarOpsInput>;

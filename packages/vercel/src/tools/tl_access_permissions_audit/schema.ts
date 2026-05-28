@@ -1,0 +1,15 @@
+import { z } from "zod";
+
+export const AccessPermissionsAuditInput = z.object({
+  team_id: z.string().describe(
+    "The Vercel team ID (e.g. team_xxxx) that owns the access groups being audited. Scopes all API calls to this organization.",
+  ),
+  mode: z.string().optional().default("quarterly_audit").describe(
+    "Audit mode selector. Use 'quarterly_audit' to generate a SOC 2 evidence table of all access groups and their members. Use 'ghost_sweep' to detect members present in access groups who are no longer active team members.",
+  ),
+  access_group_id: z.string().optional().describe(
+    "Specific access group ID or name to audit. If omitted, all access groups in the team are audited. Useful for targeted single-group review.",
+  ),
+});
+
+export type AccessPermissionsAuditParams = z.infer<typeof AccessPermissionsAuditInput>;

@@ -17,6 +17,8 @@ dist/
 # Test / mutation / coverage artifacts
 coverage/
 .stryker-tmp/
+stryker-results/
+reports/mutation/
 *.log
 
 # Forge generated parser caches (regeneratable from OpenAPI specs)

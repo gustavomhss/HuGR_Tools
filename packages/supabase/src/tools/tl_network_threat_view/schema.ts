@@ -1,0 +1,17 @@
+import { z } from "zod";
+
+export const NetworkThreatViewInput = z.object({
+  project_ref: z
+    .string()
+    .describe(
+      "Supabase project reference identifier (short alphanumeric string, e.g. 'abcdefghijkl')",
+    ),
+  ip_addresses: z
+    .array(z.string())
+    .optional()
+    .describe(
+      "Optional list of specific IP addresses or CIDR ranges to filter network bans. Omit to retrieve all active bans.",
+    ),
+});
+
+export type NetworkThreatViewParams = z.infer<typeof NetworkThreatViewInput>;

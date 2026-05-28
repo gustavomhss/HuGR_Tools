@@ -1,0 +1,18 @@
+import { z } from "zod";
+
+export const AlertNoiseAuditInput = z.object({
+  organization_slug: z.string().describe(
+    "Sentry organization slug or numeric ID that scopes all API calls for the alert noise audit",
+  ),
+  lookback_days: z.number().optional().default(30).describe(
+    "Number of past days to include when counting incidents per alert rule; controls the analysis time window",
+  ),
+  top_n: z.number().optional().default(10).describe(
+    "Maximum number of noisiest alert rules to include in the ranked output table",
+  ),
+  project_ids: z.array(z.string()).optional().default([]).describe(
+    "Array of project slugs or IDs to filter alert rules by project scope; omit to include all projects",
+  ),
+});
+
+export type AlertNoiseAuditParams = z.infer<typeof AlertNoiseAuditInput>;

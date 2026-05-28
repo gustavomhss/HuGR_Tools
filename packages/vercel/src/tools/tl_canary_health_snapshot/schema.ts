@@ -1,0 +1,24 @@
+import { z } from "zod";
+
+export const CanaryHealthSnapshotInput = z.object({
+  project_id_or_name: z
+    .string()
+    .describe(
+      "The Vercel project ID or name for which to retrieve the canary health snapshot.",
+    ),
+  team_id: z
+    .string()
+    .optional()
+    .describe(
+      "Vercel team ID to scope all API calls. Defaults to personal account if omitted.",
+    ),
+  deployment_limit: z
+    .number()
+    .optional()
+    .default(10)
+    .describe(
+      "Maximum number of recent production deployments to retrieve when listing project deployments.",
+    ),
+});
+
+export type CanaryHealthSnapshotParams = z.infer<typeof CanaryHealthSnapshotInput>;
