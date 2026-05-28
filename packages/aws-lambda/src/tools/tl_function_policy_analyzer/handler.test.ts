@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-lambda", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("functionPolicyAnalyzerHandler", () => {
@@ -22,7 +22,7 @@ describe("functionPolicyAnalyzerHandler", () => {
         { Sid: "PublicAccess", Effect: "Allow", Principal: "*", Action: "lambda:InvokeFunction" },
       ],
     });
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ Policy: policy })
       .mockResolvedValueOnce({ Configuration: { FunctionName: "my-func" } });
 
@@ -37,7 +37,7 @@ describe("functionPolicyAnalyzerHandler", () => {
     const ctx = makeCtx();
     const err = new Error("Not found");
     err.name = "ResourceNotFoundException";
-    ctx.aws.send
+    ctx.provider.send
       .mockRejectedValueOnce(err)
       .mockResolvedValueOnce({ Configuration: { FunctionName: "my-func" } });
 

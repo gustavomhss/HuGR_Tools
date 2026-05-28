@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-lambda", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("layerDependencyAuditHandler", () => {
@@ -16,7 +16,7 @@ describe("layerDependencyAuditHandler", () => {
 
   it("returns formatted layer audit", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         Layers: [
           { LayerName: "my-layer", LatestMatchingVersion: { Version: 3, CompatibleRuntimes: ["python3.12"], CompatibleArchitectures: ["x86_64"], Description: "Shared utils" } },
@@ -37,7 +37,7 @@ describe("layerDependencyAuditHandler", () => {
 
   it("throws noDataError when no layers found", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ Layers: [] });
+    ctx.provider.send.mockResolvedValueOnce({ Layers: [] });
 
     await expect(layerDependencyAuditHandler({}, ctx)).rejects.toThrow("No data found");
   });

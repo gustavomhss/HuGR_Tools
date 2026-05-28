@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-lambda", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("eventSourceTriageHandler", () => {
@@ -15,7 +15,7 @@ describe("eventSourceTriageHandler", () => {
 
   it("returns formatted event source mappings", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       EventSourceMappings: [
         { UUID: "abc12345-6789", EventSourceArn: "arn:aws:sqs:us-east-1:123:queue1", FunctionArn: "arn:aws:lambda:us-east-1:123:function:my-func", State: "Enabled", BatchSize: 10, LastProcessingResult: "OK" },
         { UUID: "def12345-6789", EventSourceArn: "arn:aws:kinesis:us-east-1:123:stream/s1", FunctionArn: "arn:aws:lambda:us-east-1:123:function:kinesis-func", State: "Disabled", BatchSize: 100, LastProcessingResult: "PROBLEM: Function error", ParallelizationFactor: 5 },
@@ -31,14 +31,14 @@ describe("eventSourceTriageHandler", () => {
 
   it("throws noDataError when no mappings found", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ EventSourceMappings: [] });
+    ctx.provider.send.mockResolvedValueOnce({ EventSourceMappings: [] });
 
     await expect(eventSourceTriageHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("filters by function name", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       EventSourceMappings: [
         { UUID: "abc-123", EventSourceArn: "arn:aws:sqs:us-east-1:123:q", FunctionArn: "arn:aws:lambda:us-east-1:123:function:f", State: "Enabled", BatchSize: 10, LastProcessingResult: "OK" },
       ],

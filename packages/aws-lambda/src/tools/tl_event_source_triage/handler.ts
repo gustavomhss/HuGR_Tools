@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { LambdaClient } from "../../adapter/client.js";
 import type { EventSourceTriageParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -7,7 +8,10 @@ import {
   ListEventSourceMappingsCommand,
 } from "@aws-sdk/client-lambda";
 
-export const eventSourceTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const eventSourceTriageHandler = async (
+  rawParams: EventSourceTriageParams,
+  ctx: ToolContext<LambdaClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as EventSourceTriageParams;
   const maxItems = params.limit ?? 50;
 
@@ -15,7 +19,7 @@ export const eventSourceTriageHandler: ToolHandler = async (rawParams, ctx) => {
   if (params.function_name) cmdInput.FunctionName = params.function_name;
   if (params.event_source_arn) cmdInput.EventSourceArn = params.event_source_arn;
 
-  const response = await ctx.aws.send(new ListEventSourceMappingsCommand(cmdInput));
+  const response = await ctx.provider.send(new ListEventSourceMappingsCommand(cmdInput));
   const mappings = response.EventSourceMappings ?? [];
 
   if (mappings.length === 0) {

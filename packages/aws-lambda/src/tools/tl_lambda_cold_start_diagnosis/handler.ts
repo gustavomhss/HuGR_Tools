@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { LambdaClient } from "../../adapter/client.js";
 import type { LambdaColdStartDiagnosisParams } from "./schema.js";
 import type { ColdStartRisk } from "./types.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,13 +9,16 @@ import {
   GetAccountSettingsCommand,
 } from "@aws-sdk/client-lambda";
 
-export const lambdaColdStartDiagnosisHandler: ToolHandler = async (rawParams, ctx) => {
+export const lambdaColdStartDiagnosisHandler = async (
+  rawParams: LambdaColdStartDiagnosisParams,
+  ctx: ToolContext<LambdaClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as LambdaColdStartDiagnosisParams;
   const maxItems = params.limit ?? 50;
 
   const [rFunctions, rAccount] = await Promise.allSettled([
-    ctx.aws.send(new ListFunctionsCommand({ MaxItems: maxItems })),
-    ctx.aws.send(new GetAccountSettingsCommand({})),
+    ctx.provider.send(new ListFunctionsCommand({ MaxItems: maxItems })),
+    ctx.provider.send(new GetAccountSettingsCommand({})),
   ]);
 
   if (rFunctions.status === "rejected") throw rFunctions.reason as Error;

@@ -13,7 +13,7 @@
 
 import { describe, it, expect, vi, afterEach } from "vitest";
 import * as fc from "fast-check";
-import type { ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 // --- Mock all AWS SDK commands ---
@@ -92,7 +92,7 @@ function makeCtx(overrideSend?: (cmd: unknown) => unknown): ToolContext {
     if (overrideSend) return Promise.resolve(overrideSend(cmd));
     return Promise.resolve(defaultResponse(cmd));
   });
-  return { aws: { send } as any, user: { id: "test", tier: "enterprise" } };
+  return { provider: { send } as any, user: { id: "test", plan: "enterprise" }, clock: { now: () => Date.now() } } as unknown as ToolContext<any>;
 }
 
 function defaultResponse(cmd: Record<string, unknown>): unknown {

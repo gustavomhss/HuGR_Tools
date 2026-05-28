@@ -10,7 +10,7 @@ vi.mock("@aws-sdk/client-lambda", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("concurrencyCapacityPlannerHandler", () => {
@@ -18,7 +18,7 @@ describe("concurrencyCapacityPlannerHandler", () => {
 
   it("returns concurrency budget", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         AccountLimit: { ConcurrentExecutions: 1000, UnreservedConcurrentExecutions: 800 },
         AccountUsage: { FunctionCount: 2 },
@@ -43,7 +43,7 @@ describe("concurrencyCapacityPlannerHandler", () => {
 
   it("warns when unreserved pool is low", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         AccountLimit: { ConcurrentExecutions: 1000, UnreservedConcurrentExecutions: 50 },
       })

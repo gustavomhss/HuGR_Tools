@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { LambdaClient } from "../../adapter/client.js";
 import type { ConcurrencyCapacityPlannerParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -9,13 +10,16 @@ import {
   ListProvisionedConcurrencyConfigsCommand,
 } from "@aws-sdk/client-lambda";
 
-export const concurrencyCapacityPlannerHandler: ToolHandler = async (rawParams, ctx) => {
+export const concurrencyCapacityPlannerHandler = async (
+  rawParams: ConcurrencyCapacityPlannerParams,
+  ctx: ToolContext<LambdaClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ConcurrencyCapacityPlannerParams;
   const maxItems = params.limit ?? 50;
 
   const [rAccount, rFunctions] = await Promise.allSettled([
-    ctx.aws.send(new GetAccountSettingsCommand({})),
-    ctx.aws.send(new ListFunctionsCommand({ MaxItems: maxItems })),
+    ctx.provider.send(new GetAccountSettingsCommand({})),
+    ctx.provider.send(new ListFunctionsCommand({ MaxItems: maxItems })),
   ]);
 
   if (rAccount.status === "rejected") throw rAccount.reason as Error;
@@ -25,10 +29,10 @@ export const concurrencyCapacityPlannerHandler: ToolHandler = async (rawParams, 
   // Check concurrency per function (limit to first 20)
   const toCheck = functions.slice(0, 20);
   const concResults = await Promise.allSettled(
-    toCheck.map(f => ctx.aws.send(new GetFunctionConcurrencyCommand({ FunctionName: f.FunctionName! }))),
+    toCheck.map(f => ctx.provider.send(new GetFunctionConcurrencyCommand({ FunctionName: f.FunctionName! }))),
   );
   const provResults = await Promise.allSettled(
-    toCheck.map(f => ctx.aws.send(new ListProvisionedConcurrencyConfigsCommand({ FunctionName: f.FunctionName!, MaxItems: 5 }))),
+    toCheck.map(f => ctx.provider.send(new ListProvisionedConcurrencyConfigsCommand({ FunctionName: f.FunctionName!, MaxItems: 5 }))),
   );
 
   const sections: string[] = [];

@@ -14,8 +14,8 @@
  *   5. Content contains expected keywords where applicable
  */
 import { describe, it, expect, afterAll } from "vitest";
-import type { ToolContext } from "../../server.js";
-import { createAwsClient } from "../../aws/client.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import { createAwsClient } from "../../adapter/client.js";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 // --- Handler imports (all 15 tools) ---
@@ -43,12 +43,13 @@ const HAS_CREDS = AWS_KEY.length > 5 && AWS_SECRET.length > 5;
 // --- Context factory ---
 function makeCtx(): ToolContext {
   return {
-    aws: createAwsClient({
+    provider: createAwsClient({
       accessKeyId: AWS_KEY,
       secretAccessKey: AWS_SECRET,
       region: process.env.AWS_REGION ?? "us-east-1",
     }),
-    user: { id: "integration-test", tier: "enterprise" },
+    user: { id: "integration-test", plan: "enterprise", scopes: [] },
+    clock: { now: () => Date.now() },
   };
 }
 
@@ -234,7 +235,7 @@ describe.skipIf(!HAS_CREDS)("Integration: All 15 AWS Lambda Tools", () => {
     const ctx = makeCtx();
     try {
       const { ListFunctionsCommand } = await import("@aws-sdk/client-lambda");
-      const resp = await ctx.aws.send(new ListFunctionsCommand({ MaxItems: 1 }));
+      const resp = await ctx.provider.send(new ListFunctionsCommand({ MaxItems: 1 }));
       const fns = resp.Functions ?? [];
       if (fns.length > 0 && fns[0]!.FunctionName) {
         REAL_FUNCTION_NAME = fns[0]!.FunctionName;

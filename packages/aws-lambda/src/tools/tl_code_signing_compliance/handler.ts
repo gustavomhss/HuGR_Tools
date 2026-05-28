@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { LambdaClient } from "../../adapter/client.js";
 import type { CodeSigningComplianceParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,11 +9,14 @@ import {
   ListFunctionsByCodeSigningConfigCommand,
 } from "@aws-sdk/client-lambda";
 
-export const codeSigningComplianceHandler: ToolHandler = async (rawParams, ctx) => {
+export const codeSigningComplianceHandler = async (
+  rawParams: CodeSigningComplianceParams,
+  ctx: ToolContext<LambdaClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as CodeSigningComplianceParams;
   const maxItems = params.limit ?? 50;
 
-  const response = await ctx.aws.send(new ListCodeSigningConfigsCommand({ MaxItems: maxItems }));
+  const response = await ctx.provider.send(new ListCodeSigningConfigsCommand({ MaxItems: maxItems }));
   const configs = response.CodeSigningConfigs ?? [];
 
   const sections: string[] = [];
@@ -41,8 +45,8 @@ export const codeSigningComplianceHandler: ToolHandler = async (rawParams, ctx) 
     configs.map(async c => {
       const arn = c.CodeSigningConfigArn!;
       const [detail, funcs] = await Promise.allSettled([
-        ctx.aws.send(new GetCodeSigningConfigCommand({ CodeSigningConfigArn: arn })),
-        ctx.aws.send(new ListFunctionsByCodeSigningConfigCommand({ CodeSigningConfigArn: arn, MaxItems: 50 })),
+        ctx.provider.send(new GetCodeSigningConfigCommand({ CodeSigningConfigArn: arn })),
+        ctx.provider.send(new ListFunctionsByCodeSigningConfigCommand({ CodeSigningConfigArn: arn, MaxItems: 50 })),
       ]);
       return { arn, detail, funcs };
     }),

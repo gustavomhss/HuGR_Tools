@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-lambda", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("functionConfigInspectorHandler", () => {
@@ -24,7 +24,7 @@ describe("functionConfigInspectorHandler", () => {
       Environment: { Variables: { DB_HOST: "xxx", API_KEY: "yyy" } },
       Layers: [{ Arn: "arn:aws:lambda:us-east-1:123:layer:utils:1", CodeSize: 1024 }],
     };
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ Configuration: config, Tags: { env: "prod" } })
       .mockResolvedValueOnce(config);
 
@@ -48,7 +48,7 @@ describe("functionConfigInspectorHandler", () => {
     const ctx = makeCtx();
     const err = new Error("Not found");
     err.name = "ResourceNotFoundException";
-    ctx.aws.send.mockRejectedValueOnce(err);
+    ctx.provider.send.mockRejectedValueOnce(err);
 
     await expect(functionConfigInspectorHandler({ function_name: "nope" }, ctx)).rejects.toThrow("No data found");
   });

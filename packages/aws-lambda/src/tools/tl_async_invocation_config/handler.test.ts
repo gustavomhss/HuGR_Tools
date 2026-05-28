@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-lambda", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("asyncInvocationConfigHandler", () => {
@@ -16,7 +16,7 @@ describe("asyncInvocationConfigHandler", () => {
 
   it("returns async config for functions", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ Functions: [{ FunctionName: "func-a" }, { FunctionName: "func-b" }] })
       .mockResolvedValueOnce({
         FunctionEventInvokeConfigs: [{
@@ -35,7 +35,7 @@ describe("asyncInvocationConfigHandler", () => {
 
   it("warns about missing failure destinations", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ Functions: [{ FunctionName: "func" }] })
       .mockResolvedValueOnce({ FunctionEventInvokeConfigs: [] });
 

@@ -31,8 +31,8 @@ export type {
 export {
   createAwsClient,
   LambdaClient,
-} from "./aws/client.js";
-export type { AwsClientConfig, LambdaClientConfig } from "./aws/client.js";
+} from "./adapter/client.js";
+export type { AwsClientConfig, LambdaClientConfig } from "./adapter/client.js";
 
 // Formatter
 export {
@@ -59,11 +59,6 @@ export {
 
 // Server
 export {
-  registerTool,
   handleRequest,
-} from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
+  listTools,
 } from "./server.js";

@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { LambdaClient } from "../../adapter/client.js";
 import type { FunctionUrlExposureParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,7 +9,10 @@ import {
   GetFunctionUrlConfigCommand,
 } from "@aws-sdk/client-lambda";
 
-export const functionUrlExposureHandler: ToolHandler = async (rawParams, ctx) => {
+export const functionUrlExposureHandler = async (
+  rawParams: FunctionUrlExposureParams,
+  ctx: ToolContext<LambdaClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as FunctionUrlExposureParams;
 
   let functionNames: string[];
@@ -16,14 +20,14 @@ export const functionUrlExposureHandler: ToolHandler = async (rawParams, ctx) =>
     functionNames = [params.function_name];
   } else {
     const maxItems = params.limit ?? 50;
-    const response = await ctx.aws.send(new ListFunctionsCommand({ MaxItems: maxItems }));
+    const response = await ctx.provider.send(new ListFunctionsCommand({ MaxItems: maxItems }));
     functionNames = (response.Functions ?? []).map(f => f.FunctionName!).filter(Boolean);
   }
 
   // Check URL configs for each function
   const urlResults = await Promise.allSettled(
     functionNames.map(name =>
-      ctx.aws.send(new ListFunctionUrlConfigsCommand({ FunctionName: name, MaxItems: 5 }))
+      ctx.provider.send(new ListFunctionUrlConfigsCommand({ FunctionName: name, MaxItems: 5 }))
         .then(r => ({ name, configs: r.FunctionUrlConfigs ?? [] })),
     ),
   );

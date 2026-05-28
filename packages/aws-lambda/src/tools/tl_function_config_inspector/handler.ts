@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { LambdaClient } from "../../adapter/client.js";
 import type { FunctionConfigInspectorParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,7 +9,10 @@ import {
   GetFunctionConfigurationCommand,
 } from "@aws-sdk/client-lambda";
 
-export const functionConfigInspectorHandler: ToolHandler = async (rawParams, ctx) => {
+export const functionConfigInspectorHandler = async (
+  rawParams: FunctionConfigInspectorParams,
+  ctx: ToolContext<LambdaClient>,
+): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "function_name");
   const params = rawParams as unknown as FunctionConfigInspectorParams;
@@ -17,8 +21,8 @@ export const functionConfigInspectorHandler: ToolHandler = async (rawParams, ctx
   const qualifier = params.qualifier;
 
   const [rFunc, rConfig] = await Promise.allSettled([
-    ctx.aws.send(new GetFunctionCommand({ FunctionName: fnName, Qualifier: qualifier })),
-    ctx.aws.send(new GetFunctionConfigurationCommand({ FunctionName: fnName, Qualifier: qualifier })),
+    ctx.provider.send(new GetFunctionCommand({ FunctionName: fnName, Qualifier: qualifier })),
+    ctx.provider.send(new GetFunctionConfigurationCommand({ FunctionName: fnName, Qualifier: qualifier })),
   ]);
 
   if (rFunc.status === "rejected") {

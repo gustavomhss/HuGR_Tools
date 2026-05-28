@@ -1,15 +1,19 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { LambdaClient } from "../../adapter/client.js";
 import type { FunctionListOverviewParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListFunctionsCommand } from "@aws-sdk/client-lambda";
 
-export const functionListOverviewHandler: ToolHandler = async (rawParams, ctx) => {
+export const functionListOverviewHandler = async (
+  rawParams: FunctionListOverviewParams,
+  ctx: ToolContext<LambdaClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as FunctionListOverviewParams;
   const maxItems = params.limit ?? 50;
 
-  const response = await ctx.aws.send(new ListFunctionsCommand({ MaxItems: maxItems }));
+  const response = await ctx.provider.send(new ListFunctionsCommand({ MaxItems: maxItems }));
   let functions = response.Functions ?? [];
 
   if (functions.length === 0) {

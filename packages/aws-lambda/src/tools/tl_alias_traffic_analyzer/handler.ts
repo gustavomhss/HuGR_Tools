@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { LambdaClient } from "../../adapter/client.js";
 import type { AliasTrafficAnalyzerParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,14 +9,17 @@ import {
   ListVersionsByFunctionCommand,
 } from "@aws-sdk/client-lambda";
 
-export const aliasTrafficAnalyzerHandler: ToolHandler = async (rawParams, ctx) => {
+export const aliasTrafficAnalyzerHandler = async (
+  rawParams: AliasTrafficAnalyzerParams,
+  ctx: ToolContext<LambdaClient>,
+): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "function_name");
   const params = rawParams as unknown as AliasTrafficAnalyzerParams;
 
   const [rAliases, rVersions] = await Promise.allSettled([
-    ctx.aws.send(new ListAliasesCommand({ FunctionName: params.function_name, MaxItems: 50 })),
-    ctx.aws.send(new ListVersionsByFunctionCommand({ FunctionName: params.function_name, MaxItems: 50 })),
+    ctx.provider.send(new ListAliasesCommand({ FunctionName: params.function_name, MaxItems: 50 })),
+    ctx.provider.send(new ListVersionsByFunctionCommand({ FunctionName: params.function_name, MaxItems: 50 })),
   ]);
 
   if (rAliases.status === "rejected") {

@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { LambdaClient } from "../../adapter/client.js";
 import type { LayerVersionInventoryParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -9,12 +10,15 @@ import {
   type Runtime,
 } from "@aws-sdk/client-lambda";
 
-export const layerVersionInventoryHandler: ToolHandler = async (rawParams, ctx) => {
+export const layerVersionInventoryHandler = async (
+  rawParams: LayerVersionInventoryParams,
+  ctx: ToolContext<LambdaClient>,
+): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "layer_name");
   const params = rawParams as unknown as LayerVersionInventoryParams;
 
-  const response = await ctx.aws.send(new ListLayerVersionsCommand({
+  const response = await ctx.provider.send(new ListLayerVersionsCommand({
     LayerName: params.layer_name,
     MaxItems: params.limit ?? 20,
     CompatibleRuntime: params.compatible_runtime as Runtime | undefined,
@@ -29,7 +33,7 @@ export const layerVersionInventoryHandler: ToolHandler = async (rawParams, ctx) 
   const latest = versions[0]!;
   let latestDetail = null;
   try {
-    latestDetail = await ctx.aws.send(new GetLayerVersionCommand({
+    latestDetail = await ctx.provider.send(new GetLayerVersionCommand({
       LayerName: params.layer_name,
       VersionNumber: latest.Version!,
     }));

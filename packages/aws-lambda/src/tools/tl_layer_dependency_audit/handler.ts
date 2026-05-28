@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { LambdaClient } from "../../adapter/client.js";
 import type { LayerDependencyAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,7 +9,10 @@ import {
   ListLayerVersionsCommand,
 } from "@aws-sdk/client-lambda";
 
-export const layerDependencyAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const layerDependencyAuditHandler = async (
+  rawParams: LayerDependencyAuditParams,
+  ctx: ToolContext<LambdaClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as LayerDependencyAuditParams;
   const maxItems = params.limit ?? 50;
 
@@ -16,7 +20,7 @@ export const layerDependencyAuditHandler: ToolHandler = async (rawParams, ctx) =
   if (params.compatible_runtime) cmdInput.CompatibleRuntime = params.compatible_runtime;
   if (params.compatible_architecture) cmdInput.CompatibleArchitecture = params.compatible_architecture;
 
-  const response = await ctx.aws.send(new ListLayersCommand(cmdInput));
+  const response = await ctx.provider.send(new ListLayersCommand(cmdInput));
   const layers = response.Layers ?? [];
 
   if (layers.length === 0) {
@@ -27,7 +31,7 @@ export const layerDependencyAuditHandler: ToolHandler = async (rawParams, ctx) =
   const layersToDetail = layers.slice(0, 10);
   const versionResults = await Promise.allSettled(
     layersToDetail.map(l =>
-      ctx.aws.send(new ListLayerVersionsCommand({
+      ctx.provider.send(new ListLayerVersionsCommand({
         LayerName: l.LayerName!,
         MaxItems: 5,
       })),

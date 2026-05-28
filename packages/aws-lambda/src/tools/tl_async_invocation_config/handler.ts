@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { LambdaClient } from "../../adapter/client.js";
 import type { AsyncInvocationConfigParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -7,7 +8,10 @@ import {
   ListFunctionEventInvokeConfigsCommand,
 } from "@aws-sdk/client-lambda";
 
-export const asyncInvocationConfigHandler: ToolHandler = async (rawParams, ctx) => {
+export const asyncInvocationConfigHandler = async (
+  rawParams: AsyncInvocationConfigParams,
+  ctx: ToolContext<LambdaClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as AsyncInvocationConfigParams;
 
   let functionNames: string[];
@@ -15,14 +19,14 @@ export const asyncInvocationConfigHandler: ToolHandler = async (rawParams, ctx) 
     functionNames = [params.function_name];
   } else {
     const maxItems = params.limit ?? 50;
-    const response = await ctx.aws.send(new ListFunctionsCommand({ MaxItems: maxItems }));
+    const response = await ctx.provider.send(new ListFunctionsCommand({ MaxItems: maxItems }));
     functionNames = (response.Functions ?? []).map(f => f.FunctionName!).filter(Boolean);
   }
 
   // Get async configs for each function
   const configResults = await Promise.allSettled(
     functionNames.map(name =>
-      ctx.aws.send(new ListFunctionEventInvokeConfigsCommand({ FunctionName: name, MaxItems: 10 }))
+      ctx.provider.send(new ListFunctionEventInvokeConfigsCommand({ FunctionName: name, MaxItems: 10 }))
         .then(r => ({ name, configs: r.FunctionEventInvokeConfigs ?? [] })),
     ),
   );

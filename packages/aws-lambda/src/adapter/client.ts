@@ -1,4 +1,4 @@
-// AWS Lambda AWS SDK client factory
+// AWS Lambda adapter — factory function for LambdaClient.
 // Auth: AWS default credential chain (env vars, IAM role, SSO, etc.)
 // SDK handles retry, backoff, and credential rotation automatically.
 

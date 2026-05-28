@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-lambda", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("codeSigningComplianceHandler", () => {
@@ -17,7 +17,7 @@ describe("codeSigningComplianceHandler", () => {
 
   it("returns compliance report with configs", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         CodeSigningConfigs: [
           { CodeSigningConfigArn: "arn:aws:lambda:us-east-1:123:code-signing-config:csc-1", CodeSigningConfigId: "csc-1" },
@@ -40,7 +40,7 @@ describe("codeSigningComplianceHandler", () => {
 
   it("handles no code signing configs", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ CodeSigningConfigs: [] });
+    ctx.provider.send.mockResolvedValueOnce({ CodeSigningConfigs: [] });
 
     const result = await codeSigningComplianceHandler({}, ctx);
     expect(result.content).toContain("No code signing");

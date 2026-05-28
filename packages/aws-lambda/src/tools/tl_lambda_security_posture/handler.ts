@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { LambdaClient } from "../../adapter/client.js";
 import type { LambdaSecurityPostureParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -18,11 +19,14 @@ const DEPRECATED_RUNTIMES = new Set([
   "go1.x",
 ]);
 
-export const lambdaSecurityPostureHandler: ToolHandler = async (rawParams, ctx) => {
+export const lambdaSecurityPostureHandler = async (
+  rawParams: LambdaSecurityPostureParams,
+  ctx: ToolContext<LambdaClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as LambdaSecurityPostureParams;
   const maxItems = params.limit ?? 50;
 
-  const rFunctions = await ctx.aws.send(new ListFunctionsCommand({ MaxItems: maxItems }));
+  const rFunctions = await ctx.provider.send(new ListFunctionsCommand({ MaxItems: maxItems }));
   const functions = rFunctions.Functions ?? [];
 
   if (functions.length === 0) {
@@ -35,9 +39,9 @@ export const lambdaSecurityPostureHandler: ToolHandler = async (rawParams, ctx) 
     toCheck.map(async f => {
       const name = f.FunctionName!;
       const [codeSign, urls, rtMgmt] = await Promise.allSettled([
-        ctx.aws.send(new GetFunctionCodeSigningConfigCommand({ FunctionName: name })),
-        ctx.aws.send(new ListFunctionUrlConfigsCommand({ FunctionName: name, MaxItems: 5 })),
-        ctx.aws.send(new GetRuntimeManagementConfigCommand({ FunctionName: name })),
+        ctx.provider.send(new GetFunctionCodeSigningConfigCommand({ FunctionName: name })),
+        ctx.provider.send(new ListFunctionUrlConfigsCommand({ FunctionName: name, MaxItems: 5 })),
+        ctx.provider.send(new GetRuntimeManagementConfigCommand({ FunctionName: name })),
       ]);
       return { name, codeSign, urls, rtMgmt, runtime: f.Runtime ?? "unknown" };
     }),
