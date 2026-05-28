@@ -1,4 +1,4 @@
-// AWS IAM SDK client factory
+// AWS IAM SDK client factory — moved from src/aws/client.ts.
 // Auth: AWS default credential chain (env vars, IAM role, SSO, etc.)
 // SDK handles retry, backoff, and credential rotation automatically.
 

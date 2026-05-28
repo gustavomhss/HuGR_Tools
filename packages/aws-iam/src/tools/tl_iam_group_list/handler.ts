@@ -1,11 +1,15 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { IAMClient } from "../../adapter/client.js";
 import type { IamGroupListParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListGroupsCommand } from "@aws-sdk/client-iam";
 
-export const iamGroupListHandler: ToolHandler = async (rawParams, ctx) => {
+export const iamGroupListHandler = async (
+  rawParams: IamGroupListParams,
+  ctx: ToolContext<IAMClient>,
+) => {
   const params = rawParams as unknown as IamGroupListParams;
   const maxItems = params.limit ?? 50;
 
@@ -14,7 +18,7 @@ export const iamGroupListHandler: ToolHandler = async (rawParams, ctx) => {
     command.PathPrefix = params.path_prefix;
   }
 
-  const response = await ctx.aws.send(new ListGroupsCommand(command));
+  const response = await ctx.provider.send(new ListGroupsCommand(command));
   const groups = response.Groups ?? [];
 
   if (groups.length === 0) {

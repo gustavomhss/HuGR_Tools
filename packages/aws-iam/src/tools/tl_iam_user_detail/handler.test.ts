@@ -12,7 +12,7 @@ vi.mock("@aws-sdk/client-iam", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("iamUserDetailHandler", () => {
@@ -20,7 +20,7 @@ describe("iamUserDetailHandler", () => {
 
   it("returns full user detail", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ User: { UserName: "alice", UserId: "AIDA1", Arn: "arn:aws:iam::123:user/alice", Path: "/", CreateDate: new Date("2024-01-01") } })
       .mockResolvedValueOnce({ PolicyNames: ["inline-policy"] })
       .mockResolvedValueOnce({ AttachedPolicies: [{ PolicyName: "ReadOnlyAccess", PolicyArn: "arn:aws:iam::aws:policy/ReadOnlyAccess" }] })
@@ -39,7 +39,7 @@ describe("iamUserDetailHandler", () => {
 
   it("warns when no MFA", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ User: { UserName: "bob", UserId: "AIDA2", Arn: "arn:aws:iam::123:user/bob", Path: "/" } })
       .mockResolvedValueOnce({ PolicyNames: [] })
       .mockResolvedValueOnce({ AttachedPolicies: [] })

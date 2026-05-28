@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { IAMClient } from "../../adapter/client.js";
 import type { IamRoleDetailParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -9,15 +10,18 @@ import {
   ListAttachedRolePoliciesCommand,
 } from "@aws-sdk/client-iam";
 
-export const iamRoleDetailHandler: ToolHandler = async (rawParams, ctx) => {
+export const iamRoleDetailHandler = async (
+  rawParams: IamRoleDetailParams,
+  ctx: ToolContext<IAMClient>,
+) => {
   const params = rawParams as unknown as IamRoleDetailParams;
   validateRequiredString(rawParams, "role_name", "role_name");
   const roleName = params.role_name;
 
   const [roleResp, inlineResp, attachedResp] = await Promise.all([
-    ctx.aws.send(new GetRoleCommand({ RoleName: roleName })),
-    ctx.aws.send(new ListRolePoliciesCommand({ RoleName: roleName })),
-    ctx.aws.send(new ListAttachedRolePoliciesCommand({ RoleName: roleName })),
+    ctx.provider.send(new GetRoleCommand({ RoleName: roleName })),
+    ctx.provider.send(new ListRolePoliciesCommand({ RoleName: roleName })),
+    ctx.provider.send(new ListAttachedRolePoliciesCommand({ RoleName: roleName })),
   ]);
 
   const role = roleResp.Role;

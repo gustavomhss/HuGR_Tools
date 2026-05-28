@@ -1,11 +1,15 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { IAMClient } from "../../adapter/client.js";
 import type { IamUserListParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListUsersCommand } from "@aws-sdk/client-iam";
 
-export const iamUserListHandler: ToolHandler = async (rawParams, ctx) => {
+export const iamUserListHandler = async (
+  rawParams: IamUserListParams,
+  ctx: ToolContext<IAMClient>,
+) => {
   const params = rawParams as unknown as IamUserListParams;
   const maxItems = params.limit ?? 50;
 
@@ -14,7 +18,7 @@ export const iamUserListHandler: ToolHandler = async (rawParams, ctx) => {
     command.PathPrefix = params.path_prefix;
   }
 
-  const response = await ctx.aws.send(new ListUsersCommand(command));
+  const response = await ctx.provider.send(new ListUsersCommand(command));
   const users = response.Users ?? [];
 
   if (users.length === 0) {
