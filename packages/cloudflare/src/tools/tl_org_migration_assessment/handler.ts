@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type {
   OrgMigrationAssessmentParams,
   OrganizationResult,
@@ -13,43 +13,43 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchParentOrg(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   orgId: string,
 ): Promise<CloudflareResponse<OrganizationResult>> {
-  return ctx.cloudflare.get<OrganizationResult>(`/organizations/${orgId}`, {});
+  return ctx.provider.get<OrganizationResult>(`/organizations/${orgId}`, {});
 }
 
 async function fetchOrgAccounts(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   orgId: string,
 ): Promise<CloudflareResponse<AccountResult[]>> {
-  return ctx.cloudflare.get<AccountResult[]>(`/organizations/${orgId}/accounts`, {});
+  return ctx.provider.get<AccountResult[]>(`/organizations/${orgId}/accounts`, {});
 }
 
 async function fetchAccountDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<AccountDetailResult>> {
-  return ctx.cloudflare.get<AccountDetailResult>(`/accounts/${accountId}`, {});
+  return ctx.provider.get<AccountDetailResult>(`/accounts/${accountId}`, {});
 }
 
 async function fetchEntitlements(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   tenantId: string,
 ): Promise<CloudflareResponse<EntitlementResult[]>> {
-  return ctx.cloudflare.get<EntitlementResult[]>(`/tenants/${tenantId}/entitlements`, {});
+  return ctx.provider.get<EntitlementResult[]>(`/tenants/${tenantId}/entitlements`, {});
 }
 
 async function fetchOrgMembers(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   orgId: string,
 ): Promise<CloudflareResponse<MemberResult[]>> {
-  return ctx.cloudflare.get<MemberResult[]>(`/organizations/${orgId}/members`, {});
+  return ctx.provider.get<MemberResult[]>(`/organizations/${orgId}/members`, {});
 }
 
 // ─── Compute helpers ─────────────────────────────────────────────
@@ -163,7 +163,10 @@ function buildMembersTable(members: Array<{ id: string; email: string; status: s
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const orgMigrationAssessmentHandler: ToolHandler = async (rawParams, ctx) => {
+export const orgMigrationAssessmentHandler = async (
+  rawParams: OrgMigrationAssessmentParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as OrgMigrationAssessmentParams;
 
   // ── Step 1: Fetch c1 (CRITICAL) and c2 (CRITICAL) sequentially ──

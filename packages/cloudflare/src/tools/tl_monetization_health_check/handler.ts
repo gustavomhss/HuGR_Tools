@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { MonetizationHealthCheckInput } from "./schema.js";
 import type {
   MonetizationHealthCheckParams,
@@ -12,41 +12,41 @@ import type {
 } from "./types.js";
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchPayPerCrawlZones(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: MonetizationHealthCheckParams,
 ): Promise<CloudflareResponse<ZoneEligibilityItem[]>> {
-  return ctx.cloudflare.post<ZoneEligibilityItem[]>(
+  return ctx.provider.post<ZoneEligibilityItem[]>(
     `/accounts/${params.account_id}/pay-per-crawl/zones_can_be_enabled/query`,
     { zone_ids: params.zone_ids } as Record<string, unknown>,
   );
 }
 
 async function fetchStripeConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: MonetizationHealthCheckParams,
 ): Promise<CloudflareResponse<StripeApiResult>> {
-  return ctx.cloudflare.get<StripeApiResult>(
+  return ctx.provider.get<StripeApiResult>(
     `/accounts/${params.account_id}/pay-per-crawl/publisher/stripe`,
   );
 }
 
 async function fetchAccount(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: MonetizationHealthCheckParams,
 ): Promise<CloudflareResponse<AccountApiResult>> {
-  return ctx.cloudflare.get<AccountApiResult>(`/accounts/${params.account_id}`);
+  return ctx.provider.get<AccountApiResult>(`/accounts/${params.account_id}`);
 }
 
 async function fetchZoneConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<ZoneConfigApiResult>> {
-  return ctx.cloudflare.get<ZoneConfigApiResult>(
+  return ctx.provider.get<ZoneConfigApiResult>(
     `/zones/${zoneId}/pay-per-crawl/configuration`,
   );
 }
@@ -193,7 +193,10 @@ function buildHints(report: HealthReport): string[] {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const monetizationHealthCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const monetizationHealthCheckHandler = async (
+  rawParams: MonetizationHealthCheckParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as MonetizationHealthCheckParams;
 
   // Step 1: Fetch c1 (CRITICAL — errors propagate)

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import type {
   PhishingTakedownParams,
   AlertDetails,
@@ -60,11 +61,11 @@ interface WhoisResult {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchBrandProtectionAlerts(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   alertId: string,
 ): Promise<BrandProtectionAlert[]> {
-  const resp = await ctx.cloudflare.get<BrandProtectionAlert[]>(
+  const resp = await ctx.provider.get<BrandProtectionAlert[]>(
     `/accounts/${accountId}/brand-protection/alerts`,
     { id: alertId },
   );
@@ -72,12 +73,12 @@ async function fetchBrandProtectionAlerts(
 }
 
 async function fetchUrlScanHistory(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   domain: string,
   limit: number,
 ): Promise<{ tasks: UrlScanTask[] }> {
-  const resp = await ctx.cloudflare.get<{ tasks: UrlScanTask[] }>(
+  const resp = await ctx.provider.get<{ tasks: UrlScanTask[] }>(
     `/accounts/${accountId}/urlscanner/scan`,
     { url_hostname: domain, per_page: String(limit) },
   );
@@ -85,22 +86,22 @@ async function fetchUrlScanHistory(
 }
 
 async function fetchUrlScanDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   scanId: string,
 ): Promise<UrlScanDetailResult> {
-  const resp = await ctx.cloudflare.get<UrlScanDetailResult>(
+  const resp = await ctx.provider.get<UrlScanDetailResult>(
     `/accounts/${accountId}/urlscanner/scan/${scanId}`,
   );
   return resp.result;
 }
 
 async function fetchWhois(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   domain: string,
 ): Promise<WhoisResult | null> {
-  const resp = await ctx.cloudflare.get<WhoisResult | null>(
+  const resp = await ctx.provider.get<WhoisResult | null>(
     `/accounts/${accountId}/intel/whois`,
     { domain },
   );
@@ -255,7 +256,10 @@ function formatTakedownSummary(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const phishingTakedownHandler: ToolHandler = async (rawParams, ctx) => {
+export const phishingTakedownHandler = async (
+  rawParams: PhishingTakedownParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as PhishingTakedownParams;
 
   // ── Step 1: Fetch c1 (brand protection alerts) ───────────────

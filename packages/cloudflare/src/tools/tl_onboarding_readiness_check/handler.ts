@@ -1,9 +1,9 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { OnboardingReadinessCheckInput } from "./schema.js";
 import type { OnboardingReadinessCheckParams } from "./types.js";
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 void OnboardingReadinessCheckInput;
 
@@ -35,35 +35,35 @@ interface RawMember {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchRoles(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: OnboardingReadinessCheckParams,
 ): Promise<CloudflareResponse<RawRole[]>> {
   const q: Record<string, string> = { per_page: String(params.per_page ?? 50) };
-  return ctx.cloudflare.get<RawRole[]>(`/accounts/${params.account_id}/roles`, q);
+  return ctx.provider.get<RawRole[]>(`/accounts/${params.account_id}/roles`, q);
 }
 
 async function fetchPermissionGroups(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: OnboardingReadinessCheckParams,
 ): Promise<CloudflareResponse<RawPermGroup[]>> {
   const q: Record<string, string> = { per_page: String(params.per_page ?? 50) };
-  return ctx.cloudflare.get<RawPermGroup[]>(`/accounts/${params.account_id}/iam/permission_groups`, q);
+  return ctx.provider.get<RawPermGroup[]>(`/accounts/${params.account_id}/iam/permission_groups`, q);
 }
 
 async function fetchResourceGroups(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: OnboardingReadinessCheckParams,
 ): Promise<CloudflareResponse<RawResourceGroup[]>> {
   const q: Record<string, string> = { per_page: String(params.per_page ?? 50) };
-  return ctx.cloudflare.get<RawResourceGroup[]>(`/accounts/${params.account_id}/iam/resource_groups`, q);
+  return ctx.provider.get<RawResourceGroup[]>(`/accounts/${params.account_id}/iam/resource_groups`, q);
 }
 
 async function fetchMembers(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: OnboardingReadinessCheckParams,
 ): Promise<CloudflareResponse<RawMember[]>> {
   const q: Record<string, string> = { per_page: String(params.per_page ?? 50) };
-  return ctx.cloudflare.get<RawMember[]>(`/accounts/${params.account_id}/members`, q);
+  return ctx.provider.get<RawMember[]>(`/accounts/${params.account_id}/members`, q);
 }
 
 // ─── Extract helpers ─────────────────────────────────────────────
@@ -129,7 +129,10 @@ function extractMembers(resp: CloudflareResponse<RawMember[]>): ExtractedMember[
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const onboardingReadinessCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const onboardingReadinessCheckHandler = async (
+  rawParams: OnboardingReadinessCheckParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as OnboardingReadinessCheckParams;
 
   // Step 1: Fetch data in parallel

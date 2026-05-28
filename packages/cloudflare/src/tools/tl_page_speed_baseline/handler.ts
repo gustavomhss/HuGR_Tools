@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import type {
   PageSpeedBaselineParams,
   AvailabilityApiResponse,
@@ -20,40 +21,40 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchAvailabilities(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: Pick<PageSpeedBaselineParams, "zone_id">,
 ): Promise<AvailabilityApiResponse> {
-  return (await ctx.cloudflare.get<AvailabilityApiResponse["result"]>(
+  return (await ctx.provider.get<AvailabilityApiResponse["result"]>(
     `/zones/${params.zone_id}/speed_api/availabilities`,
     {},
   )) as unknown as AvailabilityApiResponse;
 }
 
 async function fetchPages(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: Pick<PageSpeedBaselineParams, "zone_id">,
 ): Promise<PagesApiResponse> {
-  return (await ctx.cloudflare.get<PagesApiResponse["result"]>(
+  return (await ctx.provider.get<PagesApiResponse["result"]>(
     `/zones/${params.zone_id}/speed_api/pages`,
     {},
   )) as unknown as PagesApiResponse;
 }
 
 async function fetchRumSettings(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: Pick<PageSpeedBaselineParams, "zone_id">,
 ): Promise<RumSettingsApiResponse> {
-  return (await ctx.cloudflare.get<RumSettingsApiResponse["result"]>(
+  return (await ctx.provider.get<RumSettingsApiResponse["result"]>(
     `/zones/${params.zone_id}/settings/rum`,
     {},
   )) as unknown as RumSettingsApiResponse;
 }
 
 async function fetchRumSites(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: Pick<PageSpeedBaselineParams, "account_id">,
 ): Promise<RumSiteListApiResponse> {
-  return (await ctx.cloudflare.get<RumSiteEntry[]>(
+  return (await ctx.provider.get<RumSiteEntry[]>(
     `/accounts/${params.account_id}/rum/site_info/list`,
     { per_page: "50" },
   )) as unknown as RumSiteListApiResponse;
@@ -230,7 +231,10 @@ function buildSetupPlanSection(setupActions: string[]): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const pageSpeedBaselineHandler: ToolHandler = async (rawParams, ctx) => {
+export const pageSpeedBaselineHandler = async (
+  rawParams: PageSpeedBaselineParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as PageSpeedBaselineParams;
 
   // Step 1: Fetch (parallel)

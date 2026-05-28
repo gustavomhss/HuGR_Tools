@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import type {
   PlatformIncidentTriageParams,
   WorkerScript,
@@ -17,19 +18,19 @@ import { noDataError, sanitizeForError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchWorkers(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<WorkerScript[]> {
-  const resp = await ctx.cloudflare.get<WorkerScript[]>(`/accounts/${accountId}/workers/scripts`, {});
+  const resp = await ctx.provider.get<WorkerScript[]>(`/accounts/${accountId}/workers/scripts`, {});
   return resp.result ?? [];
 }
 
 async function fetchQueue(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   primitiveId: string,
 ): Promise<unknown> {
-  const resp = await ctx.cloudflare.get<unknown>(
+  const resp = await ctx.provider.get<unknown>(
     `/accounts/${accountId}/queues/${primitiveId}`,
     {},
   );
@@ -37,11 +38,11 @@ async function fetchQueue(
 }
 
 async function fetchD1Database(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   primitiveId: string,
 ): Promise<unknown> {
-  const resp = await ctx.cloudflare.get<unknown>(
+  const resp = await ctx.provider.get<unknown>(
     `/accounts/${accountId}/d1/database/${primitiveId}`,
     {},
   );
@@ -49,11 +50,11 @@ async function fetchD1Database(
 }
 
 async function fetchWorkflow(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   primitiveId: string,
 ): Promise<unknown> {
-  const resp = await ctx.cloudflare.get<unknown>(
+  const resp = await ctx.provider.get<unknown>(
     `/accounts/${accountId}/workflows/${primitiveId}`,
     {},
   );
@@ -61,7 +62,7 @@ async function fetchWorkflow(
 }
 
 async function fetchPrimitive(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: PlatformIncidentTriageParams,
 ): Promise<unknown> {
   if (params.primitive_type === "queue") return fetchQueue(ctx, params.account_id, params.primitive_identifier);
@@ -71,11 +72,11 @@ async function fetchPrimitive(
 }
 
 async function fetchWorkflowInstances(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   primitiveId: string,
 ): Promise<{ instances: WorkflowInstance[]; totalCount: number }> {
-  const resp = await ctx.cloudflare.get<WorkflowInstance[]>(
+  const resp = await ctx.provider.get<WorkflowInstance[]>(
     `/accounts/${accountId}/workflows/${primitiveId}/instances`,
     { status: "errored" },
   );
@@ -86,11 +87,11 @@ async function fetchWorkflowInstances(
 }
 
 async function fetchDeployments(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   scriptName: string,
 ): Promise<DeploymentItem[]> {
-  const resp = await ctx.cloudflare.get<{ deployments: DeploymentItem[] }>(
+  const resp = await ctx.provider.get<{ deployments: DeploymentItem[] }>(
     `/accounts/${accountId}/workers/scripts/${scriptName}/deployments`,
     {},
   );
@@ -291,7 +292,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const platformIncidentTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const platformIncidentTriageHandler = async (
+  rawParams: PlatformIncidentTriageParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as PlatformIncidentTriageParams;
 
   // Phase 1: Critical parallel fetches (c1 + c2|c3|c4)

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import type {
   PoolTopologyAuditParams,
   LoadBalancerConfig,
@@ -47,40 +48,40 @@ interface ZoneResult {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchLoadBalancer(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: PoolTopologyAuditParams,
 ): Promise<LoadBalancerResult> {
-  const resp = await ctx.cloudflare.get<LoadBalancerResult>(
+  const resp = await ctx.provider.get<LoadBalancerResult>(
     `/zones/${params.zone_id}/load_balancers/${params.load_balancer_id}`,
   );
   return resp.result;
 }
 
 async function fetchLoadBalancers(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: PoolTopologyAuditParams,
 ): Promise<LoadBalancerListItem[]> {
-  const resp = await ctx.cloudflare.get<LoadBalancerListItem[]>(
+  const resp = await ctx.provider.get<LoadBalancerListItem[]>(
     `/zones/${params.zone_id}/load_balancers`,
   );
   return resp.result ?? [];
 }
 
 async function fetchHealthChecks(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: PoolTopologyAuditParams,
 ): Promise<HealthCheckItem[]> {
-  const resp = await ctx.cloudflare.get<HealthCheckItem[]>(
+  const resp = await ctx.provider.get<HealthCheckItem[]>(
     `/zones/${params.zone_id}/healthchecks`,
   );
   return resp.result ?? [];
 }
 
 async function fetchZone(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: PoolTopologyAuditParams,
 ): Promise<ZoneResult | null> {
-  const resp = await ctx.cloudflare.get<ZoneResult>(
+  const resp = await ctx.provider.get<ZoneResult>(
     `/zones/${params.zone_id}`,
   );
   return resp.result ?? null;
@@ -241,7 +242,10 @@ function buildNamingConflictSection(conflicts: NamingConflict[], prefix: string)
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const poolTopologyAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const poolTopologyAuditHandler = async (
+  rawParams: PoolTopologyAuditParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as PoolTopologyAuditParams;
 
   // Step 1: Fetch all data in parallel

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import type { PipelineInfrastructureSurveyParams } from "./types.js";
 import type {
   EnrichedQueue, TransformedPipeline, TransformedR2Bucket,
@@ -70,58 +71,58 @@ interface WorkerListItem {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchQueues(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   perPage: number,
 ): Promise<QueueListItem[]> {
-  const resp = await ctx.cloudflare.get<QueueListItem[]>(`/accounts/${accountId}/queues`, {
+  const resp = await ctx.provider.get<QueueListItem[]>(`/accounts/${accountId}/queues`, {
     per_page: String(perPage),
   });
   return resp.result ?? [];
 }
 
 async function fetchQueueDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   queueId: string,
 ): Promise<QueueListItem | null> {
-  const resp = await ctx.cloudflare.get<QueueListItem>(`/accounts/${accountId}/queues/${queueId}`, {});
+  const resp = await ctx.provider.get<QueueListItem>(`/accounts/${accountId}/queues/${queueId}`, {});
   return resp.result ?? null;
 }
 
 async function fetchPipelines(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<PipelineListItem[]> {
-  const resp = await ctx.cloudflare.get<PipelineListItem[]>(`/accounts/${accountId}/pipelines/v1/pipelines`, {});
+  const resp = await ctx.provider.get<PipelineListItem[]>(`/accounts/${accountId}/pipelines/v1/pipelines`, {});
   return resp.result ?? [];
 }
 
 async function fetchR2Buckets(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   perPage: number,
 ): Promise<{ buckets: R2BucketItem[] }> {
-  const resp = await ctx.cloudflare.get<{ buckets: R2BucketItem[] }>(`/accounts/${accountId}/r2/buckets`, {
+  const resp = await ctx.provider.get<{ buckets: R2BucketItem[] }>(`/accounts/${accountId}/r2/buckets`, {
     per_page: String(perPage),
   });
   return resp.result ?? { buckets: [] };
 }
 
 async function fetchHyperdriveConfigs(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<HyperdriveListItem[]> {
-  const resp = await ctx.cloudflare.get<HyperdriveListItem[]>(`/accounts/${accountId}/hyperdrive/configs`, {});
+  const resp = await ctx.provider.get<HyperdriveListItem[]>(`/accounts/${accountId}/hyperdrive/configs`, {});
   return resp.result ?? [];
 }
 
 async function fetchHyperdriveDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   hyperdriveId: string,
 ): Promise<(HyperdriveListItem & { mtls?: { ca_certificate_id?: string } }) | null> {
-  const resp = await ctx.cloudflare.get<HyperdriveListItem & { mtls?: { ca_certificate_id?: string } }>(
+  const resp = await ctx.provider.get<HyperdriveListItem & { mtls?: { ca_certificate_id?: string } }>(
     `/accounts/${accountId}/hyperdrive/configs/${hyperdriveId}`,
     {},
   );
@@ -129,10 +130,10 @@ async function fetchHyperdriveDetail(
 }
 
 async function fetchWorkers(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<WorkerListItem[]> {
-  const resp = await ctx.cloudflare.get<WorkerListItem[]>(`/accounts/${accountId}/workers/scripts`, {});
+  const resp = await ctx.provider.get<WorkerListItem[]>(`/accounts/${accountId}/workers/scripts`, {});
   return resp.result ?? [];
 }
 
@@ -415,7 +416,10 @@ function buildHints(s: InfrastructureSummary, degraded: string[]): string[] {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const pipelineInfrastructureSurveyHandler: ToolHandler = async (rawParams, ctx) => {
+export const pipelineInfrastructureSurveyHandler = async (
+  rawParams: PipelineInfrastructureSurveyParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as PipelineInfrastructureSurveyParams;
   const perPage = params.per_page ?? 50;
 
