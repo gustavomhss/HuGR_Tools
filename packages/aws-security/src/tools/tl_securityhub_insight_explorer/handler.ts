@@ -1,13 +1,14 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityProvider } from "../../adapter/client.js";
 import type { SecurityHubInsightExplorerParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetInsightsCommand } from "@aws-sdk/client-securityhub";
 
-export const securityhubInsightExplorerHandler: ToolHandler = async (rawParams, ctx) => {
+export const securityhubInsightExplorerHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as SecurityHubInsightExplorerParams;
-  const resp = await ctx.securityhub.send(new GetInsightsCommand({ InsightArns: params.insight_arn ? [params.insight_arn] : undefined, MaxResults: 25 }));
+  const resp = await ctx.provider.securityhub.send(new GetInsightsCommand({ InsightArns: params.insight_arn ? [params.insight_arn] : undefined, MaxResults: 25 }));
   const insights = resp.Insights ?? [];
   if (insights.length === 0) throw noDataError("insights", "Security Hub");
 

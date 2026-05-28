@@ -1,15 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityProvider } from "../../adapter/client.js";
 import type { SecurityFindingsUnifiedParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetFindingsCommand } from "@aws-sdk/client-securityhub";
 
-export const securityFindingsUnifiedHandler: ToolHandler = async (rawParams, ctx) => {
+export const securityFindingsUnifiedHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as SecurityFindingsUnifiedParams;
   const severity = params.severity ?? "HIGH";
 
-  const resp = await ctx.securityhub.send(new GetFindingsCommand({
+  const resp = await ctx.provider.securityhub.send(new GetFindingsCommand({
     Filters: { SeverityLabel: [{ Value: severity, Comparison: "EQUALS" }], RecordState: [{ Value: "ACTIVE", Comparison: "EQUALS" }] },
     MaxResults: params.limit ?? 25,
     SortCriteria: [{ Field: "SeverityLabel", SortOrder: "desc" }],

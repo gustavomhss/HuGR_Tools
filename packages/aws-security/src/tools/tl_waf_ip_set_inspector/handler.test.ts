@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { wafIpSetInspectorHandler } from "./handler.js";
 vi.mock("@aws-sdk/client-wafv2", () => ({ WAFV2Client: vi.fn(function () {}), ListIPSetsCommand: vi.fn(function () {}) }));
-function makeCtx() { return { guardduty: { send: vi.fn() }, securityhub: { send: vi.fn() }, waf: { send: vi.fn() }, inspector: { send: vi.fn() }, kms: { send: vi.fn() }, secrets: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any; }
+function makeCtx() { return { provider: { guardduty: { send: vi.fn() }, inspector: { send: vi.fn() }, kms: { send: vi.fn() }, secrets: { send: vi.fn() }, securityhub: { send: vi.fn() }, waf: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any; }
 describe("wafIpSetInspectorHandler", () => {
   afterEach(() => { vi.restoreAllMocks(); });
   it("returns IP sets", async () => {
     const ctx = makeCtx();
-    ctx.waf.send.mockResolvedValueOnce({ IPSets: [{ Name: "blocklist", Id: "xyz", Description: "Blocked IPs" }] });
+    ctx.provider.waf.send.mockResolvedValueOnce({ IPSets: [{ Name: "blocklist", Id: "xyz", Description: "Blocked IPs" }] });
     const result = await wafIpSetInspectorHandler({}, ctx);
     expect(result.content).toContain("blocklist");
   });

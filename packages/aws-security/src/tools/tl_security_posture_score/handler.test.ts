@@ -5,16 +5,16 @@ vi.mock("@aws-sdk/client-securityhub", () => ({ SecurityHubClient: vi.fn(functio
 vi.mock("@aws-sdk/client-inspector2", () => ({ Inspector2Client: vi.fn(function () {}), ListCoverageCommand: vi.fn(function () {}) }));
 vi.mock("@aws-sdk/client-kms", () => ({ KMSClient: vi.fn(function () {}), ListKeysCommand: vi.fn(function () {}) }));
 vi.mock("@aws-sdk/client-secrets-manager", () => ({ SecretsManagerClient: vi.fn(function () {}), ListSecretsCommand: vi.fn(function () {}) }));
-function makeCtx() { return { guardduty: { send: vi.fn() }, securityhub: { send: vi.fn() }, waf: { send: vi.fn() }, inspector: { send: vi.fn() }, kms: { send: vi.fn() }, secrets: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any; }
+function makeCtx() { return { provider: { guardduty: { send: vi.fn() }, inspector: { send: vi.fn() }, kms: { send: vi.fn() }, secrets: { send: vi.fn() }, securityhub: { send: vi.fn() }, waf: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any; }
 describe("securityPostureScoreHandler", () => {
   afterEach(() => { vi.restoreAllMocks(); });
   it("returns perfect score when all services active", async () => {
     const ctx = makeCtx();
-    ctx.guardduty.send.mockResolvedValueOnce({ DetectorIds: ["d1"] });
-    ctx.securityhub.send.mockResolvedValueOnce({ StandardsSubscriptions: [{}] });
-    ctx.inspector.send.mockResolvedValueOnce({ coveredResources: [{}] });
-    ctx.kms.send.mockResolvedValueOnce({ Keys: [{}] });
-    ctx.secrets.send.mockResolvedValueOnce({ SecretList: [{}] });
+    ctx.provider.guardduty.send.mockResolvedValueOnce({ DetectorIds: ["d1"] });
+    ctx.provider.securityhub.send.mockResolvedValueOnce({ StandardsSubscriptions: [{}] });
+    ctx.provider.inspector.send.mockResolvedValueOnce({ coveredResources: [{}] });
+    ctx.provider.kms.send.mockResolvedValueOnce({ Keys: [{}] });
+    ctx.provider.secrets.send.mockResolvedValueOnce({ SecretList: [{}] });
     const result = await securityPostureScoreHandler({}, ctx);
     expect(result.content).toContain("100/100");
     expect(result.content).toContain("Grade: A");

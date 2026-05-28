@@ -3,14 +3,14 @@ import { threatDetectionDashboardHandler } from "./handler.js";
 vi.mock("@aws-sdk/client-guardduty", () => ({ GuardDutyClient: vi.fn(function () {}), ListDetectorsCommand: vi.fn(function () {}) }));
 vi.mock("@aws-sdk/client-securityhub", () => ({ SecurityHubClient: vi.fn(function () {}), GetEnabledStandardsCommand: vi.fn(function () {}) }));
 vi.mock("@aws-sdk/client-inspector2", () => ({ Inspector2Client: vi.fn(function () {}), ListCoverageCommand: vi.fn(function () {}) }));
-function makeCtx() { return { guardduty: { send: vi.fn() }, securityhub: { send: vi.fn() }, waf: { send: vi.fn() }, inspector: { send: vi.fn() }, kms: { send: vi.fn() }, secrets: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any; }
+function makeCtx() { return { provider: { guardduty: { send: vi.fn() }, inspector: { send: vi.fn() }, kms: { send: vi.fn() }, secrets: { send: vi.fn() }, securityhub: { send: vi.fn() }, waf: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any; }
 describe("threatDetectionDashboardHandler", () => {
   afterEach(() => { vi.restoreAllMocks(); });
   it("returns dashboard with all services active", async () => {
     const ctx = makeCtx();
-    ctx.guardduty.send.mockResolvedValueOnce({ DetectorIds: ["d1"] });
-    ctx.securityhub.send.mockResolvedValueOnce({ StandardsSubscriptions: [{ StandardsStatus: "READY" }] });
-    ctx.inspector.send.mockResolvedValueOnce({ coveredResources: [{ resourceId: "r1" }] });
+    ctx.provider.guardduty.send.mockResolvedValueOnce({ DetectorIds: ["d1"] });
+    ctx.provider.securityhub.send.mockResolvedValueOnce({ StandardsSubscriptions: [{ StandardsStatus: "READY" }] });
+    ctx.provider.inspector.send.mockResolvedValueOnce({ coveredResources: [{ resourceId: "r1" }] });
     const result = await threatDetectionDashboardHandler({}, ctx);
     expect(result.content).toContain("ACTIVE");
     expect(result.content).toContain("All threat detection");

@@ -1,11 +1,12 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityProvider } from "../../adapter/client.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListCoverageCommand } from "@aws-sdk/client-inspector2";
 
-export const inspectorCoverageReportHandler: ToolHandler = async (_rawParams, ctx) => {
-  const resp = await ctx.inspector.send(new ListCoverageCommand({ maxResults: 50 }));
+export const inspectorCoverageReportHandler = async (_rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
+  const resp = await ctx.provider.inspector.send(new ListCoverageCommand({ maxResults: 50 }));
   const items = resp.coveredResources ?? [];
   if (items.length === 0) throw noDataError("coverage", "Inspector");
 

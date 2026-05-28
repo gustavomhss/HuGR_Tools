@@ -1,18 +1,19 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityProvider } from "../../adapter/client.js";
 import type { KmsKeyPolicyAnalyzerParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetKeyPolicyCommand, DescribeKeyCommand } from "@aws-sdk/client-kms";
 
-export const kmsKeyPolicyAnalyzerHandler: ToolHandler = async (rawParams, ctx) => {
+export const kmsKeyPolicyAnalyzerHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "key_id");
   const params = rawParams as unknown as KmsKeyPolicyAnalyzerParams;
 
   const [rKey, rPolicy] = await Promise.allSettled([
-    ctx.kms.send(new DescribeKeyCommand({ KeyId: params.key_id })),
-    ctx.kms.send(new GetKeyPolicyCommand({ KeyId: params.key_id, PolicyName: "default" })),
+    ctx.provider.kms.send(new DescribeKeyCommand({ KeyId: params.key_id })),
+    ctx.provider.kms.send(new GetKeyPolicyCommand({ KeyId: params.key_id, PolicyName: "default" })),
   ]);
 
   if (rKey.status === "rejected") {

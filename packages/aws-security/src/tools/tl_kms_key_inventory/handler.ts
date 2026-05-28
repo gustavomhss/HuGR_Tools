@@ -1,17 +1,18 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityProvider } from "../../adapter/client.js";
 import type { KmsKeyInventoryParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListKeysCommand, DescribeKeyCommand } from "@aws-sdk/client-kms";
 
-export const kmsKeyInventoryHandler: ToolHandler = async (rawParams, ctx) => {
+export const kmsKeyInventoryHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as KmsKeyInventoryParams;
-  const resp = await ctx.kms.send(new ListKeysCommand({ Limit: params.limit ?? 50 }));
+  const resp = await ctx.provider.kms.send(new ListKeysCommand({ Limit: params.limit ?? 50 }));
   const keys = resp.Keys ?? [];
   if (keys.length === 0) throw noDataError("KMS keys", "KMS");
 
-  const details = await Promise.allSettled(keys.map(k => ctx.kms.send(new DescribeKeyCommand({ KeyId: k.KeyId! }))));
+  const details = await Promise.allSettled(keys.map(k => ctx.provider.kms.send(new DescribeKeyCommand({ KeyId: k.KeyId! }))));
   const headers = ["KeyId", "Description", "State", "Manager", "Spec"];
   const rows: Record<string, string>[] = [];
   for (let i = 0; i < keys.length; i++) {
