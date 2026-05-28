@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("log_analytics", () => {
   it("returns CSV with custom aggregation", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         buckets: [
           { by: { service: "checkout" }, computes: { c0: 5000 } },
@@ -34,7 +34,7 @@ describe("log_analytics", () => {
 
   it("throws noDataError when no groups", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { buckets: [] },
     });
 
@@ -55,7 +55,7 @@ describe("log_analytics", () => {
 
   it("includes metric in compute when provided", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         buckets: [
           { by: { host: "host-1" }, computes: { c0: 42.5 } },
@@ -76,7 +76,7 @@ describe("log_analytics", () => {
       ctx,
     );
 
-    const callArgs = (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    const callArgs = (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls[0][0];
     expect(callArgs.compute).toEqual([{ aggregation: "avg", metric: "@duration" }]);
   });
 
@@ -87,7 +87,7 @@ describe("log_analytics", () => {
       by: { host: `host-${i}` },
       computes: { c0: (i + 1) * 10 }, // host-0=10, host-1=20, ..., host-14=150
     }));
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { buckets },
     });
 
@@ -125,7 +125,7 @@ describe("log_analytics", () => {
 
   it("includes environment in query", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         buckets: [
           { by: { service: "api" }, computes: { c0: 100 } },
@@ -138,7 +138,7 @@ describe("log_analytics", () => {
       ctx,
     );
 
-    const call = (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    const call = (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls[0][0];
     expect(call.filter.query).toContain("env:staging");
     expect(call.filter.query).toContain("status:error");
   });

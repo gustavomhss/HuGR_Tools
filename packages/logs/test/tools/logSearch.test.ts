@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("log_search", () => {
   it("returns CSV with matching logs", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: "2024-01-01T12:00:00Z", service: "api-gateway", tags: ["source:nginx"], status: "info", message: "Request processed" } },
         { attributes: { timestamp: "2024-01-01T12:01:00Z", service: "api-gateway", tags: ["source:nginx"], status: "error", message: "Connection timeout" } },
@@ -25,7 +25,7 @@ describe("log_search", () => {
 
   it("throws noDataError when no logs found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     await expect(
       logSearchHandler(
@@ -37,7 +37,7 @@ describe("log_search", () => {
 
   it("builds correct query with all filters", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: "2024-01-01T12:00:00Z", service: "svc", status: "error", message: "test" } },
       ],
@@ -48,7 +48,7 @@ describe("log_search", () => {
       ctx,
     );
 
-    const mockFn = ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>;
+    const mockFn = ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>;
     const call = mockFn.mock.calls[0]![0];
 
     expect(call.filter.query).toContain("my query");
@@ -62,7 +62,7 @@ describe("log_search", () => {
   it("truncates rows at maxResults boundary in concise mode", async () => {
     const ctx = createMockContext();
     // Create 15 logs — more than concise limit of 10
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: Array.from({ length: 15 }, (_, i) => ({
         attributes: {
           timestamp: `2024-01-01T12:${String(i).padStart(2, "0")}:00Z`,
@@ -88,7 +88,7 @@ describe("log_search", () => {
 
   it("escapes special characters in service name via escapeQueryValue", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: "2024-01-01T12:00:00Z", service: "my service (v2)", tags: [], status: "info", message: "ok" } },
       ],
@@ -99,7 +99,7 @@ describe("log_search", () => {
       ctx,
     );
 
-    const mockFn = ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>;
+    const mockFn = ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>;
     const call = mockFn.mock.calls[0]![0];
 
     // escapeQueryValue wraps values with special chars (spaces, parens) in double quotes
@@ -108,7 +108,7 @@ describe("log_search", () => {
 
   it("respects detailed mode for max results", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: Array.from({ length: 60 }, (_, i) => ({
         attributes: {
           timestamp: `2024-01-01T12:${String(i).padStart(2, "0")}:00Z`,

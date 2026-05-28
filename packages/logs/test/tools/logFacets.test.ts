@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("log_facets", () => {
   it("returns CSV with facet information", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         buckets: [
           { by: { "@http.method": "GET" }, computes: { c0: 1000 } },
@@ -26,7 +26,7 @@ describe("log_facets", () => {
   it("handles empty facets", async () => {
     const ctx = createMockContext();
     // Return data for only 1 facet, empty for the rest
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>)
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({
         data: {
           buckets: [
@@ -48,7 +48,7 @@ describe("log_facets", () => {
   it("identifies high cardinality facet", async () => {
     const ctx = createMockContext();
     // First facet (@http.method) — 2 buckets (low cardinality)
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>)
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({
         data: {
           buckets: [
@@ -122,7 +122,7 @@ describe("log_facets", () => {
   it("throws noDataError when all 10 facets return empty buckets", async () => {
     const ctx = createMockContext();
     // All 10 facet calls return empty buckets
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { buckets: [] },
     });
 
@@ -134,13 +134,13 @@ describe("log_facets", () => {
     ).rejects.toThrow("No data found");
 
     // Verify all 10 facets were queried
-    expect((ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(10);
+    expect((ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(10);
   });
 
   it("includes environment in query", async () => {
     const ctx = createMockContext();
     // Mock all 10 facet queries
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { buckets: [{ by: { service: "api" }, computes: { c0: 10 } }] },
     });
 
@@ -150,7 +150,7 @@ describe("log_facets", () => {
     );
 
     // Check first call includes env
-    const call = (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    const call = (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls[0][0];
     expect(call.filter.query).toContain("env:staging");
   });
 });

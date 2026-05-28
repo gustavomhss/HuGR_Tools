@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("log_to_trace", () => {
   it("returns CSV with trace-correlated logs", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -42,7 +42,7 @@ describe("log_to_trace", () => {
 
   it("throws noDataError when no trace-correlated logs", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [],
     });
 
@@ -56,7 +56,7 @@ describe("log_to_trace", () => {
 
   it("includes specific trace_id in query when provided", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -74,14 +74,14 @@ describe("log_to_trace", () => {
       ctx,
     );
 
-    const call = (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    const call = (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mock.calls[0][0];
     expect(call.filter.query).toContain("@trace_id:specific-trace");
     expect(call.filter.query).toContain("env:production");
   });
 
   it("includes environment in query", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -99,7 +99,7 @@ describe("log_to_trace", () => {
       ctx,
     );
 
-    const call = (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    const call = (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mock.calls[0][0];
     expect(call.filter.query).toContain("env:staging");
   });
 
@@ -114,7 +114,7 @@ describe("log_to_trace", () => {
         attributes: { trace_id: `trace-${i}`, dd: { span_id: `span-${i}` } },
       },
     }));
-    (ctx.datadog.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: logs });
+    (ctx.provider.searchLogsAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: logs });
 
     const result = await logToTraceHandler(
       { service: "web", environment: "production", timeframe: "1h", detail: "concise" },

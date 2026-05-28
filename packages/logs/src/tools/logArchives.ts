@@ -2,7 +2,8 @@
 // Lists configured log archives with ordering via getLogArchiveOrder + listLogArchives
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { LogArchivesParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -15,16 +16,19 @@ interface LogArchiveRow {
   state: string;
 }
 
-export const logArchivesHandler: ToolHandler = async (rawParams, ctx) => {
+export const logArchivesHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as LogArchivesParams;
   const detail = params.detail as DetailLevel;
 
   // Fetch archive order and archive list in parallel
   const [orderRaw, listRaw] = await Promise.all([
-    ctx.datadog.getLogArchiveOrder() as Promise<{
+    ctx.provider.getLogArchiveOrder() as Promise<{
       data?: { attributes?: { archive_ids?: string[] } };
     }>,
-    ctx.datadog.listLogArchives() as Promise<{
+    ctx.provider.listLogArchives() as Promise<{
       data?: Array<{
         id?: string;
         type?: string;

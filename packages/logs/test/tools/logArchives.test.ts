@@ -5,10 +5,10 @@ import { createMockContext } from "./testHelpers.js";
 describe("log_archives", () => {
   it("returns CSV with archive configuration", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getLogArchiveOrder as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getLogArchiveOrder as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { attributes: { archive_ids: ["arch-1", "arch-2"] } },
     });
-    (ctx.datadog.listLogArchives as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.listLogArchives as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           id: "arch-1",
@@ -53,10 +53,10 @@ describe("log_archives", () => {
 
   it("reports destination type breakdown", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getLogArchiveOrder as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getLogArchiveOrder as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { attributes: { archive_ids: ["a1", "a2", "a3"] } },
     });
-    (ctx.datadog.listLogArchives as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.listLogArchives as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { id: "a1", type: "archives", attributes: { name: "Archive A", destination: { type: "s3" }, query: "", rehydration_tags: [], state: "ACTIVE" } },
         { id: "a2", type: "archives", attributes: { name: "Archive B", destination: { type: "s3" }, query: "", rehydration_tags: [], state: "ACTIVE" } },
@@ -79,7 +79,7 @@ describe("log_archives", () => {
 
     await logArchivesHandler({ detail: "concise" }, ctx);
 
-    expect(ctx.datadog.getLogArchiveOrder).toHaveBeenCalledTimes(1);
-    expect(ctx.datadog.listLogArchives).toHaveBeenCalledTimes(1);
+    expect(ctx.provider.getLogArchiveOrder).toHaveBeenCalledTimes(1);
+    expect(ctx.provider.listLogArchives).toHaveBeenCalledTimes(1);
   });
 });

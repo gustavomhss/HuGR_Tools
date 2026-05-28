@@ -2,7 +2,8 @@
 // Lists roles with read access to a specific log archive via listLogArchiveRoles
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { LogArchiveRolesParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -12,12 +13,15 @@ interface LogArchiveRoleRow {
   role_name: string;
 }
 
-export const logArchiveRolesHandler: ToolHandler = async (rawParams, ctx) => {
+export const logArchiveRolesHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as LogArchiveRolesParams;
   const detail = params.detail as DetailLevel;
 
   // Fetch roles for the specified archive
-  const raw = (await ctx.datadog.listLogArchiveRoles(params.archive_id)) as {
+  const raw = (await ctx.provider.listLogArchiveRoles(params.archive_id)) as {
     data?: Array<{
       id?: string;
       type?: string;

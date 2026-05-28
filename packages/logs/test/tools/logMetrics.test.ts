@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("log_metrics", () => {
   it("returns CSV with log metrics", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.listLogMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.listLogMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           id: "logs.page_views.count",

@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("log_restriction_roles", () => {
   it("returns CSV with roles for restriction query", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.listLogRestrictionQueryRoles as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.listLogRestrictionQueryRoles as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { id: "role-1", type: "roles", attributes: { name: "Backend Team" } },
       ],

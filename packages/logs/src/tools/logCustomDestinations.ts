@@ -2,7 +2,8 @@
 // Lists configured log custom destinations via listLogCustomDestinations
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { LogCustomDestinationsParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -14,12 +15,15 @@ interface LogCustomDestinationRow {
   enabled: string;
 }
 
-export const logCustomDestinationsHandler: ToolHandler = async (rawParams, ctx) => {
+export const logCustomDestinationsHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as LogCustomDestinationsParams;
   const detail = params.detail as DetailLevel;
 
   // Fetch all custom destinations
-  const raw = (await ctx.datadog.listLogCustomDestinations()) as {
+  const raw = (await ctx.provider.listLogCustomDestinations()) as {
     data?: Array<{
       id?: string;
       type?: string;

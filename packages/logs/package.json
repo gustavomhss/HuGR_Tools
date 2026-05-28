@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@hugr-datadog/shared": "workspace:*",
+    "@hugr/kernel": "workspace:*",
     "zod": "^4.3.6"
   },
   "devDependencies": {

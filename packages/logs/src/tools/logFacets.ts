@@ -2,7 +2,8 @@
 // Discovers available log facets and their top values for a service.
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { LogFacetsParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -32,7 +33,10 @@ interface FacetRow {
   cardinality: string;
 }
 
-export const logFacetsHandler: ToolHandler = async (rawParams, ctx) => {
+export const logFacetsHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as LogFacetsParams;
   const now = Date.now();
   const windowMs = TIMEFRAME_MS[params.timeframe]!;
@@ -51,7 +55,7 @@ export const logFacetsHandler: ToolHandler = async (rawParams, ctx) => {
   // Fetch all facets in parallel
   const facetResults = await Promise.all(
     COMMON_FACETS.map(async (facet) => {
-      const raw = (await ctx.datadog.aggregateLogs({
+      const raw = (await ctx.provider.aggregateLogs({
         filter: { query, from, to },
         group_by: [{ facet, limit: 10 }],
         compute: [{ aggregation: "count" }],

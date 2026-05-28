@@ -2,7 +2,8 @@
 // Lists configured log-based metrics via listLogMetrics
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { LogMetricsParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -14,12 +15,15 @@ interface LogMetricRow {
   compute_type: string;
 }
 
-export const logMetricsHandler: ToolHandler = async (rawParams, ctx) => {
+export const logMetricsHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as LogMetricsParams;
   const detail = params.detail as DetailLevel;
 
   // Fetch all log-based metrics
-  const raw = (await ctx.datadog.listLogMetrics()) as {
+  const raw = (await ctx.provider.listLogMetrics()) as {
     data?: Array<{
       id?: string;
       type?: string;

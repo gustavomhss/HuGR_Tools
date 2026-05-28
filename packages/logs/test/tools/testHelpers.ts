@@ -1,11 +1,12 @@
 import { vi } from "vitest";
-import type { ToolContext } from "../../src/server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../../src/adapter/client.js";
 
-export function createMockContext(overrides?: Partial<Record<string, unknown>>): ToolContext {
+export function createMockContext(): ToolContext<DatadogClient> {
   return {
-    user: { id: "test-user", email: "test@test.com", tier: "pro", apiKey: "a".repeat(32), appKey: "b".repeat(40) },
-    subscription: { tier: "pro", callsRemaining: 100, validUntil: Date.now() + 86400000 },
-    datadog: {
+    user: { id: "test-user", plan: "pro", scopes: ["hugr:tools"] },
+    clock: { now: () => Date.now() },
+    provider: {
       // POST methods — search/aggregate (2)
       searchLogsAdvanced: vi.fn().mockResolvedValue({ data: [], meta: {} }),
       aggregateLogs: vi.fn().mockResolvedValue({ data: { buckets: [] } }),
@@ -30,9 +31,6 @@ export function createMockContext(overrides?: Partial<Record<string, unknown>>):
       getLogPipelineOrder: vi.fn().mockResolvedValue({ pipeline_ids: [] }),
       listLogPipelines: vi.fn().mockResolvedValue([]),
       getLogPipeline: vi.fn().mockResolvedValue({}),
-    } as unknown as ToolContext["datadog"],
-    cache: { get: vi.fn(), set: vi.fn(), setForApi: vi.fn(), getForApi: vi.fn() } as unknown as ToolContext["cache"],
-    idResolver: { register: vi.fn(), resolve: vi.fn((id: string) => id), resolveInText: vi.fn((text: string) => text) } as unknown as ToolContext["idResolver"],
-    ...overrides,
-  } as unknown as ToolContext;
+    } as unknown as DatadogClient,
+  };
 }

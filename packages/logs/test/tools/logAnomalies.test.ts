@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("log_anomalies", () => {
   it("returns CSV with anomalous patterns", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>)
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({
         data: {
           buckets: [
@@ -35,7 +35,7 @@ describe("log_anomalies", () => {
 
   it("throws noDataError when no current data", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>)
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({ data: { buckets: [] } })
       .mockResolvedValueOnce({ data: { buckets: [] } });
 
@@ -49,7 +49,7 @@ describe("log_anomalies", () => {
 
   it("marks new patterns correctly", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>)
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({
         data: {
           buckets: [
@@ -71,7 +71,7 @@ describe("log_anomalies", () => {
 
   it("includes environment in query", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         buckets: [
           { by: { "@message_pattern": "Error *" }, computes: { c0: 50 } },
@@ -84,14 +84,14 @@ describe("log_anomalies", () => {
       ctx,
     );
 
-    const call = (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    const call = (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls[0][0];
     expect(call.filter.query).toContain("env:staging");
   });
 
   it("sorts rows by absolute change_pct descending", async () => {
     const ctx = createMockContext();
     // Current period: 3 patterns with different counts
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>)
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({
         data: {
           buckets: [
@@ -132,7 +132,7 @@ describe("log_anomalies", () => {
 
   it("calls aggregateLogs twice for current and baseline", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         buckets: [
           { by: { "@message_pattern": "Error *" }, computes: { c0: 50 } },
@@ -146,7 +146,7 @@ describe("log_anomalies", () => {
     );
 
     // Should call aggregateLogs exactly 2 times (current + baseline)
-    expect((ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(2);
+    expect((ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(2);
   });
 
   it("truncates rows at maxResults boundary and hints contain Found or Showing", async () => {
@@ -159,7 +159,7 @@ describe("log_anomalies", () => {
       by: { "@message_pattern": `Pattern ${i}` },
       computes: { c0: 50 },
     }));
-    (ctx.datadog.aggregateLogs as ReturnType<typeof vi.fn>)
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({ data: { buckets: currentBuckets } })
       .mockResolvedValueOnce({ data: { buckets: baselineBuckets } });
 
