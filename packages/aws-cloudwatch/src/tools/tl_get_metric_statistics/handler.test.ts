@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-cloudwatch", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       metrics: { send: vi.fn() },
       logs: { send: vi.fn() },
     },
@@ -22,7 +22,7 @@ describe("getMetricStatisticsHandler", () => {
   it("returns statistics with summary", async () => {
     const ctx = makeCtx();
     const now = new Date();
-    ctx.aws.metrics.send.mockResolvedValueOnce({
+    ctx.provider.metrics.send.mockResolvedValueOnce({
       Datapoints: [
         { Timestamp: new Date(now.getTime() - 600000), Average: 30.5, Minimum: 20.0, Maximum: 50.0 },
         { Timestamp: new Date(now.getTime() - 300000), Average: 45.2, Minimum: 35.0, Maximum: 60.0 },
@@ -49,7 +49,7 @@ describe("getMetricStatisticsHandler", () => {
 
   it("throws noDataError on empty datapoints", async () => {
     const ctx = makeCtx();
-    ctx.aws.metrics.send.mockResolvedValueOnce({ Datapoints: [] });
+    ctx.provider.metrics.send.mockResolvedValueOnce({ Datapoints: [] });
     await expect(getMetricStatisticsHandler({
       namespace: "AWS/EC2",
       metric_name: "CPUUtilization",

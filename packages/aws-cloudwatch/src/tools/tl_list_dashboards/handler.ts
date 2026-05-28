@@ -1,14 +1,15 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCloudWatchProvider } from "../../adapter/client.js";
 import type { ListDashboardsParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListDashboardsCommand } from "@aws-sdk/client-cloudwatch";
 
-export const listDashboardsHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ListDashboardsParams;
+export const listDashboardsHandler = async (rawParams: ListDashboardsParams, ctx: ToolContext<AwsCloudWatchProvider>): Promise<ToolResult> => {
+  const params = rawParams;
 
-  const response = await ctx.aws.metrics.send(new ListDashboardsCommand({
+  const response = await ctx.provider.metrics.send(new ListDashboardsCommand({
     DashboardNamePrefix: params.dashboard_name_prefix,
   }));
 

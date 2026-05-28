@@ -1,15 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCloudWatchProvider } from "../../adapter/client.js";
 import type { GetMetricDataParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 import { GetMetricDataCommand } from "@aws-sdk/client-cloudwatch";
 
-export const getMetricDataHandler: ToolHandler = async (rawParams, ctx) => {
+export const getMetricDataHandler = async (rawParams: GetMetricDataParams, ctx: ToolContext<AwsCloudWatchProvider>): Promise<ToolResult> => {
   validateRequiredString(rawParams, "namespace", "Namespace");
   validateRequiredString(rawParams, "metric_name", "Metric name");
 
-  const params = rawParams as unknown as GetMetricDataParams;
+  const params = rawParams;
   const period = params.period ?? 300;
   const hours = params.hours ?? 3;
   const stat = params.stat ?? "Average";
@@ -22,7 +23,7 @@ export const getMetricDataHandler: ToolHandler = async (rawParams, ctx) => {
     Value: d.value,
   }));
 
-  const response = await ctx.aws.metrics.send(new GetMetricDataCommand({
+  const response = await ctx.provider.metrics.send(new GetMetricDataCommand({
     MetricDataQueries: [{
       Id: "m1",
       MetricStat: {

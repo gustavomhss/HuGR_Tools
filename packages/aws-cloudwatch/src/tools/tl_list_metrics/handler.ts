@@ -1,14 +1,15 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCloudWatchProvider } from "../../adapter/client.js";
 import type { ListMetricsParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListMetricsCommand } from "@aws-sdk/client-cloudwatch";
 
-export const listMetricsHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ListMetricsParams;
+export const listMetricsHandler = async (rawParams: ListMetricsParams, ctx: ToolContext<AwsCloudWatchProvider>): Promise<ToolResult> => {
+  const params = rawParams;
 
-  const response = await ctx.aws.metrics.send(new ListMetricsCommand({
+  const response = await ctx.provider.metrics.send(new ListMetricsCommand({
     Namespace: params.namespace,
     MetricName: params.metric_name,
   }));

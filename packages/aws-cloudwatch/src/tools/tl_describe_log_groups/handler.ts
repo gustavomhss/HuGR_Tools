@@ -1,15 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCloudWatchProvider } from "../../adapter/client.js";
 import type { DescribeLogGroupsParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeLogGroupsCommand } from "@aws-sdk/client-cloudwatch-logs";
 
-export const describeLogGroupsHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as DescribeLogGroupsParams;
+export const describeLogGroupsHandler = async (rawParams: DescribeLogGroupsParams, ctx: ToolContext<AwsCloudWatchProvider>): Promise<ToolResult> => {
+  const params = rawParams;
   const maxItems = params.limit ?? 50;
 
-  const response = await ctx.aws.logs.send(new DescribeLogGroupsCommand({
+  const response = await ctx.provider.logs.send(new DescribeLogGroupsCommand({
     logGroupNamePrefix: params.log_group_name_prefix,
     limit: maxItems,
   }));

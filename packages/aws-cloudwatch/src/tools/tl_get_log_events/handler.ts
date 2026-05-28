@@ -1,18 +1,19 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCloudWatchProvider } from "../../adapter/client.js";
 import type { GetLogEventsParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 import { GetLogEventsCommand } from "@aws-sdk/client-cloudwatch-logs";
 
-export const getLogEventsHandler: ToolHandler = async (rawParams, ctx) => {
+export const getLogEventsHandler = async (rawParams: GetLogEventsParams, ctx: ToolContext<AwsCloudWatchProvider>): Promise<ToolResult> => {
   validateRequiredString(rawParams, "log_group_name", "Log group name");
   validateRequiredString(rawParams, "log_stream_name", "Log stream name");
 
-  const params = rawParams as unknown as GetLogEventsParams;
+  const params = rawParams;
   const limit = params.limit ?? 50;
 
-  const response = await ctx.aws.logs.send(new GetLogEventsCommand({
+  const response = await ctx.provider.logs.send(new GetLogEventsCommand({
     logGroupName: params.log_group_name,
     logStreamName: params.log_stream_name,
     startFromHead: params.start_from_head ?? false,

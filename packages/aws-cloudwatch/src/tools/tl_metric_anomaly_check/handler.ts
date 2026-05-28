@@ -1,15 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCloudWatchProvider } from "../../adapter/client.js";
 import type { MetricAnomalyCheckParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 import { GetMetricDataCommand } from "@aws-sdk/client-cloudwatch";
 
-export const metricAnomalyCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const metricAnomalyCheckHandler = async (rawParams: MetricAnomalyCheckParams, ctx: ToolContext<AwsCloudWatchProvider>): Promise<ToolResult> => {
   validateRequiredString(rawParams, "namespace", "Namespace");
   validateRequiredString(rawParams, "metric_name", "Metric name");
 
-  const params = rawParams as unknown as MetricAnomalyCheckParams;
+  const params = rawParams;
   const baselineHours = params.baseline_hours ?? 24;
   const recentHours = params.recent_hours ?? 1;
   const threshold = params.deviation_threshold ?? 2.0;
@@ -27,7 +28,7 @@ export const metricAnomalyCheckHandler: ToolHandler = async (rawParams, ctx) => 
 
   // Get baseline and recent data in parallel
   const [rBaseline, rRecent] = await Promise.allSettled([
-    ctx.aws.metrics.send(new GetMetricDataCommand({
+    ctx.provider.metrics.send(new GetMetricDataCommand({
       MetricDataQueries: [{
         Id: "baseline",
         MetricStat: {
@@ -43,7 +44,7 @@ export const metricAnomalyCheckHandler: ToolHandler = async (rawParams, ctx) => 
       StartTime: baselineStart,
       EndTime: recentStart,
     })),
-    ctx.aws.metrics.send(new GetMetricDataCommand({
+    ctx.provider.metrics.send(new GetMetricDataCommand({
       MetricDataQueries: [{
         Id: "recent",
         MetricStat: {

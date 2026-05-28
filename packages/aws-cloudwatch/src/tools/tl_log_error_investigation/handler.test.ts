@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-cloudwatch-logs", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       metrics: { send: vi.fn() },
       logs: { send: vi.fn() },
     },
@@ -22,7 +22,7 @@ describe("logErrorInvestigationHandler", () => {
   it("classifies and groups errors", async () => {
     const ctx = makeCtx();
     const now = Date.now();
-    ctx.aws.logs.send.mockResolvedValueOnce({
+    ctx.provider.logs.send.mockResolvedValueOnce({
       events: [
         { timestamp: now - 5000, logStreamName: "s1", message: "ERROR: connection refused to database" },
         { timestamp: now - 4000, logStreamName: "s1", message: "ERROR: timeout waiting for response" },
@@ -51,7 +51,7 @@ describe("logErrorInvestigationHandler", () => {
 
   it("throws noDataError when no errors found", async () => {
     const ctx = makeCtx();
-    ctx.aws.logs.send.mockResolvedValueOnce({ events: [] });
+    ctx.provider.logs.send.mockResolvedValueOnce({ events: [] });
     await expect(logErrorInvestigationHandler({
       log_group_name: "/aws/lambda/api",
     }, ctx)).rejects.toThrow("No data found");

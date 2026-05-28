@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-cloudwatch-logs", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       metrics: { send: vi.fn() },
       logs: { send: vi.fn() },
     },
@@ -21,7 +21,7 @@ describe("filterLogEventsHandler", () => {
 
   it("returns filtered events with stream distribution", async () => {
     const ctx = makeCtx();
-    ctx.aws.logs.send.mockResolvedValueOnce({
+    ctx.provider.logs.send.mockResolvedValueOnce({
       events: [
         { timestamp: Date.now() - 5000, logStreamName: "stream-1", message: "ERROR: something failed" },
         { timestamp: Date.now() - 3000, logStreamName: "stream-1", message: "ERROR: timeout occurred" },
@@ -47,7 +47,7 @@ describe("filterLogEventsHandler", () => {
 
   it("throws noDataError when no events", async () => {
     const ctx = makeCtx();
-    ctx.aws.logs.send.mockResolvedValueOnce({ events: [] });
+    ctx.provider.logs.send.mockResolvedValueOnce({ events: [] });
     await expect(filterLogEventsHandler({ log_group_name: "/aws/lambda/api" }, ctx)).rejects.toThrow("No data found");
   });
 });

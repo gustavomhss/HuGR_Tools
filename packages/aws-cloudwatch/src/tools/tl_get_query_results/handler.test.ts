@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-cloudwatch-logs", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       metrics: { send: vi.fn() },
       logs: { send: vi.fn() },
     },
@@ -22,7 +22,7 @@ describe("getQueryResultsHandler", () => {
 
   it("returns Insights query results", async () => {
     const ctx = makeCtx();
-    ctx.aws.logs.send
+    ctx.provider.logs.send
       .mockResolvedValueOnce({ queryId: "q-123" }) // StartQuery
       .mockResolvedValueOnce({
         status: "Complete",
@@ -51,7 +51,7 @@ describe("getQueryResultsHandler", () => {
 
   it("throws on query start failure", async () => {
     const ctx = makeCtx();
-    ctx.aws.logs.send.mockResolvedValueOnce({ queryId: undefined });
+    ctx.provider.logs.send.mockResolvedValueOnce({ queryId: undefined });
     await expect(getQueryResultsHandler({
       log_group_name: "/test",
       query_string: "fields @timestamp",
@@ -60,7 +60,7 @@ describe("getQueryResultsHandler", () => {
 
   it("throws noDataError on empty results", async () => {
     const ctx = makeCtx();
-    ctx.aws.logs.send
+    ctx.provider.logs.send
       .mockResolvedValueOnce({ queryId: "q-456" })
       .mockResolvedValueOnce({ status: "Complete", results: [] });
 

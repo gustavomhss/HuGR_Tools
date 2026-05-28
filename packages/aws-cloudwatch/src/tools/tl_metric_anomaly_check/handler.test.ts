@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-cloudwatch", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       metrics: { send: vi.fn() },
       logs: { send: vi.fn() },
     },
@@ -21,7 +21,7 @@ describe("metricAnomalyCheckHandler", () => {
 
   it("detects anomaly when recent deviates from baseline", async () => {
     const ctx = makeCtx();
-    ctx.aws.metrics.send
+    ctx.provider.metrics.send
       // Baseline: avg ~50, stddev ~5
       .mockResolvedValueOnce({
         MetricDataResults: [{
@@ -51,7 +51,7 @@ describe("metricAnomalyCheckHandler", () => {
 
   it("reports normal when within threshold", async () => {
     const ctx = makeCtx();
-    ctx.aws.metrics.send
+    ctx.provider.metrics.send
       .mockResolvedValueOnce({
         MetricDataResults: [{
           Id: "baseline",
