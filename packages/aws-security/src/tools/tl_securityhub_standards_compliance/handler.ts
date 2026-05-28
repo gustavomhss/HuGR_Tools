@@ -1,11 +1,12 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityProvider } from "../../adapter/client.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetEnabledStandardsCommand } from "@aws-sdk/client-securityhub";
 
-export const securityhubStandardsComplianceHandler: ToolHandler = async (_rawParams, ctx) => {
-  const resp = await ctx.securityhub.send(new GetEnabledStandardsCommand({ MaxResults: 25 }));
+export const securityhubStandardsComplianceHandler = async (_rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
+  const resp = await ctx.provider.securityhub.send(new GetEnabledStandardsCommand({ MaxResults: 25 }));
   const standards = resp.StandardsSubscriptions ?? [];
   if (standards.length === 0) throw noDataError("security standards", "Security Hub");
 

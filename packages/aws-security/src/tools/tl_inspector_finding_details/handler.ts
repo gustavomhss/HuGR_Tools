@@ -1,15 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityProvider } from "../../adapter/client.js";
 import type { InspectorFindingDetailsParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListFindingsCommand } from "@aws-sdk/client-inspector2";
 
-export const inspectorFindingDetailsHandler: ToolHandler = async (rawParams, ctx) => {
+export const inspectorFindingDetailsHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as InspectorFindingDetailsParams;
   const severity = params.severity ?? "HIGH";
 
-  const resp = await ctx.inspector.send(new ListFindingsCommand({
+  const resp = await ctx.provider.inspector.send(new ListFindingsCommand({
     filterCriteria: { severity: [{ comparison: "EQUALS", value: severity }] },
     maxResults: params.limit ?? 25,
     sortCriteria: { field: "SEVERITY", sortOrder: "DESC" },

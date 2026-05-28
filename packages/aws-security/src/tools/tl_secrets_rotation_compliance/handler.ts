@@ -1,15 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityProvider } from "../../adapter/client.js";
 import type { SecretsRotationComplianceParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListSecretsCommand } from "@aws-sdk/client-secrets-manager";
 
-export const secretsRotationComplianceHandler: ToolHandler = async (rawParams, ctx) => {
+export const secretsRotationComplianceHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as SecretsRotationComplianceParams;
   const maxAge = params.max_age_days ?? 90;
 
-  const resp = await ctx.secrets.send(new ListSecretsCommand({ MaxResults: 100 }));
+  const resp = await ctx.provider.secrets.send(new ListSecretsCommand({ MaxResults: 100 }));
   const secrets = resp.SecretList ?? [];
   if (secrets.length === 0) throw noDataError("secrets", "Secrets Manager");
 

@@ -1,17 +1,18 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityProvider } from "../../adapter/client.js";
 import type { GuardDutyFindingDetailsParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListFindingsCommand, GetFindingsCommand } from "@aws-sdk/client-guardduty";
 
-export const guarddutyFindingDetailsHandler: ToolHandler = async (rawParams, ctx) => {
+export const guarddutyFindingDetailsHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "detector_id");
   const params = rawParams as unknown as GuardDutyFindingDetailsParams;
 
   const minSev = params.severity === "low" ? 1 : params.severity === "high" ? 7 : 4;
-  const listResp = await ctx.guardduty.send(new ListFindingsCommand({
+  const listResp = await ctx.provider.guardduty.send(new ListFindingsCommand({
     DetectorId: params.detector_id,
     FindingCriteria: { Criterion: { severity: { Gte: minSev } } },
     MaxResults: params.limit ?? 20,
@@ -21,7 +22,7 @@ export const guarddutyFindingDetailsHandler: ToolHandler = async (rawParams, ctx
   const findingIds = listResp.FindingIds ?? [];
   if (findingIds.length === 0) throw noDataError("findings", "GuardDuty");
 
-  const getResp = await ctx.guardduty.send(new GetFindingsCommand({ DetectorId: params.detector_id, FindingIds: findingIds, SortCriteria: { AttributeName: "severity", OrderBy: "DESC" } }));
+  const getResp = await ctx.provider.guardduty.send(new GetFindingsCommand({ DetectorId: params.detector_id, FindingIds: findingIds, SortCriteria: { AttributeName: "severity", OrderBy: "DESC" } }));
   const findings = getResp.Findings ?? [];
 
   const headers = ["Severity", "Type", "Title", "Resource", "Updated"];

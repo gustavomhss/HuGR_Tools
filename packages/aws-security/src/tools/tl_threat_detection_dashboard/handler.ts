@@ -1,15 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityProvider } from "../../adapter/client.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListDetectorsCommand } from "@aws-sdk/client-guardduty";
 import { GetEnabledStandardsCommand } from "@aws-sdk/client-securityhub";
 import { ListCoverageCommand } from "@aws-sdk/client-inspector2";
 
-export const threatDetectionDashboardHandler: ToolHandler = async (_rawParams, ctx) => {
+export const threatDetectionDashboardHandler = async (_rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const [rGd, rSh, rInsp] = await Promise.allSettled([
-    ctx.guardduty.send(new ListDetectorsCommand({ MaxResults: 1 })),
-    ctx.securityhub.send(new GetEnabledStandardsCommand({ MaxResults: 1 })),
-    ctx.inspector.send(new ListCoverageCommand({ maxResults: 1 })),
+    ctx.provider.guardduty.send(new ListDetectorsCommand({ MaxResults: 1 })),
+    ctx.provider.securityhub.send(new GetEnabledStandardsCommand({ MaxResults: 1 })),
+    ctx.provider.inspector.send(new ListCoverageCommand({ maxResults: 1 })),
   ]);
 
   const sections: string[] = [];

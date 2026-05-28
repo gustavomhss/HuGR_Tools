@@ -1,13 +1,14 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityProvider } from "../../adapter/client.js";
 import type { SecretsInventoryParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListSecretsCommand } from "@aws-sdk/client-secrets-manager";
 
-export const secretsInventoryHandler: ToolHandler = async (rawParams, ctx) => {
+export const secretsInventoryHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as SecretsInventoryParams;
-  const resp = await ctx.secrets.send(new ListSecretsCommand({ MaxResults: params.limit ?? 50 }));
+  const resp = await ctx.provider.secrets.send(new ListSecretsCommand({ MaxResults: params.limit ?? 50 }));
   const secrets = resp.SecretList ?? [];
   if (secrets.length === 0) throw noDataError("secrets", "Secrets Manager");
 

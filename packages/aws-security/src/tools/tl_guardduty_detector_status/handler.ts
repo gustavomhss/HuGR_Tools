@@ -1,15 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityProvider } from "../../adapter/client.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListDetectorsCommand, GetDetectorCommand } from "@aws-sdk/client-guardduty";
 
-export const guarddutyDetectorStatusHandler: ToolHandler = async (_rawParams, ctx) => {
-  const listResp = await ctx.guardduty.send(new ListDetectorsCommand({ MaxResults: 10 }));
+export const guarddutyDetectorStatusHandler = async (_rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
+  const listResp = await ctx.provider.guardduty.send(new ListDetectorsCommand({ MaxResults: 10 }));
   const detectorIds = listResp.DetectorIds ?? [];
   if (detectorIds.length === 0) throw noDataError("detectors", "GuardDuty");
 
-  const details = await Promise.allSettled(detectorIds.map(id => ctx.guardduty.send(new GetDetectorCommand({ DetectorId: id }))));
+  const details = await Promise.allSettled(detectorIds.map(id => ctx.provider.guardduty.send(new GetDetectorCommand({ DetectorId: id }))));
   const sections: string[] = [];
   sections.push(`## GuardDuty Detectors (${detectorIds.length})`);
 

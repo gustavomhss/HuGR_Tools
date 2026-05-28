@@ -1,18 +1,19 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityProvider } from "../../adapter/client.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListKeysCommand, DescribeKeyCommand, GetKeyRotationStatusCommand } from "@aws-sdk/client-kms";
 
-export const encryptionKeyAuditHandler: ToolHandler = async (_rawParams, ctx) => {
-  const resp = await ctx.kms.send(new ListKeysCommand({ Limit: 50 }));
+export const encryptionKeyAuditHandler = async (_rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
+  const resp = await ctx.provider.kms.send(new ListKeysCommand({ Limit: 50 }));
   const keys = resp.Keys ?? [];
   if (keys.length === 0) throw noDataError("KMS keys", "KMS");
 
   const results = await Promise.allSettled(keys.map(async k => {
     const [desc, rot] = await Promise.all([
-      ctx.kms.send(new DescribeKeyCommand({ KeyId: k.KeyId! })),
-      ctx.kms.send(new GetKeyRotationStatusCommand({ KeyId: k.KeyId! })).catch(() => ({ KeyRotationEnabled: false })),
+      ctx.provider.kms.send(new DescribeKeyCommand({ KeyId: k.KeyId! })),
+      ctx.provider.kms.send(new GetKeyRotationStatusCommand({ KeyId: k.KeyId! })).catch(() => ({ KeyRotationEnabled: false })),
     ]);
     return { meta: desc.KeyMetadata, rotation: rot.KeyRotationEnabled };
   }));

@@ -20,39 +20,6 @@ export {
 } from "./constants.js";
 export type { Tier } from "./constants.js";
 
-// Types
-export type {
-  ToolResult,
-  PaginationInfo,
-  ToolError,
-  DetailLevel,
-} from "./types/index.js";
-
-// AWS clients
-export {
-  createGuardDutyClient,
-  createSecurityHubClient,
-  createWafClient,
-  createInspectorClient,
-  createKmsClient,
-  createSecretsClient,
-  GuardDutyClient,
-  SecurityHubClient,
-  WAFV2Client,
-  Inspector2Client,
-  KMSClient,
-  SecretsManagerClient,
-} from "./aws/client.js";
-export type {
-  AwsClientConfig,
-  GuardDutyClientConfig,
-  SecurityHubClientConfig,
-  WAFV2ClientConfig,
-  Inspector2ClientConfig,
-  KMSClientConfig,
-  SecretsManagerClientConfig,
-} from "./aws/client.js";
-
 // Formatter
 export {
   formatCSV,
@@ -76,13 +43,26 @@ export {
   sanitizePathSegments,
 } from "./formatter/sanitize.js";
 
-// Server
+// Adapter
 export {
-  registerTool,
-  handleRequest,
-} from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
-} from "./server.js";
+  createGuardDutyClient,
+  createInspectorClient,
+  createKmsClient,
+  createSecretsClient,
+  createSecurityHubClient,
+  createWafClient,
+  createAwsSecurityProvider,
+  GuardDutyClient,
+  Inspector2Client,
+  KMSClient,
+  SecretsManagerClient,
+  SecurityHubClient,
+  WAFV2Client,
+} from "./adapter/client.js";
+export type { AwsClientConfig, AwsSecurityProvider } from "./adapter/client.js";
+
+// Server
+export { handleRequest, listTools } from "./server.js";
+
+// Manifest
+export { tools, toolByName } from "./manifest.js";

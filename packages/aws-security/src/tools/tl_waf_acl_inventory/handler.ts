@@ -1,13 +1,14 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityProvider } from "../../adapter/client.js";
 import type { WafAclInventoryParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListWebACLsCommand } from "@aws-sdk/client-wafv2";
 
-export const wafAclInventoryHandler: ToolHandler = async (rawParams, ctx) => {
+export const wafAclInventoryHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as WafAclInventoryParams;
-  const resp = await ctx.waf.send(new ListWebACLsCommand({ Scope: params.scope ?? "REGIONAL", Limit: 100 }));
+  const resp = await ctx.provider.waf.send(new ListWebACLsCommand({ Scope: params.scope ?? "REGIONAL", Limit: 100 }));
   const acls = resp.WebACLs ?? [];
   if (acls.length === 0) throw noDataError("Web ACLs", "WAFv2");
 

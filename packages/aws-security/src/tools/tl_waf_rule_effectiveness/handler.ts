@@ -1,17 +1,18 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityProvider } from "../../adapter/client.js";
 import type { WafRuleEffectivenessParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetWebACLCommand } from "@aws-sdk/client-wafv2";
 
-export const wafRuleEffectivenessHandler: ToolHandler = async (rawParams, ctx) => {
+export const wafRuleEffectivenessHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "acl_name");
   validateRequiredString(p, "acl_id");
   const params = rawParams as unknown as WafRuleEffectivenessParams;
 
-  const resp = await ctx.waf.send(new GetWebACLCommand({ Name: params.acl_name, Id: params.acl_id, Scope: params.scope ?? "REGIONAL" })).catch((err: Error) => {
+  const resp = await ctx.provider.waf.send(new GetWebACLCommand({ Name: params.acl_name, Id: params.acl_id, Scope: params.scope ?? "REGIONAL" })).catch((err: Error) => {
     if (err.name === "WAFNonexistentItemException" || err.name === "ResourceNotFoundException") throw noDataError(params.acl_name, "WAF Web ACLs");
     throw err;
   });

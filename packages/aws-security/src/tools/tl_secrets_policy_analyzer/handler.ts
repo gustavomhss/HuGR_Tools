@@ -1,18 +1,19 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityProvider } from "../../adapter/client.js";
 import type { SecretsPolicyAnalyzerParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetResourcePolicyCommand, DescribeSecretCommand } from "@aws-sdk/client-secrets-manager";
 
-export const secretsPolicyAnalyzerHandler: ToolHandler = async (rawParams, ctx) => {
+export const secretsPolicyAnalyzerHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "secret_id");
   const params = rawParams as unknown as SecretsPolicyAnalyzerParams;
 
   const [rSecret, rPolicy] = await Promise.allSettled([
-    ctx.secrets.send(new DescribeSecretCommand({ SecretId: params.secret_id })),
-    ctx.secrets.send(new GetResourcePolicyCommand({ SecretId: params.secret_id })),
+    ctx.provider.secrets.send(new DescribeSecretCommand({ SecretId: params.secret_id })),
+    ctx.provider.secrets.send(new GetResourcePolicyCommand({ SecretId: params.secret_id })),
   ]);
 
   if (rSecret.status === "rejected") {

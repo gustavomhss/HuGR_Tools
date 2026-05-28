@@ -1,13 +1,14 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityProvider } from "../../adapter/client.js";
 import type { WafIpSetInspectorParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListIPSetsCommand } from "@aws-sdk/client-wafv2";
 
-export const wafIpSetInspectorHandler: ToolHandler = async (rawParams, ctx) => {
+export const wafIpSetInspectorHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as WafIpSetInspectorParams;
-  const resp = await ctx.waf.send(new ListIPSetsCommand({ Scope: params.scope ?? "REGIONAL", Limit: 100 }));
+  const resp = await ctx.provider.waf.send(new ListIPSetsCommand({ Scope: params.scope ?? "REGIONAL", Limit: 100 }));
   const ipSets = resp.IPSets ?? [];
   if (ipSets.length === 0) throw noDataError("IP sets", "WAFv2");
 
