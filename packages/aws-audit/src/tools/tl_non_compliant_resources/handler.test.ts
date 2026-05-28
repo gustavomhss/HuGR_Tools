@@ -1,0 +1,14 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { nonCompliantResourcesHandler } from "./handler.js";
+vi.mock("@aws-sdk/client-config-service", () => ({ ConfigServiceClient: vi.fn(function () {}), DescribeComplianceByResourceCommand: vi.fn(function () {}) }));
+function makeCtx() { return { cloudtrail: { send: vi.fn() }, config: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any; }
+describe("nonCompliantResourcesHandler", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+  it("returns non-compliant resources", async () => {
+    const ctx = makeCtx();
+    ctx.config.send.mockResolvedValueOnce({ ComplianceByResources: [{ ResourceId: "i-123", ResourceType: "AWS::EC2::Instance", Compliance: { ComplianceType: "NON_COMPLIANT" } }] });
+    const result = await nonCompliantResourcesHandler({}, ctx);
+    expect(result.content).toContain("i-123");
+    expect(result.content).toContain("NON_COMPLIANT");
+  });
+});

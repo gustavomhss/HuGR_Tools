@@ -1,0 +1,37 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { imageCatalogHandler } from "./handler.js";
+
+vi.mock("@aws-sdk/client-ec2", () => ({
+  EC2Client: vi.fn(function() {}),
+  DescribeImagesCommand: vi.fn(function() {}),
+}));
+
+function makeCtx() {
+  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+}
+
+describe("imageCatalogHandler", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("returns AMI catalog", async () => {
+    const ctx = makeCtx();
+    ctx.aws.send.mockResolvedValueOnce({
+      Images: [
+        { ImageId: "ami-001", Name: "my-app-v1", State: "available", Architecture: "x86_64", Public: false, CreationDate: "2026-01-15", PlatformDetails: "Linux/UNIX" },
+        { ImageId: "ami-002", Name: "my-app-v2", State: "available", Architecture: "arm64", Public: true, CreationDate: "2026-03-01", PlatformDetails: "Linux/UNIX" },
+      ],
+    });
+
+    const result = await imageCatalogHandler({}, ctx);
+    expect(result.content).toContain("ami-001");
+    expect(result.content).toContain("ami-002");
+    expect(result.content).toContain("Public: 1");
+    expect(result.hints.some(h => h.includes("publicly shared"))).toBe(true);
+  });
+
+  it("throws noDataError when no AMIs found", async () => {
+    const ctx = makeCtx();
+    ctx.aws.send.mockResolvedValueOnce({ Images: [] });
+    await expect(imageCatalogHandler({}, ctx)).rejects.toThrow("No data found");
+  });
+});

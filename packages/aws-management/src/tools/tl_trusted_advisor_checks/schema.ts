@@ -1,0 +1,7 @@
+import { z } from "zod";
+
+export const TrustedAdvisorChecksInput = z.object({
+  language: z.string().optional().default("en").describe("Language for check descriptions (default: en)"),
+});
+
+export type TrustedAdvisorChecksParams = z.infer<typeof TrustedAdvisorChecksInput>;

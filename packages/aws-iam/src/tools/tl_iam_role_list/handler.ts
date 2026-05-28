@@ -1,0 +1,83 @@
+import type { ToolHandler } from "../../server.js";
+import type { IamRoleListParams } from "./schema.js";
+import { sanitizeForOutput } from "../../formatter/sanitize.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { noDataError } from "../../formatter/errors.js";
+import { ListRolesCommand } from "@aws-sdk/client-iam";
+
+export const iamRoleListHandler: ToolHandler = async (rawParams, ctx) => {
+  const params = rawParams as unknown as IamRoleListParams;
+  const maxItems = params.limit ?? 50;
+
+  const command: ConstructorParameters<typeof ListRolesCommand>[0] = { MaxItems: maxItems };
+  if (params.path_prefix) {
+    command.PathPrefix = params.path_prefix;
+  }
+
+  const response = await ctx.aws.send(new ListRolesCommand(command));
+  const roles = response.Roles ?? [];
+
+  if (roles.length === 0) {
+    throw noDataError("IAM roles", "this account");
+  }
+
+  // Categorize roles by trust principal type
+  const servicePrincipalCount: Record<string, number> = {};
+  for (const role of roles) {
+    try {
+      const trustPolicy = JSON.parse(decodeURIComponent(role.AssumeRolePolicyDocument ?? "{}"));
+      const statements = trustPolicy.Statement ?? [];
+      for (const stmt of statements) {
+        const principal = stmt.Principal?.Service;
+        if (typeof principal === "string") {
+          servicePrincipalCount[principal] = (servicePrincipalCount[principal] ?? 0) + 1;
+        } else if (Array.isArray(principal)) {
+          for (const p of principal) {
+            servicePrincipalCount[p] = (servicePrincipalCount[p] ?? 0) + 1;
+          }
+        }
+      }
+    } catch {
+      // Trust policy parsing failed — skip categorization for this role
+    }
+  }
+
+  const sections: string[] = [];
+  sections.push(`## IAM Roles (${roles.length})`);
+  sections.push("");
+
+  if (Object.keys(servicePrincipalCount).length > 0) {
+    sections.push("Trust Principal Distribution:");
+    const sorted = Object.entries(servicePrincipalCount).sort((a, b) => b[1] - a[1]);
+    for (const [svc, count] of sorted.slice(0, 10)) {
+      sections.push(`  ${svc}: ${count}`);
+    }
+    sections.push("");
+  }
+
+  const maxResults = getMaxResults("concise");
+  const shown = roles.slice(0, maxResults);
+
+  const headers = ["RoleName", "RoleId", "Path", "Created", "MaxSessionHrs"];
+  const rows = shown.map(r => ({
+    RoleName: sanitizeForOutput(r.RoleName ?? ""),
+    RoleId: sanitizeForOutput(r.RoleId ?? ""),
+    Path: sanitizeForOutput(r.Path ?? "/"),
+    Created: r.CreateDate?.toISOString().slice(0, 10) ?? "N/A",
+    MaxSessionHrs: `${((r.MaxSessionDuration ?? 3600) / 3600).toFixed(1)}`,
+  }));
+
+  sections.push(formatCSV(headers, rows));
+
+  const content = sections.join("\n");
+  const budget = getTokenBudget("concise");
+  const { content: trimmed, pagination } = enforceTokenBudget(content, budget, roles.length, shown.length, 0);
+
+  const hints: string[] = [
+    "Use tl_iam_role_detail for in-depth info on a specific role",
+    "Use tl_role_permission_blast_radius to analyze a role's effective permissions",
+    "Use tl_service_role_inventory for a full service role breakdown",
+  ];
+
+  return { content: trimmed, hints, pagination };
+};

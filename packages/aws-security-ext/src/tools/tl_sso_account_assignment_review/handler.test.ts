@@ -1,0 +1,41 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { ssoAccountAssignmentReviewHandler } from "./handler.js";
+vi.mock("@aws-sdk/client-sso-admin", () => ({ SSOAdminClient: vi.fn(function () {}), ListAccountAssignmentsCommand: vi.fn(function () {}) }));
+function makeCtx() { return { macie: { send: vi.fn() }, detective: { send: vi.fn() }, sso: { send: vi.fn() }, fms: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any; }
+describe("ssoAccountAssignmentReviewHandler", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+  it("returns assignments with user/group breakdown", async () => {
+    const ctx = makeCtx();
+    ctx.sso.send.mockResolvedValueOnce({ AccountAssignments: [
+      { PrincipalId: "user-1", PrincipalType: "USER", PermissionSetArn: "arn:ps-admin", AccountId: "111222333" },
+      { PrincipalId: "group-eng", PrincipalType: "GROUP", PermissionSetArn: "arn:ps-admin", AccountId: "111222333" },
+      { PrincipalId: "group-ops", PrincipalType: "GROUP", PermissionSetArn: "arn:ps-admin", AccountId: "111222333" },
+    ] });
+    const result = await ssoAccountAssignmentReviewHandler({ instance_arn: "arn:inst", permission_set_arn: "arn:ps-admin", account_id: "111222333" }, ctx);
+    expect(result.content).toContain("SSO Account Assignments (3)");
+    expect(result.content).toContain("Users: 1");
+    expect(result.content).toContain("Groups: 2");
+    expect(result.content).toContain("user-1");
+    expect(result.content).toContain("group-eng");
+  });
+  it("paginates through all results", async () => {
+    const ctx = makeCtx();
+    ctx.sso.send
+      .mockResolvedValueOnce({ AccountAssignments: [{ PrincipalId: "u1", PrincipalType: "USER", PermissionSetArn: "arn:ps", AccountId: "123" }], NextToken: "page2" })
+      .mockResolvedValueOnce({ AccountAssignments: [{ PrincipalId: "u2", PrincipalType: "USER", PermissionSetArn: "arn:ps", AccountId: "123" }] });
+    const result = await ssoAccountAssignmentReviewHandler({ instance_arn: "arn:inst", permission_set_arn: "arn:ps", account_id: "123" }, ctx);
+    expect(result.content).toContain("SSO Account Assignments (2)");
+    expect(ctx.sso.send).toHaveBeenCalledTimes(2);
+  });
+  it("throws on missing required params", async () => {
+    const ctx = makeCtx();
+    await expect(ssoAccountAssignmentReviewHandler({}, ctx)).rejects.toThrow();
+    await expect(ssoAccountAssignmentReviewHandler({ instance_arn: "arn" }, ctx)).rejects.toThrow();
+    await expect(ssoAccountAssignmentReviewHandler({ instance_arn: "arn", permission_set_arn: "arn" }, ctx)).rejects.toThrow();
+  });
+  it("throws noDataError when no assignments", async () => {
+    const ctx = makeCtx();
+    ctx.sso.send.mockResolvedValueOnce({ AccountAssignments: [] });
+    await expect(ssoAccountAssignmentReviewHandler({ instance_arn: "arn:inst", permission_set_arn: "arn:ps", account_id: "123" }, ctx)).rejects.toThrow("No data found");
+  });
+});

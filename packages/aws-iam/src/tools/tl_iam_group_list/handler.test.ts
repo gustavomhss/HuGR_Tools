@@ -1,0 +1,38 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { iamGroupListHandler } from "./handler.js";
+
+vi.mock("@aws-sdk/client-iam", () => ({
+  IAMClient: vi.fn(function() {}),
+  ListGroupsCommand: vi.fn(function() {}),
+}));
+
+function makeCtx() {
+  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+}
+
+describe("iamGroupListHandler", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("returns group list", async () => {
+    const ctx = makeCtx();
+    ctx.aws.send.mockResolvedValueOnce({
+      Groups: [
+        { GroupName: "admins", GroupId: "AGPA1", Path: "/", CreateDate: new Date("2024-01-01"), Arn: "arn:aws:iam::123:group/admins" },
+        { GroupName: "developers", GroupId: "AGPA2", Path: "/", CreateDate: new Date("2024-02-01"), Arn: "arn:aws:iam::123:group/developers" },
+      ],
+    });
+
+    const result = await iamGroupListHandler({}, ctx);
+    expect(result.content).toContain("admins");
+    expect(result.content).toContain("developers");
+    expect(result.content).toContain("IAM Groups (2)");
+    expect(result.hints.length).toBeGreaterThan(0);
+  });
+
+  it("throws noDataError when no groups", async () => {
+    const ctx = makeCtx();
+    ctx.aws.send.mockResolvedValueOnce({ Groups: [] });
+
+    await expect(iamGroupListHandler({}, ctx)).rejects.toThrow("No data found");
+  });
+});

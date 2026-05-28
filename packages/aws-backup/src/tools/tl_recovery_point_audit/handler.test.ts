@@ -1,0 +1,98 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { recoveryPointAuditHandler } from "./handler.js";
+
+vi.mock("@aws-sdk/client-backup", () => ({
+  BackupClient: vi.fn(function () {}),
+  ListRecoveryPointsByBackupVaultCommand: vi.fn(function () {}),
+}));
+
+function makeCtx() {
+  return {
+    backup: { send: vi.fn() },
+    glacier: { send: vi.fn() },
+    fsx: { send: vi.fn() },
+    user: { id: "test", tier: "enterprise" },
+  } as any;
+}
+
+describe("recoveryPointAuditHandler", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("returns recovery point list with expiry audit", async () => {
+    const ctx = makeCtx();
+    const now = new Date();
+    const in3Days = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
+    const in30Days = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+
+    ctx.backup.send.mockResolvedValueOnce({
+      RecoveryPoints: [
+        {
+          RecoveryPointArn: "arn:aws:backup:us-east-1:123:recovery-point/rp-1",
+          ResourceType: "EBS", Status: "COMPLETED", BackupSizeInBytes: 1073741824,
+          IsEncrypted: true, CreationDate: new Date("2026-01-01"),
+          CalculatedLifecycle: { DeleteAt: in3Days },
+        },
+        {
+          RecoveryPointArn: "arn:aws:backup:us-east-1:123:recovery-point/rp-2",
+          ResourceType: "RDS", Status: "COMPLETED", BackupSizeInBytes: 2147483648,
+          IsEncrypted: true, CreationDate: new Date("2026-02-01"),
+          CalculatedLifecycle: { DeleteAt: in30Days },
+        },
+      ],
+    });
+
+    const result = await recoveryPointAuditHandler({ vault_name: "my-vault" }, ctx);
+    expect(result.content).toContain("EBS: 1");
+    expect(result.content).toContain("RDS: 1");
+    expect(result.content).toContain("EXPIRING SOON");
+    expect(result.content).toContain("Encrypted: 2/2");
+  });
+
+  it("throws on missing vault_name", async () => {
+    const ctx = makeCtx();
+    await expect(recoveryPointAuditHandler({}, ctx)).rejects.toThrow();
+  });
+
+  it("throws noDataError when no recovery points found", async () => {
+    const ctx = makeCtx();
+    ctx.backup.send.mockResolvedValueOnce({ RecoveryPoints: [] });
+
+    await expect(recoveryPointAuditHandler({ vault_name: "empty-vault" }, ctx)).rejects.toThrow("No data found");
+  });
+
+  it("detects expired recovery points", async () => {
+    const ctx = makeCtx();
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+    ctx.backup.send.mockResolvedValueOnce({
+      RecoveryPoints: [
+        {
+          RecoveryPointArn: "arn:aws:backup:us-east-1:123:recovery-point/rp-old",
+          ResourceType: "DynamoDB", Status: "COMPLETED", BackupSizeInBytes: 512000,
+          IsEncrypted: false, CreationDate: new Date("2025-01-01"),
+          CalculatedLifecycle: { DeleteAt: yesterday },
+        },
+      ],
+    });
+
+    const result = await recoveryPointAuditHandler({ vault_name: "test-vault" }, ctx);
+    expect(result.content).toContain("EXPIRED");
+    expect(result.hints.some(h => h.includes("expired"))).toBe(true);
+  });
+
+  it("shows all clear when no expiry issues", async () => {
+    const ctx = makeCtx();
+    ctx.backup.send.mockResolvedValueOnce({
+      RecoveryPoints: [
+        {
+          RecoveryPointArn: "arn:aws:backup:us-east-1:123:recovery-point/rp-safe",
+          ResourceType: "EFS", Status: "COMPLETED", BackupSizeInBytes: 1024000,
+          IsEncrypted: true, CreationDate: new Date("2026-01-01"),
+        },
+      ],
+    });
+
+    const result = await recoveryPointAuditHandler({ vault_name: "safe-vault" }, ctx);
+    expect(result.content).toContain("All clear");
+  });
+});

@@ -1,0 +1,68 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { glueCatalogAuditHandler } from "./handler.js";
+
+vi.mock("@aws-sdk/client-glue", () => ({
+  GlueClient: vi.fn(function() {}),
+  GetDatabasesCommand: vi.fn(function() {}),
+  GetTablesCommand: vi.fn(function() {}),
+}));
+
+function makeCtx() {
+  return {
+    aws: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
+    user: { id: "test", tier: "enterprise" },
+  } as any;
+}
+
+describe("glueCatalogAuditHandler", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("lists databases when no database_name provided", async () => {
+    const ctx = makeCtx();
+    ctx.aws.glue.send
+      .mockResolvedValueOnce({
+        DatabaseList: [
+          { Name: "raw_db", LocationUri: "s3://my-bucket/raw/", CreateTime: new Date("2025-01-01"), Description: "Raw data" },
+          { Name: "curated_db", LocationUri: "s3://my-bucket/curated/", CreateTime: new Date("2025-06-01") },
+        ],
+      })
+      .mockResolvedValueOnce({ TableList: [{ Name: "t1" }] })
+      .mockResolvedValueOnce({ TableList: [] });
+
+    const result = await glueCatalogAuditHandler({}, ctx);
+    expect(result.content).toContain("raw_db");
+    expect(result.content).toContain("curated_db");
+    expect(result.content).toContain("2 databases");
+    expect(result.hints.length).toBeGreaterThan(0);
+  });
+
+  it("lists tables when database_name provided", async () => {
+    const ctx = makeCtx();
+    ctx.aws.glue.send.mockResolvedValueOnce({
+      TableList: [
+        { Name: "events", TableType: "EXTERNAL_TABLE", StorageDescriptor: { Columns: [{ Name: "id" }, { Name: "ts" }], InputFormat: "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat", Location: "s3://bucket/events/" }, PartitionKeys: [{ Name: "dt" }] },
+        { Name: "users", TableType: "EXTERNAL_TABLE", StorageDescriptor: { Columns: [{ Name: "uid" }], InputFormat: "org.apache.hadoop.mapred.TextInputFormat", Location: "s3://bucket/users/" } },
+      ],
+    });
+
+    const result = await glueCatalogAuditHandler({ database_name: "raw_db" }, ctx);
+    expect(result.content).toContain("events");
+    expect(result.content).toContain("users");
+    expect(result.content).toContain("raw_db");
+    expect(result.hints.length).toBeGreaterThan(0);
+  });
+
+  it("throws noDataError when no databases", async () => {
+    const ctx = makeCtx();
+    ctx.aws.glue.send.mockResolvedValueOnce({ DatabaseList: [] });
+
+    await expect(glueCatalogAuditHandler({}, ctx)).rejects.toThrow("No data found");
+  });
+
+  it("throws noDataError when database has no tables", async () => {
+    const ctx = makeCtx();
+    ctx.aws.glue.send.mockResolvedValueOnce({ TableList: [] });
+
+    await expect(glueCatalogAuditHandler({ database_name: "empty_db" }, ctx)).rejects.toThrow("No data found");
+  });
+});

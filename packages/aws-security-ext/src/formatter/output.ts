@@ -1,0 +1,102 @@
+// Output formatter — CSV (RFC 4180), token budget
+
+import {
+  CSV_DELIMITER,
+  CHARS_PER_TOKEN,
+  TOKEN_BUDGET_HARD_LIMIT,
+  TOKEN_BUDGET_CONCISE,
+  TOKEN_BUDGET_DETAILED,
+  MAX_RESULTS_DEFAULT,
+  MAX_RESULTS_DETAILED,
+} from "../constants.js";
+import type { DetailLevel, PaginationInfo } from "../types/index.js";
+
+function escapeCSVField(field: string): string {
+  const s = String(field);
+  if (s.includes(CSV_DELIMITER) || s.includes('"') || s.includes("\n")) {
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  return s;
+}
+
+export function formatCSV(
+  headers: string[],
+  rows: Record<string, string>[],
+): string {
+  const headerLine = headers.map(escapeCSVField).join(CSV_DELIMITER);
+  const dataLines = rows.map((row) =>
+    headers.map((h) => escapeCSVField(String(row[h] ?? ""))).join(CSV_DELIMITER),
+  );
+  return [headerLine, ...dataLines].join("\n");
+}
+
+function estimateTokens(text: string): number {
+  return Math.ceil(text.length / CHARS_PER_TOKEN);
+}
+
+export function getTokenBudget(detail: DetailLevel): number {
+  if (detail === "detailed") return TOKEN_BUDGET_DETAILED;
+  if (detail === "concise") return TOKEN_BUDGET_CONCISE;
+  throw new Error(`Invalid detail level: ${JSON.stringify(detail)}`);
+}
+
+export function getMaxResults(detail: DetailLevel): number {
+  if (detail === "detailed") return MAX_RESULTS_DETAILED;
+  if (detail === "concise") return MAX_RESULTS_DEFAULT;
+  throw new Error(`Invalid detail level: ${JSON.stringify(detail)}`);
+}
+
+export interface EnforceBudgetResult {
+  content: string;
+  pagination?: PaginationInfo;
+  truncated: boolean;
+}
+
+export function enforceTokenBudget(
+  content: string,
+  budget: number,
+  totalItems: number,
+  shownItems: number,
+  offset: number,
+): EnforceBudgetResult {
+  const effectiveBudget = Math.min(budget, TOKEN_BUDGET_HARD_LIMIT);
+  const tokens = estimateTokens(content);
+
+  if (tokens <= effectiveBudget) {
+    return {
+      content,
+      truncated: false,
+      pagination:
+        totalItems > shownItems
+          ? { offset, limit: shownItems, total: totalItems, hasMore: true }
+          : undefined,
+    };
+  }
+
+  const PAGINATION_HINT_RESERVE = 120;
+  const maxChars = Math.max(0, effectiveBudget * CHARS_PER_TOKEN - PAGINATION_HINT_RESERVE);
+  const lines = content.split("\n");
+  let result = "";
+  let keptLines = 0;
+
+  for (const line of lines) {
+    const addition = keptLines > 0 ? line.length + 1 : line.length;
+    if (result.length + addition > maxChars) break;
+    result += (keptLines > 0 ? "\n" : "") + line;
+    keptLines++;
+  }
+
+  const paginationHint = `\nShowing ${shownItems} of ${totalItems}. Use offset=${offset + shownItems} for next page.`;
+  result += paginationHint;
+
+  return {
+    content: result,
+    truncated: true,
+    pagination: {
+      offset,
+      limit: shownItems,
+      total: totalItems,
+      hasMore: offset + shownItems < totalItems,
+    },
+  };
+}

@@ -1,0 +1,37 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { buildEnvironmentAuditHandler } from "./handler.js";
+
+vi.mock("@aws-sdk/client-codebuild", () => ({
+  CodeBuildClient: vi.fn(function() {}),
+  ListProjectsCommand: vi.fn(function() {}),
+  BatchGetProjectsCommand: vi.fn(function() {}),
+}));
+
+function makeCtx() {
+  return {
+    codepipeline: { send: vi.fn() },
+    codebuild: { send: vi.fn() },
+    ecr: { send: vi.fn() },
+    ssm: { send: vi.fn() },
+    autoscaling: { send: vi.fn() },
+    xray: { send: vi.fn() },
+    user: { id: "test", tier: "enterprise" },
+  } as any;
+}
+
+describe("buildEnvironmentAuditHandler", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("returns environment audit", async () => {
+    const ctx = makeCtx();
+    ctx.codebuild.send
+      .mockResolvedValueOnce({ projects: ["project-a"] })
+      .mockResolvedValueOnce({
+        projects: [{ name: "project-a", environment: { computeType: "BUILD_GENERAL1_SMALL", image: "aws/codebuild/standard:5.0", type: "LINUX_CONTAINER", privilegedMode: true } }],
+      });
+
+    const result = await buildEnvironmentAuditHandler({}, ctx);
+    expect(result.content).toContain("project-a");
+    expect(result.content).toContain("privilegedMode");
+  });
+});

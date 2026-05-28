@@ -1,0 +1,35 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { natGatewayOverviewHandler } from "./handler.js";
+
+vi.mock("@aws-sdk/client-ec2", () => ({
+  EC2Client: vi.fn(function() {}),
+  DescribeNatGatewaysCommand: vi.fn(function() {}),
+}));
+
+function makeCtx() {
+  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+}
+
+describe("natGatewayOverviewHandler", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("returns NAT gateway overview", async () => {
+    const ctx = makeCtx();
+    ctx.aws.send.mockResolvedValueOnce({
+      NatGateways: [
+        { NatGatewayId: "nat-001", State: "available", VpcId: "vpc-001", SubnetId: "subnet-001", ConnectivityType: "public", NatGatewayAddresses: [{ PublicIp: "54.1.2.3" }], CreateTime: new Date("2026-01-01"), Tags: [{ Key: "Name", Value: "prod-nat" }] },
+      ],
+    });
+
+    const result = await natGatewayOverviewHandler({}, ctx);
+    expect(result.content).toContain("nat-001");
+    expect(result.content).toContain("prod-nat");
+    expect(result.hints.length).toBeGreaterThan(0);
+  });
+
+  it("throws noDataError when no NAT gateways found", async () => {
+    const ctx = makeCtx();
+    ctx.aws.send.mockResolvedValueOnce({ NatGateways: [] });
+    await expect(natGatewayOverviewHandler({}, ctx)).rejects.toThrow("No data found");
+  });
+});

@@ -1,0 +1,75 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { glueJobInventoryHandler } from "./handler.js";
+
+vi.mock("@aws-sdk/client-glue", () => ({
+  GlueClient: vi.fn(function() {}),
+  GetJobsCommand: vi.fn(function() {}),
+  GetJobRunsCommand: vi.fn(function() {}),
+}));
+
+function makeCtx() {
+  return {
+    aws: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
+    user: { id: "test", tier: "enterprise" },
+  } as any;
+}
+
+describe("glueJobInventoryHandler", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("returns formatted job inventory with run info", async () => {
+    const ctx = makeCtx();
+    ctx.aws.glue.send
+      .mockResolvedValueOnce({
+        Jobs: [
+          { Name: "etl-daily", Command: { Name: "glueetl" }, GlueVersion: "4.0", WorkerType: "G.1X", NumberOfWorkers: 10, Timeout: 120 },
+          { Name: "etl-hourly", Command: { Name: "glueetl" }, GlueVersion: "4.0", WorkerType: "G.2X", NumberOfWorkers: 5, Timeout: 60 },
+        ],
+      })
+      .mockResolvedValueOnce({ JobRuns: [{ JobRunState: "SUCCEEDED", ExecutionTime: 300 }] })
+      .mockResolvedValueOnce({ JobRuns: [{ JobRunState: "FAILED", ExecutionTime: 120 }] });
+
+    const result = await glueJobInventoryHandler({}, ctx);
+    expect(result.content).toContain("etl-daily");
+    expect(result.content).toContain("etl-hourly");
+    expect(result.content).toContain("glueetl: 2");
+    expect(result.content).toContain("WARNING");
+    expect(result.hints.length).toBeGreaterThan(0);
+  });
+
+  it("throws noDataError when no jobs", async () => {
+    const ctx = makeCtx();
+    ctx.aws.glue.send.mockResolvedValueOnce({ Jobs: [] });
+
+    await expect(glueJobInventoryHandler({}, ctx)).rejects.toThrow("No data found");
+  });
+
+  it("filters by name", async () => {
+    const ctx = makeCtx();
+    ctx.aws.glue.send
+      .mockResolvedValueOnce({
+        Jobs: [
+          { Name: "etl-daily", Command: { Name: "glueetl" }, GlueVersion: "4.0" },
+          { Name: "stream-proc", Command: { Name: "gluestreaming" }, GlueVersion: "4.0" },
+        ],
+      })
+      .mockResolvedValueOnce({ JobRuns: [] });
+
+    const result = await glueJobInventoryHandler({ name_filter: "etl" }, ctx);
+    expect(result.content).toContain("etl-daily");
+    expect(result.content).not.toContain("stream-proc");
+  });
+
+  it("handles run fetch failures gracefully", async () => {
+    const ctx = makeCtx();
+    ctx.aws.glue.send
+      .mockResolvedValueOnce({
+        Jobs: [{ Name: "test-job", Command: { Name: "glueetl" }, GlueVersion: "3.0" }],
+      })
+      .mockRejectedValueOnce(new Error("AccessDenied"));
+
+    const result = await glueJobInventoryHandler({}, ctx);
+    expect(result.content).toContain("test-job");
+    expect(result.content).toContain("NEVER_RUN");
+  });
+});

@@ -1,0 +1,35 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { modelEvaluationResultsHandler } from "./handler.js";
+
+vi.mock("@aws-sdk/client-bedrock", () => ({
+  BedrockClient: vi.fn(function() {}),
+  ListEvaluationJobsCommand: vi.fn(function() {}),
+}));
+
+function makeCtx() {
+  return { aws: { bedrock: { send: vi.fn() }, bedrockAgent: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+}
+
+describe("modelEvaluationResultsHandler", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("returns evaluation jobs", async () => {
+    const ctx = makeCtx();
+    ctx.aws.bedrock.send.mockResolvedValueOnce({
+      jobSummaries: [
+        { jobName: "eval-claude", status: "Completed", evaluationTaskTypes: ["TextGeneration"], creationTime: new Date("2026-01-15") },
+        { jobName: "eval-titan", status: "InProgress", evaluationTaskTypes: ["Classification"], creationTime: new Date("2026-01-20") },
+      ],
+    });
+    const result = await modelEvaluationResultsHandler({}, ctx);
+    expect(result.content).toContain("Model Evaluation Results");
+    expect(result.content).toContain("eval-claude");
+    expect(result.content).toContain("Completed");
+  });
+
+  it("throws noDataError when no jobs", async () => {
+    const ctx = makeCtx();
+    ctx.aws.bedrock.send.mockResolvedValueOnce({ jobSummaries: [] });
+    await expect(modelEvaluationResultsHandler({}, ctx)).rejects.toThrow("No data found");
+  });
+});

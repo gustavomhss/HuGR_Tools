@@ -1,0 +1,26 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { complianceDashboardHandler } from "./handler.js";
+
+vi.mock("@aws-sdk/client-config-service", () => ({
+  ConfigServiceClient: vi.fn(function () {}),
+  DescribeComplianceByConfigRuleCommand: vi.fn(function () {}),
+}));
+
+function makeCtx() { return { cloudtrail: { send: vi.fn() }, config: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any; }
+
+describe("complianceDashboardHandler", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("returns compliance dashboard", async () => {
+    const ctx = makeCtx();
+    ctx.config.send.mockResolvedValueOnce({
+      ComplianceByConfigRules: [
+        { ConfigRuleName: "s3-encryption", Compliance: { ComplianceType: "COMPLIANT", ComplianceContributorCount: { CappedCount: 0 } } },
+        { ConfigRuleName: "ec2-imdsv2", Compliance: { ComplianceType: "NON_COMPLIANT", ComplianceContributorCount: { CappedCount: 3 } } },
+      ],
+    });
+    const result = await complianceDashboardHandler({}, ctx);
+    expect(result.content).toContain("s3-encryption");
+    expect(result.content).toContain("NON_COMPLIANT");
+  });
+});

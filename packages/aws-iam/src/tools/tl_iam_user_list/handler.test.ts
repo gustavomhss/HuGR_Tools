@@ -1,0 +1,50 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { iamUserListHandler } from "./handler.js";
+
+vi.mock("@aws-sdk/client-iam", () => ({
+  IAMClient: vi.fn(function() {}),
+  ListUsersCommand: vi.fn(function() {}),
+}));
+
+function makeCtx() {
+  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+}
+
+describe("iamUserListHandler", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("returns user list", async () => {
+    const ctx = makeCtx();
+    ctx.aws.send.mockResolvedValueOnce({
+      Users: [
+        { UserName: "alice", UserId: "AIDA1", Path: "/", CreateDate: new Date("2024-01-01"), PasswordLastUsed: new Date("2025-03-01") },
+        { UserName: "bob", UserId: "AIDA2", Path: "/engineering/", CreateDate: new Date("2024-06-15") },
+      ],
+    });
+
+    const result = await iamUserListHandler({}, ctx);
+    expect(result.content).toContain("alice");
+    expect(result.content).toContain("bob");
+    expect(result.content).toContain("IAM Users (2)");
+    expect(result.hints.length).toBeGreaterThan(0);
+  });
+
+  it("throws noDataError when no users", async () => {
+    const ctx = makeCtx();
+    ctx.aws.send.mockResolvedValueOnce({ Users: [] });
+
+    await expect(iamUserListHandler({}, ctx)).rejects.toThrow("No data found");
+  });
+
+  it("passes path_prefix to command", async () => {
+    const ctx = makeCtx();
+    ctx.aws.send.mockResolvedValueOnce({
+      Users: [
+        { UserName: "eng-user", UserId: "AIDA3", Path: "/engineering/", CreateDate: new Date("2024-01-01") },
+      ],
+    });
+
+    const result = await iamUserListHandler({ path_prefix: "/engineering/" }, ctx);
+    expect(result.content).toContain("eng-user");
+  });
+});

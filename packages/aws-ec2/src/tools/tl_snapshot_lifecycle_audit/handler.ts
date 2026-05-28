@@ -1,0 +1,79 @@
+import type { ToolHandler } from "../../server.js";
+import type { SnapshotLifecycleAuditParams } from "./schema.js";
+import { sanitizeForOutput } from "../../formatter/sanitize.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { noDataError } from "../../formatter/errors.js";
+import { DescribeSnapshotsCommand, type Filter } from "@aws-sdk/client-ec2";
+
+export const snapshotLifecycleAuditHandler: ToolHandler = async (rawParams, ctx) => {
+  const params = rawParams as unknown as SnapshotLifecycleAuditParams;
+
+  const filters: Filter[] = [];
+  if (params.volume_id) {
+    filters.push({ Name: "volume-id", Values: [params.volume_id] });
+  }
+
+  const response = await ctx.aws.send(new DescribeSnapshotsCommand({
+    OwnerIds: ["self"],
+    Filters: filters.length > 0 ? filters : undefined,
+    MaxResults: Math.min(params.limit ?? 50, 1000),
+  }));
+
+  const snapshots = response.Snapshots ?? [];
+  if (snapshots.length === 0) {
+    throw noDataError("snapshots", params.volume_id ? `volume=${params.volume_id}` : "this account/region");
+  }
+
+  let totalSizeGB = 0;
+  let encryptedCount = 0;
+  let oldCount = 0;
+  const now = Date.now();
+
+  for (const snap of snapshots) {
+    totalSizeGB += snap.VolumeSize ?? 0;
+    if (snap.Encrypted) encryptedCount++;
+    const age = snap.StartTime ? Math.floor((now - snap.StartTime.getTime()) / (1000 * 60 * 60 * 24)) : 999;
+    if (age > 90) oldCount++;
+  }
+
+  const sections: string[] = [];
+  sections.push("## Snapshot Lifecycle Audit");
+  sections.push(`Snapshots: ${snapshots.length} | Total size: ${totalSizeGB}GB`);
+  sections.push(`Encrypted: ${encryptedCount}/${snapshots.length} | Older than 90 days: ${oldCount}`);
+  sections.push("");
+
+  const maxResults = getMaxResults("concise");
+  const sorted = [...snapshots].sort((a, b) => {
+    const aTime = a.StartTime?.getTime() ?? 0;
+    const bTime = b.StartTime?.getTime() ?? 0;
+    return bTime - aTime; // newest first
+  });
+  const shown = sorted.slice(0, maxResults);
+
+  const headers = ["SnapshotID", "VolumeID", "Size", "State", "Encrypted", "Age", "Description"];
+  const rows = shown.map(snap => {
+    const age = snap.StartTime ? Math.floor((now - snap.StartTime.getTime()) / (1000 * 60 * 60 * 24)) : 0;
+    return {
+      SnapshotID: sanitizeForOutput(snap.SnapshotId ?? ""),
+      VolumeID: sanitizeForOutput(snap.VolumeId ?? "-"),
+      Size: `${snap.VolumeSize ?? 0}GB`,
+      State: sanitizeForOutput(snap.State ?? ""),
+      Encrypted: snap.Encrypted ? "yes" : "NO",
+      Age: `${age}d`,
+      Description: sanitizeForOutput((snap.Description ?? "").slice(0, 40)),
+    };
+  });
+  sections.push(formatCSV(headers, rows));
+
+  const content = sections.join("\n");
+  const budget = getTokenBudget("concise");
+  const { content: trimmed, pagination } = enforceTokenBudget(content, budget, snapshots.length, shown.length, 0);
+
+  const hints: string[] = [
+    "Use tl_ebs_volume_health for volume-level analysis",
+    "Consider AWS Data Lifecycle Manager (DLM) for automated snapshot policies",
+    ...(oldCount > 0 ? [`${oldCount} snapshot(s) older than 90 days — review retention policy`] : []),
+  ];
+
+  return { content: trimmed, hints, pagination };
+};

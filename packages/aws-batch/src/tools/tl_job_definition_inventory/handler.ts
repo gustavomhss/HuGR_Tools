@@ -1,0 +1,85 @@
+import type { ToolHandler } from "../../server.js";
+import type { JobDefinitionInventoryParams } from "./schema.js";
+import { sanitizeForOutput } from "../../formatter/sanitize.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { noDataError } from "../../formatter/errors.js";
+import { DescribeJobDefinitionsCommand } from "@aws-sdk/client-batch";
+import type { JobDefFinding } from "./types.js";
+
+export const jobDefinitionInventoryHandler: ToolHandler = async (rawParams, ctx) => {
+  const params = rawParams as unknown as JobDefinitionInventoryParams;
+
+  const response = await ctx.aws.send(new DescribeJobDefinitionsCommand({
+    jobDefinitionName: params.job_definition_name,
+    status: params.status ?? "ACTIVE",
+    maxResults: 100,
+  }));
+
+  const defs = response.jobDefinitions ?? [];
+  if (defs.length === 0) {
+    throw noDataError("job definitions", params.job_definition_name ? `name=${params.job_definition_name}` : "this account/region");
+  }
+
+  const findings: JobDefFinding[] = [];
+  const typeCounts: Record<string, number> = {};
+  const platformCounts: Record<string, number> = {};
+
+  for (const def of defs) {
+    const name = def.jobDefinitionName ?? "";
+    const jType = def.type ?? "unknown";
+    typeCounts[jType] = (typeCounts[jType] ?? 0) + 1;
+    const platform = def.platformCapabilities?.join(",") || "EC2";
+    platformCounts[platform] = (platformCounts[platform] ?? 0) + 1;
+
+    const container = def.containerProperties;
+    if (container?.privileged) {
+      findings.push({ severity: "HIGH", defName: name, finding: "Container runs in privileged mode" });
+    }
+    if (container?.user === "root" || container?.user === "0") {
+      findings.push({ severity: "MEDIUM", defName: name, finding: "Container runs as root user" });
+    }
+  }
+
+  const sections: string[] = [];
+  sections.push(`## Batch Job Definitions (${defs.length})`);
+  sections.push("");
+  sections.push("Type:");
+  for (const [t, count] of Object.entries(typeCounts)) { sections.push(`  ${t}: ${count}`); }
+  sections.push("Platform:");
+  for (const [p, count] of Object.entries(platformCounts)) { sections.push(`  ${p}: ${count}`); }
+  sections.push("");
+
+  const maxResults = getMaxResults("concise");
+  const shown = defs.slice(0, maxResults);
+
+  const headers = ["Name", "Revision", "Type", "Status", "Image", "vCPUs", "Memory", "Platform"];
+  const rows = shown.map(def => ({
+    Name: sanitizeForOutput(def.jobDefinitionName ?? ""),
+    Revision: `${def.revision ?? 0}`,
+    Type: sanitizeForOutput(def.type ?? ""),
+    Status: sanitizeForOutput(def.status ?? ""),
+    Image: sanitizeForOutput((def.containerProperties?.image ?? "").slice(0, 50)),
+    vCPUs: `${def.containerProperties?.vcpus ?? "-"}`,
+    Memory: `${def.containerProperties?.memory ?? "-"}`,
+    Platform: sanitizeForOutput(def.platformCapabilities?.join(",") ?? "EC2"),
+  }));
+  sections.push(formatCSV(headers, rows));
+
+  if (findings.length > 0) {
+    sections.push("");
+    sections.push(`## Findings (${findings.length})`);
+    for (const f of findings) { sections.push(`  [${f.severity}] ${sanitizeForOutput(f.defName)}: ${f.finding}`); }
+  }
+
+  const content = sections.join("\n");
+  const budget = getTokenBudget("concise");
+  const { content: trimmed, pagination } = enforceTokenBudget(content, budget, defs.length, shown.length, 0);
+
+  const hints: string[] = [
+    "Use tl_failed_job_triage to see which job definitions have recent failures",
+    "Use tl_job_queue_health to see which queues accept these definitions",
+    ...(findings.length > 0 ? [`${findings.length} security finding(s) in job definitions`] : []),
+  ];
+
+  return { content: trimmed, hints, pagination };
+};

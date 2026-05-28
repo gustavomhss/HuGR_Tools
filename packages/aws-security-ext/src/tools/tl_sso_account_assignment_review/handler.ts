@@ -1,0 +1,61 @@
+import type { ToolHandler } from "../../server.js";
+import type { SSOAccountAssignmentReviewParams } from "./schema.js";
+import { validateRequiredString, noDataError } from "../../formatter/errors.js";
+import { sanitizeForOutput } from "../../formatter/sanitize.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
+import { ListAccountAssignmentsCommand } from "@aws-sdk/client-sso-admin";
+
+export const ssoAccountAssignmentReviewHandler: ToolHandler = async (rawParams, ctx) => {
+  const p = rawParams as Record<string, unknown> | null | undefined;
+  validateRequiredString(p, "instance_arn");
+  validateRequiredString(p, "permission_set_arn");
+  validateRequiredString(p, "account_id");
+  const params = rawParams as unknown as SSOAccountAssignmentReviewParams;
+
+  // Paginate through all assignments
+  const allAssignments: Array<{ PrincipalId?: string; PrincipalType?: string; PermissionSetArn?: string; AccountId?: string }> = [];
+  let nextToken: string | undefined;
+
+  do {
+    const resp = await ctx.sso.send(new ListAccountAssignmentsCommand({
+      InstanceArn: params.instance_arn,
+      PermissionSetArn: params.permission_set_arn,
+      AccountId: params.account_id,
+      MaxResults: 100,
+      NextToken: nextToken,
+    }));
+    const assignments = resp.AccountAssignments ?? [];
+    allAssignments.push(...assignments);
+    nextToken = resp.NextToken;
+  } while (nextToken);
+
+  if (allAssignments.length === 0) throw noDataError("account assignments", "IAM Identity Center");
+
+  const headers = ["PrincipalId", "PrincipalType", "PermissionSetArn", "AccountId"];
+  const rows = allAssignments.map(a => ({
+    PrincipalId: sanitizeForOutput(a.PrincipalId ?? ""),
+    PrincipalType: sanitizeForOutput(a.PrincipalType ?? ""),
+    PermissionSetArn: sanitizeForOutput(a.PermissionSetArn ?? ""),
+    AccountId: sanitizeForOutput(a.AccountId ?? ""),
+  }));
+
+  const userCount = allAssignments.filter(a => a.PrincipalType === "USER").length;
+  const groupCount = allAssignments.filter(a => a.PrincipalType === "GROUP").length;
+
+  let content = `## SSO Account Assignments (${rows.length})\n\n`;
+  content += `Account: ${sanitizeForOutput(params.account_id)}\n`;
+  content += `Permission Set: ${sanitizeForOutput(params.permission_set_arn)}\n`;
+  content += `Users: ${userCount} | Groups: ${groupCount}\n\n`;
+  content += formatCSV(headers, rows);
+
+  const budget = getTokenBudget("detailed");
+  const { content: trimmed, pagination } = enforceTokenBudget(content, budget, rows.length, rows.length, 0);
+  return {
+    content: trimmed,
+    hints: [
+      "Use tl_sso_permission_set_audit to review all permission sets",
+      "Group-based assignments are preferred over direct user assignments for scalability",
+    ],
+    pagination,
+  };
+};

@@ -1,0 +1,86 @@
+import type { ToolHandler } from "../../server.js";
+import type { DbInstanceListParams } from "./schema.js";
+import { sanitizeForOutput } from "../../formatter/sanitize.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { noDataError } from "../../formatter/errors.js";
+import { DescribeDBInstancesCommand } from "@aws-sdk/client-rds";
+
+export const dbInstanceListHandler: ToolHandler = async (rawParams, ctx) => {
+  const params = rawParams as unknown as DbInstanceListParams;
+  const maxItems = params.limit ?? 50;
+
+  const response = await ctx.aws.send(new DescribeDBInstancesCommand({ MaxRecords: Math.min(maxItems, 100) }));
+  let instances = response.DBInstances ?? [];
+
+  if (instances.length === 0) {
+    throw noDataError("DB instances", "this account/region");
+  }
+
+  if (params.engine_filter) {
+    instances = instances.filter(i => i.Engine === params.engine_filter);
+    if (instances.length === 0) {
+      throw noDataError("DB instances", `engine=${params.engine_filter}`);
+    }
+  }
+
+  // Engine distribution
+  const engineCounts: Record<string, number> = {};
+  const classCounts: Record<string, number> = {};
+  let multiAzCount = 0;
+  let totalStorageGiB = 0;
+
+  for (const i of instances) {
+    const eng = i.Engine ?? "unknown";
+    engineCounts[eng] = (engineCounts[eng] ?? 0) + 1;
+    const cls = i.DBInstanceClass ?? "unknown";
+    classCounts[cls] = (classCounts[cls] ?? 0) + 1;
+    if (i.MultiAZ) multiAzCount++;
+    totalStorageGiB += i.AllocatedStorage ?? 0;
+  }
+
+  const sections: string[] = [];
+  sections.push(`## RDS Instances (${instances.length})`);
+  sections.push("");
+
+  // Engine distribution
+  sections.push("Engine Distribution:");
+  for (const [eng, count] of Object.entries(engineCounts).sort((a, b) => b[1] - a[1])) {
+    sections.push(`  ${eng}: ${count}`);
+  }
+  sections.push("");
+
+  // Summary
+  sections.push(`Multi-AZ: ${multiAzCount}/${instances.length}`);
+  sections.push(`Total Storage: ${totalStorageGiB} GiB`);
+  sections.push("");
+
+  // Instances table
+  const maxResults = getMaxResults("concise");
+  const shown = instances.slice(0, maxResults);
+
+  const headers = ["Identifier", "Engine", "Version", "Class", "Status", "MultiAZ", "StorageGiB", "Endpoint"];
+  const rows = shown.map(i => ({
+    Identifier: sanitizeForOutput(i.DBInstanceIdentifier ?? ""),
+    Engine: sanitizeForOutput(i.Engine ?? "N/A"),
+    Version: sanitizeForOutput(i.EngineVersion ?? "N/A"),
+    Class: sanitizeForOutput(i.DBInstanceClass ?? "N/A"),
+    Status: sanitizeForOutput(i.DBInstanceStatus ?? "unknown"),
+    MultiAZ: i.MultiAZ ? "yes" : "no",
+    StorageGiB: `${i.AllocatedStorage ?? 0}`,
+    Endpoint: sanitizeForOutput(i.Endpoint?.Address ?? "N/A"),
+  }));
+
+  sections.push(formatCSV(headers, rows));
+
+  const content = sections.join("\n");
+  const budget = getTokenBudget("concise");
+  const { content: trimmed, pagination } = enforceTokenBudget(content, budget, instances.length, shown.length, 0);
+
+  const hints: string[] = [
+    "Use tl_db_instance_health for deep inspection of a specific instance",
+    "Use tl_db_security_audit for a security audit across all instances",
+    "Use tl_db_cost_optimizer for right-sizing and reserved instance recommendations",
+  ];
+
+  return { content: trimmed, hints, pagination };
+};

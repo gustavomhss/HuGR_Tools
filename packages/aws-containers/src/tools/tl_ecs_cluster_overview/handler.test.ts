@@ -1,0 +1,66 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { ecsClusterOverviewHandler } from "./handler.js";
+
+vi.mock("@aws-sdk/client-ecs", () => ({
+  ECSClient: vi.fn(function() {}),
+  ListClustersCommand: vi.fn(function() {}),
+  DescribeClustersCommand: vi.fn(function() {}),
+}));
+
+function makeCtx() {
+  return {
+    ecs: { send: vi.fn() },
+    eks: { send: vi.fn() },
+    user: { id: "test", tier: "enterprise" },
+  } as any;
+}
+
+describe("ecsClusterOverviewHandler", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("returns cluster overview with stats", async () => {
+    const ctx = makeCtx();
+    ctx.ecs.send
+      .mockResolvedValueOnce({ clusterArns: ["arn:aws:ecs:us-east-1:123:cluster/prod"] })
+      .mockResolvedValueOnce({
+        clusters: [
+          {
+            clusterName: "prod", status: "ACTIVE",
+            activeServicesCount: 5, runningTasksCount: 12,
+            registeredContainerInstancesCount: 3,
+            capacityProviders: ["FARGATE", "FARGATE_SPOT"],
+          },
+        ],
+      });
+
+    const result = await ecsClusterOverviewHandler({}, ctx);
+    expect(result.content).toContain("prod");
+    expect(result.content).toContain("ACTIVE");
+    expect(result.content).toContain("Total Services: 5");
+    expect(result.hints.length).toBeGreaterThan(0);
+  });
+
+  it("throws noDataError when no clusters", async () => {
+    const ctx = makeCtx();
+    ctx.ecs.send.mockResolvedValueOnce({ clusterArns: [] });
+
+    await expect(ecsClusterOverviewHandler({}, ctx)).rejects.toThrow("No data found");
+  });
+
+  it("handles multiple clusters", async () => {
+    const ctx = makeCtx();
+    ctx.ecs.send
+      .mockResolvedValueOnce({ clusterArns: ["arn1", "arn2"] })
+      .mockResolvedValueOnce({
+        clusters: [
+          { clusterName: "prod", status: "ACTIVE", activeServicesCount: 3, runningTasksCount: 8, registeredContainerInstancesCount: 2, capacityProviders: [] },
+          { clusterName: "staging", status: "ACTIVE", activeServicesCount: 1, runningTasksCount: 2, registeredContainerInstancesCount: 0, capacityProviders: ["FARGATE"] },
+        ],
+      });
+
+    const result = await ecsClusterOverviewHandler({}, ctx);
+    expect(result.content).toContain("prod");
+    expect(result.content).toContain("staging");
+    expect(result.content).toContain("Total Services: 4");
+  });
+});
