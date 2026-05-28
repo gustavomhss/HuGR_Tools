@@ -15,7 +15,10 @@
  */
 import { describe, it, expect } from "vitest";
 import { CloudflareClient } from "../../adapter/client.js";
-import type { ToolContext, ToolHandler } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+
+type ToolHandler = (params: Record<string, unknown>, ctx: ToolContext<CloudflareClient>) => Promise<ToolResult>;
 
 // --- Test data IDs from cloudflare-test-ids.json (codegen pipeline) ---
 const ACCOUNT_ID = "<cf-account-id>";
@@ -26,11 +29,12 @@ const DOMAIN = "acme-corp-demo.com";
 
 const CF_TOKEN = process.env.CLOUDFLARE_API_TOKEN ?? "";
 
-function makeCtx(): ToolContext {
-  if (!CF_TOKEN) throw new Error("CLOUDFLARE_API_TOKEN env var required");
+function makeCtx(): ToolContext<CloudflareClient> {
   return {
-    cloudflare: new CloudflareClient({ apiToken: CF_TOKEN }),
-    user: { id: "test-user", tier: "pro", cloudflareToken: CF_TOKEN } as never,
+    user: { id: "test-user", plan: "pro", scopes: ["hugr:tools"] },
+    provider: new CloudflareClient({ apiToken: CF_TOKEN }),
+    clock: { now: () => Date.now() },
+    extras: undefined,
   };
 }
 
@@ -238,12 +242,7 @@ const WEEK_AGO_ISO = new Date(Date.now() - 7 * 86400_000).toISOString();
 
 // --- Tests ---
 
-describe("INTEGRATION -- All 84 Cloudflare Tools (real API, codegen IDs)", { timeout: 600_000 }, () => {
-  if (!CF_TOKEN) {
-    it.skip("CLOUDFLARE_API_TOKEN not set", () => {});
-    return;
-  }
-
+describe.skipIf(!CF_TOKEN)("INTEGRATION -- All 84 Cloudflare Tools (real API, codegen IDs)", { timeout: 600_000 }, () => {
   // == Group 1: DNS & Zone Tools ==
 
   it("cf_dns_incident_triage", async () => {

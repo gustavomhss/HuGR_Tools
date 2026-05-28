@@ -17,8 +17,11 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import * as fc from "fast-check";
 import { CloudflareClient } from "../../adapter/client.js";
-import type { ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
 import { ToolExecutionError } from "../../formatter/errors.js";
+
+type ToolHandler = (params: Record<string, unknown>, ctx: ToolContext<CloudflareClient>) => Promise<ToolResult>;
 
 // --- Handler imports (all 84 tools) ---
 
@@ -120,13 +123,14 @@ const DAY_AGO_ISO = new Date(Date.now() - 86400_000).toISOString();
 
 // --- Shared context builder ---
 
-let ctx: ToolContext;
+let ctx: ToolContext<CloudflareClient>;
 
 beforeAll(() => {
-  if (!CF_TOKEN) throw new Error("CLOUDFLARE_API_TOKEN env var is required");
   ctx = {
-    cloudflare: new CloudflareClient({ apiToken: CF_TOKEN }),
-    user: { id: "test-user", tier: "pro", cloudflareToken: CF_TOKEN } as never,
+    user: { id: "test-user", plan: "pro", scopes: ["hugr:tools"] },
+    provider: new CloudflareClient({ apiToken: CF_TOKEN }),
+    clock: { now: () => Date.now() },
+    extras: undefined,
   };
 });
 
