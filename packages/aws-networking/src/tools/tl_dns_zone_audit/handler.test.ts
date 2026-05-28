@@ -9,10 +9,12 @@ vi.mock("@aws-sdk/client-route-53", () => ({
 
 function makeCtx() {
   return {
-    elb: { send: vi.fn() },
-    route53: { send: vi.fn() },
-    cloudfront: { send: vi.fn() },
-    apigateway: { send: vi.fn() },
+    provider: {
+      elb: { send: vi.fn() },
+      route53: { send: vi.fn() },
+      cloudfront: { send: vi.fn() },
+      apigateway: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -22,7 +24,7 @@ describe("dnsZoneAuditHandler", () => {
 
   it("returns zone audit for happy path", async () => {
     const ctx = makeCtx();
-    ctx.route53.send
+    ctx.provider.route53.send
       .mockResolvedValueOnce({
         HostedZones: [{ Id: "/hostedzone/Z123", Name: "example.com.", Config: { PrivateZone: false }, ResourceRecordSetCount: 42 }],
       })
@@ -37,7 +39,7 @@ describe("dnsZoneAuditHandler", () => {
 
   it("throws noDataError when no zones", async () => {
     const ctx = makeCtx();
-    ctx.route53.send.mockResolvedValueOnce({ HostedZones: [] });
+    ctx.provider.route53.send.mockResolvedValueOnce({ HostedZones: [] });
     await expect(dnsZoneAuditHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

@@ -10,10 +10,12 @@ vi.mock("@aws-sdk/client-elastic-load-balancing-v2", () => ({
 
 function makeCtx() {
   return {
-    elb: { send: vi.fn() },
-    route53: { send: vi.fn() },
-    cloudfront: { send: vi.fn() },
-    apigateway: { send: vi.fn() },
+    provider: {
+      elb: { send: vi.fn() },
+      route53: { send: vi.fn() },
+      cloudfront: { send: vi.fn() },
+      apigateway: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -23,7 +25,7 @@ describe("targetGroupDrainHandler", () => {
 
   it("returns drain status for happy path", async () => {
     const ctx = makeCtx();
-    ctx.elb.send
+    ctx.provider.elb.send
       .mockResolvedValueOnce({ TargetGroups: [{ TargetGroupName: "my-tg" }] })
       .mockResolvedValueOnce({
         TargetHealthDescriptions: [

@@ -5,13 +5,13 @@ vi.mock("@aws-sdk/client-elastic-load-balancing-v2", () => ({
   DescribeLoadBalancersCommand: vi.fn(function() {}),
 }));
 function makeCtx() {
-  return { elb: { send: vi.fn() }, route53: { send: vi.fn() }, cloudfront: { send: vi.fn() }, apigateway: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { elb: { send: vi.fn() }, route53: { send: vi.fn() }, cloudfront: { send: vi.fn() }, apigateway: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 describe("crossServiceEndpointMapHandler", () => {
   afterEach(() => { vi.restoreAllMocks(); });
   it("returns endpoint map", async () => {
     const ctx = makeCtx();
-    ctx.elb.send.mockResolvedValueOnce({
+    ctx.provider.elb.send.mockResolvedValueOnce({
       LoadBalancers: [{ LoadBalancerName: "my-alb", Scheme: "internet-facing", DNSName: "my-alb-123.elb.amazonaws.com" }],
     });
     const result = await crossServiceEndpointMapHandler({}, ctx);

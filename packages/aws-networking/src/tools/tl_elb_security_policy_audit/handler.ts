@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsNetworkingProvider } from "../../adapter/client.js";
 import type { ElbSecurityPolicyAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,19 +9,17 @@ import {
   DescribeSSLPoliciesCommand,
 } from "@aws-sdk/client-elastic-load-balancing-v2";
 
-export const elbSecurityPolicyAuditHandler: ToolHandler = async (rawParams, ctx) => {
-  const p = rawParams as Record<string, unknown> | null | undefined;
-  validateRequiredString(p, "load_balancer_arn");
-  const params = rawParams as unknown as ElbSecurityPolicyAuditParams;
+export const elbSecurityPolicyAuditHandler = async (params: ElbSecurityPolicyAuditParams, ctx: ToolContext<AwsNetworkingProvider>): Promise<ToolResult> => {
+  validateRequiredString(params as Record<string, unknown>, "load_balancer_arn");
 
-  const listenersResp = await ctx.elb.send(
+  const listenersResp = await ctx.provider.elb.send(
     new DescribeListenersCommand({ LoadBalancerArn: params.load_balancer_arn }),
   );
   const httpsListeners = (listenersResp.Listeners ?? []).filter(l => l.Protocol === "HTTPS");
 
   const policyNames = [...new Set(httpsListeners.map(l => l.SslPolicy).filter(Boolean))] as string[];
   const policiesResp = policyNames.length > 0
-    ? await ctx.elb.send(new DescribeSSLPoliciesCommand({ Names: policyNames }))
+    ? await ctx.provider.elb.send(new DescribeSSLPoliciesCommand({ Names: policyNames }))
     : null;
   const policies = policiesResp?.SslPolicies ?? [];
 

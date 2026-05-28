@@ -8,10 +8,12 @@ vi.mock("@aws-sdk/client-elastic-load-balancing-v2", () => ({
 
 function makeCtx() {
   return {
-    elb: { send: vi.fn() },
-    route53: { send: vi.fn() },
-    cloudfront: { send: vi.fn() },
-    apigateway: { send: vi.fn() },
+    provider: {
+      elb: { send: vi.fn() },
+      route53: { send: vi.fn() },
+      cloudfront: { send: vi.fn() },
+      apigateway: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -21,7 +23,7 @@ describe("sslCertificateExpiryHandler", () => {
 
   it("returns certificate info", async () => {
     const ctx = makeCtx();
-    ctx.elb.send.mockResolvedValueOnce({
+    ctx.provider.elb.send.mockResolvedValueOnce({
       Listeners: [{
         ListenerArn: "arn:l/1", Port: 443, Protocol: "HTTPS",
         Certificates: [{ CertificateArn: "arn:acm:us-east-1:123:certificate/abc" }],

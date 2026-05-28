@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsNetworkingProvider } from "../../adapter/client.js";
 import type { ElbListenerRuleAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,12 +9,10 @@ import {
   DescribeRulesCommand,
 } from "@aws-sdk/client-elastic-load-balancing-v2";
 
-export const elbListenerRuleAuditHandler: ToolHandler = async (rawParams, ctx) => {
-  const p = rawParams as Record<string, unknown> | null | undefined;
-  validateRequiredString(p, "load_balancer_arn");
-  const params = rawParams as unknown as ElbListenerRuleAuditParams;
+export const elbListenerRuleAuditHandler = async (params: ElbListenerRuleAuditParams, ctx: ToolContext<AwsNetworkingProvider>): Promise<ToolResult> => {
+  validateRequiredString(params as Record<string, unknown>, "load_balancer_arn");
 
-  const listenersResp = await ctx.elb.send(
+  const listenersResp = await ctx.provider.elb.send(
     new DescribeListenersCommand({ LoadBalancerArn: params.load_balancer_arn }),
   );
   const listeners = listenersResp.Listeners ?? [];
@@ -27,7 +26,7 @@ export const elbListenerRuleAuditHandler: ToolHandler = async (rawParams, ctx) =
     sections.push("");
     sections.push(`### ${proto}:${port}`);
 
-    const rulesResp = await ctx.elb.send(
+    const rulesResp = await ctx.provider.elb.send(
       new DescribeRulesCommand({ ListenerArn: listener.ListenerArn }),
     );
     for (const rule of rulesResp.Rules ?? []) {

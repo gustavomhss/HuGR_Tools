@@ -5,13 +5,13 @@ vi.mock("@aws-sdk/client-api-gateway", () => ({
   GetRestApisCommand: vi.fn(function() {}),
 }));
 function makeCtx() {
-  return { elb: { send: vi.fn() }, route53: { send: vi.fn() }, cloudfront: { send: vi.fn() }, apigateway: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { elb: { send: vi.fn() }, route53: { send: vi.fn() }, cloudfront: { send: vi.fn() }, apigateway: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 describe("apiGatewayInventoryHandler", () => {
   afterEach(() => { vi.restoreAllMocks(); });
   it("returns API inventory", async () => {
     const ctx = makeCtx();
-    ctx.apigateway.send.mockResolvedValueOnce({
+    ctx.provider.apigateway.send.mockResolvedValueOnce({
       items: [{ id: "abc123", name: "my-api", endpointConfiguration: { types: ["REGIONAL"] } }],
     });
     const result = await apiGatewayInventoryHandler({}, ctx);
@@ -20,7 +20,7 @@ describe("apiGatewayInventoryHandler", () => {
   });
   it("throws noDataError when empty", async () => {
     const ctx = makeCtx();
-    ctx.apigateway.send.mockResolvedValueOnce({ items: [] });
+    ctx.provider.apigateway.send.mockResolvedValueOnce({ items: [] });
     await expect(apiGatewayInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

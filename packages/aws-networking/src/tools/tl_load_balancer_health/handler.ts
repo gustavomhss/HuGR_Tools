@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsNetworkingProvider } from "../../adapter/client.js";
 import type { LoadBalancerHealthParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -9,13 +10,11 @@ import {
   DescribeTargetHealthCommand,
 } from "@aws-sdk/client-elastic-load-balancing-v2";
 
-export const loadBalancerHealthHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as LoadBalancerHealthParams;
-
+export const loadBalancerHealthHandler = async (params: LoadBalancerHealthParams, ctx: ToolContext<AwsNetworkingProvider>): Promise<ToolResult> => {
   const lbInput = params.load_balancer_arn
     ? { LoadBalancerArns: [params.load_balancer_arn] }
     : {};
-  const lbResp = await ctx.elb.send(new DescribeLoadBalancersCommand(lbInput));
+  const lbResp = await ctx.provider.elb.send(new DescribeLoadBalancersCommand(lbInput));
   const lbs = lbResp.LoadBalancers ?? [];
   if (lbs.length === 0) throw noDataError("load balancers", "this account/region");
 
@@ -32,7 +31,7 @@ export const loadBalancerHealthHandler: ToolHandler = async (rawParams, ctx) => 
     sections.push(`State: ${state} | Scheme: ${scheme}`);
     sections.push(`DNS: ${dns}`);
 
-    const tgResp = await ctx.elb.send(
+    const tgResp = await ctx.provider.elb.send(
       new DescribeTargetGroupsCommand({ LoadBalancerArn: lb.LoadBalancerArn }),
     );
     const tgs = tgResp.TargetGroups ?? [];
@@ -40,7 +39,7 @@ export const loadBalancerHealthHandler: ToolHandler = async (rawParams, ctx) => 
       const tgName = sanitizeForOutput(tg.TargetGroupName ?? "unknown");
       sections.push(`  TG: ${tgName} (${sanitizeForOutput(tg.Protocol ?? "")}:${tg.Port ?? 0})`);
 
-      const healthResp = await ctx.elb.send(
+      const healthResp = await ctx.provider.elb.send(
         new DescribeTargetHealthCommand({ TargetGroupArn: tg.TargetGroupArn }),
       );
       for (const th of healthResp.TargetHealthDescriptions ?? []) {

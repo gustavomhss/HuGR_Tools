@@ -1,16 +1,15 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsNetworkingProvider } from "../../adapter/client.js";
 import type { CdnInvalidationTrackerParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import { ListInvalidationsCommand } from "@aws-sdk/client-cloudfront";
 
-export const cdnInvalidationTrackerHandler: ToolHandler = async (rawParams, ctx) => {
-  const p = rawParams as Record<string, unknown> | null | undefined;
-  validateRequiredString(p, "distribution_id");
-  const params = rawParams as unknown as CdnInvalidationTrackerParams;
+export const cdnInvalidationTrackerHandler = async (params: CdnInvalidationTrackerParams, ctx: ToolContext<AwsNetworkingProvider>): Promise<ToolResult> => {
+  validateRequiredString(params as Record<string, unknown>, "distribution_id");
 
-  const resp = await ctx.cloudfront.send(
+  const resp = await ctx.provider.cloudfront.send(
     new ListInvalidationsCommand({ DistributionId: params.distribution_id }),
   );
   const items = resp.InvalidationList?.Items ?? [];

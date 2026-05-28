@@ -1,14 +1,14 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsNetworkingProvider } from "../../adapter/client.js";
 import type { ApiGatewayUsageAnalysisParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetRestApisCommand, GetUsagePlansCommand } from "@aws-sdk/client-api-gateway";
 
-export const apiGatewayUsageAnalysisHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ApiGatewayUsageAnalysisParams;
+export const apiGatewayUsageAnalysisHandler = async (params: ApiGatewayUsageAnalysisParams, ctx: ToolContext<AwsNetworkingProvider>): Promise<ToolResult> => {
   const [rApis, rPlans] = await Promise.allSettled([
-    ctx.apigateway.send(new GetRestApisCommand({})),
-    ctx.apigateway.send(new GetUsagePlansCommand({})),
+    ctx.provider.apigateway.send(new GetRestApisCommand({})),
+    ctx.provider.apigateway.send(new GetUsagePlansCommand({})),
   ]);
   const apis = rApis.status === "fulfilled" ? rApis.value.items ?? [] : [];
   const plans = rPlans.status === "fulfilled" ? rPlans.value.items ?? [] : [];

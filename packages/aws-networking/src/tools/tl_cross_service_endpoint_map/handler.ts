@@ -1,10 +1,11 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsNetworkingProvider } from "../../adapter/client.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { DescribeLoadBalancersCommand } from "@aws-sdk/client-elastic-load-balancing-v2";
 
-export const crossServiceEndpointMapHandler: ToolHandler = async (_rawParams, ctx) => {
-  const lbResp = await ctx.elb.send(new DescribeLoadBalancersCommand({}));
+export const crossServiceEndpointMapHandler = async (_params: Record<string, unknown>, ctx: ToolContext<AwsNetworkingProvider>): Promise<ToolResult> => {
+  const lbResp = await ctx.provider.elb.send(new DescribeLoadBalancersCommand({}));
   const lbs = lbResp.LoadBalancers ?? [];
   const sections: string[] = [];
   sections.push(`## Cross-Service Endpoint Map`);

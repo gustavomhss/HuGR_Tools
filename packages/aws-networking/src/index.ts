@@ -27,24 +27,22 @@ export type {
   DetailLevel,
 } from "./types/index.js";
 
-// AWS clients
+// AWS clients (adapter)
 export {
   createElbClient,
   createRoute53Client,
   createCloudFrontClient,
   createApiGatewayClient,
+  createAwsNetworkingProvider,
   ElasticLoadBalancingV2Client,
   Route53Client,
   CloudFrontClient,
   APIGatewayClient,
-} from "./aws/client.js";
+} from "./adapter/client.js";
 export type {
   AwsClientConfig,
-  ElasticLoadBalancingV2ClientConfig,
-  Route53ClientConfig,
-  CloudFrontClientConfig,
-  APIGatewayClientConfig,
-} from "./aws/client.js";
+  AwsNetworkingProvider,
+} from "./adapter/client.js";
 
 // Formatter
 export {
@@ -70,12 +68,4 @@ export {
 } from "./formatter/sanitize.js";
 
 // Server
-export {
-  registerTool,
-  handleRequest,
-} from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
-} from "./server.js";
+export { handleRequest, listTools } from "./server.js";

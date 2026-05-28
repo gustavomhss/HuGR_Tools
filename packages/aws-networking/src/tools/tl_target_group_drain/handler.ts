@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsNetworkingProvider } from "../../adapter/client.js";
 import type { TargetGroupDrainParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -9,16 +10,14 @@ import {
   DescribeTargetGroupAttributesCommand,
 } from "@aws-sdk/client-elastic-load-balancing-v2";
 
-export const targetGroupDrainHandler: ToolHandler = async (rawParams, ctx) => {
-  const p = rawParams as Record<string, unknown> | null | undefined;
-  validateRequiredString(p, "target_group_arn");
-  const params = rawParams as unknown as TargetGroupDrainParams;
+export const targetGroupDrainHandler = async (params: TargetGroupDrainParams, ctx: ToolContext<AwsNetworkingProvider>): Promise<ToolResult> => {
+  validateRequiredString(params as Record<string, unknown>, "target_group_arn");
   const arn = params.target_group_arn;
 
   const [rTg, rHealth, rAttrs] = await Promise.allSettled([
-    ctx.elb.send(new DescribeTargetGroupsCommand({ TargetGroupArns: [arn] })),
-    ctx.elb.send(new DescribeTargetHealthCommand({ TargetGroupArn: arn })),
-    ctx.elb.send(new DescribeTargetGroupAttributesCommand({ TargetGroupArn: arn })),
+    ctx.provider.elb.send(new DescribeTargetGroupsCommand({ TargetGroupArns: [arn] })),
+    ctx.provider.elb.send(new DescribeTargetHealthCommand({ TargetGroupArn: arn })),
+    ctx.provider.elb.send(new DescribeTargetGroupAttributesCommand({ TargetGroupArn: arn })),
   ]);
 
   const tg = rTg.status === "fulfilled" ? rTg.value.TargetGroups?.[0] : null;

@@ -8,10 +8,12 @@ vi.mock("@aws-sdk/client-cloudfront", () => ({
 
 function makeCtx() {
   return {
-    elb: { send: vi.fn() },
-    route53: { send: vi.fn() },
-    cloudfront: { send: vi.fn() },
-    apigateway: { send: vi.fn() },
+    provider: {
+      elb: { send: vi.fn() },
+      route53: { send: vi.fn() },
+      cloudfront: { send: vi.fn() },
+      apigateway: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -21,7 +23,7 @@ describe("cdnOriginShieldReviewHandler", () => {
 
   it("returns origin shield details", async () => {
     const ctx = makeCtx();
-    ctx.cloudfront.send.mockResolvedValueOnce({
+    ctx.provider.cloudfront.send.mockResolvedValueOnce({
       Distribution: {
         Id: "E123ABC", Status: "Deployed",
         DistributionConfig: {

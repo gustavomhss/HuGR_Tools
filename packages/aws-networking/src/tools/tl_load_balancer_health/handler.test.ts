@@ -10,10 +10,12 @@ vi.mock("@aws-sdk/client-elastic-load-balancing-v2", () => ({
 
 function makeCtx() {
   return {
-    elb: { send: vi.fn() },
-    route53: { send: vi.fn() },
-    cloudfront: { send: vi.fn() },
-    apigateway: { send: vi.fn() },
+    provider: {
+      elb: { send: vi.fn() },
+      route53: { send: vi.fn() },
+      cloudfront: { send: vi.fn() },
+      apigateway: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -23,7 +25,7 @@ describe("loadBalancerHealthHandler", () => {
 
   it("returns formatted output for happy path", async () => {
     const ctx = makeCtx();
-    ctx.elb.send
+    ctx.provider.elb.send
       .mockResolvedValueOnce({
         LoadBalancers: [{
           LoadBalancerArn: "arn:aws:elb:us-east-1:123:lb/my-alb",
@@ -55,7 +57,7 @@ describe("loadBalancerHealthHandler", () => {
 
   it("throws noDataError when no load balancers", async () => {
     const ctx = makeCtx();
-    ctx.elb.send.mockResolvedValueOnce({ LoadBalancers: [] });
+    ctx.provider.elb.send.mockResolvedValueOnce({ LoadBalancers: [] });
     await expect(loadBalancerHealthHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

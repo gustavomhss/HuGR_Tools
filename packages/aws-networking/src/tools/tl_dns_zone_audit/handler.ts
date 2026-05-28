@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsNetworkingProvider } from "../../adapter/client.js";
 import type { DnsZoneAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,11 +9,10 @@ import {
   GetHostedZoneCommand,
 } from "@aws-sdk/client-route-53";
 
-export const dnsZoneAuditHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as DnsZoneAuditParams;
+export const dnsZoneAuditHandler = async (params: DnsZoneAuditParams, ctx: ToolContext<AwsNetworkingProvider>): Promise<ToolResult> => {
   const maxZones = params.max_zones ?? 50;
 
-  const zonesResp = await ctx.route53.send(new ListHostedZonesCommand({ MaxItems: maxZones }));
+  const zonesResp = await ctx.provider.route53.send(new ListHostedZonesCommand({ MaxItems: maxZones }));
   const zones = zonesResp.HostedZones ?? [];
   if (zones.length === 0) throw noDataError("hosted zones", "this account/region");
 
@@ -25,7 +25,7 @@ export const dnsZoneAuditHandler: ToolHandler = async (rawParams, ctx) => {
     const priv = zone.Config?.PrivateZone ? "private" : "public";
     const records = zone.ResourceRecordSetCount ?? 0;
 
-    const detail = await ctx.route53.send(new GetHostedZoneCommand({ Id: id }));
+    const detail = await ctx.provider.route53.send(new GetHostedZoneCommand({ Id: id }));
     const ns = (detail.DelegationSet?.NameServers ?? []).slice(0, 2).join(", ");
 
     sections.push(`\n### ${name} (${priv})`);
