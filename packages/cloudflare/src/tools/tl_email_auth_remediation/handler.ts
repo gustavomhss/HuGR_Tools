@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 import { EmailAuthRemediationInput } from "./schema.js";
 import type {
   EmailAuthRemediationParams,
@@ -14,7 +15,6 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 // ─── API result types ────────────────────────────────────────────
 
@@ -52,48 +52,48 @@ interface EmailRoutingDnsItem {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchZone(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   domainName: string,
 ): Promise<CloudflareResponse<ZoneListItem[]>> {
-  return ctx.cloudflare.get<ZoneListItem[]>("/zones", { name: domainName });
+  return ctx.provider.get<ZoneListItem[]>("/zones", { name: domainName });
 }
 
 async function fetchDnsRecords(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<DnsRecordItem[]>> {
-  return ctx.cloudflare.get<DnsRecordItem[]>(`/zones/${zoneId}/dns_records`, { type: "TXT" });
+  return ctx.provider.get<DnsRecordItem[]>(`/zones/${zoneId}/dns_records`, { type: "TXT" });
 }
 
 async function fetchSpfDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
   recordId: string,
 ): Promise<CloudflareResponse<DnsRecordItem> | null> {
   try {
-    return await ctx.cloudflare.get<DnsRecordItem>(`/zones/${zoneId}/dns_records/${recordId}`);
+    return await ctx.provider.get<DnsRecordItem>(`/zones/${zoneId}/dns_records/${recordId}`);
   } catch {
     return null;
   }
 }
 
 async function fetchEmailRouting(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<EmailRoutingResult> | null> {
   try {
-    return await ctx.cloudflare.get<EmailRoutingResult>(`/zones/${zoneId}/email/routing`);
+    return await ctx.provider.get<EmailRoutingResult>(`/zones/${zoneId}/email/routing`);
   } catch {
     return null;
   }
 }
 
 async function fetchEmailRoutingDns(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<EmailRoutingDnsItem[]> | null> {
   try {
-    return await ctx.cloudflare.get<EmailRoutingDnsItem[]>(`/zones/${zoneId}/email/routing/dns`);
+    return await ctx.provider.get<EmailRoutingDnsItem[]>(`/zones/${zoneId}/email/routing/dns`);
   } catch {
     return null;
   }
@@ -274,8 +274,10 @@ function buildRemediationSection(plan: RemediationItem[]): string {
 
 void EmailAuthRemediationInput;
 
-export const emailAuthRemediationHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as EmailAuthRemediationParams;
+export const emailAuthRemediationHandler = async (
+  params: EmailAuthRemediationParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // Step 1a: Fetch zone (CRITICAL, sequential)
   const zoneResponse = await fetchZone(ctx, params.domain_name);

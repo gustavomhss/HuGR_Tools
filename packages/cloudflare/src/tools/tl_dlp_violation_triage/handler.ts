@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 import type {
   DlpViolationTriageParams,
   PayloadLogConfig,
@@ -10,7 +11,6 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 // ─── API response types ───────────────────────────────────────────
 
@@ -58,38 +58,38 @@ interface GatewayRuleApiItem {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchPayloadLogConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<PayloadLogApiResult>> {
-  return ctx.cloudflare.get<PayloadLogApiResult>(
+  return ctx.provider.get<PayloadLogApiResult>(
     `/accounts/${accountId}/dlp/payload_log`,
   );
 }
 
 async function fetchDlpProfile(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   profileId: string,
 ): Promise<CloudflareResponse<DlpProfileApiResult>> {
-  return ctx.cloudflare.get<DlpProfileApiResult>(
+  return ctx.provider.get<DlpProfileApiResult>(
     `/accounts/${accountId}/dlp/profiles/${profileId}`,
   );
 }
 
 async function fetchDevices(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<DeviceApiItem[]>> {
-  return ctx.cloudflare.get<DeviceApiItem[]>(
+  return ctx.provider.get<DeviceApiItem[]>(
     `/accounts/${accountId}/devices`,
   );
 }
 
 async function fetchGatewayRules(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<GatewayRuleApiItem[]>> {
-  return ctx.cloudflare.get<GatewayRuleApiItem[]>(
+  return ctx.provider.get<GatewayRuleApiItem[]>(
     `/accounts/${accountId}/gateway/rules`,
   );
 }
@@ -286,8 +286,10 @@ function computeTriageVerdict(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const dlpViolationTriageHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as DlpViolationTriageParams;
+export const dlpViolationTriageHandler = async (
+  params: DlpViolationTriageParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // Step 1: Fetch all data in parallel
   const [r1, r2, r3, r4] = await Promise.allSettled([

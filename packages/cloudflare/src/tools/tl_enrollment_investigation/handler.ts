@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 import { EnrollmentInvestigationInput } from "./schema.js";
 import type {
   EnrollmentInvestigationParams,
@@ -11,7 +12,6 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 // ─── Internal response types ──────────────────────────────────────
 
@@ -20,44 +20,44 @@ type RegistrationDetailResult = DeviceRegistration & { type?: string; auth_metho
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchRegistrations(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: EnrollmentInvestigationParams,
 ): Promise<CloudflareResponse<DeviceRegistration[]>> {
   const queryParams: Record<string, string> = {};
   if (params.enrollment_since) queryParams.since = params.enrollment_since;
   if (params.enrollment_until) queryParams.before = params.enrollment_until;
-  return ctx.cloudflare.get<DeviceRegistration[]>(
+  return ctx.provider.get<DeviceRegistration[]>(
     `/accounts/${params.account_id}/devices/registrations`,
     queryParams,
   );
 }
 
 async function fetchRegistrationDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   registrationId: string,
 ): Promise<CloudflareResponse<RegistrationDetailResult>> {
-  return ctx.cloudflare.get<RegistrationDetailResult>(
+  return ctx.provider.get<RegistrationDetailResult>(
     `/accounts/${accountId}/devices/registrations/${registrationId}`,
   );
 }
 
 async function fetchPolicies(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<DevicePolicy[]>> {
-  return ctx.cloudflare.get<DevicePolicy[]>(`/accounts/${accountId}/devices/policies`);
+  return ctx.provider.get<DevicePolicy[]>(`/accounts/${accountId}/devices/policies`);
 }
 
 async function fetchAuditLogs(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: EnrollmentInvestigationParams,
 ): Promise<CloudflareResponse<AuditLogEntry[]>> {
   const queryParams: Record<string, string> = {};
   if (params.enrollment_since) queryParams.since = params.enrollment_since;
   if (params.enrollment_until) queryParams.before = params.enrollment_until;
   if (params.source_ip) queryParams["actor.ip"] = params.source_ip;
-  return ctx.cloudflare.get<AuditLogEntry[]>(
+  return ctx.provider.get<AuditLogEntry[]>(
     `/accounts/${params.account_id}/audit_logs`,
     queryParams,
   );
@@ -286,8 +286,10 @@ function buildHints(
 
 void EnrollmentInvestigationInput;
 
-export const enrollmentInvestigationHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as EnrollmentInvestigationParams;
+export const enrollmentInvestigationHandler = async (
+  params: EnrollmentInvestigationParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // Step 1: Fetch data — c1 is CRITICAL, awaited directly
   const registrationsResp = await fetchRegistrations(ctx, params).catch(() => {

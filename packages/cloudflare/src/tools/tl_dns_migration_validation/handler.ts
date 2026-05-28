@@ -1,10 +1,10 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 import { DnsMigrationValidationInput } from "./schema.js";
 import type { DnsMigrationValidationParams, DnsRecord, MigrationEntry } from "./types.js";
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 // ─── Internal types ──────────────────────────────────────────────
 
@@ -45,20 +45,20 @@ interface MigrationSummary {
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchZoneByName(ctx: ToolContext, domain: string): Promise<CloudflareResponse<ZoneListItem[]>> {
-  return ctx.cloudflare.get<ZoneListItem[]>("/zones", { name: domain, per_page: "50" });
+async function fetchZoneByName(ctx: ToolContext<CloudflareClient>, domain: string): Promise<CloudflareResponse<ZoneListItem[]>> {
+  return ctx.provider.get<ZoneListItem[]>("/zones", { name: domain, per_page: "50" });
 }
 
-async function fetchZoneDetail(ctx: ToolContext, zoneId: string): Promise<CloudflareResponse<ZoneDetailResult>> {
-  return ctx.cloudflare.get<ZoneDetailResult>(`/zones/${zoneId}`);
+async function fetchZoneDetail(ctx: ToolContext<CloudflareClient>, zoneId: string): Promise<CloudflareResponse<ZoneDetailResult>> {
+  return ctx.provider.get<ZoneDetailResult>(`/zones/${zoneId}`);
 }
 
-async function fetchZoneDnsRecords(ctx: ToolContext, zoneId: string, perPage: number): Promise<CloudflareResponse<DnsRecord[]>> {
-  return ctx.cloudflare.get<DnsRecord[]>(`/zones/${zoneId}/dns_records`, { per_page: String(perPage) });
+async function fetchZoneDnsRecords(ctx: ToolContext<CloudflareClient>, zoneId: string, perPage: number): Promise<CloudflareResponse<DnsRecord[]>> {
+  return ctx.provider.get<DnsRecord[]>(`/zones/${zoneId}/dns_records`, { per_page: String(perPage) });
 }
 
-async function fetchZoneDnsExport(ctx: ToolContext, zoneId: string): Promise<CloudflareResponse<string | null>> {
-  return ctx.cloudflare.get<string | null>(`/zones/${zoneId}/dns_records/export`);
+async function fetchZoneDnsExport(ctx: ToolContext<CloudflareClient>, zoneId: string): Promise<CloudflareResponse<string | null>> {
+  return ctx.provider.get<string | null>(`/zones/${zoneId}/dns_records/export`);
 }
 
 // ─── Transform helpers ───────────────────────────────────────────
@@ -138,8 +138,10 @@ function formatBindSection(report: MigrationEntry[]): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const dnsMigrationValidationHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as DnsMigrationValidationParams;
+export const dnsMigrationValidationHandler = async (
+  params: DnsMigrationValidationParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // ── Step 1: Fetch zones for each domain (c1) ────────────────
   const c1Settled = await Promise.allSettled(

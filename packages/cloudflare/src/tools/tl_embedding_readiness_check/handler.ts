@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 import { EmbeddingReadinessCheckInput } from "./schema.js";
 import type {
   EmbeddingReadinessCheckParams,
@@ -14,37 +15,36 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchWorkersAiModels(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: EmbeddingReadinessCheckParams,
 ): Promise<CloudflareResponse<WorkersAiModel[]>> {
   const path = `/accounts/${params.account_id}/ai/models/search`;
   const queryParams: Record<string, string> = { task: params.task_type };
-  return ctx.cloudflare.get<WorkersAiModel[]>(path, queryParams);
+  return ctx.provider.get<WorkersAiModel[]>(path, queryParams);
 }
 
 async function fetchVectorizeIndexes(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: EmbeddingReadinessCheckParams,
 ): Promise<CloudflareResponse<VectorizeIndexItem[]>> {
   const path = `/accounts/${params.account_id}/vectorize/v2/indexes`;
-  return ctx.cloudflare.get<VectorizeIndexItem[]>(path);
+  return ctx.provider.get<VectorizeIndexItem[]>(path);
 }
 
 async function fetchIndexInfo(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: EmbeddingReadinessCheckParams,
 ): Promise<CloudflareResponse<IndexInfoResult>> {
   const path = `/accounts/${params.account_id}/vectorize/v2/indexes/${params.index_name}/info`;
-  return ctx.cloudflare.get<IndexInfoResult>(path);
+  return ctx.provider.get<IndexInfoResult>(path);
 }
 
 async function fetchSimilarityQuery(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: EmbeddingReadinessCheckParams,
 ): Promise<CloudflareResponse<{ count: number; matches: QueryMatch[] }>> {
   const path = `/accounts/${params.account_id}/vectorize/v2/indexes/${params.index_name}/query`;
@@ -54,7 +54,7 @@ async function fetchSimilarityQuery(
     return_metadata: "all",
     return_values: false,
   };
-  return ctx.cloudflare.post<{ count: number; matches: QueryMatch[] }>(path, body);
+  return ctx.provider.post<{ count: number; matches: QueryMatch[] }>(path, body);
 }
 
 // ─── Transform helpers ────────────────────────────────────────────
@@ -204,8 +204,10 @@ function buildHints(report: ReadinessReport, params: EmbeddingReadinessCheckPara
 
 void EmbeddingReadinessCheckInput;
 
-export const embeddingReadinessCheckHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as EmbeddingReadinessCheckParams;
+export const embeddingReadinessCheckHandler = async (
+  params: EmbeddingReadinessCheckParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // Step 1: Fetch c1, c2, c3 in parallel (c4 depends_on c3, called later)
   const [r1, r2, r3] = await Promise.allSettled([

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 import { EmailForwardingVerificationInput } from "./schema.js";
 import type {
   EmailForwardingVerificationParams,
@@ -17,7 +18,6 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 // ─── API response result types ───────────────────────────────────
 
@@ -83,58 +83,58 @@ interface EmailRoutingDnsItem {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchZone(ctx: ToolContext, zoneId: string): Promise<CloudflareResponse<ZoneApiResult>> {
-  return ctx.cloudflare.get<ZoneApiResult>(`/zones/${zoneId}`);
+  return ctx.provider.get<ZoneApiResult>(`/zones/${zoneId}`);
 }
 
 async function fetchEmailRouting(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<EmailRoutingApiResult>> {
-  return ctx.cloudflare.get<EmailRoutingApiResult>(`/zones/${zoneId}/email/routing`);
+  return ctx.provider.get<EmailRoutingApiResult>(`/zones/${zoneId}/email/routing`);
 }
 
 async function fetchRoutingRules(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: EmailForwardingVerificationParams,
 ): Promise<CloudflareResponse<RoutingRuleItem[]>> {
   const queryParams: Record<string, string> = { per_page: "50" };
   if (!params.include_disabled_rules) {
     queryParams.enabled = "true";
   }
-  return ctx.cloudflare.get<RoutingRuleItem[]>(
+  return ctx.provider.get<RoutingRuleItem[]>(
     `/zones/${params.zone_id}/email/routing/rules`,
     queryParams,
   );
 }
 
 async function fetchCatchAll(ctx: ToolContext, zoneId: string): Promise<CloudflareResponse<CatchAllApiResult | null>> {
-  return ctx.cloudflare.get<CatchAllApiResult | null>(
+  return ctx.provider.get<CatchAllApiResult | null>(
     `/zones/${zoneId}/email/routing/rules/catch_all`,
   );
 }
 
 async function fetchDestinationAddresses(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<DestinationAddressItem[]>> {
-  return ctx.cloudflare.get<DestinationAddressItem[]>(
+  return ctx.provider.get<DestinationAddressItem[]>(
     `/accounts/${accountId}/email/routing/addresses`,
     { per_page: "50" },
   );
 }
 
 async function fetchDnsRecords(ctx: ToolContext, zoneId: string): Promise<CloudflareResponse<DnsRecordItem[]>> {
-  return ctx.cloudflare.get<DnsRecordItem[]>(
+  return ctx.provider.get<DnsRecordItem[]>(
     `/zones/${zoneId}/dns_records`,
     { per_page: "100" },
   );
 }
 
 async function fetchEmailRoutingDns(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<EmailRoutingDnsItem[] | null>> {
-  return ctx.cloudflare.get<EmailRoutingDnsItem[] | null>(`/zones/${zoneId}/email/routing/dns`);
+  return ctx.provider.get<EmailRoutingDnsItem[] | null>(`/zones/${zoneId}/email/routing/dns`);
 }
 
 // ─── Extract helpers ──────────────────────────────────────────────
@@ -480,8 +480,10 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const emailForwardingVerificationHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as EmailForwardingVerificationParams;
+export const emailForwardingVerificationHandler = async (
+  params: EmailForwardingVerificationParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // Step 1: Fetch zone (CRITICAL - sequential)
   const zoneResponse = await fetchZone(ctx, params.zone_id);

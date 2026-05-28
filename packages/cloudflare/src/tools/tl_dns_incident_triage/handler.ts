@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 import { DnsIncidentTriageInput } from "./schema.js";
 import type {
   DnsIncidentTriageParams,
@@ -12,7 +13,6 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 // ─── API response shapes ─────────────────────────────────────────
 
@@ -63,53 +63,53 @@ interface SecondaryDnsResult {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchZones(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   domain: string,
 ): Promise<CloudflareResponse<ZonesListResult[]>> {
-  return ctx.cloudflare.get<ZonesListResult[]>("/zones", {
+  return ctx.provider.get<ZonesListResult[]>("/zones", {
     name: domain,
     per_page: "5",
   });
 }
 
 async function fetchZoneDetails(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<ZoneDetailResult>> {
-  return ctx.cloudflare.get<ZoneDetailResult>(`/zones/${zoneId}`);
+  return ctx.provider.get<ZoneDetailResult>(`/zones/${zoneId}`);
 }
 
 async function fetchDnsRecords(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<DnsRecordResult[]>> {
-  return ctx.cloudflare.get<DnsRecordResult[]>(`/zones/${zoneId}/dns_records`, {
+  return ctx.provider.get<DnsRecordResult[]>(`/zones/${zoneId}/dns_records`, {
     per_page: "100",
   });
 }
 
 async function fetchDnssec(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<DnssecResult>> {
-  return ctx.cloudflare.get<DnssecResult>(`/zones/${zoneId}/dnssec`);
+  return ctx.provider.get<DnssecResult>(`/zones/${zoneId}/dnssec`);
 }
 
 async function fetchDnsFirewall(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<FirewallCluster[]>> {
-  return ctx.cloudflare.get<FirewallCluster[]>(
+  return ctx.provider.get<FirewallCluster[]>(
     `/accounts/${accountId}/dns_firewall`,
     { per_page: "50" },
   );
 }
 
 async function fetchSecondaryDns(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<SecondaryDnsResult | null>> {
-  return ctx.cloudflare.get<SecondaryDnsResult | null>(
+  return ctx.provider.get<SecondaryDnsResult | null>(
     `/zones/${zoneId}/secondary_dns/incoming`,
   );
 }
@@ -446,8 +446,10 @@ function buildHints(report: TriageReport, degraded: string[]): string[] {
 
 void DnsIncidentTriageInput;
 
-export const dnsIncidentTriageHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as DnsIncidentTriageParams;
+export const dnsIncidentTriageHandler = async (
+  params: DnsIncidentTriageParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // Phase 1: parallel — zone lookup + firewall (no zone dependency)
   const [c1Result, c5Result] = await Promise.allSettled([

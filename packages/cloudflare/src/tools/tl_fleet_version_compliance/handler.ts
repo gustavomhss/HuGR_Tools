@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import { FleetVersionComplianceInput } from "./schema.js";
 import type {
   FleetVersionComplianceParams,
@@ -29,37 +30,37 @@ interface EnforcementContext {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchDevices(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<DevicesResponse> {
-  return (await ctx.cloudflare.get<DevicesResponse["result"]>(
+  return (await ctx.provider.get<DevicesResponse["result"]>(
     `/accounts/${accountId}/devices`,
   )) as unknown as DevicesResponse;
 }
 
 async function fetchPolicies(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<PoliciesResponse> {
-  return (await ctx.cloudflare.get<PoliciesResponse["result"]>(
+  return (await ctx.provider.get<PoliciesResponse["result"]>(
     `/accounts/${accountId}/devices/policies`,
   )) as unknown as PoliciesResponse;
 }
 
 async function fetchPostureRules(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<PostureResponse> {
-  return (await ctx.cloudflare.get<PostureResponse["result"]>(
+  return (await ctx.provider.get<PostureResponse["result"]>(
     `/accounts/${accountId}/devices/posture`,
   )) as unknown as PostureResponse;
 }
 
 async function fetchFleetStatus(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<FleetStatusResponse> {
-  return (await ctx.cloudflare.get<FleetStatusResponse["result"]>(
+  return (await ctx.provider.get<FleetStatusResponse["result"]>(
     `/accounts/${accountId}/dex/fleet-status/live`,
   )) as unknown as FleetStatusResponse;
 }
@@ -308,8 +309,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const fleetVersionComplianceHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as FleetVersionComplianceParams;
+export const fleetVersionComplianceHandler = async (
+  params: FleetVersionComplianceParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // Step 1: Fetch data (Tier B — 4 parallel calls with Promise.allSettled)
   const [r1, r2, r3, r4] = await Promise.allSettled([
