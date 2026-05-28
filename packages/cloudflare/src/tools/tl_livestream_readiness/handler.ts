@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { LivestreamReadinessInput } from "./schema.js";
 import type {
   LivestreamReadinessParams,
@@ -12,41 +12,41 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError, sanitizeForError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 void LivestreamReadinessInput; // referenced by server registration
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchApps(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<AppItem[]>> {
-  return ctx.cloudflare.get<AppItem[]>(`/accounts/${accountId}/realtime/kit/apps`);
+  return ctx.provider.get<AppItem[]>(`/accounts/${accountId}/realtime/kit/apps`);
 }
 
 async function fetchPresets(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   appId: string,
 ): Promise<CloudflareResponse<PresetItem[]>> {
-  return ctx.cloudflare.get<PresetItem[]>(`/accounts/${accountId}/realtime/kit/${appId}/presets`);
+  return ctx.provider.get<PresetItem[]>(`/accounts/${accountId}/realtime/kit/${appId}/presets`);
 }
 
 async function fetchWebhooks(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   appId: string,
 ): Promise<CloudflareResponse<WebhookItem[]>> {
-  return ctx.cloudflare.get<WebhookItem[]>(`/accounts/${accountId}/realtime/kit/${appId}/webhooks`);
+  return ctx.provider.get<WebhookItem[]>(`/accounts/${accountId}/realtime/kit/${appId}/webhooks`);
 }
 
 async function fetchLivestreams(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   appId: string,
 ): Promise<CloudflareResponse<LivestreamItem[]>> {
-  return ctx.cloudflare.get<LivestreamItem[]>(`/accounts/${accountId}/realtime/kit/${appId}/livestreams`);
+  return ctx.provider.get<LivestreamItem[]>(`/accounts/${accountId}/realtime/kit/${appId}/livestreams`);
 }
 
 // ─── Transformation helpers ───────────────────────────────────────
@@ -189,7 +189,10 @@ function buildLivestreamsSection(pastLivestreams: LivestreamItem[]): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const livestreamReadinessHandler: ToolHandler = async (rawParams, ctx) => {
+export const livestreamReadinessHandler = async (
+  rawParams: LivestreamReadinessParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as LivestreamReadinessParams;
 
   // Step 1: Fetch apps (c1 — CRITICAL, sequential)

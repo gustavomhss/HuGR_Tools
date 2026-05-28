@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import { IdentityIncidentTriageInput } from "./schema.js";
 import type { IdentityIncidentTriageParams } from "./types.js";
 import type {
@@ -67,41 +68,41 @@ interface AccessApplicationRaw {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchSsoConnectors(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<SsoConnectorRaw[]> {
-  const resp = await ctx.cloudflare.get<SsoConnectorRaw[]>(
+  const resp = await ctx.provider.get<SsoConnectorRaw[]>(
     `/accounts/${accountId}/sso_connectors`,
   );
   return resp.result ?? [];
 }
 
 async function fetchIdentityProviders(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<IdentityProviderRaw[]> {
-  const resp = await ctx.cloudflare.get<IdentityProviderRaw[]>(
+  const resp = await ctx.provider.get<IdentityProviderRaw[]>(
     `/accounts/${accountId}/access/identity_providers`,
   );
   return resp.result ?? [];
 }
 
 async function fetchServiceTokens(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<ServiceTokenRaw[]> {
-  const resp = await ctx.cloudflare.get<ServiceTokenRaw[]>(
+  const resp = await ctx.provider.get<ServiceTokenRaw[]>(
     `/accounts/${accountId}/access/service_tokens`,
   );
   return resp.result ?? [];
 }
 
 async function fetchAccessLogs(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   limit: number,
 ): Promise<AccessLogRaw[]> {
-  const resp = await ctx.cloudflare.get<AccessLogRaw[]>(
+  const resp = await ctx.provider.get<AccessLogRaw[]>(
     `/accounts/${accountId}/access/logs/access_requests`,
     { limit: String(limit) },
   );
@@ -109,20 +110,20 @@ async function fetchAccessLogs(
 }
 
 async function fetchUsers(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<ZeroTrustUserRaw[]> {
-  const resp = await ctx.cloudflare.get<ZeroTrustUserRaw[]>(
+  const resp = await ctx.provider.get<ZeroTrustUserRaw[]>(
     `/accounts/${accountId}/access/users`,
   );
   return resp.result ?? [];
 }
 
 async function fetchApps(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<AccessApplicationRaw[]> {
-  const resp = await ctx.cloudflare.get<AccessApplicationRaw[]>(
+  const resp = await ctx.provider.get<AccessApplicationRaw[]>(
     `/accounts/${accountId}/access/apps`,
   );
   return resp.result ?? [];
@@ -279,7 +280,10 @@ function buildContent(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const identityIncidentTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const identityIncidentTriageHandler = async (
+  rawParams: IdentityIncidentTriageParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as IdentityIncidentTriageParams;
 
   // Step 1: Fetch all data in parallel

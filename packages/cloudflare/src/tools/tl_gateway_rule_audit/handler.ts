@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import { GatewayRuleAuditInput } from "./schema.js";
 import type {
   GatewayRuleAuditParams,
@@ -22,30 +23,30 @@ void GatewayRuleAuditInput;
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchGatewayRules(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<GatewayRulesResponse> {
-  const resp = await ctx.cloudflare.get<GatewayRule[]>(
+  const resp = await ctx.provider.get<GatewayRule[]>(
     `/accounts/${accountId}/gateway/rules`,
   );
   return { result: resp.result ?? [], result_info: { count: (resp.result ?? []).length } };
 }
 
 async function fetchGatewayLists(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<GatewayListsResponse> {
-  const resp = await ctx.cloudflare.get<GatewayList[]>(
+  const resp = await ctx.provider.get<GatewayList[]>(
     `/accounts/${accountId}/gateway/lists`,
   );
   return { result: resp.result ?? [] };
 }
 
 async function fetchGatewayLogging(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<LoggingResponse> {
-  const resp = await ctx.cloudflare.get<LoggingResponse["result"]>(
+  const resp = await ctx.provider.get<LoggingResponse["result"]>(
     `/accounts/${accountId}/gateway/logging`,
   );
   return { result: resp.result };
@@ -302,7 +303,10 @@ function buildHintsForAudit(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const gatewayRuleAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const gatewayRuleAuditHandler = async (
+  rawParams: GatewayRuleAuditParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as GatewayRuleAuditParams;
 
   // Step 1: Fetch (Tier B — Promise.allSettled for all 3 calls)

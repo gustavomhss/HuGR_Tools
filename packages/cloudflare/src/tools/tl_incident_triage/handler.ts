@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { IncidentTriageInput } from "./schema.js";
 import type {
   IncidentTriageParams,
@@ -17,45 +17,45 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 void IncidentTriageInput;
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchZone(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<ZoneResult>> {
-  return ctx.cloudflare.get<ZoneResult>(`/zones/${zoneId}`, {});
+  return ctx.provider.get<ZoneResult>(`/zones/${zoneId}`, {});
 }
 
 async function fetchLoadBalancers(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<LoadBalancerResult[]>> {
-  return ctx.cloudflare.get<LoadBalancerResult[]>(`/zones/${zoneId}/load_balancers`, {});
+  return ctx.provider.get<LoadBalancerResult[]>(`/zones/${zoneId}/load_balancers`, {});
 }
 
 async function fetchPools(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<PoolResult[]>> {
-  return ctx.cloudflare.get<PoolResult[]>(`/accounts/${accountId}/load_balancers/pools`, {});
+  return ctx.provider.get<PoolResult[]>(`/accounts/${accountId}/load_balancers/pools`, {});
 }
 
 async function fetchHealthChecks(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<HealthCheckResult[]>> {
-  return ctx.cloudflare.get<HealthCheckResult[]>(`/zones/${zoneId}/healthchecks`, {});
+  return ctx.provider.get<HealthCheckResult[]>(`/zones/${zoneId}/healthchecks`, {});
 }
 
 async function fetchWaitingRooms(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<WaitingRoomResult[]>> {
-  return ctx.cloudflare.get<WaitingRoomResult[]>(`/zones/${zoneId}/waiting_rooms`, {});
+  return ctx.provider.get<WaitingRoomResult[]>(`/zones/${zoneId}/waiting_rooms`, {});
 }
 
 // ─── Transform helpers ───────────────────────────────────────────
@@ -315,7 +315,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const incidentTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const incidentTriageHandler = async (
+  rawParams: IncidentTriageParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as IncidentTriageParams;
 
   // Step 1: Fetch zone (c1 — CRITICAL, sequential)

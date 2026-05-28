@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { LogDestinationReadinessInput } from "./schema.js";
 import type {
   LogDestinationReadinessParams,
@@ -8,7 +8,7 @@ import type {
 } from "./types.js";
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Internal types ───────────────────────────────────────────────
 
@@ -27,18 +27,18 @@ interface DatasetFieldRow {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchDatasetFields(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   datasetId: string,
 ): Promise<CloudflareResponse<Record<string, FieldEntry>>> {
-  return ctx.cloudflare.get<Record<string, FieldEntry>>(
+  return ctx.provider.get<Record<string, FieldEntry>>(
     `/accounts/${accountId}/logpush/datasets/${datasetId}/fields`,
     {},
   );
 }
 
 async function fetchLogpushJobs(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<Array<{
   id: number;
@@ -50,17 +50,17 @@ async function fetchLogpushJobs(
   last_complete: string | null;
   frequency: string;
 }>>> {
-  return ctx.cloudflare.get(
+  return ctx.provider.get(
     `/accounts/${accountId}/logpush/jobs`,
     {},
   );
 }
 
 async function fetchAccount(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<{ id: string; name: string; type: string }>> {
-  return ctx.cloudflare.get<{ id: string; name: string; type: string }>(
+  return ctx.provider.get<{ id: string; name: string; type: string }>(
     `/accounts/${accountId}`,
     {},
   );
@@ -201,7 +201,10 @@ function formatOutput(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const logDestinationReadinessHandler: ToolHandler = async (rawParams, ctx) => {
+export const logDestinationReadinessHandler = async (
+  rawParams: LogDestinationReadinessParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   void LogDestinationReadinessInput;
   const params = rawParams as unknown as LogDestinationReadinessParams;
 
