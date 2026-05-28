@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("monitor_groups", () => {
   it("returns CSV with monitor groups", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchMonitorGroups as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchMonitorGroups as ReturnType<typeof vi.fn>).mockResolvedValue({
       groups: [
         { monitor_id: 123, monitor_name: "Error Rate", group: "host:app1", status: "Alert", last_triggered_ts: 1709286000 },
         { monitor_id: 123, monitor_name: "Error Rate", group: "host:app2", status: "OK", last_triggered_ts: null },
@@ -22,7 +22,7 @@ describe("monitor_groups", () => {
 
   it("throws noDataError when no groups found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchMonitorGroups as ReturnType<typeof vi.fn>).mockResolvedValue({ groups: [] });
+    (ctx.provider.searchMonitorGroups as ReturnType<typeof vi.fn>).mockResolvedValue({ groups: [] });
 
     await expect(
       monitorGroupsHandler({ query: "nonexistent", limit: 10, detail: "concise" }, ctx),
@@ -34,7 +34,7 @@ describe("monitor_groups", () => {
     const groups = Array.from({ length: 15 }, (_, i) => ({
       monitor_id: i, monitor_name: `Monitor ${i}`, group: `host:app${i}`, status: "OK",
     }));
-    (ctx.datadog.searchMonitorGroups as ReturnType<typeof vi.fn>).mockResolvedValue({ groups });
+    (ctx.provider.searchMonitorGroups as ReturnType<typeof vi.fn>).mockResolvedValue({ groups });
 
     const result = await monitorGroupsHandler({ query: "*", limit: 50, detail: "concise" }, ctx);
 
@@ -43,7 +43,7 @@ describe("monitor_groups", () => {
 
   it("counts alert state groups in hints", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchMonitorGroups as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchMonitorGroups as ReturnType<typeof vi.fn>).mockResolvedValue({
       groups: [
         { monitor_id: 1, monitor_name: "m1", group: "g1", status: "Alert" },
         { monitor_id: 1, monitor_name: "m1", group: "g2", status: "Alert" },

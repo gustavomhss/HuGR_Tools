@@ -12,6 +12,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@hugr/kernel": "workspace:*",
     "@hugr-datadog/shared": "workspace:*",
     "zod": "^4.3.6"
   },

@@ -2,7 +2,8 @@
 // Searches monitor group status via searchMonitorGroups API
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { MonitorGroupsParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -16,11 +17,14 @@ interface MonitorGroupRow {
   last_triggered_ts: string;
 }
 
-export const monitorGroupsHandler: ToolHandler = async (rawParams, ctx) => {
+export const monitorGroupsHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as MonitorGroupsParams;
   const detail = params.detail as DetailLevel;
 
-  const raw = (await ctx.datadog.searchMonitorGroups(
+  const raw = (await ctx.provider.searchMonitorGroups(
     params.query,
     undefined,
     params.limit,

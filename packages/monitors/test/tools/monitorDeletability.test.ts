@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("monitor_deletability", () => {
   it("returns all deletable when no dependencies", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.checkCanDeleteMonitor as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.checkCanDeleteMonitor as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { ok: [100, 200], errors: {} },
     });
 
@@ -19,7 +19,7 @@ describe("monitor_deletability", () => {
 
   it("returns blocked with reasons when dependencies exist", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.checkCanDeleteMonitor as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.checkCanDeleteMonitor as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { ok: [100], errors: { "200": ["Referenced by SLO slo-abc"] } },
     });
 
@@ -33,13 +33,13 @@ describe("monitor_deletability", () => {
 
   it("passes monitor_ids to API", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.checkCanDeleteMonitor as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.checkCanDeleteMonitor as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { ok: [1, 2, 3], errors: {} },
     });
 
     await monitorDeletabilityHandler({ monitor_ids: [1, 2, 3], detail: "concise" }, ctx);
 
-    const call = (ctx.datadog.checkCanDeleteMonitor as ReturnType<typeof vi.fn>).mock.calls[0]!;
+    const call = (ctx.provider.checkCanDeleteMonitor as ReturnType<typeof vi.fn>).mock.calls[0]!;
     expect(call[0]).toEqual([1, 2, 3]);
   });
 });

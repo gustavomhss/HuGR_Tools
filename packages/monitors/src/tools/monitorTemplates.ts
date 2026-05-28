@@ -2,7 +2,8 @@
 // Lists monitor templates via listMonitorTemplates API
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { MonitorTemplatesParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -16,11 +17,14 @@ interface MonitorTemplateRow {
   created_at: string;
 }
 
-export const monitorTemplatesHandler: ToolHandler = async (rawParams, ctx) => {
+export const monitorTemplatesHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as MonitorTemplatesParams;
   const detail = params.detail as DetailLevel;
 
-  const raw = (await ctx.datadog.listMonitorTemplates()) as {
+  const raw = (await ctx.provider.listMonitorTemplates()) as {
     data?: Array<{
       id?: string;
       type?: string;

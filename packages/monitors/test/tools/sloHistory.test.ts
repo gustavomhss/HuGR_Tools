@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("slo_history", () => {
   it("returns YAML with SLO history data", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOHistory as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOHistory as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         overall: { name: "overall", sli_value: 99.95, target: 99.9 },
         groups: [
@@ -28,7 +28,7 @@ describe("slo_history", () => {
 
   it("throws noDataError when no history data", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOHistory as ReturnType<typeof vi.fn>).mockResolvedValue({});
+    (ctx.provider.getSLOHistory as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
     await expect(
       sloHistoryHandler({ slo_id: "slo-1", timeframe: "30d", detail: "concise" }, ctx),
@@ -37,7 +37,7 @@ describe("slo_history", () => {
 
   it("reports group count in hints", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOHistory as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOHistory as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         overall: { sli_value: 99.9 },
         groups: [

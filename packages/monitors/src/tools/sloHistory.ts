@@ -2,7 +2,8 @@
 // Retrieves historical SLO performance via getSLOHistory API
 // YAML output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { SloHistoryParams } from "../schemas/index.js";
 import { formatYAML, enforceTokenBudget, getTokenBudget, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -16,7 +17,10 @@ interface SloGroup {
   [key: string]: unknown;
 }
 
-export const sloHistoryHandler: ToolHandler = async (rawParams, ctx) => {
+export const sloHistoryHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as SloHistoryParams;
   const detail = params.detail as DetailLevel;
   const now = Date.now();
@@ -24,7 +28,7 @@ export const sloHistoryHandler: ToolHandler = async (rawParams, ctx) => {
   const from = now - windowMs;
   const to = now;
 
-  const raw = (await ctx.datadog.getSLOHistory(params.slo_id, from, to)) as {
+  const raw = (await ctx.provider.getSLOHistory(params.slo_id, from, to)) as {
     data?: {
       overall?: { name?: string; sli_value?: number; target?: number };
       groups?: SloGroup[];

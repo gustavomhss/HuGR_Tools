@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("downtime_detail", () => {
   it("returns YAML with downtime details", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getDowntime as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getDowntime as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         id: "dt-1",
         attributes: {
@@ -31,7 +31,7 @@ describe("downtime_detail", () => {
 
   it("throws noDataError when downtime not found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getDowntime as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
+    (ctx.provider.getDowntime as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
 
     await expect(
       downtimeDetailHandler({ downtime_id: "nonexistent", detail: "concise" }, ctx),
@@ -40,7 +40,7 @@ describe("downtime_detail", () => {
 
   it("includes status in hints", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getDowntime as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getDowntime as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         id: "dt-1",
         attributes: { scope: "*", status: "canceled", schedule: {} },

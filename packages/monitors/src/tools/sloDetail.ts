@@ -2,7 +2,8 @@
 // Retrieves SLO definition + status via getSLO + getSLOStatus APIs
 // YAML output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { SloDetailParams } from "../schemas/index.js";
 import { formatYAML, enforceTokenBudget, getTokenBudget, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -22,7 +23,10 @@ interface SloData {
   modified_at?: number;
 }
 
-export const sloDetailHandler: ToolHandler = async (rawParams, ctx) => {
+export const sloDetailHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as SloDetailParams;
   const detail = params.detail as DetailLevel;
   const now = Date.now();
@@ -32,8 +36,8 @@ export const sloDetailHandler: ToolHandler = async (rawParams, ctx) => {
 
   // Fetch SLO definition and status in parallel
   const [sloRaw, statusRaw] = await Promise.all([
-    ctx.datadog.getSLO(params.slo_id) as Promise<{ data?: SloData }>,
-    ctx.datadog.getSLOStatus(params.slo_id, from, to) as Promise<{
+    ctx.provider.getSLO(params.slo_id) as Promise<{ data?: SloData }>,
+    ctx.provider.getSLOStatus(params.slo_id, from, to) as Promise<{
       data?: {
         attributes?: {
           overall_status?: string;

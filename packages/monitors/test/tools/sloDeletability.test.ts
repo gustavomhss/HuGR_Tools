@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("slo_deletability", () => {
   it("returns all deletable when no dependencies", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.checkCanDeleteSLO as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.checkCanDeleteSLO as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { ok: ["slo-1", "slo-2"], errors: {} },
     });
 
@@ -19,7 +19,7 @@ describe("slo_deletability", () => {
 
   it("returns blocked with reasons", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.checkCanDeleteSLO as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.checkCanDeleteSLO as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { ok: ["slo-1"], errors: { "slo-2": ["Used in dashboard dash-123"] } },
     });
 
@@ -32,13 +32,13 @@ describe("slo_deletability", () => {
 
   it("passes comma-separated IDs to API", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.checkCanDeleteSLO as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.checkCanDeleteSLO as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { ok: ["a", "b", "c"], errors: {} },
     });
 
     await sloDeletabilityHandler({ slo_ids: ["a", "b", "c"], detail: "concise" }, ctx);
 
-    const call = (ctx.datadog.checkCanDeleteSLO as ReturnType<typeof vi.fn>).mock.calls[0]!;
+    const call = (ctx.provider.checkCanDeleteSLO as ReturnType<typeof vi.fn>).mock.calls[0]!;
     expect(call[0]).toBe("a,b,c");
   });
 });

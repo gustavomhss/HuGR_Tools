@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("slo_list", () => {
   it("returns CSV with SLOs", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         attributes: {
           slos: [
@@ -32,7 +32,7 @@ describe("slo_list", () => {
 
   it("throws noDataError when no SLOs found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { attributes: { slos: [] } } });
+    (ctx.provider.searchSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { attributes: { slos: [] } } });
 
     await expect(
       sloListHandler({ limit: 20, detail: "concise" }, ctx),
@@ -41,7 +41,7 @@ describe("slo_list", () => {
 
   it("counts breaching SLOs in hints", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         attributes: {
           slos: [
@@ -63,7 +63,7 @@ describe("slo_list", () => {
       data: { id: `slo-${i}`, name: `SLO ${i}`, type: "metric", thresholds: [{ target: 99.9 }], tags: [] },
       status: { state: "ok", sli_value: 99.95 },
     }));
-    (ctx.datadog.searchSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { attributes: { slos } } });
+    (ctx.provider.searchSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { attributes: { slos } } });
 
     const result = await sloListHandler({ limit: 20, detail: "concise" }, ctx);
 
