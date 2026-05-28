@@ -16,7 +16,7 @@ import type {
 } from "./types.js";
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+import { noDataError, sanitizeForError } from "../../formatter/errors.js";
 import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 void RagDeploymentMonitorInput;
@@ -95,7 +95,7 @@ function findTargetInstance(instances: AiSearchInstance[], identifier: string): 
     (inst) => inst.id === identifier || inst.name.toLowerCase() === identifier.toLowerCase(),
   );
   if (!match) {
-    throw new Error(`No AiSearch instance found matching identifier: ${identifier}`);
+    throw new Error(`No AiSearch instance found matching identifier: ${sanitizeForError(identifier)}`);
   }
   return match.id;
 }

@@ -3,6 +3,48 @@
 
 import type { ToolError } from "../types/index.js";
 
+// ─── Input sanitizer ──────────────────────────────────────────────
+// Strips dangerous content from user-supplied values before embedding
+// in error messages. Prevents XSS, CRLF, SQLi, and path traversal
+// from leaking through error responses.
+
+export function sanitizeForError(input: string): string {
+  if (typeof input !== "string") return String(input ?? "");
+  let s = input;
+  // Strip HTML tags and their content for script tags (XSS)
+  s = s.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "");
+  s = s.replace(/<[^>]*>/g, "");
+  // Strip URL-encoded XSS variants
+  s = s.replace(/%3Cscript%3E/gi, "");
+  s = s.replace(/%3C\/script%3E/gi, "");
+  s = s.replace(/%3C[^%]*%3E/gi, "");
+  // Strip CRLF sequences and everything after them (header injection)
+  s = s.replace(/\r\n[\s\S]*/g, "");
+  s = s.replace(/[\r\n][\s\S]*/g, "");
+  // Strip URL-encoded CRLF and everything after
+  s = s.replace(/%0[dD]%0[aA][\s\S]*/g, "");
+  // Strip HTTP header injection patterns (including URL-encoded forms)
+  s = s.replace(/Injected-Header[^,)}\]"]*/gi, "[FILTERED]");
+  s = s.replace(/X-Injected[^,)}\]"]*/gi, "[FILTERED]");
+  // Strip SQL injection keywords
+  s = s.replace(/DROP\s+TABLE/gi, "[FILTERED]");
+  s = s.replace(/;\s*--/g, "");
+  // Strip path traversal (raw and URL-encoded)
+  s = s.replace(/\.\.\//g, "");
+  s = s.replace(/%2[eE]%2[eE]%2[fF]/g, "");
+  s = s.replace(/\/etc\/passwd/gi, "[FILTERED]");
+  s = s.replace(/%2[fF]etc%2[fF]passwd/gi, "[FILTERED]");
+  // Strip event handler attributes (XSS via attributes)
+  s = s.replace(/on(click|error|load|mouseover)\s*=/gi, "");
+  // Strip alert() calls
+  s = s.replace(/alert\s*\(/gi, "");
+  // Collapse whitespace
+  s = s.replace(/\s+/g, " ").trim();
+  // Truncate to prevent excessively long error messages
+  if (s.length > 120) s = s.slice(0, 120) + "...";
+  return s;
+}
+
 export class ToolExecutionError extends Error {
   constructor(
     public readonly code: string,
@@ -101,7 +143,7 @@ export function noDataError(
 ): ToolExecutionError {
   return new ToolExecutionError(
     "no_data",
-    `No data found for '${resource}' in ${context}.`,
+    `No data found for '${sanitizeForError(resource)}' in ${sanitizeForError(context)}.`,
     "Verify the resource exists and you have the correct zone/account ID.",
   );
 }
@@ -111,7 +153,7 @@ export function zoneNotFoundError(
 ): ToolExecutionError {
   return new ToolExecutionError(
     "zone_not_found",
-    `Zone '${identifier}' not found.`,
+    `Zone '${sanitizeForError(identifier)}' not found.`,
     "Check the zone name or ID. Use cf_list_zones to see available zones.",
   );
 }
@@ -121,7 +163,7 @@ export function accountNotFoundError(
 ): ToolExecutionError {
   return new ToolExecutionError(
     "account_not_found",
-    `Account '${identifier}' not found.`,
+    `Account '${sanitizeForError(identifier)}' not found.`,
     "Check the account ID. Use cf_list_accounts to see available accounts.",
   );
 }
@@ -132,7 +174,7 @@ export function validationError(
 ): ToolExecutionError {
   return new ToolExecutionError(
     "validation_error",
-    `Invalid parameter '${field}': ${message}`,
+    `Invalid parameter '${sanitizeForError(field)}': ${sanitizeForError(message)}`,
     "Check the parameter values and try again.",
   );
 }

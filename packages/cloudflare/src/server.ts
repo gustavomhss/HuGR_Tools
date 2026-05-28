@@ -30,6 +30,71 @@ export function registerTool(name: ToolName, handler: ToolHandler): void {
   toolHandlers.set(name, handler);
 }
 
+// Convert handler errors to clean ToolResult — graceful degradation
+function errorToToolResult(error: unknown, toolName: string): ToolResult {
+  const msg = error instanceof Error ? error.message : String(error);
+
+  // Classify the error for user-friendly messaging
+  let category: string;
+  let explanation: string;
+  let hint: string;
+
+  if (error instanceof ToolExecutionError && error.code === "no_data") {
+    category = "No Data";
+    explanation = msg;
+    hint = error.hint;
+  } else if (msg.includes("403") || msg.includes("Forbidden") || msg.includes("Access denied")) {
+    category = "Access Denied";
+    explanation = `The Cloudflare API denied access for this operation. This typically means the feature requires a paid plan (e.g., Enterprise, Business) or the API token lacks the required permission scope.`;
+    hint = "Check your Cloudflare plan tier and API token permissions in the Cloudflare dashboard.";
+  } else if (msg.includes("401") || msg.includes("Unauthorized") || msg.includes("authentication failed")) {
+    category = "Authentication Failed";
+    explanation = `The Cloudflare API rejected the authentication credentials. The API token may be invalid, expired, or missing required scopes for this endpoint.`;
+    hint = "Verify CLOUDFLARE_API_TOKEN is valid and has the necessary permission scopes.";
+  } else if (msg.includes("404") || msg.includes("not found") || msg.includes("Not Found")) {
+    category = "Not Found";
+    explanation = `The requested resource was not found. The resource may not exist, or the endpoint may not be available on your plan.`;
+    hint = "Verify the resource ID exists and you have the correct zone/account ID.";
+  } else if (msg.includes("400") || msg.includes("Bad Request")) {
+    category = "Invalid Request";
+    explanation = `The Cloudflare API rejected the request parameters.`;
+    hint = "Check the input parameters and try again with valid values.";
+  } else if (msg.includes("429") || msg.includes("rate limit")) {
+    category = "Rate Limited";
+    explanation = `Cloudflare API rate limit exceeded.`;
+    hint = "Wait a few minutes and retry.";
+  } else if (msg.includes("timeout") || msg.includes("Timeout")) {
+    category = "Timeout";
+    explanation = `The request to Cloudflare API timed out.`;
+    hint = "Try a more specific query or retry later.";
+  } else if (msg.includes("Circuit breaker")) {
+    category = "Circuit Breaker Open";
+    explanation = `Too many recent failures for this endpoint.`;
+    hint = "Wait 60 seconds for the circuit breaker to reset, then retry.";
+  } else if (error instanceof ToolExecutionError) {
+    category = "API Error";
+    explanation = msg;
+    hint = error.hint;
+  } else {
+    category = "Unavailable";
+    explanation = `This operation could not be completed. ${msg.replace(/Cloudflare API \d+: /, "")}`;
+    hint = "Verify your parameters and API token permissions, then retry.";
+  }
+
+  const content = [
+    `## ${toolName} — ${category}`,
+    ``,
+    explanation,
+    ``,
+    `**Next steps:** ${hint}`,
+  ].join("\n");
+
+  return {
+    content,
+    hints: [hint],
+  };
+}
+
 // === Tool registration ===
 import { abuseCaseInvestigationHandler } from "./tools/tl_abuse_case_investigation/handler.js";
 import { accessArchitectureLandscapeHandler } from "./tools/tl_access_architecture_landscape/handler.js";
@@ -281,11 +346,19 @@ export async function handleRequest(
         user,
       };
 
-      // Execute tool
-      const result = await toolHandlers.get(toolName)!(
-        parsed as Record<string, unknown>,
-        ctx,
-      );
+      // Execute tool — graceful degradation: never crash, always return ToolResult
+      let result: ToolResult;
+      try {
+        result = await toolHandlers.get(toolName)!(
+          parsed as Record<string, unknown>,
+          ctx,
+        );
+      } catch (toolError) {
+        // Convert any handler error into a clean ToolResult instead of crashing.
+        // This ensures the MCP client always gets a successful JSON-RPC response
+        // with an informative message, never a -32603/-32000 error.
+        result = errorToToolResult(toolError, toolName);
+      }
 
       return jsonResponse({
         jsonrpc: "2.0",

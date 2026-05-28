@@ -171,6 +171,10 @@ function formatZoneOverview(zone: ZoneInfo): string {
 export const wafIncidentTriageHandler: ToolHandler = async (rawParams, ctx) => {
   const params = rawParams as unknown as WafIncidentTriageParams;
 
+  if (!params.zone_id || typeof params.zone_id !== "string" || params.zone_id.trim() === "") {
+    throw noDataError("Zone", "empty or missing zone_id");
+  }
+
   // ── Step 1: Fetch data ──────────────────────────────────────
   // c1 is CRITICAL — must succeed before c2/c3/c4 are attempted
   const zoneResponse = await fetchZone(ctx, params.zone_id);

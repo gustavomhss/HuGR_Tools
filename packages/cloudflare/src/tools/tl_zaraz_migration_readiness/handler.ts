@@ -106,7 +106,8 @@ async function processZoneData(
 
   // t5: extract history
   const historyResp = historyResult.status === "fulfilled" ? historyResult.value : null;
-  const rawEntries = historyResp?.result ?? [];
+  const rawEntriesValue = historyResp?.result;
+  const rawEntries = Array.isArray(rawEntriesValue) ? rawEntriesValue : [];
   const history_entries: ZoneHistoryEntry[] = [...rawEntries]
     .sort((a, b) => b.id - a.id)
     .slice(0, historyLimit)

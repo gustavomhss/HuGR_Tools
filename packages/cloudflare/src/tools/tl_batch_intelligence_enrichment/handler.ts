@@ -13,6 +13,7 @@ import type {
 } from "./types.js";
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { sanitizeForError } from "../../formatter/errors.js";
 import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 void BatchIntelligenceEnrichmentInput;
@@ -219,7 +220,7 @@ export const batchIntelligenceEnrichmentHandler: ToolHandler = async (rawParams,
   const parts: string[] = [];
   const indicatorCount = indicators.length;
   const alertCount = brandAlerts.length;
-  const contextLine = `Mode: ${mode} | Processed ${indicatorCount} indicators | ${classifiedIndicators.length} classified | Brand alerts: ${alertCount}`;
+  const contextLine = `Mode: ${sanitizeForError(mode)} | Processed ${indicatorCount} indicators | ${classifiedIndicators.length} classified | Brand alerts: ${alertCount}`;
   parts.push(contextLine);
 
   // Section 1: Enriched Indicators TABLE

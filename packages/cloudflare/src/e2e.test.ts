@@ -211,7 +211,7 @@ describe("E2E: Full MCP tools/call flow", () => {
     expect(text).toContain("1 models"); // models still returned
   });
 
-  it("Cloudflare API success:false is caught", async () => {
+  it("Cloudflare API success:false returns clean ToolResult (graceful degradation)", async () => {
     globalThis.fetch = vi.fn(async () => {
       return new Response(JSON.stringify({
         success: false,
@@ -236,8 +236,16 @@ describe("E2E: Full MCP tools/call flow", () => {
     });
 
     const response = await handleRequest(request, TEST_ENV);
-    const body = await response.json() as { error?: { data?: { error?: string } } };
-    // The handler should throw because success:false, caught by server error handler
-    expect(body.error).toBeDefined();
+    expect(response.status).toBe(200);
+    const body = await response.json() as {
+      result?: { content: Array<{ type: string; text: string }>; isError: boolean };
+    };
+    // Graceful degradation: returns a clean ToolResult with informative message
+    expect(body.result).toBeDefined();
+    expect(body.result?.isError).toBe(false);
+    const text = body.result?.content[0]?.text ?? "";
+    expect(text.length).toBeGreaterThan(0);
+    // Should contain an explanation, not crash
+    expect(text).toContain("cf_model_catalog_explorer");
   });
 });

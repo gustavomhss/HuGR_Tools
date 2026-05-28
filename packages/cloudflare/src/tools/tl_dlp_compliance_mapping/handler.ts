@@ -66,7 +66,7 @@ function annotateAndSortProfiles(
     ...p,
     relevant:
       p.name.toLowerCase().includes(keyword) ||
-      p.description.toLowerCase().includes(keyword),
+      (p.description ?? "").toLowerCase().includes(keyword),
   }));
   return annotated.sort((a, b) => {
     if (a.relevant !== b.relevant) return a.relevant ? -1 : 1;

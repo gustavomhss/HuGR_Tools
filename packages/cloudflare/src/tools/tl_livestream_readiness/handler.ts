@@ -11,7 +11,7 @@ import type {
 } from "./types.js";
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+import { noDataError, sanitizeForError } from "../../formatter/errors.js";
 import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 void LivestreamReadinessInput; // referenced by server registration
@@ -55,7 +55,7 @@ function selectApp(apps: AppItem[], requestedAppId?: string): AppItem {
   if (apps.length === 0) throw noDataError("RealtimeKit", "no apps found for this account");
   if (requestedAppId) {
     const found = apps.find((a) => a.app_id === requestedAppId);
-    if (!found) throw new Error(`app_id not found: ${requestedAppId}`);
+    if (!found) throw new Error(`app_id not found: ${sanitizeForError(requestedAppId)}`);
     return found;
   }
   return apps[0]!;

@@ -123,13 +123,13 @@ function enrichPolicies(accountData: PerAccountData): EnrichedPolicy[] {
   const pdMap = new Map(accountData.pagerduty.map((p) => [p.id, p]));
 
   return accountData.policies.map((policy) => {
-    const webhooks: EnrichedWebhookMechanism[] = policy.mechanisms.webhooks.map((mech) => {
+    const webhooks: EnrichedWebhookMechanism[] = (policy.mechanisms?.webhooks ?? []).map((mech) => {
       const resolved = webhookMap.get(mech.id) ?? null;
       const health = resolved ? deriveWebhookHealth(resolved) : "UNRESOLVED";
       return { ...mech, destination_health: health, resolved_webhook: resolved };
     });
 
-    const pagerduty: EnrichedPagerDutyMechanism[] = policy.mechanisms.pagerduty.map((mech) => {
+    const pagerduty: EnrichedPagerDutyMechanism[] = (policy.mechanisms?.pagerduty ?? []).map((mech) => {
       const resolved = pdMap.get(mech.id) ?? null;
       const health: "HEALTHY" | "UNRESOLVED" = resolved ? "HEALTHY" : "UNRESOLVED";
       return { ...mech, destination_health: health, resolved_pagerduty: resolved };
@@ -140,7 +140,7 @@ function enrichPolicies(accountData: PerAccountData): EnrichedPolicy[] {
       name: policy.name,
       enabled: policy.enabled,
       alert_type: policy.alert_type,
-      mechanisms: { webhooks, pagerduty, email: policy.mechanisms.email },
+      mechanisms: { webhooks, pagerduty, email: policy.mechanisms?.email ?? [] },
     };
   });
 }

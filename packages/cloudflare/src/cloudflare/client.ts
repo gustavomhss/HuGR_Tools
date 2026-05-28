@@ -8,7 +8,7 @@
 import { CF_API_BASE, API_CALL_TIMEOUT_MS } from "../constants.js";
 import { withRetry } from "./retry.js";
 import { CircuitBreaker } from "./circuitBreaker.js";
-import { ToolExecutionError } from "../formatter/errors.js";
+import { ToolExecutionError, sanitizeForError } from "../formatter/errors.js";
 
 // === Cloudflare response envelope ===
 
@@ -95,7 +95,7 @@ export class CloudflareClient {
     const endpoint = path.split("?")[0] ?? path;
     if (this.circuitBreaker.isOpen(endpoint)) {
       // Throw OUTSIDE withRetry — circuit breaker errors are not retryable
-      throw new Error(`Circuit breaker open for ${endpoint}. Retry later.`);
+      throw new Error(`Circuit breaker open for ${sanitizeForError(endpoint)}. Retry later.`);
     }
 
     return withRetry(async () => {
@@ -130,7 +130,7 @@ export class CloudflareClient {
           } catch {
             // Ignore JSON parse failures on error responses
           }
-          throw new Error(`Cloudflare API ${res.status}: ${detail} (${method} ${path})`);
+          throw new Error(`Cloudflare API ${res.status}: ${sanitizeForError(detail)} (${method} ${sanitizeForError(path)})`);
         }
 
         this.circuitBreaker.recordSuccess(endpoint);
@@ -143,7 +143,7 @@ export class CloudflareClient {
           const errCode = cfResponse.errors?.[0]?.code ?? 0;
           throw new ToolExecutionError(
             "cloudflare_error",
-            `Cloudflare error ${errCode}: ${errMsg} (${method} ${path})`,
+            `Cloudflare error ${errCode}: ${sanitizeForError(errMsg)} (${method} ${sanitizeForError(path)})`,
             "Check your API token permissions and the request parameters.",
           );
         }
@@ -152,7 +152,7 @@ export class CloudflareClient {
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") {
           this.circuitBreaker.recordFailure(endpoint);
-          throw new Error(`Timeout after ${API_CALL_TIMEOUT_MS}ms (${method} ${path})`);
+          throw new Error(`Timeout after ${API_CALL_TIMEOUT_MS}ms (${method} ${sanitizeForError(path)})`);
         }
         throw error;
       } finally {

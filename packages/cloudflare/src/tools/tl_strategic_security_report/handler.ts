@@ -409,7 +409,8 @@ export const strategicSecurityReportHandler: ToolHandler = async (rawParams, ctx
 
   // c1 is CRITICAL — no data means we cannot produce the report
   if (r1.status === "rejected") throw noDataError("SecurityInsight", "security center insights");
-  const rawInsights = r1.value.result ?? [];
+  const rawInsightsValue = r1.value.result;
+  const rawInsights = Array.isArray(rawInsightsValue) ? rawInsightsValue : [];
   if (rawInsights.length === 0) throw noDataError("SecurityInsight", "security center insights");
 
   const degraded: string[] = [];

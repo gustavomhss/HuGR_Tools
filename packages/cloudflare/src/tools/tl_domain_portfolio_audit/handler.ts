@@ -11,7 +11,7 @@ import type {
 } from "./types.js";
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+import { noDataError, sanitizeForError } from "../../formatter/errors.js";
 import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 void DomainPortfolioAuditInput; // imported for module consistency
@@ -344,7 +344,7 @@ export const domainPortfolioAuditHandler: ToolHandler = async (rawParams, ctx) =
   const params = rawParams as unknown as DomainPortfolioAuditParams;
 
   if (params.audit_mode !== "transfer" && params.audit_mode !== "renewal") {
-    throw new Error(`Invalid audit_mode '${params.audit_mode}'. Must be 'transfer' or 'renewal'.`);
+    throw new Error(`Invalid audit_mode '${sanitizeForError(String(params.audit_mode))}'. Must be 'transfer' or 'renewal'.`);
   }
 
   const [c1Result, c2Result] = await Promise.allSettled([

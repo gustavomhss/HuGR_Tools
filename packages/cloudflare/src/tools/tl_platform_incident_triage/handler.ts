@@ -12,7 +12,7 @@ import type {
 } from "./types.js";
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+import { noDataError, sanitizeForError } from "../../formatter/errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
@@ -67,7 +67,7 @@ async function fetchPrimitive(
   if (params.primitive_type === "queue") return fetchQueue(ctx, params.account_id, params.primitive_identifier);
   if (params.primitive_type === "d1") return fetchD1Database(ctx, params.account_id, params.primitive_identifier);
   if (params.primitive_type === "workflow") return fetchWorkflow(ctx, params.account_id, params.primitive_identifier);
-  throw new Error(`Unsupported primitive_type: ${params.primitive_type}`);
+  throw new Error(`Unsupported primitive_type: ${sanitizeForError(params.primitive_type)}`);
 }
 
 async function fetchWorkflowInstances(
