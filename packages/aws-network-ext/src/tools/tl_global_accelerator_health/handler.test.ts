@@ -11,10 +11,13 @@ vi.mock("@aws-sdk/client-global-accelerator", () => ({
 
 function makeCtx() {
   return {
-    ec2: { send: vi.fn() },
-    directconnect: { send: vi.fn() },
-    globalaccelerator: { send: vi.fn() },
+    provider: {
+      ec2: { send: vi.fn() },
+      directconnect: { send: vi.fn() },
+      globalaccelerator: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
+    clock: { now: () => new Date() },
   } as any;
 }
 
@@ -23,7 +26,7 @@ describe("globalAcceleratorHealthHandler", () => {
 
   it("returns formatted output with listeners and endpoint groups", async () => {
     const ctx = makeCtx();
-    ctx.globalaccelerator.send
+    ctx.provider.globalaccelerator.send
       .mockResolvedValueOnce({
         Accelerators: [{
           AcceleratorArn: "arn:aws:globalaccelerator::123:accelerator/abc",
@@ -65,7 +68,7 @@ describe("globalAcceleratorHealthHandler", () => {
 
   it("uses DescribeAccelerator when ARN is provided", async () => {
     const ctx = makeCtx();
-    ctx.globalaccelerator.send
+    ctx.provider.globalaccelerator.send
       .mockResolvedValueOnce({
         Accelerator: {
           AcceleratorArn: "arn:acc/specific",
@@ -82,7 +85,7 @@ describe("globalAcceleratorHealthHandler", () => {
 
   it("throws noDataError when no accelerators", async () => {
     const ctx = makeCtx();
-    ctx.globalaccelerator.send.mockResolvedValueOnce({ Accelerators: [] });
+    ctx.provider.globalaccelerator.send.mockResolvedValueOnce({ Accelerators: [] });
     await expect(globalAcceleratorHealthHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

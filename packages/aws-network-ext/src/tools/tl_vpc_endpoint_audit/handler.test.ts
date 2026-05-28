@@ -8,10 +8,13 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 
 function makeCtx() {
   return {
-    ec2: { send: vi.fn() },
-    directconnect: { send: vi.fn() },
-    globalaccelerator: { send: vi.fn() },
+    provider: {
+      ec2: { send: vi.fn() },
+      directconnect: { send: vi.fn() },
+      globalaccelerator: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
+    clock: { now: () => new Date() },
   } as any;
 }
 
@@ -20,7 +23,7 @@ describe("vpcEndpointAuditHandler", () => {
 
   it("returns formatted output with gateway and interface endpoints", async () => {
     const ctx = makeCtx();
-    ctx.ec2.send.mockResolvedValueOnce({
+    ctx.provider.ec2.send.mockResolvedValueOnce({
       VpcEndpoints: [
         {
           VpcEndpointId: "vpce-gw-001",
@@ -60,7 +63,7 @@ describe("vpcEndpointAuditHandler", () => {
 
   it("filters by vpc_id when provided", async () => {
     const ctx = makeCtx();
-    ctx.ec2.send.mockResolvedValueOnce({
+    ctx.provider.ec2.send.mockResolvedValueOnce({
       VpcEndpoints: [{
         VpcEndpointId: "vpce-filtered",
         VpcId: "vpc-specific",
@@ -76,7 +79,7 @@ describe("vpcEndpointAuditHandler", () => {
 
   it("shows default policy when no PolicyDocument", async () => {
     const ctx = makeCtx();
-    ctx.ec2.send.mockResolvedValueOnce({
+    ctx.provider.ec2.send.mockResolvedValueOnce({
       VpcEndpoints: [{
         VpcEndpointId: "vpce-nopolicy",
         VpcId: "vpc-111",
@@ -93,7 +96,7 @@ describe("vpcEndpointAuditHandler", () => {
 
   it("throws noDataError when no endpoints", async () => {
     const ctx = makeCtx();
-    ctx.ec2.send.mockResolvedValueOnce({ VpcEndpoints: [] });
+    ctx.provider.ec2.send.mockResolvedValueOnce({ VpcEndpoints: [] });
     await expect(vpcEndpointAuditHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

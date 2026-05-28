@@ -1,17 +1,19 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsNetworkExtProvider } from "../../adapter/client.js";
 import type { VpnConnectionHealthParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeVpnConnectionsCommand } from "@aws-sdk/client-ec2";
 
-export const vpnConnectionHealthHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as VpnConnectionHealthParams;
-
+export const vpnConnectionHealthHandler = async (
+  params: VpnConnectionHealthParams,
+  ctx: ToolContext<AwsNetworkExtProvider>,
+): Promise<ToolResult> => {
   const vpnInput = params.vpn_connection_id
     ? { VpnConnectionIds: [params.vpn_connection_id] }
     : {};
-  const vpnResp = await ctx.ec2.send(new DescribeVpnConnectionsCommand(vpnInput));
+  const vpnResp = await ctx.provider.ec2.send(new DescribeVpnConnectionsCommand(vpnInput));
   const vpns = vpnResp.VpnConnections ?? [];
   if (vpns.length === 0) throw noDataError("VPN connections", "this account/region");
 
