@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-cloudwatch", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       metrics: { send: vi.fn() },
       logs: { send: vi.fn() },
     },
@@ -21,7 +21,7 @@ describe("listMetricsHandler", () => {
 
   it("returns metric list with namespace distribution", async () => {
     const ctx = makeCtx();
-    ctx.aws.metrics.send.mockResolvedValueOnce({
+    ctx.provider.metrics.send.mockResolvedValueOnce({
       Metrics: [
         { Namespace: "AWS/EC2", MetricName: "CPUUtilization", Dimensions: [{ Name: "InstanceId", Value: "i-123" }] },
         { Namespace: "AWS/EC2", MetricName: "NetworkIn", Dimensions: [{ Name: "InstanceId", Value: "i-123" }] },
@@ -38,7 +38,7 @@ describe("listMetricsHandler", () => {
 
   it("throws noDataError when no metrics", async () => {
     const ctx = makeCtx();
-    ctx.aws.metrics.send.mockResolvedValueOnce({ Metrics: [] });
+    ctx.provider.metrics.send.mockResolvedValueOnce({ Metrics: [] });
     await expect(listMetricsHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

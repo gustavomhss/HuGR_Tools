@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCloudWatchProvider } from "../../adapter/client.js";
 import type { LogErrorInvestigationParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -26,10 +27,10 @@ function classifyError(message: string): string {
   return "Other";
 }
 
-export const logErrorInvestigationHandler: ToolHandler = async (rawParams, ctx) => {
+export const logErrorInvestigationHandler = async (rawParams: LogErrorInvestigationParams, ctx: ToolContext<AwsCloudWatchProvider>): Promise<ToolResult> => {
   validateRequiredString(rawParams, "log_group_name", "Log group name");
 
-  const params = rawParams as unknown as LogErrorInvestigationParams;
+  const params = rawParams;
   const hours = params.hours ?? 1;
   const limit = params.limit ?? 200;
   const errorPattern = params.error_pattern ?? "ERROR";
@@ -37,7 +38,7 @@ export const logErrorInvestigationHandler: ToolHandler = async (rawParams, ctx) 
   const endTime = Date.now();
   const startTime = endTime - hours * 60 * 60 * 1000;
 
-  const response = await ctx.aws.logs.send(new FilterLogEventsCommand({
+  const response = await ctx.provider.logs.send(new FilterLogEventsCommand({
     logGroupName: params.log_group_name,
     filterPattern: errorPattern,
     startTime,

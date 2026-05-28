@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-cloudwatch", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       metrics: { send: vi.fn() },
       logs: { send: vi.fn() },
     },
@@ -21,7 +21,7 @@ describe("describeAlarmsHandler", () => {
 
   it("returns alarm list with state distribution", async () => {
     const ctx = makeCtx();
-    ctx.aws.metrics.send.mockResolvedValueOnce({
+    ctx.provider.metrics.send.mockResolvedValueOnce({
       MetricAlarms: [
         { AlarmName: "high-cpu", StateValue: "ALARM", MetricName: "CPUUtilization", Namespace: "AWS/EC2", Threshold: 90, ComparisonOperator: "GreaterThanThreshold", Period: 300, EvaluationPeriods: 3 },
         { AlarmName: "low-disk", StateValue: "OK", MetricName: "DiskSpaceUtilization", Namespace: "Custom", Threshold: 80, ComparisonOperator: "GreaterThanThreshold", Period: 60, EvaluationPeriods: 1 },
@@ -37,13 +37,13 @@ describe("describeAlarmsHandler", () => {
 
   it("throws noDataError when no alarms", async () => {
     const ctx = makeCtx();
-    ctx.aws.metrics.send.mockResolvedValueOnce({ MetricAlarms: [] });
+    ctx.provider.metrics.send.mockResolvedValueOnce({ MetricAlarms: [] });
     await expect(describeAlarmsHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("filters by state_value", async () => {
     const ctx = makeCtx();
-    ctx.aws.metrics.send.mockResolvedValueOnce({
+    ctx.provider.metrics.send.mockResolvedValueOnce({
       MetricAlarms: [
         { AlarmName: "active-alarm", StateValue: "ALARM", MetricName: "Errors", Namespace: "AWS/Lambda" },
       ],

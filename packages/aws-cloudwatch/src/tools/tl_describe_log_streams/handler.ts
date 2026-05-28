@@ -1,16 +1,17 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCloudWatchProvider } from "../../adapter/client.js";
 import type { DescribeLogStreamsParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 import { DescribeLogStreamsCommand } from "@aws-sdk/client-cloudwatch-logs";
 
-export const describeLogStreamsHandler: ToolHandler = async (rawParams, ctx) => {
+export const describeLogStreamsHandler = async (rawParams: DescribeLogStreamsParams, ctx: ToolContext<AwsCloudWatchProvider>): Promise<ToolResult> => {
   validateRequiredString(rawParams, "log_group_name", "Log group name");
 
-  const params = rawParams as unknown as DescribeLogStreamsParams;
+  const params = rawParams;
 
-  const response = await ctx.aws.logs.send(new DescribeLogStreamsCommand({
+  const response = await ctx.provider.logs.send(new DescribeLogStreamsCommand({
     logGroupName: params.log_group_name,
     orderBy: (params.order_by ?? "LastEventTime") as "LogStreamName" | "LastEventTime",
     descending: params.descending ?? true,

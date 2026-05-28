@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCloudWatchProvider } from "../../adapter/client.js";
 import type { AlarmTriageParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,19 +9,19 @@ import {
   GetMetricDataCommand,
 } from "@aws-sdk/client-cloudwatch";
 
-export const alarmTriageHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as AlarmTriageParams;
+export const alarmTriageHandler = async (rawParams: AlarmTriageParams, ctx: ToolContext<AwsCloudWatchProvider>): Promise<ToolResult> => {
+  const params = rawParams;
   const hours = params.hours ?? 6;
   const maxItems = params.limit ?? 20;
 
   // 1. Get alarms in ALARM state
   const [rAlarms, rAllAlarms] = await Promise.allSettled([
-    ctx.aws.metrics.send(new DescribeAlarmsCommand({
+    ctx.provider.metrics.send(new DescribeAlarmsCommand({
       StateValue: "ALARM",
       AlarmNamePrefix: params.alarm_name_prefix,
       MaxRecords: maxItems,
     })),
-    ctx.aws.metrics.send(new DescribeAlarmsCommand({
+    ctx.provider.metrics.send(new DescribeAlarmsCommand({
       AlarmNamePrefix: params.alarm_name_prefix,
       MaxRecords: 100,
     })),
@@ -57,7 +58,7 @@ export const alarmTriageHandler: ToolHandler = async (rawParams, ctx) => {
   const enriched = await Promise.allSettled(
     alarming.slice(0, 10).map(async alarm => {
       const [rMetric, rHistory] = await Promise.allSettled([
-        ctx.aws.metrics.send(new GetMetricDataCommand({
+        ctx.provider.metrics.send(new GetMetricDataCommand({
           MetricDataQueries: [{
             Id: "m1",
             MetricStat: {
@@ -73,7 +74,7 @@ export const alarmTriageHandler: ToolHandler = async (rawParams, ctx) => {
           StartTime: startTime,
           EndTime: endTime,
         })),
-        ctx.aws.metrics.send(new DescribeAlarmHistoryCommand({
+        ctx.provider.metrics.send(new DescribeAlarmHistoryCommand({
           AlarmName: alarm.AlarmName,
           HistoryItemType: "StateUpdate",
           MaxRecords: 5,

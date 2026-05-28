@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCloudWatchProvider } from "../../adapter/client.js";
 import type { GetQueryResultsParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -11,18 +12,18 @@ import {
 const POLL_INTERVAL_MS = 1_000;
 const MAX_POLLS = 30;
 
-export const getQueryResultsHandler: ToolHandler = async (rawParams, ctx) => {
+export const getQueryResultsHandler = async (rawParams: GetQueryResultsParams, ctx: ToolContext<AwsCloudWatchProvider>): Promise<ToolResult> => {
   validateRequiredString(rawParams, "log_group_name", "Log group name");
   validateRequiredString(rawParams, "query_string", "Query string");
 
-  const params = rawParams as unknown as GetQueryResultsParams;
+  const params = rawParams;
   const hours = params.hours ?? 1;
 
   const endTime = Math.floor(Date.now() / 1000);
   const startTime = endTime - hours * 60 * 60;
 
   // Start the query
-  const startResponse = await ctx.aws.logs.send(new StartQueryCommand({
+  const startResponse = await ctx.provider.logs.send(new StartQueryCommand({
     logGroupName: params.log_group_name,
     queryString: params.query_string,
     startTime,
@@ -46,7 +47,7 @@ export const getQueryResultsHandler: ToolHandler = async (rawParams, ctx) => {
     await new Promise(r => setTimeout(r, POLL_INTERVAL_MS));
     polls++;
 
-    const pollResponse = await ctx.aws.logs.send(new GetQueryResultsCommand({
+    const pollResponse = await ctx.provider.logs.send(new GetQueryResultsCommand({
       queryId,
     }));
 

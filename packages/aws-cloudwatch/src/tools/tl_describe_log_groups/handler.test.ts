@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-cloudwatch-logs", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       metrics: { send: vi.fn() },
       logs: { send: vi.fn() },
     },
@@ -21,7 +21,7 @@ describe("describeLogGroupsHandler", () => {
 
   it("returns log group list with storage info", async () => {
     const ctx = makeCtx();
-    ctx.aws.logs.send.mockResolvedValueOnce({
+    ctx.provider.logs.send.mockResolvedValueOnce({
       logGroups: [
         { logGroupName: "/aws/lambda/my-func", storedBytes: 1048576, retentionInDays: 30, creationTime: Date.now() },
         { logGroupName: "/aws/ecs/my-service", storedBytes: 5242880, retentionInDays: null, creationTime: Date.now() },
@@ -37,7 +37,7 @@ describe("describeLogGroupsHandler", () => {
 
   it("throws noDataError when no log groups", async () => {
     const ctx = makeCtx();
-    ctx.aws.logs.send.mockResolvedValueOnce({ logGroups: [] });
+    ctx.provider.logs.send.mockResolvedValueOnce({ logGroups: [] });
     await expect(describeLogGroupsHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

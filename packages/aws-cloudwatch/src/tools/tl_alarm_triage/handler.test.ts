@@ -10,7 +10,7 @@ vi.mock("@aws-sdk/client-cloudwatch", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       metrics: { send: vi.fn() },
       logs: { send: vi.fn() },
     },
@@ -23,7 +23,7 @@ describe("alarmTriageHandler", () => {
 
   it("returns enriched triage for alarming alarms", async () => {
     const ctx = makeCtx();
-    ctx.aws.metrics.send
+    ctx.provider.metrics.send
       // DescribeAlarms (ALARM)
       .mockResolvedValueOnce({
         MetricAlarms: [{
@@ -66,7 +66,7 @@ describe("alarmTriageHandler", () => {
 
   it("handles no alarms in ALARM state", async () => {
     const ctx = makeCtx();
-    ctx.aws.metrics.send
+    ctx.provider.metrics.send
       .mockResolvedValueOnce({ MetricAlarms: [] })
       .mockResolvedValueOnce({ MetricAlarms: [{ StateValue: "OK" }] });
 

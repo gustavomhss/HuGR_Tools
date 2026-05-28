@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-cloudwatch", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       metrics: { send: vi.fn() },
       logs: { send: vi.fn() },
     },
@@ -22,7 +22,7 @@ describe("getMetricDataHandler", () => {
   it("returns metric data with summary stats", async () => {
     const ctx = makeCtx();
     const now = new Date();
-    ctx.aws.metrics.send.mockResolvedValueOnce({
+    ctx.provider.metrics.send.mockResolvedValueOnce({
       MetricDataResults: [{
         Id: "m1",
         Timestamps: [
@@ -48,7 +48,7 @@ describe("getMetricDataHandler", () => {
 
   it("throws noDataError when no data points", async () => {
     const ctx = makeCtx();
-    ctx.aws.metrics.send.mockResolvedValueOnce({
+    ctx.provider.metrics.send.mockResolvedValueOnce({
       MetricDataResults: [{ Id: "m1", Timestamps: [], Values: [] }],
     });
 

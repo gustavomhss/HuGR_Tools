@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-cloudwatch", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       metrics: { send: vi.fn() },
       logs: { send: vi.fn() },
     },
@@ -21,7 +21,7 @@ describe("listDashboardsHandler", () => {
 
   it("returns dashboard list with size info", async () => {
     const ctx = makeCtx();
-    ctx.aws.metrics.send.mockResolvedValueOnce({
+    ctx.provider.metrics.send.mockResolvedValueOnce({
       DashboardEntries: [
         { DashboardName: "prod-overview", Size: 4096, LastModified: new Date("2026-01-15") },
         { DashboardName: "staging-api", Size: 2048, LastModified: new Date("2026-02-01") },
@@ -37,7 +37,7 @@ describe("listDashboardsHandler", () => {
 
   it("throws noDataError when no dashboards", async () => {
     const ctx = makeCtx();
-    ctx.aws.metrics.send.mockResolvedValueOnce({ DashboardEntries: [] });
+    ctx.provider.metrics.send.mockResolvedValueOnce({ DashboardEntries: [] });
     await expect(listDashboardsHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

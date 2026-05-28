@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-cloudwatch-logs", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       metrics: { send: vi.fn() },
       logs: { send: vi.fn() },
     },
@@ -21,7 +21,7 @@ describe("getLogEventsHandler", () => {
 
   it("returns log events for a stream", async () => {
     const ctx = makeCtx();
-    ctx.aws.logs.send.mockResolvedValueOnce({
+    ctx.provider.logs.send.mockResolvedValueOnce({
       events: [
         { timestamp: Date.now() - 5000, message: "START RequestId: abc-123" },
         { timestamp: Date.now() - 3000, message: "Processing event..." },
@@ -47,7 +47,7 @@ describe("getLogEventsHandler", () => {
 
   it("throws noDataError when no events", async () => {
     const ctx = makeCtx();
-    ctx.aws.logs.send.mockResolvedValueOnce({ events: [] });
+    ctx.provider.logs.send.mockResolvedValueOnce({ events: [] });
     await expect(getLogEventsHandler({
       log_group_name: "/test",
       log_stream_name: "stream-1",
