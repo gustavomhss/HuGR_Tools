@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fleetDbAuditHandler } from "./handler.js";
 import { SupabaseManagementClient } from "../../supabase/client.js";
 import type { ToolContext } from "../../server.js";
@@ -135,7 +135,17 @@ const DISK_UTILS: Record<string, unknown> = {
 
 // ─── Tests ───────────────────────────────────────────────────────
 
+const TEST_NOW = new Date("2026-03-20T00:00:00.000Z").getTime();
+
 describe("fleetDbAuditHandler", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(TEST_NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("happy path — all projects have backups and disk config, 0 at risk", async () => {
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
