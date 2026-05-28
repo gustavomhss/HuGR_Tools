@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SageMakerClient } from "../../adapter/client.js";
 import type { SagemakerModelInventoryParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,12 +9,14 @@ import {
   DescribeModelCommand,
 } from "@aws-sdk/client-sagemaker";
 
-export const sagemakerModelInventoryHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as SagemakerModelInventoryParams;
+export const sagemakerModelInventoryHandler = async (
+  params: SagemakerModelInventoryParams,
+  ctx: ToolContext<SageMakerClient>,
+): Promise<ToolResult> => {
 
   // Single model deep-dive
   if (params.model_name) {
-    const detail = await ctx.sagemaker.send(
+    const detail = await ctx.provider.send(
       new DescribeModelCommand({ ModelName: params.model_name }),
     );
 
@@ -78,7 +81,7 @@ export const sagemakerModelInventoryHandler: ToolHandler = async (rawParams, ctx
   }
 
   // List all models
-  const response = await ctx.sagemaker.send(
+  const response = await ctx.provider.send(
     new ListModelsCommand({
       MaxResults: params.limit ?? 20,
       SortBy: "CreationTime",

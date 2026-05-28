@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SageMakerClient } from "../../adapter/client.js";
 import type { SagemakerEndpointHealthParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -9,12 +10,14 @@ import {
   type EndpointStatus,
 } from "@aws-sdk/client-sagemaker";
 
-export const sagemakerEndpointHealthHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as SagemakerEndpointHealthParams;
+export const sagemakerEndpointHealthHandler = async (
+  params: SagemakerEndpointHealthParams,
+  ctx: ToolContext<SageMakerClient>,
+): Promise<ToolResult> => {
 
   // Single endpoint deep-dive
   if (params.endpoint_name) {
-    const detail = await ctx.sagemaker.send(
+    const detail = await ctx.provider.send(
       new DescribeEndpointCommand({ EndpointName: params.endpoint_name }),
     );
 
@@ -94,7 +97,7 @@ export const sagemakerEndpointHealthHandler: ToolHandler = async (rawParams, ctx
     listParams.StatusEquals = params.status_filter as EndpointStatus;
   }
 
-  const response = await ctx.sagemaker.send(new ListEndpointsCommand(listParams));
+  const response = await ctx.provider.send(new ListEndpointsCommand(listParams));
   const endpoints = response.Endpoints ?? [];
 
   if (endpoints.length === 0) {

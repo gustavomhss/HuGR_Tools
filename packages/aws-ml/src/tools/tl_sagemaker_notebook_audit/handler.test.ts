@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-sagemaker", () => ({
 
 function makeCtx() {
   return {
-    sagemaker: { send: vi.fn() },
+    provider: { send: vi.fn() },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -18,7 +18,7 @@ describe("sagemakerNotebookAuditHandler", () => {
 
   it("returns notebook list with security and cost audit", async () => {
     const ctx = makeCtx();
-    ctx.sagemaker.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       NotebookInstances: [
         {
           NotebookInstanceName: "nb-1", NotebookInstanceStatus: "InService",
@@ -43,14 +43,14 @@ describe("sagemakerNotebookAuditHandler", () => {
 
   it("throws noDataError when no notebooks found", async () => {
     const ctx = makeCtx();
-    ctx.sagemaker.send.mockResolvedValueOnce({ NotebookInstances: [] });
+    ctx.provider.send.mockResolvedValueOnce({ NotebookInstances: [] });
 
     await expect(sagemakerNotebookAuditHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("detects GPU cost risk", async () => {
     const ctx = makeCtx();
-    ctx.sagemaker.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       NotebookInstances: [
         {
           NotebookInstanceName: "gpu-nb", NotebookInstanceStatus: "InService",
@@ -67,7 +67,7 @@ describe("sagemakerNotebookAuditHandler", () => {
 
   it("shows clean security audit when no issues", async () => {
     const ctx = makeCtx();
-    ctx.sagemaker.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       NotebookInstances: [
         {
           NotebookInstanceName: "secure-nb", NotebookInstanceStatus: "Stopped",
