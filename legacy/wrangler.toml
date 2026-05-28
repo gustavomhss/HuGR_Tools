@@ -1,7 +1,0 @@
-name = "hugr-datadog-toolkit"
-main = "src/index.ts"
-compatibility_date = "2024-12-01"
-compatibility_flags = ["nodejs_compat"]
-
-# Durable Objects can be enabled later when persistent cache is needed
-# For now, CacheStore is in-memory per-request
