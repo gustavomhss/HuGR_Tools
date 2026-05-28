@@ -64,7 +64,7 @@ function extractIds(content: string): string[] {
   return [...new Set(ids)];
 }
 
-describe("DEEP VERIFICATION — Tool vs Direct API Cross-Reference", { timeout: 120_000 }, () => {
+describe.skipIf(!SENTRY_TOKEN)("DEEP VERIFICATION — Tool vs Direct API Cross-Reference", { timeout: 120_000 }, () => {
 
   // ═══════════════════════════════════════════════════════════════
   // 1. tl_issue_triage_and_forensics

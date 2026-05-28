@@ -65,7 +65,7 @@ function assertTokenBudget(result: { content: string }): void {
   expect(result.content.length).toBeLessThan(20_000);
 }
 
-describe("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeout: 120_000 }, () => {
+describe.skipIf(!SENTRY_TOKEN)("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeout: 120_000 }, () => {
 
   // ═══════════════════════════════════════════════════════════════
   // 1. tl_discover_query_validator
