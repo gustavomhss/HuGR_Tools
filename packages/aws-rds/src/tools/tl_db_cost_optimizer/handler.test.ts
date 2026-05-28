@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-rds", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("dbCostOptimizerHandler", () => {
@@ -16,7 +16,7 @@ describe("dbCostOptimizerHandler", () => {
 
   it("returns cost recommendations", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         DBInstances: [
           { DBInstanceIdentifier: "prod-db", DBInstanceClass: "db.r5.large", AllocatedStorage: 100, StorageType: "gp2", MultiAZ: true },
@@ -34,7 +34,7 @@ describe("dbCostOptimizerHandler", () => {
 
   it("shows reserved instance gaps", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         DBInstances: [
           { DBInstanceIdentifier: "db-1", DBInstanceClass: "db.r6g.large", AllocatedStorage: 50, StorageType: "gp3" },
@@ -54,7 +54,7 @@ describe("dbCostOptimizerHandler", () => {
 
   it("throws noDataError when no instances", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ DBInstances: [] }).mockResolvedValueOnce({ ReservedDBInstances: [] });
+    ctx.provider.send.mockResolvedValueOnce({ DBInstances: [] }).mockResolvedValueOnce({ ReservedDBInstances: [] });
     await expect(dbCostOptimizerHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

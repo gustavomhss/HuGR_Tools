@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-rds", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("dbLogFilesHandler", () => {
@@ -15,7 +15,7 @@ describe("dbLogFilesHandler", () => {
 
   it("returns log files list", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       DescribeDBLogFiles: [
         { LogFileName: "error/postgresql.log.2026-01-15-10", Size: 10240, LastWritten: Date.now() },
         { LogFileName: "error/postgresql.log.2026-01-15-09", Size: 8192, LastWritten: Date.now() - 3600000 },
@@ -34,7 +34,7 @@ describe("dbLogFilesHandler", () => {
 
   it("throws noDataError when no log files", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ DescribeDBLogFiles: [] });
+    ctx.provider.send.mockResolvedValueOnce({ DescribeDBLogFiles: [] });
     await expect(dbLogFilesHandler({ db_instance_id: "no-logs" }, ctx)).rejects.toThrow("No data found");
   });
 });

@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-rds", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("dbEventLogHandler", () => {
@@ -15,7 +15,7 @@ describe("dbEventLogHandler", () => {
 
   it("returns events with category distribution", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       Events: [
         { Date: new Date("2026-01-15T10:00:00Z"), SourceIdentifier: "prod-db", SourceType: "db-instance", EventCategories: ["availability"], Message: "DB instance started" },
         { Date: new Date("2026-01-15T09:00:00Z"), SourceIdentifier: "prod-db", SourceType: "db-instance", EventCategories: ["backup"], Message: "Automated backup completed" },
@@ -30,7 +30,7 @@ describe("dbEventLogHandler", () => {
 
   it("throws noDataError when no events", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ Events: [] });
+    ctx.provider.send.mockResolvedValueOnce({ Events: [] });
     await expect(dbEventLogHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

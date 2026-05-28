@@ -1,15 +1,19 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { RDSClient } from "../../adapter/client.js";
 import type { DbInstanceListParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeDBInstancesCommand } from "@aws-sdk/client-rds";
 
-export const dbInstanceListHandler: ToolHandler = async (rawParams, ctx) => {
+export const dbInstanceListHandler = async (
+  rawParams: DbInstanceListParams,
+  ctx: ToolContext<RDSClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as DbInstanceListParams;
   const maxItems = params.limit ?? 50;
 
-  const response = await ctx.aws.send(new DescribeDBInstancesCommand({ MaxRecords: Math.min(maxItems, 100) }));
+  const response = await ctx.provider.send(new DescribeDBInstancesCommand({ MaxRecords: Math.min(maxItems, 100) }));
   let instances = response.DBInstances ?? [];
 
   if (instances.length === 0) {

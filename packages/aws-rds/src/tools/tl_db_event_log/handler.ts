@@ -1,15 +1,19 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { RDSClient } from "../../adapter/client.js";
 import type { DbEventLogParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeEventsCommand } from "@aws-sdk/client-rds";
 
-export const dbEventLogHandler: ToolHandler = async (rawParams, ctx) => {
+export const dbEventLogHandler = async (
+  rawParams: DbEventLogParams,
+  ctx: ToolContext<RDSClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as DbEventLogParams;
   const duration = params.duration_minutes ?? 1440;
 
-  const response = await ctx.aws.send(new DescribeEventsCommand({
+  const response = await ctx.provider.send(new DescribeEventsCommand({
     SourceIdentifier: params.source_id,
     SourceType: params.source_type,
     Duration: duration,

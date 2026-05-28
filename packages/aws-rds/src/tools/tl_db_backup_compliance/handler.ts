@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { RDSClient } from "../../adapter/client.js";
 import type { DbBackupComplianceParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -9,14 +10,17 @@ import {
   DescribeDBInstanceAutomatedBackupsCommand,
 } from "@aws-sdk/client-rds";
 
-export const dbBackupComplianceHandler: ToolHandler = async (rawParams, ctx) => {
+export const dbBackupComplianceHandler = async (
+  rawParams: DbBackupComplianceParams,
+  ctx: ToolContext<RDSClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as DbBackupComplianceParams;
   const minRetention = params.min_retention_days ?? 7;
 
   const [rInstances, rSnapshots, rAutoBackups] = await Promise.allSettled([
-    ctx.aws.send(new DescribeDBInstancesCommand({})),
-    ctx.aws.send(new DescribeDBSnapshotsCommand({ SnapshotType: "automated", MaxRecords: 100 })),
-    ctx.aws.send(new DescribeDBInstanceAutomatedBackupsCommand({})),
+    ctx.provider.send(new DescribeDBInstancesCommand({})),
+    ctx.provider.send(new DescribeDBSnapshotsCommand({ SnapshotType: "automated", MaxRecords: 100 })),
+    ctx.provider.send(new DescribeDBInstanceAutomatedBackupsCommand({})),
   ]);
 
   const instances = rInstances.status === "fulfilled" ? (rInstances.value.DBInstances ?? []) : [];

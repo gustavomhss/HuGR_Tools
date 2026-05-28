@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-rds", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("dbBackupComplianceHandler", () => {
@@ -17,7 +17,7 @@ describe("dbBackupComplianceHandler", () => {
 
   it("returns compliance report with pass/fail", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         DBInstances: [
           { DBInstanceIdentifier: "good-db", Engine: "postgres", BackupRetentionPeriod: 14, StorageEncrypted: true },
@@ -35,7 +35,7 @@ describe("dbBackupComplianceHandler", () => {
 
   it("flags critical when backup retention is 0", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         DBInstances: [
           { DBInstanceIdentifier: "no-backup", Engine: "mysql", BackupRetentionPeriod: 0, StorageEncrypted: false },
@@ -51,7 +51,7 @@ describe("dbBackupComplianceHandler", () => {
 
   it("throws noDataError when no instances", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ DBInstances: [] })
       .mockResolvedValueOnce({ DBSnapshots: [] })
       .mockResolvedValueOnce({ DBInstanceAutomatedBackups: [] });

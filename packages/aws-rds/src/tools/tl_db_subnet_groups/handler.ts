@@ -1,18 +1,22 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { RDSClient } from "../../adapter/client.js";
 import type { DbSubnetGroupsParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeDBSubnetGroupsCommand } from "@aws-sdk/client-rds";
 
-export const dbSubnetGroupsHandler: ToolHandler = async (rawParams, ctx) => {
+export const dbSubnetGroupsHandler = async (
+  rawParams: DbSubnetGroupsParams,
+  ctx: ToolContext<RDSClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as DbSubnetGroupsParams;
 
   const cmd = params.subnet_group_name
     ? new DescribeDBSubnetGroupsCommand({ DBSubnetGroupName: params.subnet_group_name })
     : new DescribeDBSubnetGroupsCommand({});
 
-  const response = await ctx.aws.send(cmd);
+  const response = await ctx.provider.send(cmd);
   const groups = response.DBSubnetGroups ?? [];
 
   if (groups.length === 0) {

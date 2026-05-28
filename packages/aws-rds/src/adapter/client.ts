@@ -1,4 +1,4 @@
-// AWS RDS SDK client factory
+// AWS RDS SDK client factory (adapter)
 // Auth: AWS default credential chain (env vars, IAM role, SSO, etc.)
 // SDK handles retry, backoff, and credential rotation automatically.
 

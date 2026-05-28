@@ -1,18 +1,22 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { RDSClient } from "../../adapter/client.js";
 import type { DbParameterGroupsParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeDBParameterGroupsCommand } from "@aws-sdk/client-rds";
 
-export const dbParameterGroupsHandler: ToolHandler = async (rawParams, ctx) => {
+export const dbParameterGroupsHandler = async (
+  rawParams: DbParameterGroupsParams,
+  ctx: ToolContext<RDSClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as DbParameterGroupsParams;
 
   const cmd = params.group_name
     ? new DescribeDBParameterGroupsCommand({ DBParameterGroupName: params.group_name })
     : new DescribeDBParameterGroupsCommand({});
 
-  const response = await ctx.aws.send(cmd);
+  const response = await ctx.provider.send(cmd);
   const groups = response.DBParameterGroups ?? [];
 
   if (groups.length === 0) {
