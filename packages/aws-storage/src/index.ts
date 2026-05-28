@@ -31,8 +31,8 @@ export type {
 export {
   createAwsClient,
   EFSClient,
-} from "./aws/client.js";
-export type { AwsClientConfig, EFSClientConfig } from "./aws/client.js";
+} from "./adapter/client.js";
+export type { AwsClientConfig, EFSClientConfig } from "./adapter/client.js";
 
 // Formatter
 export {
@@ -58,12 +58,4 @@ export {
 } from "./formatter/sanitize.js";
 
 // Server
-export {
-  registerTool,
-  handleRequest,
-} from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
-} from "./server.js";
+export { handleRequest, listTools, server } from "./server.js";

@@ -1,16 +1,20 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
 import type { FilesystemBackupComplianceParams } from "./schema.js";
+import type { EFSClient } from "../../adapter/client.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { DescribeBackupPolicyCommand } from "@aws-sdk/client-efs";
 
-export const filesystemBackupComplianceHandler: ToolHandler = async (rawParams, ctx) => {
-  const p = rawParams as Record<string, unknown> | null | undefined;
+export const filesystemBackupComplianceHandler = async (
+  params: FilesystemBackupComplianceParams,
+  ctx: ToolContext<EFSClient>,
+): Promise<ToolResult> => {
+  const p = params as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "file_system_id");
-  const params = rawParams as unknown as FilesystemBackupComplianceParams;
 
-  const response = await ctx.aws.send(new DescribeBackupPolicyCommand({
+  const response = await ctx.provider.send(new DescribeBackupPolicyCommand({
     FileSystemId: params.file_system_id,
   }));
 

@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-efs", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", plan: "enterprise", scopes: [] } } as any;
 }
 
 describe("accessPointAuditHandler", () => {
@@ -15,7 +15,7 @@ describe("accessPointAuditHandler", () => {
 
   it("returns access point audit results", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       AccessPoints: [
         {
           AccessPointId: "fsap-001",
@@ -43,7 +43,7 @@ describe("accessPointAuditHandler", () => {
 
   it("throws noDataError when no access points found", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ AccessPoints: [] });
+    ctx.provider.send.mockResolvedValueOnce({ AccessPoints: [] });
     await expect(accessPointAuditHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

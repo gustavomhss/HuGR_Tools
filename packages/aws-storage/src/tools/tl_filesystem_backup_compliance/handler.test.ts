@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-efs", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", plan: "enterprise", scopes: [] } } as any;
 }
 
 describe("filesystemBackupComplianceHandler", () => {
@@ -15,7 +15,7 @@ describe("filesystemBackupComplianceHandler", () => {
 
   it("returns compliant status when backups enabled", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       BackupPolicy: { Status: "ENABLED" },
     });
 
@@ -27,7 +27,7 @@ describe("filesystemBackupComplianceHandler", () => {
 
   it("warns when backups are disabled", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       BackupPolicy: { Status: "DISABLED" },
     });
 

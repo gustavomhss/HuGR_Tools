@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-efs", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", plan: "enterprise", scopes: [] } } as any;
 }
 
 describe("mountTargetHealthHandler", () => {
@@ -16,7 +16,7 @@ describe("mountTargetHealthHandler", () => {
 
   it("returns mount target details with security groups", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         MountTargets: [
           { MountTargetId: "fsmt-001", AvailabilityZoneName: "us-east-1a", SubnetId: "subnet-1", LifeCycleState: "available", IpAddress: "10.0.1.5" },
@@ -35,7 +35,7 @@ describe("mountTargetHealthHandler", () => {
 
   it("detects unhealthy mount targets", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         MountTargets: [
           { MountTargetId: "fsmt-003", AvailabilityZoneName: "us-east-1a", SubnetId: "subnet-1", LifeCycleState: "creating", IpAddress: "10.0.1.5" },

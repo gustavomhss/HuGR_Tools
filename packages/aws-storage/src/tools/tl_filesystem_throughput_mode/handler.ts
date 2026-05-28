@@ -1,15 +1,19 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
 import type { FilesystemThroughputModeParams } from "./schema.js";
+import type { EFSClient } from "../../adapter/client.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeFileSystemsCommand } from "@aws-sdk/client-efs";
 import type { ThroughputFinding } from "./types.js";
 
-export const filesystemThroughputModeHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as FilesystemThroughputModeParams;
+export const filesystemThroughputModeHandler = async (
+  params: FilesystemThroughputModeParams,
+  ctx: ToolContext<EFSClient>,
+): Promise<ToolResult> => {
 
-  const response = await ctx.aws.send(new DescribeFileSystemsCommand({
+  const response = await ctx.provider.send(new DescribeFileSystemsCommand({
     FileSystemId: params.file_system_id,
   }));
 

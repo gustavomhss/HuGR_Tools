@@ -1,5 +1,7 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
 import type { MountTargetHealthParams } from "./schema.js";
+import type { EFSClient } from "../../adapter/client.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -9,12 +11,14 @@ import {
 } from "@aws-sdk/client-efs";
 import type { MountTargetFinding } from "./types.js";
 
-export const mountTargetHealthHandler: ToolHandler = async (rawParams, ctx) => {
-  const p = rawParams as Record<string, unknown> | null | undefined;
+export const mountTargetHealthHandler = async (
+  params: MountTargetHealthParams,
+  ctx: ToolContext<EFSClient>,
+): Promise<ToolResult> => {
+  const p = params as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "file_system_id");
-  const params = rawParams as unknown as MountTargetHealthParams;
 
-  const response = await ctx.aws.send(new DescribeMountTargetsCommand({
+  const response = await ctx.provider.send(new DescribeMountTargetsCommand({
     FileSystemId: params.file_system_id,
   }));
 
@@ -26,7 +30,7 @@ export const mountTargetHealthHandler: ToolHandler = async (rawParams, ctx) => {
   // Fetch security groups for each mount target in parallel
   const sgResults = await Promise.allSettled(
     mountTargets.map(mt =>
-      ctx.aws.send(new DescribeMountTargetSecurityGroupsCommand({
+      ctx.provider.send(new DescribeMountTargetSecurityGroupsCommand({
         MountTargetId: mt.MountTargetId!,
       })),
     ),

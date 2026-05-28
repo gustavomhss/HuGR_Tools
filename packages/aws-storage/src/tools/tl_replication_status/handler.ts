@@ -1,14 +1,18 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
 import type { ReplicationStatusParams } from "./schema.js";
+import type { EFSClient } from "../../adapter/client.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeReplicationConfigurationsCommand } from "@aws-sdk/client-efs";
 
-export const replicationStatusHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ReplicationStatusParams;
+export const replicationStatusHandler = async (
+  params: ReplicationStatusParams,
+  ctx: ToolContext<EFSClient>,
+): Promise<ToolResult> => {
 
-  const response = await ctx.aws.send(new DescribeReplicationConfigurationsCommand({
+  const response = await ctx.provider.send(new DescribeReplicationConfigurationsCommand({
     FileSystemId: params.file_system_id,
   }));
 
