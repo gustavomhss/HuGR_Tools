@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { CheckGatedPromotionInput } from "./schema.js";
 import type {
   CheckGatedPromotionParams,
@@ -31,7 +32,7 @@ function buildQuery(
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchDeployments(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: CheckGatedPromotionParams,
 ): Promise<DeploymentListItem[]> {
   const q = buildQuery(params, {
@@ -39,26 +40,26 @@ async function fetchDeployments(
     target: "production",
     limit: "5",
   });
-  const res = await ctx.vercel.get<{ deployments: DeploymentListItem[] }>("/v6/deployments", q);
+  const res = await ctx.provider.get<{ deployments: DeploymentListItem[] }>("/v6/deployments", q);
   return res.deployments ?? [];
 }
 
 async function fetchDeployment(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: CheckGatedPromotionParams,
   id: string,
 ): Promise<DeploymentDetail> {
   const q = buildQuery(params);
-  return ctx.vercel.get<DeploymentDetail>(`/v13/deployments/${id}`, q);
+  return ctx.provider.get<DeploymentDetail>(`/v13/deployments/${id}`, q);
 }
 
 async function fetchChecks(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: CheckGatedPromotionParams,
   deploymentId: string,
 ): Promise<CheckItem[]> {
   const q = buildQuery(params);
-  const res = await ctx.vercel.get<{ checks: CheckItem[] }>(
+  const res = await ctx.provider.get<{ checks: CheckItem[] }>(
     `/v1/deployments/${deploymentId}/checks`,
     q,
   );
@@ -66,13 +67,13 @@ async function fetchChecks(
 }
 
 async function fetchCheckDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: CheckGatedPromotionParams,
   deploymentId: string,
   checkId: string,
 ): Promise<CheckDetail | null> {
   const q = buildQuery(params);
-  const res = await ctx.vercel.get<CheckDetail | null>(
+  const res = await ctx.provider.get<CheckDetail | null>(
     `/v1/deployments/${deploymentId}/checks/${checkId}`,
     q,
   );
@@ -80,22 +81,22 @@ async function fetchCheckDetail(
 }
 
 async function fetchAlias(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: CheckGatedPromotionParams,
   alias: string,
 ): Promise<AliasItem | null> {
   const q = buildQuery(params);
-  const res = await ctx.vercel.get<AliasItem | null>(`/v4/aliases/${alias}`, q);
+  const res = await ctx.provider.get<AliasItem | null>(`/v4/aliases/${alias}`, q);
   return res ?? null;
 }
 
 async function fetchDeploymentAliases(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: CheckGatedPromotionParams,
   deploymentId: string,
 ): Promise<AliasItem[]> {
   const q = buildQuery(params);
-  const res = await ctx.vercel.get<{ aliases: AliasItem[] }>(
+  const res = await ctx.provider.get<{ aliases: AliasItem[] }>(
     `/v2/deployments/${deploymentId}/aliases`,
     q,
   );
@@ -327,7 +328,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const checkGatedPromotionHandler: ToolHandler = async (rawParams, ctx) => {
+export const checkGatedPromotionHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as CheckGatedPromotionParams;
   validateRequiredString(params.project_id, "project_id");
   validateRequiredString(params.mode, "mode");

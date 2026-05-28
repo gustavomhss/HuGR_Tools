@@ -17,7 +17,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import type { ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
 import type { ToolResult } from "../../types/index.js";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
@@ -36,8 +36,9 @@ import { flagStaleAuditHandler } from "../tl_flag_stale_audit/handler.js";
 
 function mockCtx(getImpl: (...args: unknown[]) => unknown): ToolContext {
   return {
-    vercel: { get: vi.fn(getImpl) } as any,
-    user: { id: "test-user", tier: "enterprise", vercelToken: "tok" },
+    provider: { get: vi.fn(getImpl) } as any,
+    user: { id: "test-user", plan: "enterprise" as const, scopes: [] },
+    clock: { now: () => Date.now() },
   };
 }
 

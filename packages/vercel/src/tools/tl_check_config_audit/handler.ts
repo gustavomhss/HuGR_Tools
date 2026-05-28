@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { CheckConfigAuditInput } from "./schema.js";
 import type {
   CheckConfigAuditParams,
@@ -14,23 +15,23 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchProject(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   idOrName: string,
   teamId?: string | null,
 ): Promise<ProjectInfo> {
   const queryParams: Record<string, string> = {};
   if (teamId) queryParams["teamId"] = teamId;
-  return ctx.vercel.get<ProjectInfo>(`/v1/projects/${idOrName}`, queryParams);
+  return ctx.provider.get<ProjectInfo>(`/v1/projects/${idOrName}`, queryParams);
 }
 
 async function fetchProjectChecks(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   projectId: string,
   teamId?: string | null,
 ): Promise<CheckConfig[]> {
   const queryParams: Record<string, string> = {};
   if (teamId) queryParams["teamId"] = teamId;
-  const response = await ctx.vercel.get<unknown>(
+  const response = await ctx.provider.get<unknown>(
     `/v2/projects/${projectId}/checks`,
     queryParams,
   );
@@ -40,13 +41,13 @@ async function fetchProjectChecks(
 }
 
 async function fetchDeployments(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   projectId: string,
   teamId?: string | null,
 ): Promise<RecentDeployment[]> {
   const queryParams: Record<string, string> = { limit: "5" };
   if (teamId) queryParams["teamId"] = teamId;
-  const response = await ctx.vercel.get<unknown>(
+  const response = await ctx.provider.get<unknown>(
     `/v6/projects/${projectId}/deployments`,
     queryParams,
   );
@@ -139,7 +140,7 @@ function buildDeploymentsTable(deployments: RecentDeployment[]): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const checkConfigAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const checkConfigAuditHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as CheckConfigAuditParams;
   validateRequiredString(params.new_project_id, "new_project_id");
   validateRequiredString(params.reference_project_id, "reference_project_id");

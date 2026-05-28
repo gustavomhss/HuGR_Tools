@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { PreviewAliasStatusInput } from "./schema.js";
 import type {
   PreviewAliasStatusParams,
@@ -18,7 +19,7 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchDeployments(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: PreviewAliasStatusParams,
 ): Promise<DeploymentListResponse> {
   const queryParams: Record<string, string> = {
@@ -27,28 +28,28 @@ async function fetchDeployments(
     limit: String(params.limit ?? 10),
   };
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<DeploymentListResponse>("/v6/deployments", queryParams);
+  return ctx.provider.get<DeploymentListResponse>("/v6/deployments", queryParams);
 }
 
 async function fetchDeploymentDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   uid: string,
   teamId?: string,
 ): Promise<DeploymentDetailResponse> {
   const queryParams: Record<string, string> = {};
   if (teamId) queryParams["teamId"] = teamId;
-  return ctx.vercel.get<DeploymentDetailResponse>(`/v13/deployments/${uid}`, queryParams);
+  return ctx.provider.get<DeploymentDetailResponse>(`/v13/deployments/${uid}`, queryParams);
 }
 
 async function fetchDeploymentAliases(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   id: string,
   teamId?: string,
 ): Promise<AliasListResponse> {
   const queryParams: Record<string, string> = {};
   if (teamId) queryParams["teamId"] = teamId;
   try {
-    return await ctx.vercel.get<AliasListResponse>(`/v2/deployments/${id}/aliases`, queryParams);
+    return await ctx.provider.get<AliasListResponse>(`/v2/deployments/${id}/aliases`, queryParams);
   } catch (err) {
     const e = err as Record<string, unknown>;
     const code = Number(e["status"] ?? e["statusCode"] ?? 0);
@@ -58,14 +59,14 @@ async function fetchDeploymentAliases(
 }
 
 async function fetchAliasDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   idOrAlias: string,
   teamId?: string,
 ): Promise<AliasDetail | null> {
   const queryParams: Record<string, string> = {};
   if (teamId) queryParams["teamId"] = teamId;
   try {
-    return await ctx.vercel.get<AliasDetail>(`/v4/aliases/${idOrAlias}`, queryParams);
+    return await ctx.provider.get<AliasDetail>(`/v4/aliases/${idOrAlias}`, queryParams);
   } catch (err) {
     const e = err as Record<string, unknown>;
     const code = Number(e["status"] ?? e["statusCode"] ?? 0);
@@ -200,7 +201,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const previewAliasStatusHandler: ToolHandler = async (rawParams, ctx) => {
+export const previewAliasStatusHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as PreviewAliasStatusParams;
   validateRequiredString(params.project_id, "project_id");
   validateRequiredString(params.branch, "branch");

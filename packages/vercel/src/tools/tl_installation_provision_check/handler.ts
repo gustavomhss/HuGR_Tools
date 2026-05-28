@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { InstallationProvisionCheckInput } from "./schema.js";
 import type {
   InstallationProvisionCheckParams,
@@ -18,38 +19,38 @@ import { noDataError, validateRequiredString, isVercelFeatureError, featureNotAv
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchInstallation(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: InstallationProvisionCheckParams,
 ): Promise<InstallationMeta> {
   // /v1/installations/{id} only supports PATCH — use /account for GET
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<InstallationMeta>(
+  return ctx.provider.get<InstallationMeta>(
     `/v1/installations/${params.integration_configuration_id}/account`,
     queryParams,
   );
 }
 
 async function fetchResources(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: InstallationProvisionCheckParams,
 ): Promise<{ resources: InstallationResource[] }> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<{ resources: InstallationResource[] }>(
+  return ctx.provider.get<{ resources: InstallationResource[] }>(
     `/v1/installations/${params.integration_configuration_id}/resources`,
     queryParams,
   );
 }
 
 async function fetchInstallations(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: InstallationProvisionCheckParams,
 ): Promise<{ installations: SiblingInstallationItem[] }> {
   // No /v1/installations list endpoint — use /v1/integrations/configurations
   const queryParams: Record<string, string> = { view: "account" };
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  const raw = await ctx.vercel.get<SiblingInstallationItem[]>(
+  const raw = await ctx.provider.get<SiblingInstallationItem[]>(
     `/v1/integrations/configurations`,
     queryParams,
   );
@@ -172,7 +173,7 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const installationProvisionCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const installationProvisionCheckHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as InstallationProvisionCheckParams;
   validateRequiredString(params.integration_configuration_id, "integration_configuration_id");
 

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { BuildCacheHealthInput } from "./schema.js";
 import type {
   BuildCacheHealthParams,
@@ -19,16 +20,16 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchArtifactStatus(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: BuildCacheHealthParams,
 ): Promise<ArtifactStatus> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<ArtifactStatus>("/v8/artifacts/status", queryParams);
+  return ctx.provider.get<ArtifactStatus>("/v8/artifacts/status", queryParams);
 }
 
 async function fetchDeployments(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: BuildCacheHealthParams,
 ): Promise<DeploymentListResponse> {
   const queryParams: Record<string, string> = {
@@ -36,17 +37,17 @@ async function fetchDeployments(
     limit: String(params.limit ?? 10),
   };
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<DeploymentListResponse>("/v6/deployments", queryParams);
+  return ctx.provider.get<DeploymentListResponse>("/v6/deployments", queryParams);
 }
 
 async function fetchDeploymentDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   idOrUrl: string,
   teamId?: string | null,
 ): Promise<DeploymentDetail> {
   const queryParams: Record<string, string> = {};
   if (teamId) queryParams["teamId"] = teamId;
-  return ctx.vercel.get<DeploymentDetail>(
+  return ctx.provider.get<DeploymentDetail>(
     `/v13/deployments/${idOrUrl}`,
     queryParams,
   );
@@ -124,7 +125,7 @@ function formatRegressionKV(analysis: RegressionAnalysis): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const buildCacheHealthHandler: ToolHandler = async (rawParams, ctx) => {
+export const buildCacheHealthHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as BuildCacheHealthParams;
   validateRequiredString(params.project_id, "project_id");
 

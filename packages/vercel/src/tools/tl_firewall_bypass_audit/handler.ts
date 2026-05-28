@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { FirewallBypassAuditInput } from "./schema.js";
 import type {
   FirewallBypassAuditParams,
@@ -20,12 +21,12 @@ function firewallQuery(params: FirewallBypassAuditParams): Record<string, string
 }
 
 async function fetchBypasses(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: FirewallBypassAuditParams,
 ): Promise<BypassEntry[]> {
   const q = firewallQuery(params);
   q["limit"] = String(params.limit ?? 100);
-  const response = await ctx.vercel.get<{ bypasses?: BypassEntry[] } | BypassEntry[]>(
+  const response = await ctx.provider.get<{ bypasses?: BypassEntry[] } | BypassEntry[]>(
     "/v1/security/firewall/bypass",
     q,
   );
@@ -34,13 +35,13 @@ async function fetchBypasses(
 }
 
 async function fetchRules(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: FirewallBypassAuditParams,
 ): Promise<FirewallRule[]> {
   // No /v1/security/firewall/rules endpoint exists — extract rules from firewall config
   try {
     const q = firewallQuery(params);
-    const response = await ctx.vercel.get<{ rules?: FirewallRule[]; ownerId?: string }>(
+    const response = await ctx.provider.get<{ rules?: FirewallRule[]; ownerId?: string }>(
       "/v1/security/firewall/config/active",
       q,
     );
@@ -52,12 +53,12 @@ async function fetchRules(
 }
 
 async function fetchFirewallConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: FirewallBypassAuditParams,
 ): Promise<FirewallStatus> {
   // No /v1/security/firewall endpoint exists — use attack-status for state
   try {
-    const raw = await ctx.vercel.get<{ enabled?: boolean; anomalies?: unknown[]; attackModeActive?: boolean }>(
+    const raw = await ctx.provider.get<{ enabled?: boolean; anomalies?: unknown[]; attackModeActive?: boolean }>(
       "/v1/security/firewall/attack-status",
       firewallQuery(params),
     );
@@ -241,7 +242,7 @@ function buildHints(summary: AuditSummary, degraded: string[]): string[] {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const firewallBypassAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const firewallBypassAuditHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as FirewallBypassAuditParams;
   validateRequiredString(params.team_id, "team_id");
 

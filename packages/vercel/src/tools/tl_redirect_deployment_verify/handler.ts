@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { RedirectDeploymentVerifyInput } from "./schema.js";
 import type { RedirectDeploymentVerifyParams } from "./types.js";
 import type {
@@ -15,7 +16,7 @@ import { validateRequiredString, isVercelFeatureError, featureNotAvailableResult
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchRedirectCount(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: RedirectDeploymentVerifyParams,
 ): Promise<BulkRedirectCountResponse> {
   // No /v1/bulk-redirects/count endpoint exists — derive count from list pagination
@@ -23,7 +24,7 @@ async function fetchRedirectCount(
   if (params.team_id) q["teamId"] = params.team_id;
   q["per_page"] = "1";
   try {
-    const response = await ctx.vercel.get<{ pagination?: { total?: number; count?: number } }>(
+    const response = await ctx.provider.get<{ pagination?: { total?: number; count?: number } }>(
       "/v1/bulk-redirects",
       q,
     );
@@ -35,7 +36,7 @@ async function fetchRedirectCount(
 }
 
 async function fetchRedirectList(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: RedirectDeploymentVerifyParams,
   cursor?: string,
 ): Promise<BulkRedirectListResponse> {
@@ -43,7 +44,7 @@ async function fetchRedirectList(
   if (params.team_id) q["teamId"] = params.team_id;
   if (cursor) q["page"] = cursor;
   q["per_page"] = String(params.limit ?? 100);
-  return ctx.vercel.get<BulkRedirectListResponse>("/v1/bulk-redirects", q);
+  return ctx.provider.get<BulkRedirectListResponse>("/v1/bulk-redirects", q);
 }
 
 // ─── Compute / Derive helpers ────────────────────────────────────
@@ -120,7 +121,7 @@ function buildContent(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const redirectDeploymentVerifyHandler: ToolHandler = async (rawParams, ctx) => {
+export const redirectDeploymentVerifyHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as RedirectDeploymentVerifyParams;
   validateRequiredString(params.mode, "mode");
 

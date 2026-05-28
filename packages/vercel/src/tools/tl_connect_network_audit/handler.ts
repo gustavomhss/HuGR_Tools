@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { ConnectNetworkAuditInput } from "./schema.js";
 import type {
   ConnectNetworkAuditParams,
@@ -15,30 +16,30 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchNetworks(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id: string },
 ): Promise<{ networks: NetworkListItem[] }> {
-  return ctx.vercel.get<{ networks: NetworkListItem[] }>("/v1/connect/networks", {
+  return ctx.provider.get<{ networks: NetworkListItem[] }>("/v1/connect/networks", {
     teamId: params.team_id,
   });
 }
 
 async function fetchNetworkDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   networkId: string,
   teamId: string,
 ): Promise<NetworkDetail> {
-  return ctx.vercel.get<NetworkDetail>(`/v1/connect/networks/${networkId}`, {
+  return ctx.provider.get<NetworkDetail>(`/v1/connect/networks/${networkId}`, {
     teamId,
   });
 }
 
 async function fetchNetworkProjects(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   networkId: string,
   teamId: string,
 ): Promise<NetworkProject[]> {
-  const res = await ctx.vercel.get<{ projects?: NetworkProject[]; data?: NetworkProject[] }>(
+  const res = await ctx.provider.get<{ projects?: NetworkProject[]; data?: NetworkProject[] }>(
     `/v1/connect/networks/${networkId}/projects`,
     { teamId },
   );
@@ -131,7 +132,7 @@ function buildCompliantTable(networks: ClassifiedNetwork[]): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const connectNetworkAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const connectNetworkAuditHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as ConnectNetworkAuditParams;
   validateRequiredString(params.team_id, "team_id");
   const staleThreshold = params.stale_threshold_days ?? 90;

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { RouteExposureAuditInput } from "./schema.js";
 import type {
   RouteExposureAuditParams,
@@ -15,32 +16,32 @@ import { validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchProjects(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: RouteExposureAuditParams,
 ): Promise<{ projects: ProjectSummary[]; pagination: { next: number | null } }> {
   const query: Record<string, string> = { teamId: params.team_id };
   if (params.limit != null) query["limit"] = String(params.limit);
   if (params.project_name_filter) query["search"] = params.project_name_filter;
-  return ctx.vercel.get<{ projects: ProjectSummary[]; pagination: { next: number | null } }>(
+  return ctx.provider.get<{ projects: ProjectSummary[]; pagination: { next: number | null } }>(
     "/v9/projects",
     query,
   );
 }
 
 async function fetchProjectDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   projectId: string,
   teamId: string,
 ): Promise<ProjectDetail> {
-  return ctx.vercel.get<ProjectDetail>(`/v1/projects/${projectId}`, { teamId });
+  return ctx.provider.get<ProjectDetail>(`/v1/projects/${projectId}`, { teamId });
 }
 
 async function fetchProjectRoutes(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   projectId: string,
   teamId: string,
 ): Promise<ProjectRouteItem[]> {
-  const response = await ctx.vercel.get<ProjectRouteItem[] | { routes?: ProjectRouteItem[] }>(
+  const response = await ctx.provider.get<ProjectRouteItem[] | { routes?: ProjectRouteItem[] }>(
     `/v1/projects/${projectId}/routes`,
     { teamId },
   );
@@ -52,7 +53,7 @@ async function fetchProjectRoutes(
 // ─── Compute / Derive helpers ────────────────────────────────────
 
 async function buildEnrichedProjects(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   projectList: ProjectSummary[],
   teamId: string,
 ): Promise<EnrichedProject[]> {
@@ -127,7 +128,7 @@ function sortRoutes(routes: ClassifiedRoute[]): ClassifiedRoute[] {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const routeExposureAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const routeExposureAuditHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as RouteExposureAuditParams;
   validateRequiredString(params.team_id, "team_id");
 

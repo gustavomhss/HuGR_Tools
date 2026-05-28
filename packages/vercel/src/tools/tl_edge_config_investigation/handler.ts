@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { EdgeConfigInvestigationInput } from "./schema.js";
 import type {
   EdgeConfigInvestigationParams,
@@ -14,34 +15,34 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchEdgeConfigs(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: EdgeConfigInvestigationParams,
 ): Promise<EdgeConfigItem[]> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  const response = await ctx.vercel.get<EdgeConfigItem[] | { items?: EdgeConfigItem[] }>("/v1/edge-config", queryParams);
+  const response = await ctx.provider.get<EdgeConfigItem[] | { items?: EdgeConfigItem[] }>("/v1/edge-config", queryParams);
   // API returns flat array [], not {items: [...]}
   if (Array.isArray(response)) return response;
   return (response as { items?: EdgeConfigItem[] }).items ?? [];
 }
 
 async function fetchEdgeConfigDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   edgeConfigId: string,
   params: EdgeConfigInvestigationParams,
 ): Promise<EdgeConfigItem> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<EdgeConfigItem>(`/v1/edge-config/${edgeConfigId}`, queryParams);
+  return ctx.provider.get<EdgeConfigItem>(`/v1/edge-config/${edgeConfigId}`, queryParams);
 }
 
 async function fetchProjects(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: EdgeConfigInvestigationParams,
 ): Promise<{ projects: ProjectRaw[] }> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<{ projects: ProjectRaw[] }>("/v9/projects", queryParams);
+  return ctx.provider.get<{ projects: ProjectRaw[] }>("/v9/projects", queryParams);
 }
 
 // ─── Compute / Derive helpers ────────────────────────────────────
@@ -120,7 +121,7 @@ function formatFindingsSection(insight: ModeInsight): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const edgeConfigInvestigationHandler: ToolHandler = async (rawParams, ctx) => {
+export const edgeConfigInvestigationHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as EdgeConfigInvestigationParams;
   validateRequiredString(params.edge_config_id, "edge_config_id");
   const mode = params.mode ?? "rollback";

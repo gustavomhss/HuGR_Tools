@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { DeploymentActionDebuggerInput } from "./schema.js";
 import type {
   DeploymentActionDebuggerParams,
@@ -13,26 +14,26 @@ import { noDataError, validateRequiredString, isVercelFeatureError, featureNotAv
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchDeploymentActions(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: DeploymentActionDebuggerParams,
 ): Promise<DeploymentActionsResponse> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
   queryParams["limit"] = String(params.limit ?? 20);
-  return ctx.vercel.get<DeploymentActionsResponse>(
+  return ctx.provider.get<DeploymentActionsResponse>(
     `/v1/installations/${params.integration_configuration_id}/deployment-actions`,
     queryParams,
   );
 }
 
 async function fetchDeployment(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: DeploymentActionDebuggerParams,
   deploymentId: string,
 ): Promise<DeploymentResponse> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<DeploymentResponse>(
+  return ctx.provider.get<DeploymentResponse>(
     `/v13/deployments/${deploymentId}`,
     queryParams,
   );
@@ -96,7 +97,7 @@ const STATIC_HINTS = [
   "Resource action failures paired with a READY deployment indicate a bug in the integration webhook handler or resource provisioning logic on the vendor side",
 ];
 
-export const deploymentActionDebuggerHandler: ToolHandler = async (rawParams, ctx) => {
+export const deploymentActionDebuggerHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as DeploymentActionDebuggerParams;
   validateRequiredString(params.integration_configuration_id, "integration_configuration_id");
 

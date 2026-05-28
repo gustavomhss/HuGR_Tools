@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { DrainPipelineAuditInput } from "./schema.js";
 import type {
   DrainPipelineAuditParams,
@@ -59,33 +60,33 @@ function normalizeGenericDrain(item: GenericDrainItem): NormalizedDrain {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchLogDrains(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id: string; limit?: number },
 ): Promise<unknown> {
   const qp: Record<string, string> = { teamId: params.team_id };
   if (params.limit != null) qp["limit"] = String(params.limit);
-  return ctx.vercel.get<unknown>("/v1/log-drains", qp);
+  return ctx.provider.get<unknown>("/v1/log-drains", qp);
 }
 
 async function fetchGenericDrains(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id: string },
 ): Promise<unknown> {
-  return ctx.vercel.get<unknown>("/v1/drains", { teamId: params.team_id });
+  return ctx.provider.get<unknown>("/v1/drains", { teamId: params.team_id });
 }
 
 async function fetchLogDrainDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   id: string,
   teamId: string,
 ): Promise<LogDrainDetail> {
-  return ctx.vercel.get<LogDrainDetail>(`/v1/log-drains/${id}`, { teamId });
+  return ctx.provider.get<LogDrainDetail>(`/v1/log-drains/${id}`, { teamId });
 }
 
 // ─── Enrichment (t3 fan-out) ──────────────────────────────────────
 
 async function enrichLogDrains(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   drains: NormalizedDrain[],
   teamId: string,
 ): Promise<NormalizedDrain[]> {
@@ -198,7 +199,7 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const drainPipelineAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const drainPipelineAuditHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as DrainPipelineAuditParams;
   validateRequiredString(params.team_id, "team_id");
   const staleThreshold = params.stale_days_threshold ?? 90;

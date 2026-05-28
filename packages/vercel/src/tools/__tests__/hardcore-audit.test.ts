@@ -21,8 +21,8 @@
 
 import { describe, it, expect, beforeAll } from "vitest";
 import * as fc from "fast-check";
-import { VercelClient } from "../../vercel/client.js";
-import type { ToolContext } from "../../server.js";
+import { VercelClient } from "../../adapter/client.js";
+import type { ToolContext } from "@hugr/kernel/tool";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 // ─── Handler imports (all 40 tools) ──────────────────────────────
@@ -85,8 +85,9 @@ beforeAll(() => {
   if (!VERCEL_TOKEN) throw new Error("VERCEL_TOKEN env var is required");
 
   ctx = {
-    vercel: new VercelClient({ apiToken: VERCEL_TOKEN }),
-    user: { id: "audit-test", tier: "enterprise" as any, vercelToken: VERCEL_TOKEN },
+    provider: new VercelClient({ apiToken: VERCEL_TOKEN }),
+    user: { id: "audit-test", plan: "enterprise" as const, scopes: [] },
+    clock: { now: () => Date.now() },
   };
 });
 

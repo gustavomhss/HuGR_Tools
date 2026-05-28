@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { MemberAccessLifecycleInput } from "./schema.js";
 import type {
   MemberAccessLifecycleParams,
@@ -14,13 +15,13 @@ import { noDataError, validateRequiredString, isVercelFeatureError, featureNotAv
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchTeamMembers(ctx: ToolContext, teamId: string): Promise<TeamMember[]> {
+async function fetchTeamMembers(ctx: ToolContext<VercelClient>, teamId: string): Promise<TeamMember[]> {
   const all: TeamMember[] = [];
   let cursor: number | undefined;
   do {
     const qp: Record<string, string> = { limit: "100" };
     if (cursor !== undefined) qp["until"] = String(cursor);
-    const resp = await ctx.vercel.get<
+    const resp = await ctx.provider.get<
       TeamMember[] | { members: TeamMember[]; pagination?: { count: number; next: number | null } }
     >(`/v1/teams/${teamId}/members`, qp);
     // API returns flat array [], not {members: [...]}
@@ -34,8 +35,8 @@ async function fetchTeamMembers(ctx: ToolContext, teamId: string): Promise<TeamM
   return all;
 }
 
-async function fetchAccessGroups(ctx: ToolContext, teamId: string): Promise<AccessGroup[]> {
-  const resp = await ctx.vercel.get<{ accessGroups: AccessGroup[] }>(
+async function fetchAccessGroups(ctx: ToolContext<VercelClient>, teamId: string): Promise<AccessGroup[]> {
+  const resp = await ctx.provider.get<{ accessGroups: AccessGroup[] }>(
     `/v1/access-groups`,
     { teamId, limit: "100" },
   );
@@ -43,11 +44,11 @@ async function fetchAccessGroups(ctx: ToolContext, teamId: string): Promise<Acce
 }
 
 async function fetchGroupMembers(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   teamId: string,
   groupId: string,
 ): Promise<GroupMember[]> {
-  const resp = await ctx.vercel.get<{ members: GroupMember[] }>(
+  const resp = await ctx.provider.get<{ members: GroupMember[] }>(
     `/v1/access-groups/${groupId}/members`,
     { teamId },
   );
@@ -213,7 +214,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const memberAccessLifecycleHandler: ToolHandler = async (rawParams, ctx) => {
+export const memberAccessLifecycleHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as MemberAccessLifecycleParams;
   validateRequiredString(params.team_id, "team_id");
   validateRequiredString(params.member_uid, "member_uid");

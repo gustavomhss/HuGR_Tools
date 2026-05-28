@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { AccessGroupRestructureAuditInput } from "./schema.js";
 import type {
   AccessGroupRestructureAuditParams,
@@ -22,69 +23,69 @@ import { noDataError, validateRequiredString, isVercelFeatureError, featureNotAv
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchAccessGroups(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id: string; limit: number },
 ): Promise<{ accessGroups: AccessGroupItem[] }> {
-  return ctx.vercel.get<{ accessGroups: AccessGroupItem[] }>(
+  return ctx.provider.get<{ accessGroups: AccessGroupItem[] }>(
     "/v1/access-groups",
     { teamId: params.team_id, limit: String(params.limit ?? 100) },
   );
 }
 
 async function fetchSourceGroup(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { source_group_id: string; team_id: string },
 ): Promise<AccessGroupItem> {
-  return ctx.vercel.get<AccessGroupItem>(
+  return ctx.provider.get<AccessGroupItem>(
     `/v1/access-groups/${params.source_group_id}`,
     { teamId: params.team_id },
   );
 }
 
 async function fetchTargetGroup(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { target_group_id: string; team_id: string },
 ): Promise<AccessGroupItem> {
-  return ctx.vercel.get<AccessGroupItem>(
+  return ctx.provider.get<AccessGroupItem>(
     `/v1/access-groups/${params.target_group_id}`,
     { teamId: params.team_id },
   );
 }
 
 async function fetchSourceMembers(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { source_group_id: string; team_id: string },
 ): Promise<{ members: AccessGroupMember[] }> {
-  return ctx.vercel.get<{ members: AccessGroupMember[] }>(
+  return ctx.provider.get<{ members: AccessGroupMember[] }>(
     `/v1/access-groups/${params.source_group_id}/members`,
     { teamId: params.team_id },
   );
 }
 
 async function fetchSourceProjects(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { source_group_id: string; team_id: string },
 ): Promise<{ projects: AccessGroupProject[] }> {
-  return ctx.vercel.get<{ projects: AccessGroupProject[] }>(
+  return ctx.provider.get<{ projects: AccessGroupProject[] }>(
     `/v1/access-groups/${params.source_group_id}/projects`,
     { teamId: params.team_id },
   );
 }
 
 async function fetchTeams(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id: string },
 ): Promise<{ teams: TeamItem[] }> {
-  return ctx.vercel.get<{ teams: TeamItem[] }>("/v2/teams", {
+  return ctx.provider.get<{ teams: TeamItem[] }>("/v2/teams", {
     teamId: params.team_id,
   });
 }
 
 async function fetchProjectsList(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id: string },
 ): Promise<{ projects: ProjectItem[] }> {
-  return ctx.vercel.get<{ projects: ProjectItem[] }>("/v9/projects", {
+  return ctx.provider.get<{ projects: ProjectItem[] }>("/v9/projects", {
     teamId: params.team_id,
   });
 }
@@ -236,10 +237,10 @@ function buildContent(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const accessGroupRestructureAuditHandler: ToolHandler = async (
-  rawParams,
-  ctx,
-) => {
+export const accessGroupRestructureAuditHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<VercelClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as AccessGroupRestructureAuditParams;
   validateRequiredString(params.source_group_id, "source_group_id");
   validateRequiredString(params.target_group_id, "target_group_id");

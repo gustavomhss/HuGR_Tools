@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { CanaryHealthSnapshotInput } from "./schema.js";
 import type {
   CanaryHealthSnapshotParams,
@@ -20,12 +21,12 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchRollingRelease(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: CanaryHealthSnapshotParams,
 ): Promise<RollingReleaseResponse> {
   const query: Record<string, string> = {};
   if (params.team_id) query["teamId"] = params.team_id;
-  const raw = await ctx.vercel.get<RollingReleaseResponse | { rollingRelease: RollingReleaseResponse | null }>(
+  const raw = await ctx.provider.get<RollingReleaseResponse | { rollingRelease: RollingReleaseResponse | null }>(
     `/v1/projects/${params.project_id_or_name}/rolling-release`,
     query,
   );
@@ -42,7 +43,7 @@ async function fetchRollingRelease(
 }
 
 async function fetchDeployments(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   projectId: string,
   params: CanaryHealthSnapshotParams,
 ): Promise<DeploymentListResponse> {
@@ -52,42 +53,42 @@ async function fetchDeployments(
     limit: String(params.deployment_limit ?? 10),
   };
   if (params.team_id) query["teamId"] = params.team_id;
-  return ctx.vercel.get<DeploymentListResponse>("/v6/deployments", query);
+  return ctx.provider.get<DeploymentListResponse>("/v6/deployments", query);
 }
 
 async function fetchDeploymentDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   idOrUrl: string,
   params: CanaryHealthSnapshotParams,
 ): Promise<DeploymentDetailResponse> {
   const query: Record<string, string> = {};
   if (params.team_id) query["teamId"] = params.team_id;
-  return ctx.vercel.get<DeploymentDetailResponse>(
+  return ctx.provider.get<DeploymentDetailResponse>(
     `/v13/deployments/${idOrUrl}`,
     query,
   );
 }
 
 async function fetchChecks(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   deploymentId: string,
   params: CanaryHealthSnapshotParams,
 ): Promise<ChecksResponse> {
   const query: Record<string, string> = {};
   if (params.team_id) query["teamId"] = params.team_id;
-  return ctx.vercel.get<ChecksResponse>(
+  return ctx.provider.get<ChecksResponse>(
     `/v1/deployments/${deploymentId}/checks`,
     query,
   );
 }
 
 async function fetchFeatureFlags(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: CanaryHealthSnapshotParams,
 ): Promise<FeatureFlagsResponse> {
   const query: Record<string, string> = {};
   if (params.team_id) query["teamId"] = params.team_id;
-  return ctx.vercel.get<FeatureFlagsResponse>(
+  return ctx.provider.get<FeatureFlagsResponse>(
     `/v1/projects/${params.project_id_or_name}/feature-flags/flags`,
     query,
   );
@@ -308,7 +309,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const canaryHealthSnapshotHandler: ToolHandler = async (rawParams, ctx) => {
+export const canaryHealthSnapshotHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as CanaryHealthSnapshotParams;
   validateRequiredString(params.project_id_or_name, "project_id_or_name");
 

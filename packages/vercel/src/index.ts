@@ -29,16 +29,11 @@ export type {
   DetailLevel,
 } from "./types/index.js";
 
-// Vercel client
+// Vercel client (adapter)
 export {
   VercelClient,
-} from "./vercel/client.js";
-export type { VercelClientConfig } from "./vercel/client.js";
-
-// Vercel resilience
-export { withRetry } from "./vercel/retry.js";
-export type { RetryOptions } from "./vercel/retry.js";
-export { CircuitBreaker } from "./vercel/circuitBreaker.js";
+} from "./adapter/client.js";
+export type { VercelClientConfig } from "./adapter/client.js";
 
 // Formatter
 export {
@@ -65,11 +60,6 @@ export {
 
 // Server
 export {
-  registerTool,
   handleRequest,
-} from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
+  listTools,
 } from "./server.js";

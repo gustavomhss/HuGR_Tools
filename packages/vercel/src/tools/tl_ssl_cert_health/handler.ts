@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { SslCertHealthInput } from "./schema.js";
 import type {
   SslCertHealthParams,
@@ -15,32 +16,32 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchDomains(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id?: string },
 ): Promise<{ domains: DomainRecord[]; pagination: { count: number; next: string | null } }> {
   const q: Record<string, string> = { limit: "100" };
   if (params.team_id) q["teamId"] = params.team_id;
-  return ctx.vercel.get("/v5/domains", q);
+  return ctx.provider.get("/v5/domains", q);
 }
 
 async function fetchDomainConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   domainName: string,
   teamId?: string,
 ): Promise<DomainConfigResponse> {
   const q: Record<string, string> = {};
   if (teamId) q["teamId"] = teamId;
-  return ctx.vercel.get(`/v6/domains/${domainName}/config`, q);
+  return ctx.provider.get(`/v6/domains/${domainName}/config`, q);
 }
 
 async function fetchCertificate(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   certId: string,
   teamId?: string,
 ): Promise<CertificateResponse> {
   const q: Record<string, string> = {};
   if (teamId) q["teamId"] = teamId;
-  return ctx.vercel.get(`/v8/certs/${certId}`, q);
+  return ctx.provider.get(`/v8/certs/${certId}`, q);
 }
 
 // ─── Transformation helpers ───────────────────────────────────────
@@ -57,7 +58,7 @@ function filterDomains(domains: DomainRecord[], params: SslCertHealthParams): Do
 }
 
 async function fetchDomainConfigs(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   domains: DomainRecord[],
   teamId?: string,
 ): Promise<DomainWithConfig[]> {
@@ -77,7 +78,7 @@ async function fetchDomainConfigs(
 }
 
 async function fetchCertMap(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   domains: DomainWithConfig[],
   teamId?: string,
 ): Promise<Map<string, CertificateResponse | null>> {
@@ -156,7 +157,7 @@ function computeHealthSummary(records: CertHealthRecord[]): HealthSummary {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const sslCertHealthHandler: ToolHandler = async (rawParams, ctx) => {
+export const sslCertHealthHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as SslCertHealthParams;
   validateRequiredString(params.mode, "mode");
   const threshold = params.expiry_threshold_days ?? 30;

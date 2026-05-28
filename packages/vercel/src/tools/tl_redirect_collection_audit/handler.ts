@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { RedirectCollectionAuditInput } from "./schema.js";
 import type { RedirectCollectionAuditParams } from "./types.js";
 import type {
@@ -14,7 +15,7 @@ import { isVercelFeatureError, featureNotAvailableResult } from "../../formatter
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchBulkRedirectCount(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: RedirectCollectionAuditParams,
 ): Promise<BulkRedirectCountResponse> {
   // No /v1/bulk-redirects/count endpoint exists — derive count from list pagination
@@ -24,7 +25,7 @@ async function fetchBulkRedirectCount(
   if (params.project_id) queryParams["projectId"] = params.project_id;
   queryParams["per_page"] = "1";
   try {
-    const response = await ctx.vercel.get<{ pagination?: { total?: number; count?: number } }>(
+    const response = await ctx.provider.get<{ pagination?: { total?: number; count?: number } }>(
       "/v1/bulk-redirects",
       queryParams,
     );
@@ -36,18 +37,18 @@ async function fetchBulkRedirectCount(
 }
 
 async function fetchBulkRedirects(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: RedirectCollectionAuditParams,
 ): Promise<BulkRedirectListResponse> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
   if (params.project_id) queryParams["projectId"] = params.project_id;
   queryParams["per_page"] = String(params.limit ?? 100);
-  return ctx.vercel.get<BulkRedirectListResponse>("/v1/bulk-redirects", queryParams);
+  return ctx.provider.get<BulkRedirectListResponse>("/v1/bulk-redirects", queryParams);
 }
 
 async function fetchBulkRedirectsPage2(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: RedirectCollectionAuditParams,
   page: string,
 ): Promise<BulkRedirectListResponse> {
@@ -56,7 +57,7 @@ async function fetchBulkRedirectsPage2(
   if (params.project_id) queryParams["projectId"] = params.project_id;
   queryParams["per_page"] = String(params.limit ?? 100);
   queryParams["page"] = page;
-  return ctx.vercel.get<BulkRedirectListResponse>("/v1/bulk-redirects", queryParams);
+  return ctx.provider.get<BulkRedirectListResponse>("/v1/bulk-redirects", queryParams);
 }
 
 // ─── Derive / Compute helpers ─────────────────────────────────────
@@ -167,7 +168,7 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const redirectCollectionAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const redirectCollectionAuditHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as RedirectCollectionAuditParams;
 
   // Fetch c1 + c2 in parallel (both CRITICAL)

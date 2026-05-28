@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { FeatureFlagDeploymentStateInput } from "./schema.js";
 import type {
   FeatureFlagDeploymentStateParams,
@@ -25,54 +26,54 @@ import { validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchProject(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { project_id_or_name: string; team_id?: string },
 ): Promise<ProjectResponse> {
   const query: Record<string, string> = {};
   if (params.team_id) query["teamId"] = params.team_id;
-  return ctx.vercel.get<ProjectResponse>(`/v1/projects/${params.project_id_or_name}`, query);
+  return ctx.provider.get<ProjectResponse>(`/v1/projects/${params.project_id_or_name}`, query);
 }
 
 async function fetchProjectFlags(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { projectId: string; teamId?: string },
 ): Promise<ProjectFlagsResponse> {
   const query: Record<string, string> = {};
   if (params.teamId) query["teamId"] = params.teamId;
-  return ctx.vercel.get<ProjectFlagsResponse>(
+  return ctx.provider.get<ProjectFlagsResponse>(
     `/v1/projects/${params.projectId}/feature-flags/flags`,
     query,
   );
 }
 
 async function fetchFlagDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { projectId: string; flagSlug: string; teamId?: string },
 ): Promise<FlagDetail> {
   const query: Record<string, string> = {};
   if (params.teamId) query["teamId"] = params.teamId;
-  return ctx.vercel.get<FlagDetail>(
+  return ctx.provider.get<FlagDetail>(
     `/v1/projects/${params.projectId}/feature-flags/flags/${params.flagSlug}`,
     query,
   );
 }
 
 async function fetchDeployment(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { deployment_id: string; team_id?: string },
 ): Promise<DeploymentResponse> {
   const query: Record<string, string> = {};
   if (params.team_id) query["teamId"] = params.team_id;
-  return ctx.vercel.get<DeploymentResponse>(`/v13/deployments/${params.deployment_id}`, query);
+  return ctx.provider.get<DeploymentResponse>(`/v13/deployments/${params.deployment_id}`, query);
 }
 
 async function fetchDeploymentFlags(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { deploymentId: string; teamId?: string },
 ): Promise<DeploymentFlagsResponse | DeploymentFlag[]> {
   const query: Record<string, string> = {};
   if (params.teamId) query["teamId"] = params.teamId;
-  return ctx.vercel.get<DeploymentFlagsResponse | DeploymentFlag[]>(
+  return ctx.provider.get<DeploymentFlagsResponse | DeploymentFlag[]>(
     `/v1/deployments/${params.deploymentId}/feature-flags`,
     query,
   );
@@ -179,7 +180,7 @@ function buildContent(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const featureFlagDeploymentStateHandler: ToolHandler = async (rawParams, ctx) => {
+export const featureFlagDeploymentStateHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as FeatureFlagDeploymentStateParams;
   validateRequiredString(params.project_id_or_name, "project_id_or_name");
   validateRequiredString(params.deployment_id, "deployment_id");

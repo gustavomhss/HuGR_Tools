@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { installationProvisionCheckHandler } from "./handler.js";
-import { VercelClient } from "../../vercel/client.js";
-import type { ToolContext } from "../../server.js";
+import { VercelClient } from "../../adapter/client.js";
+import type { ToolContext } from "@hugr/kernel/tool";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 const originalFetch = globalThis.fetch;
@@ -9,8 +9,8 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-function makeCtx(): ToolContext {
-  return { vercel: new VercelClient({ apiToken: "vercel_test_token_for_unit_tests" }) };
+function makeCtx(): ToolContext<VercelClient> {
+  return { provider: new VercelClient({ apiToken: "vercel_test_token_for_unit_tests" }), user: { id: "test", plan: "enterprise" as const, scopes: [] }, clock: { now: () => Date.now() } };
 }
 
 const c1Active = {

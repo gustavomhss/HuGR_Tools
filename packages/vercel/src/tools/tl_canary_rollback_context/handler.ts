@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { CanaryRollbackContextInput } from "./schema.js";
 import type { CanaryRollbackContextParams } from "./types.js";
 import type {
@@ -17,39 +18,39 @@ import { noDataError, validateRequiredString, isVercelFeatureError, featureNotAv
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchRollingRelease(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { project_id_or_name: string; team_id?: string },
 ): Promise<RollingReleaseResponse> {
   const q: Record<string, string> = {};
   if (params.team_id) q["teamId"] = params.team_id;
-  return ctx.vercel.get<RollingReleaseResponse>(
+  return ctx.provider.get<RollingReleaseResponse>(
     `/v1/projects/${params.project_id_or_name}/rolling-release`,
     q,
   );
 }
 
 async function fetchAliases(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id?: string },
   projectId: string,
 ): Promise<AliasListResponse> {
   const q: Record<string, string> = { projectId, limit: "50" };
   if (params.team_id) q["teamId"] = params.team_id;
-  return ctx.vercel.get<AliasListResponse>("/v4/aliases", q);
+  return ctx.provider.get<AliasListResponse>("/v4/aliases", q);
 }
 
 async function fetchAliasDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id?: string },
   aliasId: string,
 ): Promise<AliasItem> {
   const q: Record<string, string> = {};
   if (params.team_id) q["teamId"] = params.team_id;
-  return ctx.vercel.get<AliasItem>(`/v4/aliases/${aliasId}`, q);
+  return ctx.provider.get<AliasItem>(`/v4/aliases/${aliasId}`, q);
 }
 
 async function fetchDeployments(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id?: string; deployment_limit: number },
   projectId: string,
 ): Promise<DeploymentListResponse> {
@@ -60,17 +61,17 @@ async function fetchDeployments(
     limit: String(params.deployment_limit ?? 10),
   };
   if (params.team_id) q["teamId"] = params.team_id;
-  return ctx.vercel.get<DeploymentListResponse>("/v6/deployments", q);
+  return ctx.provider.get<DeploymentListResponse>("/v6/deployments", q);
 }
 
 async function fetchDeploymentDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id?: string },
   deploymentId: string,
 ): Promise<DeploymentDetail> {
   const q: Record<string, string> = {};
   if (params.team_id) q["teamId"] = params.team_id;
-  return ctx.vercel.get<DeploymentDetail>(`/v13/deployments/${deploymentId}`, q);
+  return ctx.provider.get<DeploymentDetail>(`/v13/deployments/${deploymentId}`, q);
 }
 
 // ─── Derive helpers ──────────────────────────────────────────────
@@ -190,7 +191,7 @@ function formatRollbackStepsSection(steps: string[]): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const canaryRollbackContextHandler: ToolHandler = async (rawParams, ctx) => {
+export const canaryRollbackContextHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as CanaryRollbackContextParams;
   validateRequiredString(params.project_id_or_name, "project_id_or_name");
 

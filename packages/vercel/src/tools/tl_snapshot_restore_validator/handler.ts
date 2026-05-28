@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { SnapshotRestoreValidatorInput } from "./schema.js";
 import type {
   SnapshotRestoreValidatorParams,
@@ -23,7 +24,7 @@ import { validateRequiredString, isVercelFeatureError, featureNotAvailableResult
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchSnapshot(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: SnapshotRestoreValidatorParams,
 ): Promise<SnapshotResponse> {
   // /v1/sandboxes/{id}/snapshot is POST-only (create snapshot)
@@ -32,7 +33,7 @@ async function fetchSnapshot(
   if (params.team_id) query["teamId"] = params.team_id;
   // First, list snapshots — need to find one associated with this sandbox
   try {
-    const listResponse = await ctx.vercel.get<{ snapshots?: Array<{ id: string; sandboxId?: string; status: string; createdAt: string; size?: number; templateId?: string }> }>(
+    const listResponse = await ctx.provider.get<{ snapshots?: Array<{ id: string; sandboxId?: string; status: string; createdAt: string; size?: number; templateId?: string }> }>(
       `/v1/sandboxes/snapshots`,
       query,
     );
@@ -41,7 +42,7 @@ async function fetchSnapshot(
     const match = snapshots.find((s) => s.sandboxId === params.sandbox_id) ?? snapshots[0];
     if (match) {
       // Get detailed snapshot info
-      const detail = await ctx.vercel.get<SnapshotResponse>(
+      const detail = await ctx.provider.get<SnapshotResponse>(
         `/v1/sandboxes/snapshots/${match.id}`,
         query,
       );
@@ -60,26 +61,26 @@ async function fetchSnapshot(
 }
 
 async function fetchSandbox(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: SnapshotRestoreValidatorParams,
 ): Promise<SandboxResponse> {
   const query: Record<string, string> = {};
   if (params.team_id) query["teamId"] = params.team_id;
-  return ctx.vercel.get<SandboxResponse>(
+  return ctx.provider.get<SandboxResponse>(
     `/v1/sandboxes/${params.sandbox_id}`,
     query,
   );
 }
 
 async function fetchFiles(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: SnapshotRestoreValidatorParams,
 ): Promise<FilesResponse> {
   // No /v1/sandboxes/{id}/files GET endpoint — use /v1/sandboxes/{id}/fs/read POST
   const query: Record<string, string> = {};
   if (params.team_id) query["teamId"] = params.team_id;
   try {
-    const response = await ctx.vercel.post<{ files?: Array<{ path: string; size: number; type: string }> }>(
+    const response = await ctx.provider.post<{ files?: Array<{ path: string; size: number; type: string }> }>(
       `/v1/sandboxes/${params.sandbox_id}/fs/read`,
       { path: "/" },
       query,
@@ -91,12 +92,12 @@ async function fetchFiles(
 }
 
 async function fetchCommands(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: SnapshotRestoreValidatorParams,
 ): Promise<CommandsResponse> {
   const query: Record<string, string> = {};
   if (params.team_id) query["teamId"] = params.team_id;
-  return ctx.vercel.get<CommandsResponse>(
+  return ctx.provider.get<CommandsResponse>(
     `/v1/sandboxes/${params.sandbox_id}/cmd`,
     query,
   );
@@ -257,7 +258,7 @@ function buildOutputContent(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const snapshotRestoreValidatorHandler: ToolHandler = async (rawParams, ctx) => {
+export const snapshotRestoreValidatorHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as SnapshotRestoreValidatorParams;
   validateRequiredString(params.sandbox_id, "sandbox_id");
 

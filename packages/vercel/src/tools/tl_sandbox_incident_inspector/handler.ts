@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { SandboxIncidentInspectorInput } from "./schema.js";
 import type {
   SandboxIncidentInspectorParams,
@@ -17,14 +18,14 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchSandboxes(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id?: string; project_id?: string; limit?: number },
 ): Promise<SandboxItem[]> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
   if (params.project_id) queryParams["project"] = params.project_id;
   if (params.limit != null) queryParams["limit"] = String(params.limit);
-  const response = await ctx.vercel.get<{ sandboxes: SandboxItem[] }>(
+  const response = await ctx.provider.get<{ sandboxes: SandboxItem[] }>(
     "/v1/sandboxes",
     queryParams,
   );
@@ -32,22 +33,22 @@ async function fetchSandboxes(
 }
 
 async function fetchSandboxDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   sandboxId: string,
 ): Promise<SandboxDetail | null> {
   try {
-    return await ctx.vercel.get<SandboxDetail>(`/v1/sandboxes/${sandboxId}`);
+    return await ctx.provider.get<SandboxDetail>(`/v1/sandboxes/${sandboxId}`);
   } catch {
     return null;
   }
 }
 
 async function fetchSandboxCommands(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   sandboxId: string,
 ): Promise<SandboxCommand[]> {
   try {
-    const response = await ctx.vercel.get<{ commands: SandboxCommand[] }>(
+    const response = await ctx.provider.get<{ commands: SandboxCommand[] }>(
       `/v1/sandboxes/${sandboxId}/cmd`,
     );
     return response.commands ?? [];
@@ -57,7 +58,7 @@ async function fetchSandboxCommands(
 }
 
 async function fetchSandboxMetrics(
-  _ctx: ToolContext,
+  _ctx: ToolContext<VercelClient>,
   _sandboxId: string,
 ): Promise<SandboxMetrics | null> {
   // No /v1/sandboxes/{id}/metrics endpoint exists in the Vercel API
@@ -222,7 +223,7 @@ function buildCommandAnalysisTable(enriched: EnrichedSandbox | null): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const sandboxIncidentInspectorHandler: ToolHandler = async (rawParams, ctx) => {
+export const sandboxIncidentInspectorHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as SandboxIncidentInspectorParams;
   validateRequiredString(params.mode, "mode");
   const ageThresholdHours = params.age_threshold_hours ?? 24;
