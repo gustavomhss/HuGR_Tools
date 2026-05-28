@@ -1,0 +1,29 @@
+{
+  "name": "@hugr-datadog/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/types/index.ts",
+    "./constants": "./src/constants.ts",
+    "./datadog/client": "./src/datadog/client.ts",
+    "./datadog/retry": "./src/datadog/retry.ts",
+    "./datadog/circuitBreaker": "./src/datadog/circuitBreaker.ts",
+    "./datadog/rateLimitManager": "./src/datadog/rateLimitManager.ts",
+    "./middleware/auth": "./src/middleware/auth.ts",
+    "./middleware/payment": "./src/middleware/payment.ts",
+    "./middleware/rateLimit": "./src/middleware/rateLimit.ts",
+    "./formatter/output": "./src/formatter/output.ts",
+    "./formatter/errors": "./src/formatter/errors.ts",
+    "./formatter/idResolver": "./src/formatter/idResolver.ts",
+    "./correlator/temporal": "./src/correlator/temporal.ts",
+    "./correlator/hintFilter": "./src/correlator/hintFilter.ts",
+    "./cache/durableObjects": "./src/cache/durableObjects.ts"
+  },
+  "dependencies": {
+    "zod": "^4.3.6"
+  }
+}
