@@ -1,6 +1,6 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { AccountSecurityInvestigationInput } from "./schema.js";
 import type {
   AccountSecurityInvestigationParams,
@@ -12,7 +12,7 @@ import type {
 } from "./types.js";
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // Suppress unused import warning — schema is consumed by the tool registration layer
 void AccountSecurityInvestigationInput;
@@ -58,35 +58,35 @@ interface RawMemberDetail {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchTokens(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: AccountSecurityInvestigationParams,
 ): Promise<CloudflareResponse<RawToken[]>> {
-  return ctx.cloudflare.get<RawToken[]>(`/accounts/${params.account_id}/tokens`, {});
+  return ctx.provider.get<RawToken[]>(`/accounts/${params.account_id}/tokens`, {});
 }
 
 async function fetchAuditLogs(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: AccountSecurityInvestigationParams,
 ): Promise<CloudflareResponse<RawAuditEvent[]>> {
   const query: Record<string, string> = { since: params.event_time_start };
   if (params.event_time_end) query.before = params.event_time_end;
   if (params.actor_ip) query["actor.ip"] = params.actor_ip;
-  return ctx.cloudflare.get<RawAuditEvent[]>(`/accounts/${params.account_id}/audit_logs`, query);
+  return ctx.provider.get<RawAuditEvent[]>(`/accounts/${params.account_id}/audit_logs`, query);
 }
 
 async function fetchMembers(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: AccountSecurityInvestigationParams,
 ): Promise<CloudflareResponse<RawMember[]>> {
-  return ctx.cloudflare.get<RawMember[]>(`/accounts/${params.account_id}/members`, {});
+  return ctx.provider.get<RawMember[]>(`/accounts/${params.account_id}/members`, {});
 }
 
 async function fetchMemberDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: AccountSecurityInvestigationParams,
   memberId: string,
 ): Promise<CloudflareResponse<RawMemberDetail>> {
-  return ctx.cloudflare.get<RawMemberDetail>(`/accounts/${params.account_id}/members/${memberId}`, {});
+  return ctx.provider.get<RawMemberDetail>(`/accounts/${params.account_id}/members/${memberId}`, {});
 }
 
 // ─── Transform helpers ───────────────────────────────────────────
@@ -283,7 +283,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const accountSecurityInvestigationHandler: ToolHandler = async (rawParams, ctx) => {
+export const accountSecurityInvestigationHandler = async (
+  rawParams: AccountSecurityInvestigationParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as AccountSecurityInvestigationParams;
 
   // Step 1: Parallel fetch (c1, c2, c3)

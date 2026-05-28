@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { AddressMapAuditInput } from "./schema.js";
 import type {
   AddressMapAuditParams,
@@ -17,57 +17,57 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchAddressMaps(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<AddressMapListItem[]>> {
-  return ctx.cloudflare.get<AddressMapListItem[]>(
+  return ctx.provider.get<AddressMapListItem[]>(
     `/accounts/${accountId}/addressing/address_maps`,
     {},
   );
 }
 
 async function fetchAddressMapDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   mapId: string,
 ): Promise<AddressMapDetailResponse> {
-  return (await ctx.cloudflare.get<AddressMapDetailResponse["result"]>(
+  return (await ctx.provider.get<AddressMapDetailResponse["result"]>(
     `/accounts/${accountId}/addressing/address_maps/${mapId}`,
     {},
   )) as unknown as AddressMapDetailResponse;
 }
 
 async function fetchLeases(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<LeaseItem[]>> {
-  return ctx.cloudflare.get<LeaseItem[]>(
+  return ctx.provider.get<LeaseItem[]>(
     `/accounts/${accountId}/addressing/leases`,
     {},
   );
 }
 
 async function fetchPrefixes(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<PrefixItem[]>> {
-  return ctx.cloudflare.get<PrefixItem[]>(
+  return ctx.provider.get<PrefixItem[]>(
     `/accounts/${accountId}/addressing/prefixes`,
     {},
   );
 }
 
 async function fetchPrefixDelegations(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   prefixId: string,
 ): Promise<CloudflareResponse<PrefixDelegationsResponse["result"]>> {
-  return ctx.cloudflare.get<PrefixDelegationsResponse["result"]>(
+  return ctx.provider.get<PrefixDelegationsResponse["result"]>(
     `/accounts/${accountId}/addressing/prefixes/${prefixId}/delegations`,
     {},
   );
@@ -76,7 +76,7 @@ async function fetchPrefixDelegations(
 // ─── Fan-out helpers ─────────────────────────────────────────────
 
 async function fetchAllAddressMapDetails(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   maps: AddressMapListItem[],
 ): Promise<AddressMapDetailResponse[]> {
@@ -107,7 +107,7 @@ async function fetchAllAddressMapDetails(
 }
 
 async function fetchAllPrefixDelegations(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   prefixes: PrefixItem[],
 ): Promise<PrefixDelegationsResponse[]> {
@@ -351,7 +351,10 @@ function buildOutputContent(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const addressMapAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const addressMapAuditHandler = async (
+  rawParams: AddressMapAuditParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as AddressMapAuditParams;
 
   // Phase 1: CRITICAL baseline — list address maps (c1)

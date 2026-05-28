@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { BgpAnomalyInvestigationInput } from "./schema.js";
 import type {
   BgpAnomalyInvestigationParams,
@@ -14,55 +14,55 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchRouteStats(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: BgpAnomalyInvestigationParams,
 ): Promise<CloudflareResponse<{ stats: RouteStats }>> {
-  return ctx.cloudflare.get<{ stats: RouteStats }>("/radar/bgp/routes/stats", {
+  return ctx.provider.get<{ stats: RouteStats }>("/radar/bgp/routes/stats", {
     asn: String(params.asn),
     dateRange: params.date_range,
   });
 }
 
 async function fetchPfx2As(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: BgpAnomalyInvestigationParams,
 ): Promise<CloudflareResponse<{ pfx2as: Pfx2AsEntry[] }>> {
-  return ctx.cloudflare.get<{ pfx2as: Pfx2AsEntry[] }>("/radar/bgp/routes/pfx2as", {
+  return ctx.provider.get<{ pfx2as: Pfx2AsEntry[] }>("/radar/bgp/routes/pfx2as", {
     asn: String(params.asn),
     dateRange: params.date_range,
   });
 }
 
 async function fetchHijackEvents(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: BgpAnomalyInvestigationParams,
 ): Promise<CloudflareResponse<{ events: HijackEvent[] }>> {
-  return ctx.cloudflare.get<{ events: HijackEvent[] }>("/radar/bgp/hijacks/events", {
+  return ctx.provider.get<{ events: HijackEvent[] }>("/radar/bgp/hijacks/events", {
     involvedAsn: String(params.asn),
     dateRange: params.date_range,
   });
 }
 
 async function fetchLeakEvents(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: BgpAnomalyInvestigationParams,
 ): Promise<CloudflareResponse<{ events: LeakEvent[] }>> {
-  return ctx.cloudflare.get<{ events: LeakEvent[] }>("/radar/bgp/leaks/events", {
+  return ctx.provider.get<{ events: LeakEvent[] }>("/radar/bgp/leaks/events", {
     involvedAsn: String(params.asn),
     dateRange: params.date_range,
   });
 }
 
 async function fetchAspaSnapshot(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: BgpAnomalyInvestigationParams,
 ): Promise<CloudflareResponse<{ data: AspaRecord[] }>> {
-  return ctx.cloudflare.get<{ data: AspaRecord[] }>("/radar/bgp/rpki/aspa/snapshot", {
+  return ctx.provider.get<{ data: AspaRecord[] }>("/radar/bgp/rpki/aspa/snapshot", {
     asn: String(params.asn),
   });
 }
@@ -236,7 +236,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const bgpAnomalyInvestigationHandler: ToolHandler = async (rawParams, ctx) => {
+export const bgpAnomalyInvestigationHandler = async (
+  rawParams: BgpAnomalyInvestigationParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as BgpAnomalyInvestigationParams;
 
   // Step 1: CRITICAL calls in parallel

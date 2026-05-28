@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type {
   AbuseCaseInvestigationParams,
   AbuseReportResult,
@@ -10,42 +10,42 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchAbuseReport(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: AbuseCaseInvestigationParams,
 ): Promise<CloudflareResponse<AbuseReportResult>> {
-  return ctx.cloudflare.get<AbuseReportResult>(
+  return ctx.provider.get<AbuseReportResult>(
     `/accounts/${params.account_id}/abuse-reports/${params.report_id}`,
   );
 }
 
 async function fetchAbuseReportEmails(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: AbuseCaseInvestigationParams,
 ): Promise<CloudflareResponse<EmailEntry[]>> {
-  return ctx.cloudflare.get<EmailEntry[]>(
+  return ctx.provider.get<EmailEntry[]>(
     `/accounts/${params.account_id}/abuse-reports/${params.report_id}/emails`,
   );
 }
 
 async function fetchAbuseReportMitigations(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: AbuseCaseInvestigationParams,
 ): Promise<CloudflareResponse<MitigationEntry[]>> {
-  return ctx.cloudflare.get<MitigationEntry[]>(
+  return ctx.provider.get<MitigationEntry[]>(
     `/accounts/${params.account_id}/abuse-reports/${params.report_id}/mitigations`,
   );
 }
 
 async function fetchAccount(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: AbuseCaseInvestigationParams,
 ): Promise<CloudflareResponse<AccountResult>> {
-  return ctx.cloudflare.get<AccountResult>(`/accounts/${params.account_id}`);
+  return ctx.provider.get<AccountResult>(`/accounts/${params.account_id}`);
 }
 
 // ─── Format helpers ──────────────────────────────────────────────
@@ -112,7 +112,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const abuseCaseInvestigationHandler: ToolHandler = async (rawParams, ctx) => {
+export const abuseCaseInvestigationHandler = async (
+  rawParams: AbuseCaseInvestigationParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as AbuseCaseInvestigationParams;
 
   // Step 1: Fetch critical report first (c1 — CRITICAL)

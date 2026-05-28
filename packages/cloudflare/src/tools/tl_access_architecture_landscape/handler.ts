@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { AccessArchitectureLandscapeInput } from "./schema.js";
 import type {
   AccessArchitectureLandscapeParams,
@@ -16,52 +16,52 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 void AccessArchitectureLandscapeInput;
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchApps(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<AccessApplicationRaw[]>> {
-  return ctx.cloudflare.get<AccessApplicationRaw[]>(`/accounts/${accountId}/access/apps`);
+  return ctx.provider.get<AccessApplicationRaw[]>(`/accounts/${accountId}/access/apps`);
 }
 
 async function fetchPolicies(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<AccessPolicyRaw[]>> {
-  return ctx.cloudflare.get<AccessPolicyRaw[]>(`/accounts/${accountId}/access/policies`);
+  return ctx.provider.get<AccessPolicyRaw[]>(`/accounts/${accountId}/access/policies`);
 }
 
 async function fetchIdps(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<AccessIdentityProviderRaw[]>> {
-  return ctx.cloudflare.get<AccessIdentityProviderRaw[]>(`/accounts/${accountId}/access/identity_providers`);
+  return ctx.provider.get<AccessIdentityProviderRaw[]>(`/accounts/${accountId}/access/identity_providers`);
 }
 
 async function fetchSso(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<SsoConnectorRaw[]>> {
-  return ctx.cloudflare.get<SsoConnectorRaw[]>(`/accounts/${accountId}/sso_connectors`);
+  return ctx.provider.get<SsoConnectorRaw[]>(`/accounts/${accountId}/sso_connectors`);
 }
 
 async function fetchOrg(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<AccessOrganizationRaw | null>> {
-  return ctx.cloudflare.get<AccessOrganizationRaw | null>(`/accounts/${accountId}/access/organizations`);
+  return ctx.provider.get<AccessOrganizationRaw | null>(`/accounts/${accountId}/access/organizations`);
 }
 
 async function fetchZones(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<ZoneRaw[]>> {
-  return ctx.cloudflare.get<ZoneRaw[]>("/zones", { "account.id": accountId });
+  return ctx.provider.get<ZoneRaw[]>("/zones", { "account.id": accountId });
 }
 
 // ─── Compute helpers ──────────────────────────────────────────────
@@ -246,7 +246,10 @@ function formatSsoSection(connectors: SsoConnectorRaw[]): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const accessArchitectureLandscapeHandler: ToolHandler = async (rawParams, ctx) => {
+export const accessArchitectureLandscapeHandler = async (
+  rawParams: AccessArchitectureLandscapeParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as AccessArchitectureLandscapeParams;
   const accountId = params.account_id;
   const includeZones = params.include_zones !== false;

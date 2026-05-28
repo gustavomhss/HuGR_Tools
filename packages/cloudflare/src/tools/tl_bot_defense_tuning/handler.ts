@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { BotDefenseTuningInput } from "./schema.js";
 import type {
   BotDefenseTuningParams,
@@ -8,30 +8,30 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchBotManagement(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<BotManagementResult>> {
-  return ctx.cloudflare.get<BotManagementResult>(`/zones/${zoneId}/bot_management`);
+  return ctx.provider.get<BotManagementResult>(`/zones/${zoneId}/bot_management`);
 }
 
 async function fetchWidgets(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<TurnstileWidget[]>> {
-  return ctx.cloudflare.get<TurnstileWidget[]>(`/accounts/${accountId}/challenges/widgets`);
+  return ctx.provider.get<TurnstileWidget[]>(`/accounts/${accountId}/challenges/widgets`);
 }
 
 async function fetchWidgetDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   sitekey: string,
 ): Promise<CloudflareResponse<TurnstileWidget>> {
-  return ctx.cloudflare.get<TurnstileWidget>(`/accounts/${accountId}/challenges/widgets/${sitekey}`);
+  return ctx.provider.get<TurnstileWidget>(`/accounts/${accountId}/challenges/widgets/${sitekey}`);
 }
 
 // ─── Compute helpers ─────────────────────────────────────────────
@@ -188,7 +188,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const botDefenseTuningHandler: ToolHandler = async (rawParams, ctx) => {
+export const botDefenseTuningHandler = async (
+  rawParams: BotDefenseTuningParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as BotDefenseTuningParams;
 
   // Step 1: Fetch bot management config (CRITICAL — must succeed first)
