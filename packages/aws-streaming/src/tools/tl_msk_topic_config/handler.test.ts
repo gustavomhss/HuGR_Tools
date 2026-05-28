@@ -11,9 +11,11 @@ vi.mock("@aws-sdk/client-kafka", () => ({
 
 function makeCtx() {
   return {
-    kinesis: { send: vi.fn() },
-    kafka: { send: vi.fn() },
-    mq: { send: vi.fn() },
+    provider: {
+      kinesis: { send: vi.fn() },
+      kafka: { send: vi.fn() },
+      mq: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -27,7 +29,7 @@ describe("mskTopicConfigHandler", () => {
       "auto.create.topics.enable=false\ndefault.replication.factor=3\nmin.insync.replicas=2\nlog.retention.hours=168\n",
     );
 
-    ctx.kafka.send
+    ctx.provider.kafka.send
       .mockResolvedValueOnce({
         ClusterInfo: {
           ClusterName: "prod-kafka",
@@ -71,7 +73,7 @@ describe("mskTopicConfigHandler", () => {
       "auto.create.topics.enable=true\ndefault.replication.factor=1\nmin.insync.replicas=1\nlog.retention.hours=6\n",
     );
 
-    ctx.kafka.send
+    ctx.provider.kafka.send
       .mockResolvedValueOnce({
         ClusterInfo: {
           ClusterName: "risky-kafka",
@@ -105,7 +107,7 @@ describe("mskTopicConfigHandler", () => {
 
   it("handles cluster with no custom configuration", async () => {
     const ctx = makeCtx();
-    ctx.kafka.send
+    ctx.provider.kafka.send
       .mockResolvedValueOnce({
         ClusterInfo: {
           ClusterName: "default-kafka",

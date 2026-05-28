@@ -10,9 +10,11 @@ vi.mock("@aws-sdk/client-kinesis", () => ({
 
 function makeCtx() {
   return {
-    kinesis: { send: vi.fn() },
-    kafka: { send: vi.fn() },
-    mq: { send: vi.fn() },
+    provider: {
+      kinesis: { send: vi.fn() },
+      kafka: { send: vi.fn() },
+      mq: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -22,7 +24,7 @@ describe("kinesisStreamHealthHandler", () => {
 
   it("returns detailed health for a specific stream", async () => {
     const ctx = makeCtx();
-    ctx.kinesis.send
+    ctx.provider.kinesis.send
       .mockResolvedValueOnce({
         StreamDescriptionSummary: {
           StreamName: "my-stream",
@@ -53,7 +55,7 @@ describe("kinesisStreamHealthHandler", () => {
 
   it("lists all streams when no stream_name provided", async () => {
     const ctx = makeCtx();
-    ctx.kinesis.send.mockResolvedValueOnce({
+    ctx.provider.kinesis.send.mockResolvedValueOnce({
       StreamSummaries: [
         { StreamName: "stream-a", StreamStatus: "ACTIVE", StreamModeDetails: { StreamMode: "ON_DEMAND" } },
         { StreamName: "stream-b", StreamStatus: "ACTIVE", StreamModeDetails: { StreamMode: "PROVISIONED" } },
@@ -72,7 +74,7 @@ describe("kinesisStreamHealthHandler", () => {
     const ctx = makeCtx();
     const err = new Error("Stream not found");
     err.name = "ResourceNotFoundException";
-    ctx.kinesis.send.mockRejectedValueOnce(err);
+    ctx.provider.kinesis.send.mockRejectedValueOnce(err);
 
     await expect(kinesisStreamHealthHandler({ stream_name: "missing" }, ctx))
       .rejects.toThrow("No data found");
@@ -80,14 +82,14 @@ describe("kinesisStreamHealthHandler", () => {
 
   it("throws noDataError when no streams exist", async () => {
     const ctx = makeCtx();
-    ctx.kinesis.send.mockResolvedValueOnce({ StreamSummaries: [], StreamNames: [] });
+    ctx.provider.kinesis.send.mockResolvedValueOnce({ StreamSummaries: [], StreamNames: [] });
 
     await expect(kinesisStreamHealthHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("flags health risks for unencrypted stream with minimal retention", async () => {
     const ctx = makeCtx();
-    ctx.kinesis.send
+    ctx.provider.kinesis.send
       .mockResolvedValueOnce({
         StreamDescriptionSummary: {
           StreamName: "risky-stream",

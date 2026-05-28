@@ -1,16 +1,20 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsStreamingProvider } from "../../adapter/client.js";
 import type { MqQueueDepthParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { DescribeBrokerCommand } from "@aws-sdk/client-mq";
 
-export const mqQueueDepthHandler: ToolHandler = async (rawParams, ctx) => {
+export const mqQueueDepthHandler = async (
+  rawParams: MqQueueDepthParams,
+  ctx: ToolContext<AwsStreamingProvider>,
+): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "broker_id");
   const params = rawParams as unknown as MqQueueDepthParams;
 
-  const resp = await ctx.mq.send(
+  const resp = await ctx.provider.mq.send(
     new DescribeBrokerCommand({ BrokerId: params.broker_id }),
   ).catch((err: Error) => {
     if (err.name === "NotFoundException") {

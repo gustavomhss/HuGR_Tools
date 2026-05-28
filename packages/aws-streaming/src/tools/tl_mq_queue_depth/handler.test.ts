@@ -8,9 +8,11 @@ vi.mock("@aws-sdk/client-mq", () => ({
 
 function makeCtx() {
   return {
-    kinesis: { send: vi.fn() },
-    kafka: { send: vi.fn() },
-    mq: { send: vi.fn() },
+    provider: {
+      kinesis: { send: vi.fn() },
+      kafka: { send: vi.fn() },
+      mq: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -20,7 +22,7 @@ describe("mqQueueDepthHandler", () => {
 
   it("returns queue depth info for ActiveMQ broker", async () => {
     const ctx = makeCtx();
-    ctx.mq.send.mockResolvedValueOnce({
+    ctx.provider.mq.send.mockResolvedValueOnce({
       BrokerName: "prod-activemq",
       BrokerState: "RUNNING",
       EngineType: "ACTIVEMQ",
@@ -52,7 +54,7 @@ describe("mqQueueDepthHandler", () => {
 
   it("returns queue depth info for RabbitMQ broker", async () => {
     const ctx = makeCtx();
-    ctx.mq.send.mockResolvedValueOnce({
+    ctx.provider.mq.send.mockResolvedValueOnce({
       BrokerName: "prod-rabbit",
       BrokerState: "RUNNING",
       EngineType: "RABBITMQ",
@@ -87,7 +89,7 @@ describe("mqQueueDepthHandler", () => {
     const ctx = makeCtx();
     const err = new Error("Broker not found");
     err.name = "NotFoundException";
-    ctx.mq.send.mockRejectedValueOnce(err);
+    ctx.provider.mq.send.mockRejectedValueOnce(err);
 
     await expect(mqQueueDepthHandler({ broker_id: "no-such" }, ctx))
       .rejects.toThrow("No data found");
@@ -95,7 +97,7 @@ describe("mqQueueDepthHandler", () => {
 
   it("flags risks for non-running broker with no users and no logging", async () => {
     const ctx = makeCtx();
-    ctx.mq.send.mockResolvedValueOnce({
+    ctx.provider.mq.send.mockResolvedValueOnce({
       BrokerName: "broken-broker",
       BrokerState: "REBOOT_IN_PROGRESS",
       EngineType: "ACTIVEMQ",

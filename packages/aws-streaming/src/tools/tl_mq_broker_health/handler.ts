@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsStreamingProvider } from "../../adapter/client.js";
 import type { MqBrokerHealthParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,12 +9,15 @@ import {
   DescribeBrokerCommand,
 } from "@aws-sdk/client-mq";
 
-export const mqBrokerHealthHandler: ToolHandler = async (rawParams, ctx) => {
+export const mqBrokerHealthHandler = async (
+  rawParams: MqBrokerHealthParams,
+  ctx: ToolContext<AwsStreamingProvider>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as MqBrokerHealthParams;
 
   if (params.broker_id) {
     // Detailed single broker health
-    const resp = await ctx.mq.send(
+    const resp = await ctx.provider.mq.send(
       new DescribeBrokerCommand({ BrokerId: params.broker_id }),
     ).catch((err: Error) => {
       if (err.name === "NotFoundException") {
@@ -122,7 +126,7 @@ export const mqBrokerHealthHandler: ToolHandler = async (rawParams, ctx) => {
   }
 
   // List all brokers
-  const listResp = await ctx.mq.send(new ListBrokersCommand({ MaxResults: 100 }));
+  const listResp = await ctx.provider.mq.send(new ListBrokersCommand({ MaxResults: 100 }));
   const brokers = listResp.BrokerSummaries ?? [];
 
   if (brokers.length === 0) {

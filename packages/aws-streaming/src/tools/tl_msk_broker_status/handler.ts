@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsStreamingProvider } from "../../adapter/client.js";
 import type { MskBrokerStatusParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,14 +9,17 @@ import {
   GetBootstrapBrokersCommand,
 } from "@aws-sdk/client-kafka";
 
-export const mskBrokerStatusHandler: ToolHandler = async (rawParams, ctx) => {
+export const mskBrokerStatusHandler = async (
+  rawParams: MskBrokerStatusParams,
+  ctx: ToolContext<AwsStreamingProvider>,
+): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "cluster_arn");
   const params = rawParams as unknown as MskBrokerStatusParams;
 
   const [nodesResp, bootstrapResp] = await Promise.allSettled([
-    ctx.kafka.send(new ListNodesCommand({ ClusterArn: params.cluster_arn, MaxResults: 100 })),
-    ctx.kafka.send(new GetBootstrapBrokersCommand({ ClusterArn: params.cluster_arn })),
+    ctx.provider.kafka.send(new ListNodesCommand({ ClusterArn: params.cluster_arn, MaxResults: 100 })),
+    ctx.provider.kafka.send(new GetBootstrapBrokersCommand({ ClusterArn: params.cluster_arn })),
   ]);
 
   if (nodesResp.status === "rejected") {
