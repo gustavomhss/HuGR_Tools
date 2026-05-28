@@ -2,7 +2,8 @@
 // Extracts template variables from a dashboard via getDashboard API
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { DashboardTemplateVarsParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -14,11 +15,14 @@ interface VarRow {
   type: string;
 }
 
-export const dashboardTemplateVarsHandler: ToolHandler = async (rawParams, ctx) => {
+export const dashboardTemplateVarsHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as DashboardTemplateVarsParams;
   const detail = params.detail as DetailLevel;
 
-  const raw = (await ctx.datadog.getDashboard(params.dashboard_id)) as {
+  const raw = (await ctx.provider.getDashboard(params.dashboard_id)) as {
     id?: string;
     template_variables?: Array<{
       name?: string;

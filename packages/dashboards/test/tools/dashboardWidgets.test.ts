@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("dashboardWidgets handler", () => {
   it("returns CSV with extracted widget data", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getDashboard as ReturnType<typeof import("vitest").vi.fn>).mockResolvedValue({
+    (ctx.provider.getDashboard as ReturnType<typeof import("vitest").vi.fn>).mockResolvedValue({
       id: "abc-123",
       widgets: [
         { id: 1, definition: { type: "timeseries", title: "Latency", requests: [{ q: "avg:trace.duration{service:web}" }] } },
@@ -21,13 +21,13 @@ describe("dashboardWidgets handler", () => {
 
   it("throws noDataError when dashboard not found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getDashboard as ReturnType<typeof import("vitest").vi.fn>).mockResolvedValue({});
+    (ctx.provider.getDashboard as ReturnType<typeof import("vitest").vi.fn>).mockResolvedValue({});
     await expect(dashboardWidgetsHandler({ dashboard_id: "nonexistent", detail: "concise" }, ctx)).rejects.toThrow();
   });
 
   it("returns 0 widgets hint when dashboard exists but has no widgets", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getDashboard as ReturnType<typeof import("vitest").vi.fn>).mockResolvedValue({ id: "abc", widgets: [] });
+    (ctx.provider.getDashboard as ReturnType<typeof import("vitest").vi.fn>).mockResolvedValue({ id: "abc", widgets: [] });
     const result = await dashboardWidgetsHandler({ dashboard_id: "abc", detail: "concise" }, ctx);
     expect(result.hints).toEqual(expect.arrayContaining([expect.stringContaining("0 widgets")]));
   });
@@ -37,14 +37,14 @@ describe("dashboardWidgets handler", () => {
     const widgets = Array.from({ length: 15 }, (_, i) => ({
       id: i, definition: { type: "query_value", title: `Widget ${i}`, requests: [{ q: `avg:metric${i}` }] },
     }));
-    (ctx.datadog.getDashboard as ReturnType<typeof import("vitest").vi.fn>).mockResolvedValue({ id: "abc", widgets });
+    (ctx.provider.getDashboard as ReturnType<typeof import("vitest").vi.fn>).mockResolvedValue({ id: "abc", widgets });
     const result = await dashboardWidgetsHandler({ dashboard_id: "abc", detail: "concise" }, ctx);
     expect(result.hints).toEqual(expect.arrayContaining([expect.stringContaining("Showing 10 of 15 widgets")]));
   });
 
   it("flattens nested group widgets with path-based IDs", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getDashboard as ReturnType<typeof import("vitest").vi.fn>).mockResolvedValue({
+    (ctx.provider.getDashboard as ReturnType<typeof import("vitest").vi.fn>).mockResolvedValue({
       id: "abc",
       widgets: [
         {
