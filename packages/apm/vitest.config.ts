@@ -13,7 +13,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["packages/apm/test/**/*.test.ts"],
+    include: ["test/**/*.test.ts"],
     environment: "node",
     coverage: {
       provider: "v8",
