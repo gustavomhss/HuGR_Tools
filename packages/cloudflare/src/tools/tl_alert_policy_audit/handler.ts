@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { AlertPolicyAuditInput } from "./schema.js";
 import type {
   AlertPolicyAuditParams,
@@ -18,47 +18,47 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 void AlertPolicyAuditInput;
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchAccounts(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
 ): Promise<CloudflareResponse<AccountResult[]>> {
-  return ctx.cloudflare.get<AccountResult[]>("/accounts", { page: "1", per_page: "50" });
+  return ctx.provider.get<AccountResult[]>("/accounts", { page: "1", per_page: "50" });
 }
 
 async function fetchPolicies(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<PolicyResult[]>> {
-  return ctx.cloudflare.get<PolicyResult[]>(`/accounts/${accountId}/alerting/v3/policies`, {});
+  return ctx.provider.get<PolicyResult[]>(`/accounts/${accountId}/alerting/v3/policies`, {});
 }
 
 async function fetchWebhooks(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<WebhookDestination[]>> {
-  return ctx.cloudflare.get<WebhookDestination[]>(`/accounts/${accountId}/alerting/v3/destinations/webhooks`, {});
+  return ctx.provider.get<WebhookDestination[]>(`/accounts/${accountId}/alerting/v3/destinations/webhooks`, {});
 }
 
 async function fetchPagerDuty(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<PagerDutyDestination[]>> {
-  return ctx.cloudflare.get<PagerDutyDestination[]>(`/accounts/${accountId}/alerting/v3/destinations/pagerduty`, {});
+  return ctx.provider.get<PagerDutyDestination[]>(`/accounts/${accountId}/alerting/v3/destinations/pagerduty`, {});
 }
 
 async function fetchHistory(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   historyDays: number,
 ): Promise<CloudflareResponse<HistoryEvent[]>> {
   const since = new Date(Date.now() - historyDays * 86400000).toISOString();
   const before = new Date().toISOString();
-  return ctx.cloudflare.get<HistoryEvent[]>(`/accounts/${accountId}/alerting/v3/history`, {
+  return ctx.provider.get<HistoryEvent[]>(`/accounts/${accountId}/alerting/v3/history`, {
     since,
     before,
   });
@@ -77,7 +77,7 @@ function deriveWebhookHealth(wh: WebhookDestination): "HEALTHY" | "BROKEN" {
 // ─── Per-account data fetcher ─────────────────────────────────────
 
 async function fetchPerAccountData(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   account: AccountResult,
   historyDays: number,
   destinationType: string,
@@ -317,7 +317,10 @@ function computeRemediationPlan(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const alertPolicyAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const alertPolicyAuditHandler = async (
+  rawParams: AlertPolicyAuditParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as AlertPolicyAuditParams;
   const historyDays = params.history_days ?? 30;
   const destinationType = params.destination_type ?? "all";

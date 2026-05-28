@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { BroadcastDiagnosisInput } from "./schema.js";
 import type {
   BroadcastDiagnosisParams,
@@ -13,33 +13,33 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchLiveInput(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: BroadcastDiagnosisParams,
 ): Promise<CloudflareResponse<LiveInputResponse["result"]>> {
-  return ctx.cloudflare.get<LiveInputResponse["result"]>(
+  return ctx.provider.get<LiveInputResponse["result"]>(
     `/accounts/${params.account_id}/stream/live_inputs/${params.live_input_identifier}`,
   );
 }
 
 async function fetchOutputs(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: BroadcastDiagnosisParams,
 ): Promise<CloudflareResponse<OutputsResponse["result"]>> {
-  return ctx.cloudflare.get<OutputsResponse["result"]>(
+  return ctx.provider.get<OutputsResponse["result"]>(
     `/accounts/${params.account_id}/stream/live_inputs/${params.live_input_identifier}/outputs`,
   );
 }
 
 async function fetchWebhook(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: BroadcastDiagnosisParams,
 ): Promise<CloudflareResponse<WebhookResponse["result"]>> {
-  return ctx.cloudflare.get<WebhookResponse["result"]>(
+  return ctx.provider.get<WebhookResponse["result"]>(
     `/accounts/${params.account_id}/stream/webhook`,
   );
 }
@@ -159,7 +159,10 @@ function buildOutputTableSection(outputs: OutputItem[]): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const broadcastDiagnosisHandler: ToolHandler = async (rawParams, ctx) => {
+export const broadcastDiagnosisHandler = async (
+  rawParams: BroadcastDiagnosisParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as BroadcastDiagnosisParams;
 
   // ── Step 1: Fetch data ──────────────────────────────────────

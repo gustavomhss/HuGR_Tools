@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { AiGovernanceAuditInput } from "./schema.js";
 import type { AiGovernanceAuditParams } from "./types.js";
 import type {
@@ -14,7 +14,7 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Internal type ───────────────────────────────────────────────
 
@@ -23,44 +23,44 @@ type PortalWithApp = McpPortalDetail & { matched_application: AccessApplication 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchMcpPortals(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<McpPortalSummary[]>> {
-  return ctx.cloudflare.get<McpPortalSummary[]>(`/accounts/${accountId}/access/ai-controls/mcp/portals`);
+  return ctx.provider.get<McpPortalSummary[]>(`/accounts/${accountId}/access/ai-controls/mcp/portals`);
 }
 
 async function fetchMcpPortalDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   portalId: string,
 ): Promise<CloudflareResponse<McpPortalDetail | null>> {
-  return ctx.cloudflare.get<McpPortalDetail | null>(
+  return ctx.provider.get<McpPortalDetail | null>(
     `/accounts/${accountId}/access/ai-controls/mcp/portals/${portalId}`,
   );
 }
 
 async function fetchAccessApps(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<AccessApplication[]>> {
-  return ctx.cloudflare.get<AccessApplication[]>(`/accounts/${accountId}/access/apps`);
+  return ctx.provider.get<AccessApplication[]>(`/accounts/${accountId}/access/apps`);
 }
 
 async function fetchAccessPolicies(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<AccessPolicy[]>> {
-  return ctx.cloudflare.get<AccessPolicy[]>(`/accounts/${accountId}/access/policies`);
+  return ctx.provider.get<AccessPolicy[]>(`/accounts/${accountId}/access/policies`);
 }
 
 async function fetchAuditLogs(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   since?: string,
 ): Promise<CloudflareResponse<AuditLogEvent[]>> {
   const queryParams: Record<string, string> = {};
   if (since) queryParams.since = since;
-  return ctx.cloudflare.get<AuditLogEvent[]>(`/accounts/${accountId}/audit_logs`, queryParams);
+  return ctx.provider.get<AuditLogEvent[]>(`/accounts/${accountId}/audit_logs`, queryParams);
 }
 
 // ─── Transform helpers ───────────────────────────────────────────
@@ -305,7 +305,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const aiGovernanceAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const aiGovernanceAuditHandler = async (
+  rawParams: AiGovernanceAuditParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as AiGovernanceAuditParams;
   void AiGovernanceAuditInput;
 

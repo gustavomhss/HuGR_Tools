@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { ApiEndpointGovernanceInput } from "./schema.js";
 import type {
   ApiEndpointGovernanceParams,
@@ -15,37 +15,37 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 void ApiEndpointGovernanceInput;
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchZone(ctx: ToolContext, zoneId: string): Promise<CloudflareResponse<ZoneApiResponse["result"]>> {
-  return ctx.cloudflare.get<ZoneApiResponse["result"]>(`/zones/${zoneId}`);
+  return ctx.provider.get<ZoneApiResponse["result"]>(`/zones/${zoneId}`);
 }
 
 async function fetchDiscoveredOperations(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<NonNullable<DiscoveryApiResponse["result"]>>> {
-  return ctx.cloudflare.get<NonNullable<DiscoveryApiResponse["result"]>>(`/zones/${zoneId}/api_gateway/discovery/operations`);
+  return ctx.provider.get<NonNullable<DiscoveryApiResponse["result"]>>(`/zones/${zoneId}/api_gateway/discovery/operations`);
 }
 
 async function fetchRegisteredOperations(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<NonNullable<OperationsApiResponse["result"]>>> {
-  return ctx.cloudflare.get<NonNullable<OperationsApiResponse["result"]>>(`/zones/${zoneId}/api_gateway/operations`);
+  return ctx.provider.get<NonNullable<OperationsApiResponse["result"]>>(`/zones/${zoneId}/api_gateway/operations`);
 }
 
 async function fetchUserSchema(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
   schemaId: string,
 ): Promise<CloudflareResponse<UserSchemaApiResponse["result"]> | null> {
   try {
-    return await ctx.cloudflare.get<UserSchemaApiResponse["result"]>(`/zones/${zoneId}/api_gateway/user_schemas/${schemaId}`);
+    return await ctx.provider.get<UserSchemaApiResponse["result"]>(`/zones/${zoneId}/api_gateway/user_schemas/${schemaId}`);
   } catch {
     return null;
   }
@@ -164,7 +164,10 @@ function buildGovernanceHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const apiEndpointGovernanceHandler: ToolHandler = async (rawParams, ctx) => {
+export const apiEndpointGovernanceHandler = async (
+  rawParams: ApiEndpointGovernanceParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ApiEndpointGovernanceParams;
 
   // Fetch zone (c1 — CRITICAL)

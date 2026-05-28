@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { BatchIntelligenceEnrichmentInput } from "./schema.js";
 import type {
   BatchIntelligenceEnrichmentParams,
@@ -14,7 +14,7 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { sanitizeForError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 void BatchIntelligenceEnrichmentInput;
 
@@ -26,32 +26,32 @@ const IPV6_REGEX = /^[0-9a-fA-F:]+$/;
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchIpIntel(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   ip: string,
 ): Promise<CloudflareResponse<IpIntelResponse["result"]>> {
-  return ctx.cloudflare.get<IpIntelResponse["result"]>("/accounts/{account_id}/intel/ip", { ipv4: ip });
+  return ctx.provider.get<IpIntelResponse["result"]>("/accounts/{account_id}/intel/ip", { ipv4: ip });
 }
 
 async function fetchDomainIntel(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   domains: string[],
 ): Promise<CloudflareResponse<NonNullable<DomainIntelResponse["result"]>>> {
   const queryParams: Record<string, string> = {};
   domains.forEach((d, i) => { queryParams[`domain[${i}]`] = d; });
-  return ctx.cloudflare.get<NonNullable<DomainIntelResponse["result"]>>("/accounts/{account_id}/intel/domain/bulk", queryParams);
+  return ctx.provider.get<NonNullable<DomainIntelResponse["result"]>>("/accounts/{account_id}/intel/domain/bulk", queryParams);
 }
 
 async function fetchCf1Events(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   pageSize: number,
 ): Promise<CloudflareResponse<NonNullable<Cf1EventsResponse["result"]>>> {
-  return ctx.cloudflare.get<NonNullable<Cf1EventsResponse["result"]>>("/accounts/{account_id}/cloudforce-one/events", {
+  return ctx.provider.get<NonNullable<Cf1EventsResponse["result"]>>("/accounts/{account_id}/cloudforce-one/events", {
     per_page: String(pageSize),
   });
 }
 
 async function fetchBrandAlerts(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: BatchIntelligenceEnrichmentParams,
 ): Promise<CloudflareResponse<NonNullable<BrandAlertsResponse["result"]>>> {
   const queryParams: Record<string, string> = {
@@ -59,7 +59,7 @@ async function fetchBrandAlerts(
   };
   if (params.start_time) queryParams.start_time = params.start_time;
   if (params.end_time) queryParams.end_time = params.end_time;
-  return ctx.cloudflare.get<NonNullable<BrandAlertsResponse["result"]>>("/accounts/{account_id}/brand-protection/alerts", queryParams);
+  return ctx.provider.get<NonNullable<BrandAlertsResponse["result"]>>("/accounts/{account_id}/brand-protection/alerts", queryParams);
 }
 
 // ─── Transformation helpers ───────────────────────────────────────
@@ -120,7 +120,10 @@ function computeBrandMonitoringStats(alerts: BrandAlertEntry[]): BrandMonitoring
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const batchIntelligenceEnrichmentHandler: ToolHandler = async (rawParams, ctx) => {
+export const batchIntelligenceEnrichmentHandler = async (
+  rawParams: BatchIntelligenceEnrichmentParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as BatchIntelligenceEnrichmentParams;
   const mode = params.mode;
   const indicators = params.indicators ?? [];

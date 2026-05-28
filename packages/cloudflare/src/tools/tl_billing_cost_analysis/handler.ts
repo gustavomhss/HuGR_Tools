@@ -1,6 +1,6 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { BillingCostAnalysisInput } from "./schema.js";
 void BillingCostAnalysisInput;
 import type {
@@ -14,42 +14,42 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchBillingProfile(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<BillingProfile | null>> {
-  return ctx.cloudflare.get<BillingProfile | null>(`/accounts/${accountId}/billing/profile`);
+  return ctx.provider.get<BillingProfile | null>(`/accounts/${accountId}/billing/profile`);
 }
 
 async function fetchPaygoUsage(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: BillingCostAnalysisParams,
 ): Promise<CloudflareResponse<UsageItem[] | null>> {
   const queryParams: Record<string, string> = {};
   if (params.billing_period_start) queryParams.from = params.billing_period_start;
   if (params.billing_period_end) queryParams.to = params.billing_period_end;
-  return ctx.cloudflare.get<UsageItem[] | null>(
+  return ctx.provider.get<UsageItem[] | null>(
     `/accounts/${params.account_id}/billing/usage/paygo`,
     queryParams,
   );
 }
 
 async function fetchSubscriptions(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<RawSubscription[] | null>> {
-  return ctx.cloudflare.get<RawSubscription[] | null>(`/accounts/${accountId}/subscriptions`);
+  return ctx.provider.get<RawSubscription[] | null>(`/accounts/${accountId}/subscriptions`);
 }
 
 async function fetchAccountProfile(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<AccountProfile | null>> {
-  return ctx.cloudflare.get<AccountProfile | null>(`/accounts/${accountId}/profile`);
+  return ctx.provider.get<AccountProfile | null>(`/accounts/${accountId}/profile`);
 }
 
 // ─── Transform helpers ────────────────────────────────────────────
@@ -138,7 +138,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const billingCostAnalysisHandler: ToolHandler = async (rawParams, ctx) => {
+export const billingCostAnalysisHandler = async (
+  rawParams: BillingCostAnalysisParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as BillingCostAnalysisParams;
 
   // ── Step 1: Fetch data ──────────────────────────────────────
