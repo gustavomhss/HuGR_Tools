@@ -1,12 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCostProvider } from "../../adapter/client.js";
 import type { CostForecastParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { GetCostForecastCommand } from "@aws-sdk/client-cost-explorer";
 
-export const costForecastHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as CostForecastParams;
+export const costForecastHandler = async (
+  rawParams: CostForecastParams,
+  ctx: ToolContext<AwsCostProvider>,
+): Promise<ToolResult> => {
+  const params = rawParams;
   const days = params.forecast_days ?? 30;
   const granularity = params.granularity ?? "MONTHLY";
   const start = new Date();
@@ -14,7 +18,7 @@ export const costForecastHandler: ToolHandler = async (rawParams, ctx) => {
   const end = new Date();
   end.setDate(end.getDate() + days);
 
-  const response = await ctx.aws.costexplorer.send(new GetCostForecastCommand({
+  const response = await ctx.provider.costexplorer.send(new GetCostForecastCommand({
     TimePeriod: { Start: start.toISOString().slice(0, 10), End: end.toISOString().slice(0, 10) },
     Metric: "UNBLENDED_COST",
     Granularity: granularity,

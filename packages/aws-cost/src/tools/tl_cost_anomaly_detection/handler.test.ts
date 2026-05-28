@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-cost-explorer", () => ({
 
 function makeCtx() {
   return {
-    aws: { costexplorer: { send: vi.fn() }, organizations: { send: vi.fn() } },
+    provider: { costexplorer: { send: vi.fn() }, organizations: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("costAnomalyDetectionHandler", () => {
 
   it("returns monitors and anomalies", async () => {
     const ctx = makeCtx();
-    ctx.aws.costexplorer.send
+    ctx.provider.costexplorer.send
       .mockResolvedValueOnce({ AnomalyMonitors: [{ MonitorName: "main-monitor", MonitorType: "DIMENSIONAL", MonitorDimension: "SERVICE" }] })
       .mockResolvedValueOnce({ Anomalies: [{ AnomalyId: "a-123", Impact: { TotalImpact: "500.00" }, AnomalyStartDate: "2026-01-15", RootCauses: [{ Service: "Amazon EC2" }] }] });
 
@@ -32,7 +32,7 @@ describe("costAnomalyDetectionHandler", () => {
 
   it("throws noDataError when no monitors", async () => {
     const ctx = makeCtx();
-    ctx.aws.costexplorer.send
+    ctx.provider.costexplorer.send
       .mockResolvedValueOnce({ AnomalyMonitors: [] })
       .mockResolvedValueOnce({ Anomalies: [] });
     await expect(costAnomalyDetectionHandler({}, ctx)).rejects.toThrow("No data found");

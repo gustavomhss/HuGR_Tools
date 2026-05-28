@@ -1,17 +1,21 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCostProvider } from "../../adapter/client.js";
 import type { AccountStructureOverviewParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListAccountsCommand, DescribeOrganizationCommand } from "@aws-sdk/client-organizations";
 
-export const accountStructureOverviewHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as AccountStructureOverviewParams;
+export const accountStructureOverviewHandler = async (
+  rawParams: AccountStructureOverviewParams,
+  ctx: ToolContext<AwsCostProvider>,
+): Promise<ToolResult> => {
+  const params = rawParams;
   const limit = params.limit ?? 50;
 
   const [orgResp, accountsResp] = await Promise.all([
-    ctx.aws.organizations.send(new DescribeOrganizationCommand({})).catch(() => null),
-    ctx.aws.organizations.send(new ListAccountsCommand({ MaxResults: Math.min(limit, 20) })),
+    ctx.provider.organizations.send(new DescribeOrganizationCommand({})).catch(() => null),
+    ctx.provider.organizations.send(new ListAccountsCommand({ MaxResults: Math.min(limit, 20) })),
   ]);
 
   const accounts = accountsResp.Accounts ?? [];

@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-cost-explorer", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { costexplorer: { send: vi.fn() }, organizations: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { costexplorer: { send: vi.fn() }, organizations: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("tagCostAllocationHandler", () => {
@@ -15,7 +15,7 @@ describe("tagCostAllocationHandler", () => {
 
   it("returns tag-based cost allocation", async () => {
     const ctx = makeCtx();
-    ctx.aws.costexplorer.send.mockResolvedValueOnce({
+    ctx.provider.costexplorer.send.mockResolvedValueOnce({
       ResultsByTime: [{
         Groups: [
           { Keys: ["Environment$production"], Metrics: { UnblendedCost: { Amount: "800" } } },
@@ -30,7 +30,7 @@ describe("tagCostAllocationHandler", () => {
 
   it("throws noDataError when no results", async () => {
     const ctx = makeCtx();
-    ctx.aws.costexplorer.send.mockResolvedValueOnce({ ResultsByTime: [] });
+    ctx.provider.costexplorer.send.mockResolvedValueOnce({ ResultsByTime: [] });
     await expect(tagCostAllocationHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

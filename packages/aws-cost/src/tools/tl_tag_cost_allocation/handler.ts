@@ -1,19 +1,23 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCostProvider } from "../../adapter/client.js";
 import type { TagCostAllocationParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { GetCostAndUsageCommand } from "@aws-sdk/client-cost-explorer";
 
-export const tagCostAllocationHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as TagCostAllocationParams;
+export const tagCostAllocationHandler = async (
+  rawParams: TagCostAllocationParams,
+  ctx: ToolContext<AwsCostProvider>,
+): Promise<ToolResult> => {
+  const params = rawParams;
   const tagKey = params.tag_key ?? "Environment";
   const months = params.months ?? 1;
   const end = new Date();
   const start = new Date();
   start.setMonth(start.getMonth() - months);
 
-  const response = await ctx.aws.costexplorer.send(new GetCostAndUsageCommand({
+  const response = await ctx.provider.costexplorer.send(new GetCostAndUsageCommand({
     TimePeriod: { Start: start.toISOString().slice(0, 10), End: end.toISOString().slice(0, 10) },
     Granularity: "MONTHLY",
     Metrics: ["UnblendedCost"],

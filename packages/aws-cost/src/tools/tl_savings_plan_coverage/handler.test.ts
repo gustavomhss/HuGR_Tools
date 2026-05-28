@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-cost-explorer", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { costexplorer: { send: vi.fn() }, organizations: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { costexplorer: { send: vi.fn() }, organizations: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("savingsPlanCoverageHandler", () => {
@@ -15,7 +15,7 @@ describe("savingsPlanCoverageHandler", () => {
 
   it("returns savings plan coverage", async () => {
     const ctx = makeCtx();
-    ctx.aws.costexplorer.send.mockResolvedValueOnce({
+    ctx.provider.costexplorer.send.mockResolvedValueOnce({
       SavingsPlansCoverages: [
         { TimePeriod: { Start: "2026-01-01" }, Coverage: { CoveragePercentage: "72.5", SpendCoveredBySavingsPlans: "1500", OnDemandCost: "570" } },
       ],
@@ -27,7 +27,7 @@ describe("savingsPlanCoverageHandler", () => {
 
   it("throws noDataError when empty", async () => {
     const ctx = makeCtx();
-    ctx.aws.costexplorer.send.mockResolvedValueOnce({ SavingsPlansCoverages: [] });
+    ctx.provider.costexplorer.send.mockResolvedValueOnce({ SavingsPlansCoverages: [] });
     await expect(savingsPlanCoverageHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

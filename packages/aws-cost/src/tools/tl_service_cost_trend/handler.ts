@@ -1,12 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCostProvider } from "../../adapter/client.js";
 import type { ServiceCostTrendParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { GetCostAndUsageCommand } from "@aws-sdk/client-cost-explorer";
 
-export const serviceCostTrendHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ServiceCostTrendParams;
+export const serviceCostTrendHandler = async (
+  rawParams: ServiceCostTrendParams,
+  ctx: ToolContext<AwsCostProvider>,
+): Promise<ToolResult> => {
+  const params = rawParams;
   const months = params.months ?? 6;
   const end = new Date();
   const start = new Date();
@@ -14,7 +18,7 @@ export const serviceCostTrendHandler: ToolHandler = async (rawParams, ctx) => {
 
   const filter = params.service ? { Dimensions: { Key: "SERVICE" as const, Values: [params.service] } } : undefined;
 
-  const response = await ctx.aws.costexplorer.send(new GetCostAndUsageCommand({
+  const response = await ctx.provider.costexplorer.send(new GetCostAndUsageCommand({
     TimePeriod: { Start: start.toISOString().slice(0, 10), End: end.toISOString().slice(0, 10) },
     Granularity: "MONTHLY",
     Metrics: ["UnblendedCost"],

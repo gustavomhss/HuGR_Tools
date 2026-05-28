@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-cost-explorer", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { costexplorer: { send: vi.fn() }, organizations: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { costexplorer: { send: vi.fn() }, organizations: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("reservedInstanceUtilizationHandler", () => {
@@ -15,7 +15,7 @@ describe("reservedInstanceUtilizationHandler", () => {
 
   it("returns RI utilization data", async () => {
     const ctx = makeCtx();
-    ctx.aws.costexplorer.send.mockResolvedValueOnce({
+    ctx.provider.costexplorer.send.mockResolvedValueOnce({
       UtilizationsByTime: [{ Groups: [{ Key: "Amazon EC2", Utilization: { UtilizationPercentage: "85.5", TotalActualHours: "720" } }] }],
       Total: { UtilizationPercentage: "85.5", NetRISavings: "1200" },
     });
@@ -26,7 +26,7 @@ describe("reservedInstanceUtilizationHandler", () => {
 
   it("throws noDataError when no utilization data", async () => {
     const ctx = makeCtx();
-    ctx.aws.costexplorer.send.mockResolvedValueOnce({ UtilizationsByTime: [] });
+    ctx.provider.costexplorer.send.mockResolvedValueOnce({ UtilizationsByTime: [] });
     await expect(reservedInstanceUtilizationHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });
