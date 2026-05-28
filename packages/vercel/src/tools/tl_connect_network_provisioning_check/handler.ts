@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { ConnectNetworkProvisioningCheckInput } from "./schema.js";
 import type {
   ConnectNetworkProvisioningCheckParams,
@@ -20,50 +21,50 @@ import { noDataError, validateRequiredString, isVercelFeatureError, featureNotAv
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchNetworks(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: ConnectNetworkProvisioningCheckParams,
 ): Promise<{ networks?: ConnectNetworkItem[] }> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<{ networks?: ConnectNetworkItem[] }>(
+  return ctx.provider.get<{ networks?: ConnectNetworkItem[] }>(
     "/v1/connect/networks",
     queryParams,
   );
 }
 
 async function fetchNetworkDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: ConnectNetworkProvisioningCheckParams,
   networkId: string,
 ): Promise<ConnectNetworkDetail> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<ConnectNetworkDetail>(
+  return ctx.provider.get<ConnectNetworkDetail>(
     `/v1/connect/networks/${networkId}`,
     queryParams,
   );
 }
 
 async function fetchNetworkProjects(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: ConnectNetworkProvisioningCheckParams,
   networkId: string,
 ): Promise<{ projects?: NetworkProject[] }> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<{ projects?: NetworkProject[] }>(
+  return ctx.provider.get<{ projects?: NetworkProject[] }>(
     `/v1/connect/networks/${networkId}/projects`,
     queryParams,
   );
 }
 
 async function fetchAllProjects(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: ConnectNetworkProvisioningCheckParams,
 ): Promise<{ projects?: ProjectItem[] }> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<{ projects?: ProjectItem[] }>("/v9/projects", queryParams);
+  return ctx.provider.get<{ projects?: ProjectItem[] }>("/v9/projects", queryParams);
 }
 
 // ─── Compute / Derive helpers ────────────────────────────────────
@@ -166,10 +167,10 @@ function formatScopingSection(result: ProjectScopingResult): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const connectNetworkProvisioningCheckHandler: ToolHandler = async (
-  rawParams,
-  ctx,
-) => {
+export const connectNetworkProvisioningCheckHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<VercelClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ConnectNetworkProvisioningCheckParams;
   validateRequiredString(params.network_name, "network_name");
 

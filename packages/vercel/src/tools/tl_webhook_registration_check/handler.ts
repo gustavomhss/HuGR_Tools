@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { WebhookRegistrationCheckInput } from "./schema.js";
 import type {
   WebhookRegistrationCheckParams,
@@ -12,19 +13,19 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchWebhooks(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id?: string },
 ): Promise<WebhookItem[]> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  const response = await ctx.vercel.get<WebhookItem[] | { webhooks?: WebhookItem[] }>("/v1/webhooks", queryParams);
+  const response = await ctx.provider.get<WebhookItem[] | { webhooks?: WebhookItem[] }>("/v1/webhooks", queryParams);
   // API returns flat array [], not { webhooks: [...] }
   if (Array.isArray(response)) return response;
   return (response as { webhooks?: WebhookItem[] }).webhooks ?? [];
 }
 
-async function fetchWebhookDetail(ctx: ToolContext, id: string): Promise<WebhookDetail> {
-  return ctx.vercel.get<WebhookDetail>(`/v1/webhooks/${id}`);
+async function fetchWebhookDetail(ctx: ToolContext<VercelClient>, id: string): Promise<WebhookDetail> {
+  return ctx.provider.get<WebhookDetail>(`/v1/webhooks/${id}`);
 }
 
 // ─── Compute helpers ─────────────────────────────────────────────
@@ -75,7 +76,7 @@ function formatVerdict(verdict: RegistrationAssessment["verdict"]): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const webhookRegistrationCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const webhookRegistrationCheckHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as WebhookRegistrationCheckParams;
   validateRequiredString(params.webhook_url, "webhook_url");
 

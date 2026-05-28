@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { SsoLockoutDiagnosisInput } from "./schema.js";
 import type {
   SsoLockoutDiagnosisParams,
@@ -15,19 +16,19 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-async function fetchTeam(ctx: ToolContext, teamId: string): Promise<TeamResponse> {
-  return ctx.vercel.get<TeamResponse>(`/v2/teams/${teamId}`);
+async function fetchTeam(ctx: ToolContext<VercelClient>, teamId: string): Promise<TeamResponse> {
+  return ctx.provider.get<TeamResponse>(`/v2/teams/${teamId}`);
 }
 
 async function fetchMembers(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { teamId: string; userEmail: string; limit: number },
 ): Promise<MembersResponse> {
   const queryParams: Record<string, string> = {
     search: params.userEmail,
     limit: String(params.limit ?? 100),
   };
-  const response = await ctx.vercel.get<MembersResponse | TeamMember[]>(
+  const response = await ctx.provider.get<MembersResponse | TeamMember[]>(
     `/v1/teams/${params.teamId}/members`,
     queryParams,
   );
@@ -36,8 +37,8 @@ async function fetchMembers(
   return response;
 }
 
-async function fetchInvites(ctx: ToolContext, teamId: string): Promise<InvitesResponse> {
-  const response = await ctx.vercel.get<InvitesResponse | { invites?: TeamInvitation[] }>(
+async function fetchInvites(ctx: ToolContext<VercelClient>, teamId: string): Promise<InvitesResponse> {
+  const response = await ctx.provider.get<InvitesResponse | { invites?: TeamInvitation[] }>(
     `/v1/teams/${teamId}/invites`,
   );
   // API returns {invites: [...]} not {invitations: [...]}
@@ -184,7 +185,7 @@ function buildHints(verdict: LockoutVerdict, userEmail: string, degraded: string
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const ssoLockoutDiagnosisHandler: ToolHandler = async (rawParams, ctx) => {
+export const ssoLockoutDiagnosisHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as SsoLockoutDiagnosisParams;
   validateRequiredString(params.team_id, "team_id");
   validateRequiredString(params.user_email, "user_email");

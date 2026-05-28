@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { DomainRegistrarOpsInput } from "./schema.js";
 import type {
   DomainRegistrarOpsParams,
@@ -15,36 +16,36 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchRegistrarDomains(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id?: string; limit?: number },
 ): Promise<RegistrarDomainsResponse> {
   // No /v1/registrar/domains list endpoint exists — use /v5/domains instead
   const qp: Record<string, string> = {};
   if (params.team_id) qp["teamId"] = params.team_id;
   if (params.limit != null) qp["limit"] = String(params.limit);
-  const raw = await ctx.vercel.get<{ domains?: PortfolioDomain[]; pagination?: { count: number; next: number | null } }>("/v5/domains", qp);
+  const raw = await ctx.provider.get<{ domains?: PortfolioDomain[]; pagination?: { count: number; next: number | null } }>("/v5/domains", qp);
   return { domains: raw.domains ?? [], pagination: raw.pagination ?? { count: 0, next: null } };
 }
 
 async function fetchDomainAvailability(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { domain: string; team_id?: string },
 ): Promise<AvailabilityRecord> {
   const qp: Record<string, string> = {};
   if (params.team_id) qp["teamId"] = params.team_id;
-  return ctx.vercel.get<AvailabilityRecord>(
+  return ctx.provider.get<AvailabilityRecord>(
     `/v1/registrar/domains/${params.domain}/availability`,
     qp,
   );
 }
 
 async function fetchDomainPrice(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { domain: string; team_id?: string },
 ): Promise<{ price: number | null; period: number | null }> {
   const qp: Record<string, string> = {};
   if (params.team_id) qp["teamId"] = params.team_id;
-  return ctx.vercel.get<{ price: number | null; period: number | null }>(
+  return ctx.provider.get<{ price: number | null; period: number | null }>(
     `/v1/registrar/domains/${params.domain}/price`,
     qp,
   );
@@ -106,7 +107,7 @@ function buildRecommendationSection(ap: ActionPackage): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const domainRegistrarOpsHandler: ToolHandler = async (rawParams, ctx) => {
+export const domainRegistrarOpsHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as DomainRegistrarOpsParams;
   validateRequiredString(params.domain, "domain");
 

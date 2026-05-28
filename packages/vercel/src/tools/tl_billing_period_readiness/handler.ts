@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { BillingPeriodReadinessInput } from "./schema.js";
 import type { BillingPeriodReadinessParams } from "./types.js";
 import type {
@@ -15,24 +16,24 @@ import { isVercelFeatureError, featureNotAvailableResult } from "../../formatter
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchInstallations(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: BillingPeriodReadinessParams,
 ): Promise<InstallationsResponse> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
   if (params.limit !== undefined) queryParams["limit"] = String(params.limit);
-  return ctx.vercel.get<InstallationsResponse>("/v1/installations", queryParams);
+  return ctx.provider.get<InstallationsResponse>("/v1/installations", queryParams);
 }
 
 async function fetchInstallationBilling(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   configId: string,
   teamId?: string | null,
 ): Promise<BillingDetail> {
   const queryParams: Record<string, string> = {};
   if (teamId) queryParams["teamId"] = teamId;
   try {
-    return await ctx.vercel.get<BillingDetail>(
+    return await ctx.provider.get<BillingDetail>(
       `/v1/installations/${configId}/billing`,
       queryParams,
     );
@@ -49,14 +50,14 @@ async function fetchInstallationBilling(
 }
 
 async function fetchInstallationDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   configId: string,
   teamId?: string | null,
 ): Promise<InstallationDetail | null> {
   const queryParams: Record<string, string> = {};
   if (teamId) queryParams["teamId"] = teamId;
   try {
-    return await ctx.vercel.get<InstallationDetail>(
+    return await ctx.provider.get<InstallationDetail>(
       `/v1/installations/${configId}`,
       queryParams,
     );
@@ -68,7 +69,7 @@ async function fetchInstallationDetail(
 // ─── Enrich helper ───────────────────────────────────────────────
 
 async function enrichInstallation(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   inst: Installation,
   teamId?: string | null,
 ): Promise<EnrichedInstallation> {
@@ -198,7 +199,7 @@ function buildContent(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const billingPeriodReadinessHandler: ToolHandler = async (rawParams, ctx) => {
+export const billingPeriodReadinessHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as BillingPeriodReadinessParams;
 
   // Step 1: Fetch installations (CRITICAL)

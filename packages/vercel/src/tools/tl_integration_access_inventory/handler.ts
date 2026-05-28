@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { IntegrationAccessInventoryInput } from "./schema.js";
 import type {
   IntegrationAccessInventoryParams,
@@ -17,7 +18,7 @@ import { noDataError, validateRequiredString, isVercelFeatureError, featureNotAv
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchIntegrations(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id: string; limit: number },
 ): Promise<IntegrationConfig[]> {
   const queryParams: Record<string, string> = {
@@ -25,7 +26,7 @@ async function fetchIntegrations(
     limit: String(params.limit ?? 100),
     view: "account",
   };
-  const response = await ctx.vercel.get<
+  const response = await ctx.provider.get<
     { configurations?: IntegrationConfig[] } | IntegrationConfig[]
   >("/v1/integrations/configurations", queryParams);
   if (Array.isArray(response)) return response;
@@ -33,14 +34,14 @@ async function fetchIntegrations(
 }
 
 async function fetchInstallations(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id: string; limit: number },
 ): Promise<InstallationRecord[]> {
   const queryParams: Record<string, string> = {
     teamId: params.team_id,
     limit: String(params.limit ?? 100),
   };
-  const response = await ctx.vercel.get<
+  const response = await ctx.provider.get<
     { installations?: InstallationRecord[] } | InstallationRecord[]
   >("/v1/installations", queryParams);
   if (Array.isArray(response)) return response;
@@ -78,7 +79,7 @@ function buildCorrelatedInventory(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const integrationAccessInventoryHandler: ToolHandler = async (rawParams, ctx) => {
+export const integrationAccessInventoryHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as IntegrationAccessInventoryParams;
   validateRequiredString(params.team_id, "team_id");
   const limit = params.limit ?? 100;

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { VendorOffboardPrecheckInput } from "./schema.js";
 import type {
   VendorOffboardPrecheckParams,
@@ -18,34 +19,34 @@ import { noDataError, validateRequiredString, isVercelFeatureError, featureNotAv
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchIntegrationConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: Pick<VendorOffboardPrecheckParams, "integration_configuration_id" | "team_id">,
 ): Promise<IntegrationConfig> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<IntegrationConfig>(
+  return ctx.provider.get<IntegrationConfig>(
     `/v1/integrations/configuration/${params.integration_configuration_id}`,
     queryParams,
   );
 }
 
 async function fetchLogDrains(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   teamId: string | undefined,
 ): Promise<{ drains: LogDrainItem[] }> {
   const queryParams: Record<string, string> = {};
   if (teamId) queryParams["teamId"] = teamId;
-  return ctx.vercel.get<{ drains: LogDrainItem[] }>("/v1/log-drains", queryParams);
+  return ctx.provider.get<{ drains: LogDrainItem[] }>("/v1/log-drains", queryParams);
 }
 
 async function fetchIntegrationLogDrains(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   teamId: string | undefined,
 ): Promise<{ drains: LogDrainItem[] }> {
   // /v1/integrations/log-drains does not exist — use /v2/integrations/log-drains
   const queryParams: Record<string, string> = {};
   if (teamId) queryParams["teamId"] = teamId;
-  const raw = await ctx.vercel.get<LogDrainItem[] | { drains: LogDrainItem[] }>(
+  const raw = await ctx.provider.get<LogDrainItem[] | { drains: LogDrainItem[] }>(
     "/v2/integrations/log-drains",
     queryParams,
   );
@@ -54,13 +55,13 @@ async function fetchIntegrationLogDrains(
 }
 
 async function fetchInstallations(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   teamId: string | undefined,
 ): Promise<{ installations: InstallationItem[] }> {
   // No /v1/installations list endpoint — use /v1/integrations/configurations
   const queryParams: Record<string, string> = { view: "account" };
   if (teamId) queryParams["teamId"] = teamId;
-  const raw = await ctx.vercel.get<InstallationItem[] | { installations: InstallationItem[] }>(
+  const raw = await ctx.provider.get<InstallationItem[] | { installations: InstallationItem[] }>(
     "/v1/integrations/configurations",
     queryParams,
   );
@@ -176,7 +177,7 @@ function buildContent(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const vendorOffboardPrecheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const vendorOffboardPrecheckHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as VendorOffboardPrecheckParams;
   validateRequiredString(params.integration_configuration_id, "integration_configuration_id");
 

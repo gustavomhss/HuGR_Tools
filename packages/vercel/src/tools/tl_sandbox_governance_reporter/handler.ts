@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { SandboxGovernanceReporterInput } from "./schema.js";
 import type {
   SandboxGovernanceReporterParams,
@@ -17,7 +18,7 @@ import { sanitizeForOutput } from "../../formatter/sanitize.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchSandboxes(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id: string; project_id?: string; limit: number },
 ): Promise<SandboxRecord[]> {
   const queryParams: Record<string, string> = {
@@ -25,17 +26,17 @@ async function fetchSandboxes(
     limit: String(params.limit ?? 100),
   };
   if (params.project_id) queryParams["project"] = params.project_id;
-  const response = await ctx.vercel.get<SandboxListResponse>("/v1/sandboxes", queryParams);
+  const response = await ctx.provider.get<SandboxListResponse>("/v1/sandboxes", queryParams);
   return response.sandboxes ?? [];
 }
 
 async function fetchSandboxMetrics(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   sandboxId: string,
   teamId: string,
 ): Promise<SandboxMetrics | null> {
   try {
-    return await ctx.vercel.get<SandboxMetrics>(
+    return await ctx.provider.get<SandboxMetrics>(
       `/v1/sandboxes/${sandboxId}/metrics`,
       { teamId },
     );
@@ -45,10 +46,10 @@ async function fetchSandboxMetrics(
 }
 
 async function fetchTemplates(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   teamId: string,
 ): Promise<SandboxTemplate[]> {
-  const response = await ctx.vercel.get<SandboxTemplateListResponse>(
+  const response = await ctx.provider.get<SandboxTemplateListResponse>(
     "/v1/sandboxes/templates",
     { teamId },
   );
@@ -133,7 +134,7 @@ function computeFleetSummary(groups: TemplateGroup[]): FleetSummary {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const sandboxGovernanceReporterHandler: ToolHandler = async (rawParams, ctx) => {
+export const sandboxGovernanceReporterHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as SandboxGovernanceReporterParams;
   validateRequiredString(params.team_id, "team_id");
   validateRequiredString(params.mode, "mode");

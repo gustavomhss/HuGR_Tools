@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { RouteConfigInspectorInput } from "./schema.js";
 import type {
   RouteConfigInspectorParams,
@@ -20,30 +21,30 @@ const VALID_REDIRECT_CODES = [301, 302, 307, 308];
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchProject(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { project_id: string; team_id?: string },
 ): Promise<ProjectResponse> {
   const qp: Record<string, string> = {};
   if (params.team_id) qp["teamId"] = params.team_id;
-  return ctx.vercel.get<ProjectResponse>(`/v1/projects/${params.project_id}`, qp);
+  return ctx.provider.get<ProjectResponse>(`/v1/projects/${params.project_id}`, qp);
 }
 
 async function fetchProjectRoutes(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { projectId: string; team_id?: string },
 ): Promise<unknown> {
   const qp: Record<string, string> = {};
   if (params.team_id) qp["teamId"] = params.team_id;
-  return ctx.vercel.get<unknown>(`/v1/projects/${params.projectId}/routes`, qp);
+  return ctx.provider.get<unknown>(`/v1/projects/${params.projectId}/routes`, qp);
 }
 
 async function fetchProjectRoute(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { projectId: string; routeId: string; team_id?: string },
 ): Promise<RouteDetail> {
   const qp: Record<string, string> = {};
   if (params.team_id) qp["teamId"] = params.team_id;
-  return ctx.vercel.get<RouteDetail>(
+  return ctx.provider.get<RouteDetail>(
     `/v1/projects/${params.projectId}/routes/${params.routeId}`,
     qp,
   );
@@ -179,7 +180,7 @@ function formatRouteDetail(route: EnrichedRoute): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const routeConfigInspectorHandler: ToolHandler = async (rawParams, ctx) => {
+export const routeConfigInspectorHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as RouteConfigInspectorParams;
   validateRequiredString(params.project_id, "project_id");
 

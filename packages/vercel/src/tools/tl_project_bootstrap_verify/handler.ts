@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { ProjectBootstrapVerifyInput } from "./schema.js";
 import type {
   ProjectBootstrapVerifyParams,
@@ -23,46 +24,46 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchProject(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: ProjectBootstrapVerifyParams,
 ): Promise<ProjectResponse> {
   const q: Record<string, string> = {};
   if (params.team_id) q["teamId"] = params.team_id;
-  return ctx.vercel.get<ProjectResponse>(
+  return ctx.provider.get<ProjectResponse>(
     `/v1/projects/${params.project_id_or_name}`,
     q,
   );
 }
 
 async function fetchEnvVars(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { projectId: string; teamId?: string },
 ): Promise<EnvVarsResponse> {
   const q: Record<string, string> = {};
   if (params.teamId) q["teamId"] = params.teamId;
-  return ctx.vercel.get<EnvVarsResponse>(
+  return ctx.provider.get<EnvVarsResponse>(
     `/v9/projects/${params.projectId}/env`,
     q,
   );
 }
 
 async function fetchProjects(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: ProjectBootstrapVerifyParams,
 ): Promise<ProjectsListResponse> {
   const q: Record<string, string> = { limit: "100" };
   if (params.team_id) q["teamId"] = params.team_id;
-  return ctx.vercel.get<ProjectsListResponse>(`/v9/projects`, q);
+  return ctx.provider.get<ProjectsListResponse>(`/v9/projects`, q);
 }
 
 async function fetchEnvVarDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { projectId: string; envId: string; teamId?: string },
 ): Promise<EnvVarDetail | null> {
   try {
     const q: Record<string, string> = {};
     if (params.teamId) q["teamId"] = params.teamId;
-    return await ctx.vercel.get<EnvVarDetail>(
+    return await ctx.provider.get<EnvVarDetail>(
       `/v1/projects/${params.projectId}/env/${params.envId}`,
       q,
     );
@@ -208,10 +209,10 @@ function buildOutputContent(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const projectBootstrapVerifyHandler: ToolHandler = async (
-  rawParams,
-  ctx,
-) => {
+export const projectBootstrapVerifyHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<VercelClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ProjectBootstrapVerifyParams;
   validateRequiredString(params.project_id_or_name, "project_id_or_name");
 

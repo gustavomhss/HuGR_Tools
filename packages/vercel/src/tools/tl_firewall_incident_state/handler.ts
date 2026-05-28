@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { FirewallIncidentStateInput } from "./schema.js";
 import type {
   FirewallIncidentStateParams,
@@ -37,25 +38,25 @@ function firewallQuery(params: { team_id: string; project_id?: string }): Record
 }
 
 async function fetchAttackStatus(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id: string; project_id?: string },
 ): Promise<AttackStatusRaw> {
-  return ctx.vercel.get<AttackStatusRaw>("/v1/security/firewall/attack-status", firewallQuery(params));
+  return ctx.provider.get<AttackStatusRaw>("/v1/security/firewall/attack-status", firewallQuery(params));
 }
 
 async function fetchFirewallConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id: string; project_id?: string },
 ): Promise<FirewallConfigRaw> {
   // /v1/security/firewall/config only supports PUT/PATCH — use config/active for GET
-  return ctx.vercel.get<FirewallConfigRaw>("/v1/security/firewall/config/active", firewallQuery(params));
+  return ctx.provider.get<FirewallConfigRaw>("/v1/security/firewall/config/active", firewallQuery(params));
 }
 
 async function fetchFirewallBypasses(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id: string; project_id?: string },
 ): Promise<BypassEntry[]> {
-  const response = await ctx.vercel.get<{ bypasses?: BypassEntry[] } | BypassEntry[]>(
+  const response = await ctx.provider.get<{ bypasses?: BypassEntry[] } | BypassEntry[]>(
     "/v1/security/firewall/bypass",
     firewallQuery(params),
   );
@@ -64,12 +65,12 @@ async function fetchFirewallBypasses(
 }
 
 async function fetchFirewallRules(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id: string; project_id?: string },
 ): Promise<FirewallRule[]> {
   // No /v1/security/firewall/rules endpoint exists — extract rules from config/active
   try {
-    const response = await ctx.vercel.get<{ rules?: FirewallRule[] }>(
+    const response = await ctx.provider.get<{ rules?: FirewallRule[] }>(
       "/v1/security/firewall/config/active",
       firewallQuery(params),
     );
@@ -166,7 +167,7 @@ function buildContent(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const firewallIncidentStateHandler: ToolHandler = async (rawParams, ctx) => {
+export const firewallIncidentStateHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as FirewallIncidentStateParams;
   validateRequiredString(params.team_id, "team_id");
 

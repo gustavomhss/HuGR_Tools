@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { ArtifactStorageAuditInput } from "./schema.js";
 import type {
   ArtifactStorageAuditParams,
@@ -16,40 +17,40 @@ import { noDataError, validateRequiredString, isVercelFeatureError, featureNotAv
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchArtifactStatus(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: ArtifactStorageAuditParams,
 ): Promise<ArtifactStatusResponse> {
-  return ctx.vercel.get<ArtifactStatusResponse>("/v8/artifacts/status", {
+  return ctx.provider.get<ArtifactStatusResponse>("/v8/artifacts/status", {
     teamId: params.team_id,
   });
 }
 
 async function fetchTeam(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: ArtifactStorageAuditParams,
 ): Promise<TeamResponse> {
-  return ctx.vercel.get<TeamResponse>(`/v2/teams/${params.team_id}`);
+  return ctx.provider.get<TeamResponse>(`/v2/teams/${params.team_id}`);
 }
 
 async function fetchPrimaryArtifact(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: ArtifactStorageAuditParams,
 ): Promise<ArtifactResponse> {
   const hash = params.artifact_hashes[0];
-  return ctx.vercel.get<ArtifactResponse>(`/v8/artifacts/${hash}`, {
+  return ctx.provider.get<ArtifactResponse>(`/v8/artifacts/${hash}`, {
     teamId: params.team_id,
   });
 }
 
 async function fetchAdditionalArtifacts(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: ArtifactStorageAuditParams,
 ): Promise<ArtifactResponse[]> {
   const hashes = params.artifact_hashes.slice(1, 11); // max 10 additional
   if (hashes.length === 0) return [];
   const results = await Promise.allSettled(
     hashes.map((hash) =>
-      ctx.vercel.get<ArtifactResponse>(`/v8/artifacts/${hash}`, {
+      ctx.provider.get<ArtifactResponse>(`/v8/artifacts/${hash}`, {
         teamId: params.team_id,
       }),
     ),
@@ -111,7 +112,7 @@ function formatSummarySection(stats: StorageStats): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const artifactStorageAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const artifactStorageAuditHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as ArtifactStorageAuditParams;
   validateRequiredString(params.team_id, "team_id");
 

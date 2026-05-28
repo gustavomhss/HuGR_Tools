@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { DeploymentFailureTriageInput } from "./schema.js";
 import type {
   DeploymentFailureTriageParams,
@@ -54,7 +55,7 @@ interface CheckRaw {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchDeployments(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: DeploymentFailureTriageParams,
 ): Promise<{ deployments: DeploymentListItem[] }> {
   const queryParams: Record<string, string> = {
@@ -63,37 +64,37 @@ async function fetchDeployments(
     limit: String(params.limit ?? 5),
   };
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<{ deployments: DeploymentListItem[] }>("/v6/deployments", queryParams);
+  return ctx.provider.get<{ deployments: DeploymentListItem[] }>("/v6/deployments", queryParams);
 }
 
 async function fetchDeploymentDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { id: string; team_id?: string },
 ): Promise<DeploymentDetailRaw> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<DeploymentDetailRaw>(`/v13/deployments/${params.id}`, queryParams);
+  return ctx.provider.get<DeploymentDetailRaw>(`/v13/deployments/${params.id}`, queryParams);
 }
 
 async function fetchChecks(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { deploymentId: string; team_id?: string },
 ): Promise<{ checks: CheckRaw[] }> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<{ checks: CheckRaw[] }>(
+  return ctx.provider.get<{ checks: CheckRaw[] }>(
     `/v1/deployments/${params.deploymentId}/checks`,
     queryParams,
   );
 }
 
 async function fetchAliases(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { projectId: string; team_id?: string },
 ): Promise<{ aliases: AliasItem[] }> {
   const queryParams: Record<string, string> = { projectId: params.projectId, limit: "10" };
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<{ aliases: AliasItem[] }>("/v4/aliases", queryParams);
+  return ctx.provider.get<{ aliases: AliasItem[] }>("/v4/aliases", queryParams);
 }
 
 // ─── Extract / derive helpers ────────────────────────────────────
@@ -185,7 +186,7 @@ function buildTriageReport(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const deploymentFailureTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const deploymentFailureTriageHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as DeploymentFailureTriageParams;
   validateRequiredString(params.project_id_or_name, "project_id_or_name");
 

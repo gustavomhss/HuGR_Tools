@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { LogDrainHealthCheckInput } from "./schema.js";
 import type {
   LogDrainHealthCheckParams,
@@ -13,12 +14,12 @@ import { noDataError, validateRequiredString, isVercelFeatureError, featureNotAv
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchLogDrains(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { teamId?: string | null },
 ): Promise<DrainListItem[]> {
   const queryParams: Record<string, string> = {};
   if (params.teamId) queryParams["teamId"] = params.teamId;
-  const response = await ctx.vercel.get<{ drains: DrainListItem[] }>(
+  const response = await ctx.provider.get<{ drains: DrainListItem[] }>(
     "/v1/log-drains",
     queryParams,
   );
@@ -26,12 +27,12 @@ async function fetchLogDrains(
 }
 
 async function fetchLogDrainDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { drainId: string; teamId?: string | null },
 ): Promise<LogDrainDetail> {
   const queryParams: Record<string, string> = {};
   if (params.teamId) queryParams["teamId"] = params.teamId;
-  return ctx.vercel.get<LogDrainDetail>(
+  return ctx.provider.get<LogDrainDetail>(
     `/v1/log-drains/${params.drainId}`,
     queryParams,
   );
@@ -98,7 +99,7 @@ function formatFleetContextSection(fleet: FleetContext): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const logDrainHealthCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const logDrainHealthCheckHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as LogDrainHealthCheckParams;
   validateRequiredString(params.drain_id, "drain_id");
 

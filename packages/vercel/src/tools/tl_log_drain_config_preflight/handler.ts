@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { LogDrainConfigPreflightInput } from "./schema.js";
 import type {
   LogDrainConfigPreflightParams,
@@ -18,10 +19,10 @@ import { validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchLogDrains(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: LogDrainConfigPreflightParams,
 ): Promise<DrainItem[]> {
-  const raw = await ctx.vercel.get<
+  const raw = await ctx.provider.get<
     { drains?: DrainItem[] } | DrainItem[]
   >("/v1/log-drains", { teamId: params.team_id });
   if (Array.isArray(raw)) return raw;
@@ -29,10 +30,10 @@ async function fetchLogDrains(
 }
 
 async function fetchIntegrations(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: LogDrainConfigPreflightParams,
 ): Promise<IntegrationItem[]> {
-  const raw = await ctx.vercel.get<
+  const raw = await ctx.provider.get<
     { configurations?: IntegrationItem[] } | IntegrationItem[]
   >("/v1/integrations/configurations", { teamId: params.team_id, view: "account" });
   if (Array.isArray(raw)) return raw;
@@ -40,10 +41,10 @@ async function fetchIntegrations(
 }
 
 async function fetchSingleDrain(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { team_id: string; drain_id: string },
 ): Promise<DrainItem> {
-  return ctx.vercel.get<DrainItem>(`/v1/log-drains/${params.drain_id}`, {
+  return ctx.provider.get<DrainItem>(`/v1/log-drains/${params.drain_id}`, {
     teamId: params.team_id,
   });
 }
@@ -142,10 +143,10 @@ function buildPostCreationSection(state: PostCreationState | null): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const logDrainConfigPreflightHandler: ToolHandler = async (
-  rawParams,
-  ctx,
-) => {
+export const logDrainConfigPreflightHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<VercelClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as LogDrainConfigPreflightParams;
   validateRequiredString(params.team_id, "team_id");
 

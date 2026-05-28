@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { BillingAnalysisInput } from "./schema.js";
 import type {
   BillingAnalysisParams,
@@ -21,7 +22,7 @@ import { noDataError, validateRequiredString, isVercelFeatureError, featureNotAv
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchBillingCharges(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: BillingAnalysisParams,
 ): Promise<BillingChargesResponse> {
   // Vercel API requires 'from' and 'to' as ISO 8601 datetime strings
@@ -33,24 +34,24 @@ async function fetchBillingCharges(
     from: params.start_date ?? thirtyDaysAgo.toISOString(),
     to: params.end_date ?? now.toISOString(),
   };
-  return ctx.vercel.get<BillingChargesResponse>("/v1/billing/charges", q);
+  return ctx.provider.get<BillingChargesResponse>("/v1/billing/charges", q);
 }
 
 async function fetchContractCommitments(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: BillingAnalysisParams,
 ): Promise<ContractCommitmentsResponse> {
-  return ctx.vercel.get<ContractCommitmentsResponse>(
+  return ctx.provider.get<ContractCommitmentsResponse>(
     "/v1/billing/contract-commitments",
     { teamId: params.team_id },
   );
 }
 
 async function fetchTeam(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: BillingAnalysisParams,
 ): Promise<TeamInfo> {
-  return ctx.vercel.get<TeamInfo>(`/v2/teams/${params.team_id}`);
+  return ctx.provider.get<TeamInfo>(`/v2/teams/${params.team_id}`);
 }
 
 // ─── Compute helpers ─────────────────────────────────────────────
@@ -149,7 +150,7 @@ function buildCommitmentsTable(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const billingAnalysisHandler: ToolHandler = async (rawParams, ctx) => {
+export const billingAnalysisHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as BillingAnalysisParams;
   validateRequiredString(params.team_id, "team_id");
 

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { AccessPermissionsAuditInput } from "./schema.js";
 import type {
   AccessPermissionsAuditParams,
@@ -16,10 +17,10 @@ import { noDataError, validateRequiredString, isVercelFeatureError, featureNotAv
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchTeamMembers(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { teamId: string },
 ): Promise<TeamMembersResponse> {
-  const resp = await ctx.vercel.get<TeamMembersResponse | unknown[]>(
+  const resp = await ctx.provider.get<TeamMembersResponse | unknown[]>(
     `/v1/teams/${params.teamId}/members`,
     { limit: "100" },
   );
@@ -31,21 +32,21 @@ async function fetchTeamMembers(
 }
 
 async function fetchAccessGroups(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { teamId: string },
 ): Promise<AccessGroupsResponse> {
-  return ctx.vercel.get<AccessGroupsResponse>(
+  return ctx.provider.get<AccessGroupsResponse>(
     `/v1/access-groups`,
     { teamId: params.teamId, limit: "100" },
   );
 }
 
 async function fetchAccessGroupDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { teamId: string; groupId: string },
 ): Promise<AccessGroupDetail | null> {
   try {
-    return await ctx.vercel.get<AccessGroupDetail>(
+    return await ctx.provider.get<AccessGroupDetail>(
       `/v1/access-groups/${params.groupId}`,
       { teamId: params.teamId },
     );
@@ -55,11 +56,11 @@ async function fetchAccessGroupDetail(
 }
 
 async function fetchAccessGroupMembers(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { teamId: string; groupId: string },
 ): Promise<AccessGroupMember[]> {
   try {
-    const resp = await ctx.vercel.get<AccessGroupMembersResponse>(
+    const resp = await ctx.provider.get<AccessGroupMembersResponse>(
       `/v1/access-groups/${params.groupId}/members`,
       { teamId: params.teamId, limit: "100" },
     );
@@ -145,7 +146,7 @@ function computeGhostSweep(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const accessPermissionsAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const accessPermissionsAuditHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as AccessPermissionsAuditParams;
   validateRequiredString(params.team_id, "team_id");
   const mode = params.mode ?? "quarterly_audit";

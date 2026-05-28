@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { BrokenEnvRecoveryCheckInput } from "./schema.js";
 import type { BrokenEnvRecoveryCheckParams } from "./types.js";
 import type {
@@ -19,31 +20,31 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchEnvVars(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { project_id_or_name: string; team_id?: string },
 ): Promise<EnvVarsResponse> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<EnvVarsResponse>(
+  return ctx.provider.get<EnvVarsResponse>(
     `/v9/projects/${params.project_id_or_name}/env`,
     queryParams,
   );
 }
 
 async function fetchProject(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { project_id_or_name: string; team_id?: string },
 ): Promise<ProjectResponse> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<ProjectResponse>(
+  return ctx.provider.get<ProjectResponse>(
     `/v1/projects/${params.project_id_or_name}`,
     queryParams,
   );
 }
 
 async function fetchLatestDeployment(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { projectId: string; target: string; team_id?: string },
 ): Promise<DeploymentsListResponse> {
   const queryParams: Record<string, string> = {
@@ -52,17 +53,17 @@ async function fetchLatestDeployment(
     limit: "1",
   };
   if (params.team_id) queryParams["teamId"] = params.team_id;
-  return ctx.vercel.get<DeploymentsListResponse>("/v6/deployments", queryParams);
+  return ctx.provider.get<DeploymentsListResponse>("/v6/deployments", queryParams);
 }
 
 async function fetchDeploymentDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: { deploymentId: string; team_id?: string },
 ): Promise<DeploymentDetail | null> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["teamId"] = params.team_id;
   try {
-    return await ctx.vercel.get<DeploymentDetail>(
+    return await ctx.provider.get<DeploymentDetail>(
       `/v13/deployments/${params.deploymentId}`,
       queryParams,
     );
@@ -178,7 +179,7 @@ function computeRecoveryReport(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const brokenEnvRecoveryCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const brokenEnvRecoveryCheckHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as BrokenEnvRecoveryCheckParams;
   validateRequiredString(params.project_id_or_name, "project_id_or_name");
   validateRequiredString(params.env_var_key, "env_var_key");

@@ -11,8 +11,8 @@
  */
 
 import { describe, it, expect, beforeAll } from "vitest";
-import { VercelClient } from "../../vercel/client.js";
-import type { ToolContext } from "../../server.js";
+import { VercelClient } from "../../adapter/client.js";
+import type { ToolContext } from "@hugr/kernel/tool";
 import type { ToolResult } from "../../types/index.js";
 
 // Import all 40 handlers
@@ -104,8 +104,9 @@ beforeAll(() => {
     throw new Error("VERCEL_TOKEN environment variable is required");
   }
   ctx = {
-    vercel: new VercelClient({ apiToken: VERCEL_TOKEN }),
-    user: { id: "test", tier: "enterprise", vercelToken: VERCEL_TOKEN },
+    provider: new VercelClient({ apiToken: VERCEL_TOKEN }),
+    user: { id: "test", plan: "enterprise" as const, scopes: [] },
+    clock: { now: () => Date.now() },
   };
 });
 

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { VercelClient } from "../../adapter/client.js";
 import { FlagStaleAuditInput } from "./schema.js";
 import type {
   FlagStaleAuditParams,
@@ -32,44 +33,44 @@ async function runWithConcurrency<T>(
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchProjects(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   params: FlagStaleAuditParams,
 ): Promise<ProjectsResponse> {
-  return ctx.vercel.get<ProjectsResponse>("/v9/projects", {
+  return ctx.provider.get<ProjectsResponse>("/v9/projects", {
     teamId: params.team_id,
     limit: String(params.project_limit ?? 100),
   });
 }
 
 async function fetchFlagsForProject(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   projectId: string,
   teamId: string,
 ): Promise<FlagsResponse> {
-  return ctx.vercel.get<FlagsResponse>(
+  return ctx.provider.get<FlagsResponse>(
     `/v1/projects/${projectId}/feature-flags/flags`,
     { teamId },
   );
 }
 
 async function fetchFlagDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   projectId: string,
   flagId: string,
   teamId: string,
 ): Promise<FlagDetailResponse> {
-  return ctx.vercel.get<FlagDetailResponse>(
+  return ctx.provider.get<FlagDetailResponse>(
     `/v1/projects/${projectId}/feature-flags/flags/${flagId}`,
     { teamId },
   );
 }
 
 async function fetchFlagAnalytics(
-  ctx: ToolContext,
+  ctx: ToolContext<VercelClient>,
   projectId: string,
   teamId: string,
 ): Promise<FlagAnalyticsResponse> {
-  return ctx.vercel.get<FlagAnalyticsResponse>(
+  return ctx.provider.get<FlagAnalyticsResponse>(
     `/v1/projects/${projectId}/feature-flags/analytics`,
     { teamId },
   );
@@ -176,7 +177,7 @@ function buildProjectSummary(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const flagStaleAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const flagStaleAuditHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<VercelClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as FlagStaleAuditParams;
   validateRequiredString(params.team_id, "team_id");
   const threshold = params.stale_days_threshold ?? 90;
