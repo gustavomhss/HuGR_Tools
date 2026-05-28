@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import type {
   TenantHostnameReadinessParams,
   ZoneResponse,
@@ -18,42 +19,42 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchZone(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<ZoneResponse> {
-  return (await ctx.cloudflare.get<unknown>(
+  return (await ctx.provider.get<unknown>(
     `/zones/${zoneId}`, {},
   )) as unknown as ZoneResponse;
 }
 
 async function fetchCustomHostnames(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
   hostname: string,
 ): Promise<CustomHostnamesResponse> {
   const query: Record<string, string> = { hostname };
-  return (await ctx.cloudflare.get<unknown>(
+  return (await ctx.provider.get<unknown>(
     `/zones/${zoneId}/custom_hostnames`,
     query,
   )) as unknown as CustomHostnamesResponse;
 }
 
 async function fetchFallbackOrigin(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<FallbackOriginResponse> {
-  return (await ctx.cloudflare.get<unknown>(
+  return (await ctx.provider.get<unknown>(
     `/zones/${zoneId}/custom_hostnames/fallback_origin`,
     {},
   )) as unknown as FallbackOriginResponse;
 }
 
 async function fetchCustomHostnameDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
   id: string,
 ): Promise<CustomHostnameDetailResponse> {
-  return (await ctx.cloudflare.get<unknown>(
+  return (await ctx.provider.get<unknown>(
     `/zones/${zoneId}/custom_hostnames/${id}`,
     {},
   )) as unknown as CustomHostnameDetailResponse;
@@ -245,7 +246,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const tenantHostnameReadinessHandler: ToolHandler = async (rawParams, ctx) => {
+export const tenantHostnameReadinessHandler = async (
+  rawParams: TenantHostnameReadinessParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as TenantHostnameReadinessParams;
 
   // ── Step 1: Fetch zone first (CRITICAL — c2/c3 must not run if this fails)

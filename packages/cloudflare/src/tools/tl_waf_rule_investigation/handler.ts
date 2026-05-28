@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { WafRuleInvestigationInput } from "./schema.js";
 import type { WafRuleInvestigationParams } from "./types.js";
 import type {
@@ -12,39 +12,39 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchPackages(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<WafPackage[]>> {
-  return ctx.cloudflare.get<WafPackage[]>(`/zones/${zoneId}/firewall/waf/packages`);
+  return ctx.provider.get<WafPackage[]>(`/zones/${zoneId}/firewall/waf/packages`);
 }
 
 async function fetchGroups(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
   packageId: string,
 ): Promise<CloudflareResponse<RuleGroup[]>> {
-  return ctx.cloudflare.get<RuleGroup[]>(
+  return ctx.provider.get<RuleGroup[]>(
     `/zones/${zoneId}/firewall/waf/packages/${packageId}/groups`,
   );
 }
 
 async function fetchRulesets(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<ManagedRuleset[]>> {
-  return ctx.cloudflare.get<ManagedRuleset[]>(`/zones/${zoneId}/rulesets`);
+  return ctx.provider.get<ManagedRuleset[]>(`/zones/${zoneId}/rulesets`);
 }
 
 async function fetchOverrides(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<WafOverride[]>> {
-  return ctx.cloudflare.get<WafOverride[]>(`/zones/${zoneId}/firewall/waf/overrides`);
+  return ctx.provider.get<WafOverride[]>(`/zones/${zoneId}/firewall/waf/overrides`);
 }
 
 // ─── Transform helpers ───────────────────────────────────────────
@@ -181,7 +181,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const wafRuleInvestigationHandler: ToolHandler = async (rawParams, ctx) => {
+export const wafRuleInvestigationHandler = async (
+  rawParams: WafRuleInvestigationParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as WafRuleInvestigationParams;
 
   // Step 1: Phase 1 — parallel fetch of c1, c3, c4

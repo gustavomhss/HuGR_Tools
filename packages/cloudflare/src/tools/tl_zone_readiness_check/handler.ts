@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { ZoneReadinessCheckInput } from "./schema.js";
 import type {
   ZoneReadinessCheckParams,
@@ -15,12 +15,12 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchZones(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: ZoneReadinessCheckParams,
 ): Promise<CloudflareResponse<ZoneApiResult[]>> {
   const queryParams: Record<string, string> = {
@@ -30,28 +30,28 @@ async function fetchZones(
   if (params.account_id) {
     queryParams["account.id"] = params.account_id;
   }
-  return ctx.cloudflare.get<ZoneApiResult[]>("/zones", queryParams);
+  return ctx.provider.get<ZoneApiResult[]>("/zones", queryParams);
 }
 
 async function fetchDnsRecords(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<DnsRecordApiResult[]>> {
-  return ctx.cloudflare.get<DnsRecordApiResult[]>(`/zones/${zoneId}/dns_records`, { per_page: "1000" });
+  return ctx.provider.get<DnsRecordApiResult[]>(`/zones/${zoneId}/dns_records`, { per_page: "1000" });
 }
 
 async function fetchDnssec(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<unknown>> {
-  return ctx.cloudflare.get<unknown>(`/zones/${zoneId}/dnssec`);
+  return ctx.provider.get<unknown>(`/zones/${zoneId}/dnssec`);
 }
 
 async function fetchSecondaryDns(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<unknown>> {
-  return ctx.cloudflare.get<unknown>(`/zones/${zoneId}/secondary_dns/incoming`);
+  return ctx.provider.get<unknown>(`/zones/${zoneId}/secondary_dns/incoming`);
 }
 
 // ─── Transform helpers ───────────────────────────────────────────
@@ -268,7 +268,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const zoneReadinessCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const zoneReadinessCheckHandler = async (
+  rawParams: ZoneReadinessCheckParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ZoneReadinessCheckParams;
 
   // Step 1: Fetch zones (c1 — CRITICAL, sequential)
