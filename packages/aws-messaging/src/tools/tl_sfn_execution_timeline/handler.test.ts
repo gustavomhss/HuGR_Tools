@@ -9,10 +9,12 @@ vi.mock("@aws-sdk/client-sfn", () => ({
 
 function makeCtx() {
   return {
-    sns: { send: vi.fn() },
-    sqs: { send: vi.fn() },
-    eventbridge: { send: vi.fn() },
-    sfn: { send: vi.fn() },
+    provider: {
+      eventbridge: { send: vi.fn() },
+      sfn: { send: vi.fn() },
+      sns: { send: vi.fn() },
+      sqs: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -22,7 +24,7 @@ describe("sfnExecutionTimelineHandler", () => {
 
   it("returns execution timeline", async () => {
     const ctx = makeCtx();
-    ctx.sfn.send
+    ctx.provider.sfn.send
       .mockResolvedValueOnce({
         executions: [{
           executionArn: "arn:exec:1", name: "exec-001", status: "SUCCEEDED",

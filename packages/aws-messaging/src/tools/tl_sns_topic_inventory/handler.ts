@@ -1,14 +1,15 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsMessagingProvider } from "../../adapter/client.js";
 import type { SnsTopicInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListTopicsCommand, GetTopicAttributesCommand } from "@aws-sdk/client-sns";
 
-export const snsTopicInventoryHandler: ToolHandler = async (rawParams, ctx) => {
+export const snsTopicInventoryHandler: (params: unknown, ctx: ToolContext<AwsMessagingProvider>) => Promise<ToolResult> = async (rawParams, ctx) => {
   const params = rawParams as unknown as SnsTopicInventoryParams;
 
-  const topicsResp = await ctx.sns.send(new ListTopicsCommand({}));
+  const topicsResp = await ctx.provider.sns.send(new ListTopicsCommand({}));
   const topics = topicsResp.Topics ?? [];
   if (topics.length === 0) throw noDataError("SNS topics", "this account/region");
 
@@ -19,7 +20,7 @@ export const snsTopicInventoryHandler: ToolHandler = async (rawParams, ctx) => {
   for (const topic of shown) {
     const arn = topic.TopicArn ?? "";
     const name = sanitizeForOutput(arn.split(":").pop() ?? "");
-    const attrsResp = await ctx.sns.send(new GetTopicAttributesCommand({ TopicArn: arn }));
+    const attrsResp = await ctx.provider.sns.send(new GetTopicAttributesCommand({ TopicArn: arn }));
     const attrs = attrsResp.Attributes ?? {};
     const confirmed = attrs.SubscriptionsConfirmed ?? "0";
     const pending = attrs.SubscriptionsPending ?? "0";

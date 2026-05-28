@@ -9,10 +9,12 @@ vi.mock("@aws-sdk/client-sqs", () => ({
 
 function makeCtx() {
   return {
-    sns: { send: vi.fn() },
-    sqs: { send: vi.fn() },
-    eventbridge: { send: vi.fn() },
-    sfn: { send: vi.fn() },
+    provider: {
+      eventbridge: { send: vi.fn() },
+      sfn: { send: vi.fn() },
+      sns: { send: vi.fn() },
+      sqs: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -22,7 +24,7 @@ describe("dlqOverflowAlertHandler", () => {
 
   it("returns DLQ overflow info", async () => {
     const ctx = makeCtx();
-    ctx.sqs.send
+    ctx.provider.sqs.send
       .mockResolvedValueOnce({ QueueUrls: ["https://sqs.us-east-1.amazonaws.com/123/my-dlq"] })
       .mockResolvedValueOnce({ Attributes: { ApproximateNumberOfMessages: "25" } });
 

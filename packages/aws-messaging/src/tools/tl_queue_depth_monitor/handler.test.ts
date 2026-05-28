@@ -9,10 +9,12 @@ vi.mock("@aws-sdk/client-sqs", () => ({
 
 function makeCtx() {
   return {
-    sns: { send: vi.fn() },
-    sqs: { send: vi.fn() },
-    eventbridge: { send: vi.fn() },
-    sfn: { send: vi.fn() },
+    provider: {
+      eventbridge: { send: vi.fn() },
+      sfn: { send: vi.fn() },
+      sns: { send: vi.fn() },
+      sqs: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -22,7 +24,7 @@ describe("queueDepthMonitorHandler", () => {
 
   it("returns queue depths with alert", async () => {
     const ctx = makeCtx();
-    ctx.sqs.send
+    ctx.provider.sqs.send
       .mockResolvedValueOnce({ QueueUrls: ["https://sqs.us-east-1.amazonaws.com/123/queue-a"] })
       .mockResolvedValueOnce({ Attributes: { ApproximateNumberOfMessages: "500", ApproximateNumberOfMessagesNotVisible: "20" } });
 
@@ -33,7 +35,7 @@ describe("queueDepthMonitorHandler", () => {
 
   it("throws noDataError when no queues", async () => {
     const ctx = makeCtx();
-    ctx.sqs.send.mockResolvedValueOnce({ QueueUrls: [] });
+    ctx.provider.sqs.send.mockResolvedValueOnce({ QueueUrls: [] });
     await expect(queueDepthMonitorHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

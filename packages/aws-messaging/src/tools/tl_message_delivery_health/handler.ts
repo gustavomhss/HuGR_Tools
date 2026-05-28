@@ -1,10 +1,11 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsMessagingProvider } from "../../adapter/client.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListQueuesCommand, GetQueueAttributesCommand } from "@aws-sdk/client-sqs";
 
-export const messageDeliveryHealthHandler: ToolHandler = async (_rawParams, ctx) => {
-  const queuesResp = await ctx.sqs.send(new ListQueuesCommand({}));
+export const messageDeliveryHealthHandler: (params: unknown, ctx: ToolContext<AwsMessagingProvider>) => Promise<ToolResult> = async (_rawParams, ctx) => {
+  const queuesResp = await ctx.provider.sqs.send(new ListQueuesCommand({}));
   const urls = queuesResp.QueueUrls ?? [];
 
   const sections: string[] = [];
@@ -12,7 +13,7 @@ export const messageDeliveryHealthHandler: ToolHandler = async (_rawParams, ctx)
 
   for (const url of urls) {
     const name = sanitizeForOutput(url.split("/").pop() ?? "");
-    const attrsResp = await ctx.sqs.send(
+    const attrsResp = await ctx.provider.sqs.send(
       new GetQueueAttributesCommand({ QueueUrl: url, AttributeNames: ["All"] }),
     );
     const a = attrsResp.Attributes ?? {};
