@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 import { RfiScopingInput } from "./schema.js";
 import type {
   RfiScopingParams,
@@ -11,49 +12,48 @@ import type {
 } from "./types.js";
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 void RfiScopingInput;
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchEvents(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: RfiScopingParams,
 ): Promise<CloudflareResponse<CloudforceOneEvent[]>> {
   const queryParams: Record<string, string> = {
     per_page: String(params.page_size ?? 25),
   };
-  return ctx.cloudflare.get<CloudforceOneEvent[]>(
+  return ctx.provider.get<CloudforceOneEvent[]>(
     `/accounts/${params.account_id}/cloudforce-one/events`,
     queryParams,
   );
 }
 
 async function fetchOpenRfis(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: RfiScopingParams,
 ): Promise<CloudflareResponse<CloudforceOneRfi[]>> {
-  return ctx.cloudflare.post<CloudforceOneRfi[]>(
+  return ctx.provider.post<CloudforceOneRfi[]>(
     `/accounts/${params.account_id}/cloudforce-one/requests`,
     { status: "open", per_page: params.page_size ?? 25 },
   );
 }
 
 async function fetchRequestTypes(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: RfiScopingParams,
 ): Promise<CloudflareResponse<RequestType[]>> {
-  return ctx.cloudflare.get<RequestType[]>(
+  return ctx.provider.get<RequestType[]>(
     `/accounts/${params.account_id}/cloudforce-one/requests/types`,
   );
 }
 
 async function fetchConstants(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: RfiScopingParams,
 ): Promise<CloudflareResponse<RfiConstants>> {
-  return ctx.cloudflare.get<RfiConstants>(
+  return ctx.provider.get<RfiConstants>(
     `/accounts/${params.account_id}/cloudforce-one/requests/constants`,
   );
 }
@@ -156,8 +156,10 @@ function buildRequestTypesSection(types: RequestType[], levels: PriorityLevel[])
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const rfiScopingHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as RfiScopingParams;
+export const rfiScopingHandler = async (
+  params: RfiScopingParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // Step 1: Fetch data (Tier B — parallel with allSettled)
   const [r1, r2, r3, r4] = await Promise.allSettled([

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { rfiScopingHandler } from "./handler.js";
-import { CloudflareClient } from "../../cloudflare/client.js";
-import type { ToolContext } from "../../server.js";
+import { CloudflareClient } from "../../adapter/client";
+import type { ToolContext } from "@hugr/kernel/tool";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 const originalFetch = globalThis.fetch;
@@ -20,7 +20,7 @@ function mockCfApi() {
 }
 
 function makeCtx(): ToolContext {
-  return { cloudflare: new CloudflareClient({ apiToken: "test-token-long-enough-for-validation-check" }) };
+  return { provider: new CloudflareClient({ apiToken: "test-token-long-enough-for-validation-check" }) };
 }
 
 describe("tl_rfi_scoping", () => {

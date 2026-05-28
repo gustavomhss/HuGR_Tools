@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import type {
   SslValidationDiagnosisParams,
   CustomHostnameListItem,
@@ -19,37 +20,37 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchCustomHostnames(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
   perPage: number,
 ): Promise<CustomHostnameListResponse> {
   const query: Record<string, string> = { per_page: String(perPage) };
-  return (await ctx.cloudflare.get<CustomHostnameListResponse["result"]>(
+  return (await ctx.provider.get<CustomHostnameListResponse["result"]>(
     `/zones/${zoneId}/custom_hostnames`, query,
   )) as unknown as CustomHostnameListResponse;
 }
 
 async function fetchCustomHostnameDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
   hostnameId: string,
 ): Promise<CustomHostnameDetailResponse> {
-  return (await ctx.cloudflare.get<CustomHostnameDetailResponse["result"]>(
+  return (await ctx.provider.get<CustomHostnameDetailResponse["result"]>(
     `/zones/${zoneId}/custom_hostnames/${hostnameId}`,
   )) as unknown as CustomHostnameDetailResponse;
 }
 
 async function fetchAccountDetails(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<AccountResponse> {
-  return (await ctx.cloudflare.get<AccountResponse["result"]>(
+  return (await ctx.provider.get<AccountResponse["result"]>(
     `/accounts/${accountId}`,
   )) as unknown as AccountResponse;
 }
 
 async function fetchAllHostnameDetails(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
   hostnames: PendingHostname[],
 ): Promise<Map<string, CustomHostnameDetailResult | null>> {
@@ -297,8 +298,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const sslValidationDiagnosisHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as SslValidationDiagnosisParams;
+export const sslValidationDiagnosisHandler = async (
+  params: SslValidationDiagnosisParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // Step 1: Fetch c1 (critical) and c3 (enrichment) in parallel
   const [c1Result, c3Result] = await Promise.allSettled([

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 import { SearchRelevanceDiagnosisInput } from "./schema.js";
 import type {
   SearchRelevanceDiagnosisParams,
@@ -14,34 +15,33 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 void SearchRelevanceDiagnosisInput;
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchAiSearchResults(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: SearchRelevanceDiagnosisParams,
 ): Promise<CloudflareResponse<AiSearchResponse["result"]>> {
   const body = { query: params.queries[0], top_k: params.top_k };
-  return ctx.cloudflare.post<AiSearchResponse["result"]>(
+  return ctx.provider.post<AiSearchResponse["result"]>(
     `/accounts/${params.account_id}/ai-search/instances/${params.instance_id}/search`,
     body,
   );
 }
 
 async function fetchAiSearchStats(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: SearchRelevanceDiagnosisParams,
 ): Promise<CloudflareResponse<AiSearchStatsResponse["result"]>> {
-  return ctx.cloudflare.get<AiSearchStatsResponse["result"]>(
+  return ctx.provider.get<AiSearchStatsResponse["result"]>(
     `/accounts/${params.account_id}/ai-search/instances/${params.instance_id}/stats`,
   );
 }
 
 async function fetchVectorizeQuery(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: SearchRelevanceDiagnosisParams,
 ): Promise<CloudflareResponse<VectorizeQueryResponse["result"]>> {
   const body = {
@@ -50,26 +50,26 @@ async function fetchVectorizeQuery(
     returnValues: false,
     returnMetadata: params.return_metadata ? "all" : "none",
   };
-  return ctx.cloudflare.post<VectorizeQueryResponse["result"]>(
+  return ctx.provider.post<VectorizeQueryResponse["result"]>(
     `/accounts/${params.account_id}/vectorize/v2/indexes/${params.index_name}/query`,
     body,
   );
 }
 
 async function fetchVectorizeMetadataList(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: SearchRelevanceDiagnosisParams,
 ): Promise<CloudflareResponse<MetadataIndexItem[]>> {
-  return ctx.cloudflare.get<MetadataIndexItem[]>(
+  return ctx.provider.get<MetadataIndexItem[]>(
     `/accounts/${params.account_id}/vectorize/v2/indexes/${params.index_name}/metadata_index/list`,
   );
 }
 
 async function fetchVectorizeIndexList(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: SearchRelevanceDiagnosisParams,
 ): Promise<CloudflareResponse<VectorizeIndexItem[]>> {
-  return ctx.cloudflare.get<VectorizeIndexItem[]>(
+  return ctx.provider.get<VectorizeIndexItem[]>(
     `/accounts/${params.account_id}/vectorize/v2/indexes`,
   );
 }
@@ -161,8 +161,10 @@ function buildRootCauseDiagnosis(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const searchRelevanceDiagnosisHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as SearchRelevanceDiagnosisParams;
+export const searchRelevanceDiagnosisHandler = async (
+  params: SearchRelevanceDiagnosisParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // ── Step 1: Fetch data (parallel) ───────────────────────────
   const [r1, r2, r3, r4, r5] = await Promise.allSettled([

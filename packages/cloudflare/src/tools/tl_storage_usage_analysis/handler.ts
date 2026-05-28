@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import type {
   StorageUsageAnalysisParams,
   RawVideo,
@@ -66,19 +67,19 @@ interface FinalReport {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchStorageUsage(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: StorageUsageAnalysisParams,
 ): Promise<StorageUsageApiResponse> {
   const queryParams: Record<string, string> = {};
   if (params.creator) queryParams.creator = params.creator;
-  return (await ctx.cloudflare.get<unknown>(
+  return (await ctx.provider.get<unknown>(
     `/accounts/${params.account_id}/stream/storage-usage`,
     queryParams,
   )) as unknown as StorageUsageApiResponse;
 }
 
 async function fetchVideoList(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: StorageUsageAnalysisParams,
 ): Promise<VideoListApiResponse> {
   const queryParams: Record<string, string> = {
@@ -88,17 +89,17 @@ async function fetchVideoList(
   if (params.creator) queryParams.creator = params.creator;
   if (params.start_date) queryParams.after = params.start_date;
   if (params.end_date) queryParams.before = params.end_date;
-  return (await ctx.cloudflare.get<unknown>(
+  return (await ctx.provider.get<unknown>(
     `/accounts/${params.account_id}/stream`,
     queryParams,
   )) as unknown as VideoListApiResponse;
 }
 
 async function fetchAccountInfo(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: StorageUsageAnalysisParams,
 ): Promise<AccountApiResponse> {
-  return (await ctx.cloudflare.get<unknown>(
+  return (await ctx.provider.get<unknown>(
     `/accounts/${params.account_id}`,
   )) as unknown as AccountApiResponse;
 }
@@ -468,8 +469,10 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const storageUsageAnalysisHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as StorageUsageAnalysisParams;
+export const storageUsageAnalysisHandler = async (
+  params: StorageUsageAnalysisParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // Step 1: Fetch (parallel — Tier B)
   const [r1, r2, r3] = await Promise.allSettled([

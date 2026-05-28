@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import type {
   SpectrumProxyAuditParams,
   RawSpectrumApp,
@@ -18,32 +19,32 @@ import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatt
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchZone(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<ZoneResponse> {
-  return (await ctx.cloudflare.get<ZoneResponse["result"]>(`/zones/${zoneId}`)) as unknown as ZoneResponse;
+  return (await ctx.provider.get<ZoneResponse["result"]>(`/zones/${zoneId}`)) as unknown as ZoneResponse;
 }
 
 async function fetchSpectrumApps(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<SpectrumAppsListResponse> {
-  return (await ctx.cloudflare.get<SpectrumAppsListResponse["result"]>(`/zones/${zoneId}/spectrum/apps`)) as unknown as SpectrumAppsListResponse;
+  return (await ctx.provider.get<SpectrumAppsListResponse["result"]>(`/zones/${zoneId}/spectrum/apps`)) as unknown as SpectrumAppsListResponse;
 }
 
 async function fetchReferenceApp(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
   appId: string,
 ): Promise<SpectrumAppDetailResponse> {
-  return (await ctx.cloudflare.get<SpectrumAppDetailResponse["result"]>(`/zones/${zoneId}/spectrum/apps/${appId}`)) as unknown as SpectrumAppDetailResponse;
+  return (await ctx.provider.get<SpectrumAppDetailResponse["result"]>(`/zones/${zoneId}/spectrum/apps/${appId}`)) as unknown as SpectrumAppDetailResponse;
 }
 
 async function fetchAnalytics(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<AnalyticsResponse> {
-  return (await ctx.cloudflare.get<AnalyticsResponse["result"]>(
+  return (await ctx.provider.get<AnalyticsResponse["result"]>(
     `/zones/${zoneId}/spectrum/analytics/aggregate/current`,
   )) as unknown as AnalyticsResponse;
 }
@@ -212,8 +213,10 @@ function buildAnalyticsSection(summary: AnalyticsSummary | null): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const spectrumProxyAuditHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as SpectrumProxyAuditParams;
+export const spectrumProxyAuditHandler = async (
+  params: SpectrumProxyAuditParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // Step 1: Fetch c1, c2, c4 in parallel — c3 depends on c2
   const [zoneResult, appsResult, analyticsResult] = await Promise.allSettled([

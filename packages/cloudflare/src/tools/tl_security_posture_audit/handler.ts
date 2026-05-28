@@ -1,6 +1,7 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 import { SecurityPostureAuditInput } from "./schema.js";
 import type {
   SecurityPostureAuditParams,
@@ -16,14 +17,13 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 void SecurityPostureAuditInput;
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchZones(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: SecurityPostureAuditParams,
 ): Promise<CloudflareResponse<ZoneRecord[]>> {
   const queryParams: Record<string, string> = {
@@ -31,34 +31,34 @@ async function fetchZones(
   };
   if (params.zone_name_filter) queryParams.name = params.zone_name_filter;
   if (params.per_page) queryParams.per_page = String(params.per_page);
-  return ctx.cloudflare.get<ZoneRecord[]>("/zones", queryParams);
+  return ctx.provider.get<ZoneRecord[]>("/zones", queryParams);
 }
 
 async function fetchCertificatePacks(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<CertPack[]>> {
-  return ctx.cloudflare.get<CertPack[]>(`/zones/${zoneId}/ssl/certificate_packs`);
+  return ctx.provider.get<CertPack[]>(`/zones/${zoneId}/ssl/certificate_packs`);
 }
 
 async function fetchRulesets(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<RulesetRecord[]>> {
-  return ctx.cloudflare.get<RulesetRecord[]>(`/zones/${zoneId}/rulesets`);
+  return ctx.provider.get<RulesetRecord[]>(`/zones/${zoneId}/rulesets`);
 }
 
 async function fetchAccountLists(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<ListRecord[]>> {
-  return ctx.cloudflare.get<ListRecord[]>(`/accounts/${accountId}/rules/lists`);
+  return ctx.provider.get<ListRecord[]>(`/accounts/${accountId}/rules/lists`);
 }
 
 // ─── Per-zone fetch with error isolation ─────────────────────────
 
 async function fetchZoneCerts(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zones: ZoneRecord[],
 ): Promise<Map<string, CertPack[]>> {
   const certsByZone = new Map<string, CertPack[]>();
@@ -77,7 +77,7 @@ async function fetchZoneCerts(
 }
 
 async function fetchZoneRulesets(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zones: ZoneRecord[],
 ): Promise<Map<string, RulesetRecord[]>> {
   const rulesetsByZone = new Map<string, RulesetRecord[]>();
@@ -227,8 +227,10 @@ function sortWafRows(rows: WafCoverageRow[]): WafCoverageRow[] {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const securityPostureAuditHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as SecurityPostureAuditParams;
+export const securityPostureAuditHandler = async (
+  params: SecurityPostureAuditParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // ── Step 1: Fetch zones (CRITICAL) ──────────────────────────
   const zonesResponse = await fetchZones(ctx, params);

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 import { ResourceCatalogReviewInput } from "./schema.js";
 import type {
   ResourceCatalogReviewParams,
@@ -14,36 +15,35 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 void ResourceCatalogReviewInput;
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchApplicationList(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<ApplicationListItem[]>> {
-  return ctx.cloudflare.get<ApplicationListItem[]>(
+  return ctx.provider.get<ApplicationListItem[]>(
     `/accounts/${accountId}/resource-library/applications`,
   );
 }
 
 async function fetchApplicationDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   appId: string,
 ): Promise<CloudflareResponse<ApplicationDetailResponse["result"]>> {
-  return ctx.cloudflare.get<ApplicationDetailResponse["result"]>(
+  return ctx.provider.get<ApplicationDetailResponse["result"]>(
     `/accounts/${accountId}/resource-library/applications/${appId}`,
   );
 }
 
 async function fetchAccount(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<AccountResponse["result"]>> {
-  return ctx.cloudflare.get<AccountResponse["result"]>(
+  return ctx.provider.get<AccountResponse["result"]>(
     `/accounts/${accountId}`,
   );
 }
@@ -97,8 +97,10 @@ function deriveAccountInfo(response: CloudflareResponse<AccountResponse["result"
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const resourceCatalogReviewHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ResourceCatalogReviewParams;
+export const resourceCatalogReviewHandler = async (
+  params: ResourceCatalogReviewParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const threshold = params.staleness_threshold_days;
 
   // Step 1: Fetch c1 (list) and c3 (account) in parallel
