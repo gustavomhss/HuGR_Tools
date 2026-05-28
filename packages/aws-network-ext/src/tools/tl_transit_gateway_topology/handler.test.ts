@@ -9,10 +9,13 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 
 function makeCtx() {
   return {
-    ec2: { send: vi.fn() },
-    directconnect: { send: vi.fn() },
-    globalaccelerator: { send: vi.fn() },
+    provider: {
+      ec2: { send: vi.fn() },
+      directconnect: { send: vi.fn() },
+      globalaccelerator: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
+    clock: { now: () => new Date() },
   } as any;
 }
 
@@ -21,7 +24,7 @@ describe("transitGatewayTopologyHandler", () => {
 
   it("returns formatted output for happy path", async () => {
     const ctx = makeCtx();
-    ctx.ec2.send
+    ctx.provider.ec2.send
       .mockResolvedValueOnce({
         TransitGateways: [{
           TransitGatewayId: "tgw-abc123",
@@ -60,7 +63,7 @@ describe("transitGatewayTopologyHandler", () => {
 
   it("filters by transit_gateway_id when provided", async () => {
     const ctx = makeCtx();
-    ctx.ec2.send
+    ctx.provider.ec2.send
       .mockResolvedValueOnce({
         TransitGateways: [{
           TransitGatewayId: "tgw-specific",
@@ -77,7 +80,7 @@ describe("transitGatewayTopologyHandler", () => {
 
   it("throws noDataError when no transit gateways", async () => {
     const ctx = makeCtx();
-    ctx.ec2.send.mockResolvedValueOnce({ TransitGateways: [] });
+    ctx.provider.ec2.send.mockResolvedValueOnce({ TransitGateways: [] });
     await expect(transitGatewayTopologyHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

@@ -9,10 +9,13 @@ vi.mock("@aws-sdk/client-direct-connect", () => ({
 
 function makeCtx() {
   return {
-    ec2: { send: vi.fn() },
-    directconnect: { send: vi.fn() },
-    globalaccelerator: { send: vi.fn() },
+    provider: {
+      ec2: { send: vi.fn() },
+      directconnect: { send: vi.fn() },
+      globalaccelerator: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
+    clock: { now: () => new Date() },
   } as any;
 }
 
@@ -21,7 +24,7 @@ describe("directConnectStatusHandler", () => {
 
   it("returns formatted output with virtual interfaces", async () => {
     const ctx = makeCtx();
-    ctx.directconnect.send
+    ctx.provider.directconnect.send
       .mockResolvedValueOnce({
         connections: [{
           connectionId: "dxcon-abc123",
@@ -60,7 +63,7 @@ describe("directConnectStatusHandler", () => {
 
   it("filters by connection_id when provided", async () => {
     const ctx = makeCtx();
-    ctx.directconnect.send
+    ctx.provider.directconnect.send
       .mockResolvedValueOnce({
         connections: [{
           connectionId: "dxcon-specific",
@@ -75,7 +78,7 @@ describe("directConnectStatusHandler", () => {
 
   it("throws noDataError when no connections", async () => {
     const ctx = makeCtx();
-    ctx.directconnect.send.mockResolvedValueOnce({ connections: [] });
+    ctx.provider.directconnect.send.mockResolvedValueOnce({ connections: [] });
     await expect(directConnectStatusHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

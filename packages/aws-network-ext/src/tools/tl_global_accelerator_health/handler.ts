@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsNetworkExtProvider } from "../../adapter/client.js";
 import type { GlobalAcceleratorHealthParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -10,9 +11,10 @@ import {
   ListEndpointGroupsCommand,
 } from "@aws-sdk/client-global-accelerator";
 
-export const globalAcceleratorHealthHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as GlobalAcceleratorHealthParams;
-
+export const globalAcceleratorHealthHandler = async (
+  params: GlobalAcceleratorHealthParams,
+  ctx: ToolContext<AwsNetworkExtProvider>,
+): Promise<ToolResult> => {
   let accelerators: Array<{
     AcceleratorArn?: string;
     Name?: string;
@@ -24,12 +26,12 @@ export const globalAcceleratorHealthHandler: ToolHandler = async (rawParams, ctx
   }>;
 
   if (params.accelerator_arn) {
-    const resp = await ctx.globalaccelerator.send(
+    const resp = await ctx.provider.globalaccelerator.send(
       new DescribeAcceleratorCommand({ AcceleratorArn: params.accelerator_arn }),
     );
     accelerators = resp.Accelerator ? [resp.Accelerator] : [];
   } else {
-    const resp = await ctx.globalaccelerator.send(new ListAcceleratorsCommand({}));
+    const resp = await ctx.provider.globalaccelerator.send(new ListAcceleratorsCommand({}));
     accelerators = resp.Accelerators ?? [];
   }
 
@@ -52,7 +54,7 @@ export const globalAcceleratorHealthHandler: ToolHandler = async (rawParams, ctx
     if (ips) sections.push(`IPs: ${ips}`);
 
     // Fetch listeners
-    const listenersResp = await ctx.globalaccelerator.send(
+    const listenersResp = await ctx.provider.globalaccelerator.send(
       new ListListenersCommand({ AcceleratorArn: acc.AcceleratorArn }),
     );
     const listeners = listenersResp.Listeners ?? [];
@@ -66,7 +68,7 @@ export const globalAcceleratorHealthHandler: ToolHandler = async (rawParams, ctx
       sections.push(`  ${protocol} [${portRanges}]`);
 
       // Fetch endpoint groups for this listener
-      const egResp = await ctx.globalaccelerator.send(
+      const egResp = await ctx.provider.globalaccelerator.send(
         new ListEndpointGroupsCommand({ ListenerArn: listener.ListenerArn }),
       );
       const groups = egResp.EndpointGroups ?? [];

@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsNetworkExtProvider } from "../../adapter/client.js";
 import type { DirectConnectStatusParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,13 +9,16 @@ import {
   DescribeVirtualInterfacesCommand,
 } from "@aws-sdk/client-direct-connect";
 
-export const directConnectStatusHandler: ToolHandler = async (rawParams, ctx) => {
+export const directConnectStatusHandler = async (
+  rawParams: DirectConnectStatusParams,
+  ctx: ToolContext<AwsNetworkExtProvider>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as DirectConnectStatusParams;
 
   const connInput = params.connection_id
     ? { connectionId: params.connection_id }
     : {};
-  const connResp = await ctx.directconnect.send(new DescribeConnectionsCommand(connInput));
+  const connResp = await ctx.provider.directconnect.send(new DescribeConnectionsCommand(connInput));
   const connections = connResp.connections ?? [];
   if (connections.length === 0) throw noDataError("Direct Connect connections", "this account/region");
 
@@ -37,7 +41,7 @@ export const directConnectStatusHandler: ToolHandler = async (rawParams, ctx) =>
     sections.push(`VLAN: ${vlan} | Partner: ${partnerName} | Region: ${region}`);
 
     // Fetch virtual interfaces for this connection
-    const vifResp = await ctx.directconnect.send(
+    const vifResp = await ctx.provider.directconnect.send(
       new DescribeVirtualInterfacesCommand({ connectionId: conn.connectionId }),
     );
     const vifs = vifResp.virtualInterfaces ?? [];

@@ -1,19 +1,21 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsNetworkExtProvider } from "../../adapter/client.js";
 import type { VpcEndpointAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeVpcEndpointsCommand } from "@aws-sdk/client-ec2";
 
-export const vpcEndpointAuditHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as VpcEndpointAuditParams;
-
+export const vpcEndpointAuditHandler = async (
+  params: VpcEndpointAuditParams,
+  ctx: ToolContext<AwsNetworkExtProvider>,
+): Promise<ToolResult> => {
   const filters: Array<{ Name: string; Values: string[] }> = [];
   if (params.vpc_id) filters.push({ Name: "vpc-id", Values: [params.vpc_id] });
   if (params.service_name) filters.push({ Name: "service-name", Values: [params.service_name] });
 
   const input = filters.length > 0 ? { Filters: filters } : {};
-  const resp = await ctx.ec2.send(new DescribeVpcEndpointsCommand(input));
+  const resp = await ctx.provider.ec2.send(new DescribeVpcEndpointsCommand(input));
   const endpoints = resp.VpcEndpoints ?? [];
   if (endpoints.length === 0) throw noDataError("VPC endpoints", "this account/region");
 

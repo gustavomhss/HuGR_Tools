@@ -8,10 +8,13 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 
 function makeCtx() {
   return {
-    ec2: { send: vi.fn() },
-    directconnect: { send: vi.fn() },
-    globalaccelerator: { send: vi.fn() },
+    provider: {
+      ec2: { send: vi.fn() },
+      directconnect: { send: vi.fn() },
+      globalaccelerator: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
+    clock: { now: () => new Date() },
   } as any;
 }
 
@@ -20,7 +23,7 @@ describe("vpnConnectionHealthHandler", () => {
 
   it("returns formatted output with tunnel telemetry", async () => {
     const ctx = makeCtx();
-    ctx.ec2.send.mockResolvedValueOnce({
+    ctx.provider.ec2.send.mockResolvedValueOnce({
       VpnConnections: [{
         VpnConnectionId: "vpn-abc123",
         State: "available",
@@ -58,7 +61,7 @@ describe("vpnConnectionHealthHandler", () => {
 
   it("filters by vpn_connection_id when provided", async () => {
     const ctx = makeCtx();
-    ctx.ec2.send.mockResolvedValueOnce({
+    ctx.provider.ec2.send.mockResolvedValueOnce({
       VpnConnections: [{
         VpnConnectionId: "vpn-specific",
         State: "available",
@@ -73,7 +76,7 @@ describe("vpnConnectionHealthHandler", () => {
 
   it("throws noDataError when no VPN connections", async () => {
     const ctx = makeCtx();
-    ctx.ec2.send.mockResolvedValueOnce({ VpnConnections: [] });
+    ctx.provider.ec2.send.mockResolvedValueOnce({ VpnConnections: [] });
     await expect(vpnConnectionHealthHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

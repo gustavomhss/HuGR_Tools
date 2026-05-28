@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsNetworkExtProvider } from "../../adapter/client.js";
 import type { TransitGatewayTopologyParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,13 +9,14 @@ import {
   DescribeTransitGatewayAttachmentsCommand,
 } from "@aws-sdk/client-ec2";
 
-export const transitGatewayTopologyHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as TransitGatewayTopologyParams;
-
+export const transitGatewayTopologyHandler = async (
+  params: TransitGatewayTopologyParams,
+  ctx: ToolContext<AwsNetworkExtProvider>,
+): Promise<ToolResult> => {
   const tgwInput = params.transit_gateway_id
     ? { TransitGatewayIds: [params.transit_gateway_id] }
     : {};
-  const tgwResp = await ctx.ec2.send(new DescribeTransitGatewaysCommand(tgwInput));
+  const tgwResp = await ctx.provider.ec2.send(new DescribeTransitGatewaysCommand(tgwInput));
   const tgws = tgwResp.TransitGateways ?? [];
   if (tgws.length === 0) throw noDataError("transit gateways", "this account/region");
 
@@ -35,7 +37,7 @@ export const transitGatewayTopologyHandler: ToolHandler = async (rawParams, ctx)
     sections.push(`ASN: ${asnStr} | Auto-accept: ${tgw.Options?.AutoAcceptSharedAttachments ?? "n/a"} | DNS: ${tgw.Options?.DnsSupport ?? "n/a"}`);
 
     // Fetch attachments for this TGW
-    const attResp = await ctx.ec2.send(
+    const attResp = await ctx.provider.ec2.send(
       new DescribeTransitGatewayAttachmentsCommand({
         Filters: [{ Name: "transit-gateway-id", Values: [tgw.TransitGatewayId!] }],
       }),
