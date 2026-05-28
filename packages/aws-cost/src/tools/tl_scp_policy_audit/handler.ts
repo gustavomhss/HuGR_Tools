@@ -1,15 +1,19 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCostProvider } from "../../adapter/client.js";
 import type { SCPPolicyAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListPoliciesCommand, DescribePolicyCommand } from "@aws-sdk/client-organizations";
 
-export const scpPolicyAuditHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as SCPPolicyAuditParams;
+export const scpPolicyAuditHandler = async (
+  rawParams: SCPPolicyAuditParams,
+  ctx: ToolContext<AwsCostProvider>,
+): Promise<ToolResult> => {
+  const params = rawParams;
   const limit = params.limit ?? 20;
 
-  const policiesResp = await ctx.aws.organizations.send(new ListPoliciesCommand({ Filter: "SERVICE_CONTROL_POLICY", MaxResults: Math.min(limit, 20) }));
+  const policiesResp = await ctx.provider.organizations.send(new ListPoliciesCommand({ Filter: "SERVICE_CONTROL_POLICY", MaxResults: Math.min(limit, 20) }));
   const policies = policiesResp.Policies ?? [];
 
   if (policies.length === 0) {
@@ -19,7 +23,7 @@ export const scpPolicyAuditHandler: ToolHandler = async (rawParams, ctx) => {
   // Fetch details for first 5 policies
   const detailed = await Promise.allSettled(
     policies.slice(0, 5).map(p =>
-      ctx.aws.organizations.send(new DescribePolicyCommand({ PolicyId: p.Id! }))
+      ctx.provider.organizations.send(new DescribePolicyCommand({ PolicyId: p.Id! }))
     ),
   );
 

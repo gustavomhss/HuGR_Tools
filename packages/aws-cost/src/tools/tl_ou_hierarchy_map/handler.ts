@@ -1,16 +1,20 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCostProvider } from "../../adapter/client.js";
 import type { OUHierarchyMapParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListRootsCommand, ListOrganizationalUnitsForParentCommand, ListChildrenCommand } from "@aws-sdk/client-organizations";
 
-export const ouHierarchyMapHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as OUHierarchyMapParams;
+export const ouHierarchyMapHandler = async (
+  rawParams: OUHierarchyMapParams,
+  ctx: ToolContext<AwsCostProvider>,
+): Promise<ToolResult> => {
+  const params = rawParams;
   let parentId = params.parent_id;
 
   if (!parentId) {
-    const rootsResp = await ctx.aws.organizations.send(new ListRootsCommand({}));
+    const rootsResp = await ctx.provider.organizations.send(new ListRootsCommand({}));
     const roots = rootsResp.Roots ?? [];
     if (roots.length === 0) {
       throw noDataError("organization roots", "this account");
@@ -18,10 +22,10 @@ export const ouHierarchyMapHandler: ToolHandler = async (rawParams, ctx) => {
     parentId = roots[0]!.Id!;
   }
 
-  const ousResp = await ctx.aws.organizations.send(new ListOrganizationalUnitsForParentCommand({ ParentId: parentId }));
+  const ousResp = await ctx.provider.organizations.send(new ListOrganizationalUnitsForParentCommand({ ParentId: parentId }));
   const ous = ousResp.OrganizationalUnits ?? [];
 
-  const childrenResp = await ctx.aws.organizations.send(new ListChildrenCommand({ ParentId: parentId, ChildType: "ACCOUNT" }));
+  const childrenResp = await ctx.provider.organizations.send(new ListChildrenCommand({ ParentId: parentId, ChildType: "ACCOUNT" }));
   const children = childrenResp.Children ?? [];
 
   const sections: string[] = [];

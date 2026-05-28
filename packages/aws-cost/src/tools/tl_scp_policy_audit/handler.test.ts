@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-organizations", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { costexplorer: { send: vi.fn() }, organizations: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { costexplorer: { send: vi.fn() }, organizations: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("scpPolicyAuditHandler", () => {
@@ -16,7 +16,7 @@ describe("scpPolicyAuditHandler", () => {
 
   it("returns SCP policies", async () => {
     const ctx = makeCtx();
-    ctx.aws.organizations.send
+    ctx.provider.organizations.send
       .mockResolvedValueOnce({ Policies: [
         { Id: "p-abc123", Name: "FullAWSAccess", Description: "Default SCP", AwsManaged: true },
         { Id: "p-custom1", Name: "DenyS3Delete", Description: "Prevent S3 bucket deletion", AwsManaged: false },
@@ -31,7 +31,7 @@ describe("scpPolicyAuditHandler", () => {
 
   it("throws noDataError when no policies", async () => {
     const ctx = makeCtx();
-    ctx.aws.organizations.send.mockResolvedValueOnce({ Policies: [] });
+    ctx.provider.organizations.send.mockResolvedValueOnce({ Policies: [] });
     await expect(scpPolicyAuditHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

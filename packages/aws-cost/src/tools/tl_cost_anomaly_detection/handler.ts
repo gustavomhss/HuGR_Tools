@@ -1,22 +1,26 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCostProvider } from "../../adapter/client.js";
 import type { CostAnomalyDetectionParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { GetAnomalyMonitorsCommand, GetAnomaliesCommand } from "@aws-sdk/client-cost-explorer";
 
-export const costAnomalyDetectionHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as CostAnomalyDetectionParams;
+export const costAnomalyDetectionHandler = async (
+  rawParams: CostAnomalyDetectionParams,
+  ctx: ToolContext<AwsCostProvider>,
+): Promise<ToolResult> => {
+  const params = rawParams;
   const limit = params.limit ?? 20;
 
-  const monitorsResp = await ctx.aws.costexplorer.send(new GetAnomalyMonitorsCommand({ MaxResults: 100 }));
+  const monitorsResp = await ctx.provider.costexplorer.send(new GetAnomalyMonitorsCommand({ MaxResults: 100 }));
   const monitors = monitorsResp.AnomalyMonitors ?? [];
 
   const end = new Date();
   const start = new Date();
   start.setDate(start.getDate() - 90);
 
-  const anomaliesResp = await ctx.aws.costexplorer.send(new GetAnomaliesCommand({
+  const anomaliesResp = await ctx.provider.costexplorer.send(new GetAnomaliesCommand({
     DateInterval: { StartDate: start.toISOString().slice(0, 10), EndDate: end.toISOString().slice(0, 10) },
     MaxResults: limit,
   }));

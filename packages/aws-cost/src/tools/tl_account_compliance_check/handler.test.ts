@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-organizations", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { costexplorer: { send: vi.fn() }, organizations: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { costexplorer: { send: vi.fn() }, organizations: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("accountComplianceCheckHandler", () => {
@@ -16,7 +16,7 @@ describe("accountComplianceCheckHandler", () => {
 
   it("returns compliance check results", async () => {
     const ctx = makeCtx();
-    ctx.aws.organizations.send
+    ctx.provider.organizations.send
       .mockResolvedValueOnce({ Accounts: [
         { Id: "111111111111", Name: "master", Email: "root@acme.com", Status: "ACTIVE" },
         { Id: "222222222222", Name: "dev", Email: "dev@acme.com", Status: "ACTIVE" },
@@ -31,7 +31,7 @@ describe("accountComplianceCheckHandler", () => {
 
   it("throws noDataError when no accounts", async () => {
     const ctx = makeCtx();
-    ctx.aws.organizations.send.mockResolvedValueOnce({ Accounts: [] });
+    ctx.provider.organizations.send.mockResolvedValueOnce({ Accounts: [] });
     await expect(accountComplianceCheckHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

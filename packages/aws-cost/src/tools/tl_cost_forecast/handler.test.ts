@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-cost-explorer", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { costexplorer: { send: vi.fn() }, organizations: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { costexplorer: { send: vi.fn() }, organizations: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("costForecastHandler", () => {
@@ -15,7 +15,7 @@ describe("costForecastHandler", () => {
 
   it("returns cost forecast", async () => {
     const ctx = makeCtx();
-    ctx.aws.costexplorer.send.mockResolvedValueOnce({
+    ctx.provider.costexplorer.send.mockResolvedValueOnce({
       Total: { Amount: "3200.00" },
       ForecastResultsByTime: [
         { TimePeriod: { Start: "2026-04-01" }, MeanValue: "3200", PredictionIntervalLowerBound: "2800", PredictionIntervalUpperBound: "3600" },
@@ -28,7 +28,7 @@ describe("costForecastHandler", () => {
 
   it("throws noDataError when no forecast", async () => {
     const ctx = makeCtx();
-    ctx.aws.costexplorer.send.mockResolvedValueOnce({ ForecastResultsByTime: [] });
+    ctx.provider.costexplorer.send.mockResolvedValueOnce({ ForecastResultsByTime: [] });
     await expect(costForecastHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

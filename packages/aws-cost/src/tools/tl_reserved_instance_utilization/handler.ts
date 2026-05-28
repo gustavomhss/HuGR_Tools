@@ -1,18 +1,22 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCostProvider } from "../../adapter/client.js";
 import type { ReservedInstanceUtilizationParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { GetReservationUtilizationCommand } from "@aws-sdk/client-cost-explorer";
 
-export const reservedInstanceUtilizationHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ReservedInstanceUtilizationParams;
+export const reservedInstanceUtilizationHandler = async (
+  rawParams: ReservedInstanceUtilizationParams,
+  ctx: ToolContext<AwsCostProvider>,
+): Promise<ToolResult> => {
+  const params = rawParams;
   const months = params.months ?? 3;
   const end = new Date();
   const start = new Date();
   start.setMonth(start.getMonth() - months);
 
-  const response = await ctx.aws.costexplorer.send(new GetReservationUtilizationCommand({
+  const response = await ctx.provider.costexplorer.send(new GetReservationUtilizationCommand({
     TimePeriod: { Start: start.toISOString().slice(0, 10), End: end.toISOString().slice(0, 10) },
     GroupBy: [{ Type: "DIMENSION", Key: "SERVICE" }],
   }));

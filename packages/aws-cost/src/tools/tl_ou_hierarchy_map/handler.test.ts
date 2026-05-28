@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-organizations", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { costexplorer: { send: vi.fn() }, organizations: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { costexplorer: { send: vi.fn() }, organizations: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("ouHierarchyMapHandler", () => {
@@ -17,7 +17,7 @@ describe("ouHierarchyMapHandler", () => {
 
   it("returns OU hierarchy", async () => {
     const ctx = makeCtx();
-    ctx.aws.organizations.send
+    ctx.provider.organizations.send
       .mockResolvedValueOnce({ Roots: [{ Id: "r-abc1" }] })
       .mockResolvedValueOnce({ OrganizationalUnits: [{ Id: "ou-abc1", Name: "Production" }, { Id: "ou-abc2", Name: "Development" }] })
       .mockResolvedValueOnce({ Children: [{ Id: "111111111111", Type: "ACCOUNT" }] });
@@ -29,7 +29,7 @@ describe("ouHierarchyMapHandler", () => {
 
   it("throws noDataError when no roots", async () => {
     const ctx = makeCtx();
-    ctx.aws.organizations.send.mockResolvedValueOnce({ Roots: [] });
+    ctx.provider.organizations.send.mockResolvedValueOnce({ Roots: [] });
     await expect(ouHierarchyMapHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

@@ -1,15 +1,19 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCostProvider } from "../../adapter/client.js";
 import type { AccountComplianceCheckParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListAccountsCommand, ListPoliciesForTargetCommand } from "@aws-sdk/client-organizations";
 
-export const accountComplianceCheckHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as AccountComplianceCheckParams;
+export const accountComplianceCheckHandler = async (
+  rawParams: AccountComplianceCheckParams,
+  ctx: ToolContext<AwsCostProvider>,
+): Promise<ToolResult> => {
+  const params = rawParams;
   const limit = params.limit ?? 20;
 
-  const accountsResp = await ctx.aws.organizations.send(new ListAccountsCommand({ MaxResults: Math.min(limit, 20) }));
+  const accountsResp = await ctx.provider.organizations.send(new ListAccountsCommand({ MaxResults: Math.min(limit, 20) }));
   const accounts = accountsResp.Accounts ?? [];
 
   if (accounts.length === 0) {
@@ -18,7 +22,7 @@ export const accountComplianceCheckHandler: ToolHandler = async (rawParams, ctx)
 
   const checks = await Promise.allSettled(
     accounts.slice(0, 10).map(async a => {
-      const scps = await ctx.aws.organizations.send(
+      const scps = await ctx.provider.organizations.send(
         new ListPoliciesForTargetCommand({ TargetId: a.Id!, Filter: "SERVICE_CONTROL_POLICY", MaxResults: 5 }),
       );
       return { account: a, scpCount: (scps.Policies ?? []).length };

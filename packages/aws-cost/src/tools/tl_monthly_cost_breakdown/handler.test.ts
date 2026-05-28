@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-cost-explorer", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       costexplorer: { send: vi.fn() },
       organizations: { send: vi.fn() },
     },
@@ -21,7 +21,7 @@ describe("monthlyCostBreakdownHandler", () => {
 
   it("returns cost breakdown by service", async () => {
     const ctx = makeCtx();
-    ctx.aws.costexplorer.send.mockResolvedValueOnce({
+    ctx.provider.costexplorer.send.mockResolvedValueOnce({
       ResultsByTime: [{
         TimePeriod: { Start: "2026-01-01", End: "2026-02-01" },
         Groups: [
@@ -41,7 +41,7 @@ describe("monthlyCostBreakdownHandler", () => {
 
   it("throws noDataError when no results", async () => {
     const ctx = makeCtx();
-    ctx.aws.costexplorer.send.mockResolvedValueOnce({ ResultsByTime: [] });
+    ctx.provider.costexplorer.send.mockResolvedValueOnce({ ResultsByTime: [] });
     await expect(monthlyCostBreakdownHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

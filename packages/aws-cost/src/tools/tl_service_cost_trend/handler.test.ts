@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-cost-explorer", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { costexplorer: { send: vi.fn() }, organizations: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { costexplorer: { send: vi.fn() }, organizations: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("serviceCostTrendHandler", () => {
@@ -15,7 +15,7 @@ describe("serviceCostTrendHandler", () => {
 
   it("returns monthly service cost trend", async () => {
     const ctx = makeCtx();
-    ctx.aws.costexplorer.send.mockResolvedValueOnce({
+    ctx.provider.costexplorer.send.mockResolvedValueOnce({
       ResultsByTime: [
         { TimePeriod: { Start: "2026-01-01" }, Groups: [{ Keys: ["Amazon EC2"], Metrics: { UnblendedCost: { Amount: "200" } } }] },
         { TimePeriod: { Start: "2026-02-01" }, Groups: [{ Keys: ["Amazon EC2"], Metrics: { UnblendedCost: { Amount: "250" } } }] },
@@ -28,7 +28,7 @@ describe("serviceCostTrendHandler", () => {
 
   it("throws noDataError when no results", async () => {
     const ctx = makeCtx();
-    ctx.aws.costexplorer.send.mockResolvedValueOnce({ ResultsByTime: [] });
+    ctx.provider.costexplorer.send.mockResolvedValueOnce({ ResultsByTime: [] });
     await expect(serviceCostTrendHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });
