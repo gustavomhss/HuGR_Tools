@@ -1,18 +1,19 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsAuditProvider } from "../../adapter/client.js";
 import type { AuditTrailHealthParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { DescribeTrailsCommand, GetTrailStatusCommand } from "@aws-sdk/client-cloudtrail";
 
-export const auditTrailHealthHandler: ToolHandler = async (rawParams, ctx) => {
+export const auditTrailHealthHandler = async (rawParams: AuditTrailHealthParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "trail_name");
   const params = rawParams as unknown as AuditTrailHealthParams;
 
   const [rTrail, rStatus] = await Promise.allSettled([
-    ctx.cloudtrail.send(new DescribeTrailsCommand({ trailNameList: [params.trail_name] })),
-    ctx.cloudtrail.send(new GetTrailStatusCommand({ Name: params.trail_name })),
+    ctx.provider.cloudtrail.send(new DescribeTrailsCommand({ trailNameList: [params.trail_name] })),
+    ctx.provider.cloudtrail.send(new GetTrailStatusCommand({ Name: params.trail_name })),
   ]);
 
   if (rTrail.status === "rejected") {

@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-cloudtrail", () => ({
 }));
 
 function makeCtx() {
-  return { cloudtrail: { send: vi.fn() }, config: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { cloudtrail: { send: vi.fn() }, config: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("trailEventSelectorsHandler", () => {
@@ -15,7 +15,7 @@ describe("trailEventSelectorsHandler", () => {
 
   it("returns event selectors for trail", async () => {
     const ctx = makeCtx();
-    ctx.cloudtrail.send.mockResolvedValueOnce({
+    ctx.provider.cloudtrail.send.mockResolvedValueOnce({
       EventSelectors: [{ ReadWriteType: "All", IncludeManagementEvents: true, DataResources: [] }],
     });
     const result = await trailEventSelectorsHandler({ trail_name: "my-trail" }, ctx);

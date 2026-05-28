@@ -1,17 +1,18 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsAuditProvider } from "../../adapter/client.js";
 import type { ResourceComplianceLookupParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetComplianceDetailsByResourceCommand } from "@aws-sdk/client-config-service";
 
-export const resourceComplianceLookupHandler: ToolHandler = async (rawParams, ctx) => {
+export const resourceComplianceLookupHandler = async (rawParams: ResourceComplianceLookupParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "resource_id");
   validateRequiredString(p, "resource_type");
   const params = rawParams as unknown as ResourceComplianceLookupParams;
 
-  const resp = await ctx.config.send(new GetComplianceDetailsByResourceCommand({ ResourceId: params.resource_id, ResourceType: params.resource_type }));
+  const resp = await ctx.provider.config.send(new GetComplianceDetailsByResourceCommand({ ResourceId: params.resource_id, ResourceType: params.resource_type }));
   const results = resp.EvaluationResults ?? [];
   if (results.length === 0) throw noDataError(params.resource_id, "AWS Config compliance");
 

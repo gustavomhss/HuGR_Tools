@@ -8,8 +8,7 @@ vi.mock("@aws-sdk/client-cloudtrail", () => ({
 
 function makeCtx() {
   return {
-    cloudtrail: { send: vi.fn() },
-    config: { send: vi.fn() },
+    provider: { cloudtrail: { send: vi.fn() }, config: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +18,7 @@ describe("trailListOverviewHandler", () => {
 
   it("returns formatted trail list", async () => {
     const ctx = makeCtx();
-    ctx.cloudtrail.send.mockResolvedValueOnce({
+    ctx.provider.cloudtrail.send.mockResolvedValueOnce({
       trailList: [{
         Name: "my-trail", HomeRegion: "us-east-1", IsMultiRegionTrail: true,
         IsOrganizationTrail: false, S3BucketName: "my-bucket", LogFileValidationEnabled: true,
@@ -34,7 +33,7 @@ describe("trailListOverviewHandler", () => {
 
   it("throws noDataError when no trails", async () => {
     const ctx = makeCtx();
-    ctx.cloudtrail.send.mockResolvedValueOnce({ trailList: [] });
+    ctx.provider.cloudtrail.send.mockResolvedValueOnce({ trailList: [] });
 
     await expect(trailListOverviewHandler({}, ctx)).rejects.toThrow("No data found");
   });

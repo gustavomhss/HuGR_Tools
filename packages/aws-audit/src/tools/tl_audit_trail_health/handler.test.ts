@@ -9,8 +9,7 @@ vi.mock("@aws-sdk/client-cloudtrail", () => ({
 
 function makeCtx() {
   return {
-    cloudtrail: { send: vi.fn() },
-    config: { send: vi.fn() },
+    provider: { cloudtrail: { send: vi.fn() }, config: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -20,7 +19,7 @@ describe("auditTrailHealthHandler", () => {
 
   it("returns health for active trail", async () => {
     const ctx = makeCtx();
-    ctx.cloudtrail.send
+    ctx.provider.cloudtrail.send
       .mockResolvedValueOnce({
         trailList: [{
           Name: "main-trail", HomeRegion: "us-east-1", IsMultiRegionTrail: true,

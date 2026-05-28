@@ -1,16 +1,17 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsAuditProvider } from "../../adapter/client.js";
 import type { ConfigRuleDetailParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { DescribeConfigRulesCommand } from "@aws-sdk/client-config-service";
 
-export const configRuleDetailHandler: ToolHandler = async (rawParams, ctx) => {
+export const configRuleDetailHandler = async (rawParams: ConfigRuleDetailParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "rule_name");
   const params = rawParams as unknown as ConfigRuleDetailParams;
 
-  const resp = await ctx.config.send(new DescribeConfigRulesCommand({ ConfigRuleNames: [params.rule_name] })).catch((err: Error) => {
+  const resp = await ctx.provider.config.send(new DescribeConfigRulesCommand({ ConfigRuleNames: [params.rule_name] })).catch((err: Error) => {
     if (err.name === "NoSuchConfigRuleException" || err.name === "ResourceNotFoundException") throw noDataError(params.rule_name, "AWS Config rules");
     throw err;
   });

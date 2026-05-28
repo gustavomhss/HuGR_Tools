@@ -1,13 +1,14 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsAuditProvider } from "../../adapter/client.js";
 import type { NonCompliantResourcesParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { DescribeComplianceByResourceCommand } from "@aws-sdk/client-config-service";
 
-export const nonCompliantResourcesHandler: ToolHandler = async (rawParams, ctx) => {
+export const nonCompliantResourcesHandler = async (rawParams: NonCompliantResourcesParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as NonCompliantResourcesParams;
-  const resp = await ctx.config.send(new DescribeComplianceByResourceCommand({ ComplianceTypes: ["NON_COMPLIANT"], Limit: params.limit ?? 50 }));
+  const resp = await ctx.provider.config.send(new DescribeComplianceByResourceCommand({ ComplianceTypes: ["NON_COMPLIANT"], Limit: params.limit ?? 50 }));
   const resources = resp.ComplianceByResources ?? [];
   if (resources.length === 0) throw noDataError("non-compliant resources", "AWS Config");
 

@@ -1,16 +1,17 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsAuditProvider } from "../../adapter/client.js";
 import type { RemediationStatusParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { DescribeRemediationExecutionStatusCommand } from "@aws-sdk/client-config-service";
 
-export const remediationStatusHandler: ToolHandler = async (rawParams, ctx) => {
+export const remediationStatusHandler = async (rawParams: RemediationStatusParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "rule_name");
   const params = rawParams as unknown as RemediationStatusParams;
 
-  const resp = await ctx.config.send(new DescribeRemediationExecutionStatusCommand({ ConfigRuleName: params.rule_name, Limit: params.limit ?? 25 }));
+  const resp = await ctx.provider.config.send(new DescribeRemediationExecutionStatusCommand({ ConfigRuleName: params.rule_name, Limit: params.limit ?? 25 }));
   const statuses = resp.RemediationExecutionStatuses ?? [];
 
   if (statuses.length === 0) throw noDataError(params.rule_name, "remediation executions");

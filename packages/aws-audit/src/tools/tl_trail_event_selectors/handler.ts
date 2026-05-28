@@ -1,16 +1,17 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsAuditProvider } from "../../adapter/client.js";
 import type { TrailEventSelectorsParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetEventSelectorsCommand } from "@aws-sdk/client-cloudtrail";
 
-export const trailEventSelectorsHandler: ToolHandler = async (rawParams, ctx) => {
+export const trailEventSelectorsHandler = async (rawParams: TrailEventSelectorsParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "trail_name");
   const params = rawParams as unknown as TrailEventSelectorsParams;
 
-  const resp = await ctx.cloudtrail.send(new GetEventSelectorsCommand({ TrailName: params.trail_name })).catch((err: Error) => {
+  const resp = await ctx.provider.cloudtrail.send(new GetEventSelectorsCommand({ TrailName: params.trail_name })).catch((err: Error) => {
     if (err.name === "TrailNotFoundException" || err.name === "ResourceNotFoundException") {
       throw noDataError(params.trail_name, "CloudTrail trails");
     }
