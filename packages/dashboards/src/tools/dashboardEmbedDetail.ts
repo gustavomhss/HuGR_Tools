@@ -2,17 +2,21 @@
 // Retrieves embed graph details via getEmbed API
 // YAML output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { DashboardEmbedDetailParams } from "../schemas/index.js";
 import { formatYAML, enforceTokenBudget, getTokenBudget, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
 import { truncate } from "./helpers.js";
 
-export const dashboardEmbedDetailHandler: ToolHandler = async (rawParams, ctx) => {
+export const dashboardEmbedDetailHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as DashboardEmbedDetailParams;
   const detail = params.detail as DetailLevel;
 
-  const raw = (await ctx.datadog.getEmbed(params.embed_id)) as {
+  const raw = (await ctx.provider.getEmbed(params.embed_id)) as {
     embed_id?: string;
     graph_title?: string;
     html?: string;

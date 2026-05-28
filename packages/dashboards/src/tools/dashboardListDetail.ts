@@ -2,17 +2,21 @@
 // Retrieves dashboard list definition via getDashboardList API
 // YAML output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { DashboardListDetailParams } from "../schemas/index.js";
 import { formatYAML, enforceTokenBudget, getTokenBudget, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
 import { formatTimestamp } from "./helpers.js";
 
-export const dashboardListDetailHandler: ToolHandler = async (rawParams, ctx) => {
+export const dashboardListDetailHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as DashboardListDetailParams;
   const detail = params.detail as DetailLevel;
 
-  const raw = (await ctx.datadog.getDashboardList(params.list_id)) as {
+  const raw = (await ctx.provider.getDashboardList(params.list_id)) as {
     id?: number;
     name?: string;
     type?: string;

@@ -2,7 +2,8 @@
 // Lists dashboards in a specific list via getDashboardListItems API
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { DashboardListItemsParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -18,11 +19,14 @@ interface ItemRow {
   modified: string;
 }
 
-export const dashboardListItemsHandler: ToolHandler = async (rawParams, ctx) => {
+export const dashboardListItemsHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as DashboardListItemsParams;
   const detail = params.detail as DetailLevel;
 
-  const raw = (await ctx.datadog.getDashboardListItems(params.list_id)) as {
+  const raw = (await ctx.provider.getDashboardListItems(params.list_id)) as {
     dashboards?: Array<{
       id?: string;
       title?: string;

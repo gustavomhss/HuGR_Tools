@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("dashboardDetail handler", () => {
   it("returns YAML with expected fields", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getDashboard as ReturnType<typeof import("vitest").vi.fn>).mockResolvedValue({
+    (ctx.provider.getDashboard as ReturnType<typeof import("vitest").vi.fn>).mockResolvedValue({
       id: "abc-123", title: "Prod Dashboard", layout_type: "ordered", description: "Main",
       widgets: [{ id: 1 }, { id: 2 }], template_variables: [{ name: "env" }],
       author_handle: "user@co.com", tags: ["team:sre"],
@@ -20,13 +20,13 @@ describe("dashboardDetail handler", () => {
 
   it("throws noDataError when not found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getDashboard as ReturnType<typeof import("vitest").vi.fn>).mockResolvedValue({});
+    (ctx.provider.getDashboard as ReturnType<typeof import("vitest").vi.fn>).mockResolvedValue({});
     await expect(dashboardDetailHandler({ dashboard_id: "nonexistent", detail: "concise" }, ctx)).rejects.toThrow();
   });
 
   it("includes widget and template variable count hints", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getDashboard as ReturnType<typeof import("vitest").vi.fn>).mockResolvedValue({
+    (ctx.provider.getDashboard as ReturnType<typeof import("vitest").vi.fn>).mockResolvedValue({
       id: "abc", layout_type: "free", widgets: [{ id: 1 }], template_variables: [],
     });
     const result = await dashboardDetailHandler({ dashboard_id: "abc", detail: "concise" }, ctx);

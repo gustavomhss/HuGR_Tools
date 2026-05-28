@@ -2,7 +2,8 @@
 // Lists invitations for shared dashboard via getSharedDashboardInvites API
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { DashboardSharedInvitesParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -14,11 +15,14 @@ interface InviteRow {
   created_at: string;
 }
 
-export const dashboardSharedInvitesHandler: ToolHandler = async (rawParams, ctx) => {
+export const dashboardSharedInvitesHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as DashboardSharedInvitesParams;
   const detail = params.detail as DetailLevel;
 
-  const raw = (await ctx.datadog.getSharedDashboardInvites(
+  const raw = (await ctx.provider.getSharedDashboardInvites(
     params.token,
     params.page_size,
     params.page_number,
