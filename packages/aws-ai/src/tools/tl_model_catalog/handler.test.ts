@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-bedrock", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { bedrock: { send: vi.fn() }, bedrockAgent: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { bedrock: { send: vi.fn() }, bedrockAgent: { send: vi.fn() } }, user: { id: "test", plan: "enterprise" } } as any;
 }
 
 describe("modelCatalogHandler", () => {
@@ -15,7 +15,7 @@ describe("modelCatalogHandler", () => {
 
   it("returns model catalog with distribution", async () => {
     const ctx = makeCtx();
-    ctx.aws.bedrock.send.mockResolvedValueOnce({
+    ctx.provider.bedrock.send.mockResolvedValueOnce({
       modelSummaries: [
         { modelId: "anthropic.claude-3-sonnet", modelName: "Claude 3 Sonnet", providerName: "Anthropic", inputModalities: ["TEXT"], outputModalities: ["TEXT"], customizationsSupported: [] },
         { modelId: "amazon.titan-text-express", modelName: "Titan Text Express", providerName: "Amazon", inputModalities: ["TEXT"], outputModalities: ["TEXT"], customizationsSupported: ["FINE_TUNING"] },
@@ -31,7 +31,7 @@ describe("modelCatalogHandler", () => {
 
   it("throws noDataError when no models", async () => {
     const ctx = makeCtx();
-    ctx.aws.bedrock.send.mockResolvedValueOnce({ modelSummaries: [] });
+    ctx.provider.bedrock.send.mockResolvedValueOnce({ modelSummaries: [] });
     await expect(modelCatalogHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

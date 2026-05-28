@@ -1,11 +1,12 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsAiProvider } from "../../adapter/client.js";
 import type { ModelCatalogParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListFoundationModelsCommand } from "@aws-sdk/client-bedrock";
 
-export const modelCatalogHandler: ToolHandler = async (rawParams, ctx) => {
+export const modelCatalogHandler = async (rawParams: ModelCatalogParams, ctx: ToolContext<AwsAiProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as ModelCatalogParams;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -13,7 +14,7 @@ export const modelCatalogHandler: ToolHandler = async (rawParams, ctx) => {
   if (params.provider_filter) input.byProvider = params.provider_filter;
   if (params.output_modality) input.byOutputModality = params.output_modality;
 
-  const response = await ctx.aws.bedrock.send(new ListFoundationModelsCommand(input));
+  const response = await ctx.provider.bedrock.send(new ListFoundationModelsCommand(input));
 
   let models = response.modelSummaries ?? [];
   if (models.length === 0) {

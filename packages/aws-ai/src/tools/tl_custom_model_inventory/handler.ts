@@ -1,15 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsAiProvider } from "../../adapter/client.js";
 import type { CustomModelInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListCustomModelsCommand } from "@aws-sdk/client-bedrock";
 
-export const customModelInventoryHandler: ToolHandler = async (rawParams, ctx) => {
+export const customModelInventoryHandler = async (rawParams: CustomModelInventoryParams, ctx: ToolContext<AwsAiProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as CustomModelInventoryParams;
   const limit = params.limit ?? 20;
 
-  const response = await ctx.aws.bedrock.send(new ListCustomModelsCommand({ maxResults: Math.min(limit, 100) }));
+  const response = await ctx.provider.bedrock.send(new ListCustomModelsCommand({ maxResults: Math.min(limit, 100) }));
   const models = response.modelSummaries ?? [];
 
   if (models.length === 0) {

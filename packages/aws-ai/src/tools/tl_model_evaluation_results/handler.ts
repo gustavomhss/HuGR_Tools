@@ -1,15 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsAiProvider } from "../../adapter/client.js";
 import type { ModelEvaluationResultsParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListEvaluationJobsCommand } from "@aws-sdk/client-bedrock";
 
-export const modelEvaluationResultsHandler: ToolHandler = async (rawParams, ctx) => {
+export const modelEvaluationResultsHandler = async (rawParams: ModelEvaluationResultsParams, ctx: ToolContext<AwsAiProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as ModelEvaluationResultsParams;
   const limit = params.limit ?? 20;
 
-  const response = await ctx.aws.bedrock.send(new ListEvaluationJobsCommand({ maxResults: Math.min(limit, 100) }));
+  const response = await ctx.provider.bedrock.send(new ListEvaluationJobsCommand({ maxResults: Math.min(limit, 100) }));
   const jobs = response.jobSummaries ?? [];
 
   if (jobs.length === 0) {
