@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { ExtensionSetupTemplateInput } from "./schema.js";
 import type {
   ExtensionSetupTemplateParams,
@@ -23,28 +24,28 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchVendors(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: ExtensionSetupTemplateParams,
 ): Promise<VendorItem[]> {
-  const resp = await ctx.pagerduty.get<VendorsResponse>("/vendors", {
+  const resp = await ctx.provider.get<VendorsResponse>("/vendors", {
     query: params.vendor_name,
   });
   return resp.vendors ?? [];
 }
 
-async function fetchServices(ctx: ToolContext): Promise<ServiceItem[]> {
-  const resp = await ctx.pagerduty.get<ServicesResponse>("/services", {
+async function fetchServices(ctx: ToolContext<PagerDutyClient>): Promise<ServiceItem[]> {
+  const resp = await ctx.provider.get<ServicesResponse>("/services", {
     limit: "100",
   });
   return resp.services ?? [];
 }
 
 async function fetchExtensions(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: { serviceId: string; limit: number },
 ): Promise<ExtensionItem[]> {
   try {
-    const resp = await ctx.pagerduty.get<ExtensionsResponse>("/extensions", {
+    const resp = await ctx.provider.get<ExtensionsResponse>("/extensions", {
       extension_object_id: params.serviceId,
       limit: String(params.limit),
     });
@@ -55,11 +56,11 @@ async function fetchExtensions(
 }
 
 async function fetchExtension(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   id: string,
 ): Promise<ExtensionResponse | null> {
   try {
-    return await ctx.pagerduty.get<ExtensionResponse>(`/extensions/${id}`);
+    return await ctx.provider.get<ExtensionResponse>(`/extensions/${id}`);
   } catch {
     return null;
   }
@@ -146,7 +147,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const extensionSetupTemplateHandler: ToolHandler = async (rawParams, ctx) => {
+export const extensionSetupTemplateHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ExtensionSetupTemplateParams;
   validateRequiredString(params.vendor_name, "vendor_name");
   validateRequiredString(params.reference_service_name, "reference_service_name");

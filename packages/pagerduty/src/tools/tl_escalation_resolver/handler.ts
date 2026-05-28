@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { EscalationResolverInput } from "./schema.js";
 import type {
   EscalationResolverParams,
@@ -14,30 +15,30 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-async function fetchIncident(ctx: ToolContext, incidentId: string): Promise<IncidentData> {
-  const response = await ctx.pagerduty.get<{ incident: IncidentData }>(`/incidents/${incidentId}`, {});
+async function fetchIncident(ctx: ToolContext<PagerDutyClient>, incidentId: string): Promise<IncidentData> {
+  const response = await ctx.provider.get<{ incident: IncidentData }>(`/incidents/${incidentId}`, {});
   return response.incident;
 }
 
-async function fetchService(ctx: ToolContext, serviceId: string): Promise<ServiceData> {
-  const response = await ctx.pagerduty.get<{ service: ServiceData }>(`/services/${serviceId}`, {});
+async function fetchService(ctx: ToolContext<PagerDutyClient>, serviceId: string): Promise<ServiceData> {
+  const response = await ctx.provider.get<{ service: ServiceData }>(`/services/${serviceId}`, {});
   return response.service;
 }
 
 async function fetchEscalationPolicy(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   policyId: string,
 ): Promise<EscalationPolicyData> {
-  const response = await ctx.pagerduty.get<{ escalation_policy: EscalationPolicyData }>(
+  const response = await ctx.provider.get<{ escalation_policy: EscalationPolicyData }>(
     `/escalation_policies/${policyId}`,
     {},
   );
   return response.escalation_policy;
 }
 
-async function fetchTeam(ctx: ToolContext, teamId: string): Promise<TeamData | null> {
+async function fetchTeam(ctx: ToolContext<PagerDutyClient>, teamId: string): Promise<TeamData | null> {
   try {
-    const response = await ctx.pagerduty.get<{ team: TeamData }>(`/teams/${teamId}`, {});
+    const response = await ctx.provider.get<{ team: TeamData }>(`/teams/${teamId}`, {});
     return response.team;
   } catch {
     return null;
@@ -117,7 +118,10 @@ function formatTeamSection(team: TeamData | null): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const escalationResolverHandler: ToolHandler = async (rawParams, ctx) => {
+export const escalationResolverHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as EscalationResolverParams;
   validateRequiredString(params.incident_id, "incident_id");
 

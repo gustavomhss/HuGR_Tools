@@ -1,14 +1,14 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { standardsComplianceReportHandler } from "./handler.js";
-import { PagerDutyClient } from "../../pagerduty/client.js";
-import type { ToolContext } from "../../server.js";
+import { PagerDutyClient } from "../../adapter/client.js";
+import type { ToolContext } from "@hugr/kernel/tool";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
 
 function makeCtx(): ToolContext {
-  return { pagerduty: new PagerDutyClient({ apiToken: "pdtest_token_for_unit_tests" }) };
+  return { provider: new PagerDutyClient({ apiToken: "pdtest_token_for_unit_tests" }) };
 }
 
 // Routes requests by URL pattern (order matters: more specific first)

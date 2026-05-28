@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { WebhookTeamScopeInput } from "./schema.js";
 import type { WebhookTeamScopeParams } from "./types.js";
 import type {
@@ -19,17 +20,17 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchTeams(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   teamName: string,
 ): Promise<TeamsResponse> {
-  return ctx.pagerduty.get<TeamsResponse>("/teams", { query: teamName });
+  return ctx.provider.get<TeamsResponse>("/teams", { query: teamName });
 }
 
 async function fetchWebhookSubscriptions(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   teamId: string,
 ): Promise<WebhookSubscriptionsResponse> {
-  return ctx.pagerduty.get<WebhookSubscriptionsResponse>(
+  return ctx.provider.get<WebhookSubscriptionsResponse>(
     "/webhook_subscriptions",
     { filter_type: "team_reference", filter_id: teamId },
   );
@@ -94,7 +95,10 @@ function formatProvisioningDecision(pd: ProvisioningDecision): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const webhookTeamScopeHandler: ToolHandler = async (rawParams, ctx) => {
+export const webhookTeamScopeHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as WebhookTeamScopeParams;
   validateRequiredString(params.team_name, "team_name");
 

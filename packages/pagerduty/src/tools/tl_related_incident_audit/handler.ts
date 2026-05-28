@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { RelatedIncidentAuditInput } from "./schema.js";
 import type {
   RelatedIncidentAuditParams,
@@ -19,12 +20,12 @@ interface PrimaryWindow {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchRelatedIncidents(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: RelatedIncidentAuditParams,
 ): Promise<RelatedIncidentCandidate[]> {
   const query: Record<string, string> = {};
   if (params.limit) query["limit"] = String(params.limit);
-  const resp = await ctx.pagerduty.get<{ related_incidents: RelatedIncidentCandidate[] }>(
+  const resp = await ctx.provider.get<{ related_incidents: RelatedIncidentCandidate[] }>(
     `/incidents/${params.incident_id}/related_incidents`,
     query,
   );
@@ -32,13 +33,13 @@ async function fetchRelatedIncidents(
 }
 
 async function fetchPrimaryLogEntries(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: RelatedIncidentAuditParams,
 ): Promise<LogEntry[]> {
   const query: Record<string, string> = {};
   if (params.since) query["since"] = params.since;
   if (params.until) query["until"] = params.until;
-  const resp = await ctx.pagerduty.get<{ log_entries: LogEntry[] }>(
+  const resp = await ctx.provider.get<{ log_entries: LogEntry[] }>(
     `/incidents/${params.incident_id}/log_entries`,
     query,
   );
@@ -46,7 +47,7 @@ async function fetchPrimaryLogEntries(
 }
 
 async function fetchRelatedLogEntries(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: RelatedIncidentAuditParams,
   relatedIds: string[],
 ): Promise<LogEntry[]> {
@@ -54,7 +55,7 @@ async function fetchRelatedLogEntries(
   if (params.since) query["since"] = params.since;
   if (params.until) query["until"] = params.until;
   query["incident.id"] = relatedIds.join(",");
-  const resp = await ctx.pagerduty.get<{ log_entries: LogEntry[] }>("/log_entries", query);
+  const resp = await ctx.provider.get<{ log_entries: LogEntry[] }>("/log_entries", query);
   return resp.log_entries ?? [];
 }
 
@@ -115,7 +116,10 @@ function buildEnrichedCandidates(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const relatedIncidentAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const relatedIncidentAuditHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as RelatedIncidentAuditParams;
   validateRequiredString(params.incident_id, "incident_id");
 

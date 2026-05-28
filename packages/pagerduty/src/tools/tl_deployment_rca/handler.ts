@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { DeploymentRcaInput } from "./schema.js";
 import type {
   DeploymentRcaParams,
@@ -45,41 +46,41 @@ interface ServiceMetricData {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchIncident(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   incidentId: string,
 ): Promise<{ incident: RawIncident }> {
-  return ctx.pagerduty.get<{ incident: RawIncident }>(`/incidents/${incidentId}`, {});
+  return ctx.provider.get<{ incident: RawIncident }>(`/incidents/${incidentId}`, {});
 }
 
 async function fetchRelatedChangeEvents(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   incidentId: string,
 ): Promise<{ change_events: RawChangeEvent[] }> {
-  return ctx.pagerduty.get<{ change_events: RawChangeEvent[] }>(
+  return ctx.provider.get<{ change_events: RawChangeEvent[] }>(
     `/incidents/${incidentId}/related_change_events`,
     {},
   );
 }
 
 async function fetchServiceChangeEvents(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   serviceId: string,
   since: string,
   until: string,
 ): Promise<{ change_events: RawChangeEvent[] }> {
-  return ctx.pagerduty.get<{ change_events: RawChangeEvent[] }>(
+  return ctx.provider.get<{ change_events: RawChangeEvent[] }>(
     `/services/${serviceId}/change_events`,
     { since, until },
   );
 }
 
 async function fetchMetrics(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   serviceId: string,
   since: string,
   until: string,
 ): Promise<{ data: ServiceMetricData[] }> {
-  return ctx.pagerduty.post<{ data: ServiceMetricData[] }>(
+  return ctx.provider.post<{ data: ServiceMetricData[] }>(
     "/analytics/metrics/incidents/services",
     { filters: { service_ids: [serviceId], created_at: { start: since, end: until } } },
   );
@@ -335,7 +336,10 @@ function buildOutput(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const deploymentRcaHandler: ToolHandler = async (rawParams, ctx) => {
+export const deploymentRcaHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as DeploymentRcaParams;
   validateRequiredString(params.incident_id, "incident_id");
   validateRequiredString(params.mode, "mode");

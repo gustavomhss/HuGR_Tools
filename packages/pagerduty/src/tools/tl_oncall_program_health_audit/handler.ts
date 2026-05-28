@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { OncallProgramHealthAuditInput } from "./schema.js";
 import type { OncallProgramHealthAuditParams } from "./types.js";
 import type {
@@ -24,47 +25,47 @@ interface UserAccum {
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchTeams(ctx: ToolContext): Promise<{ teams: Team[] }> {
-  return ctx.pagerduty.get<{ teams: Team[] }>("/teams", { limit: "100" });
+async function fetchTeams(ctx: ToolContext<PagerDutyClient>): Promise<{ teams: Team[] }> {
+  return ctx.provider.get<{ teams: Team[] }>("/teams", { limit: "100" });
 }
 
 async function fetchEscalationPolicies(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: OncallProgramHealthAuditParams,
 ): Promise<{ escalation_policies: EscalationPolicyData[] }> {
   const queryParams: Record<string, string> = { limit: "100" };
   if (params.team_id) queryParams["team_ids[]"] = params.team_id;
-  return ctx.pagerduty.get<{ escalation_policies: EscalationPolicyData[] }>(
+  return ctx.provider.get<{ escalation_policies: EscalationPolicyData[] }>(
     "/escalation_policies",
     queryParams,
   );
 }
 
 async function fetchEscalationPolicyDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   policyId: string,
 ): Promise<{ escalation_policy: EscalationPolicyData }> {
-  return ctx.pagerduty.get<{ escalation_policy: EscalationPolicyData }>(
+  return ctx.provider.get<{ escalation_policy: EscalationPolicyData }>(
     `/escalation_policies/${policyId}`,
   );
 }
 
 async function fetchSchedules(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: OncallProgramHealthAuditParams,
 ): Promise<{ schedules: Schedule[] }> {
   const queryParams: Record<string, string> = { limit: "100" };
   if (params.team_id) queryParams["team_ids[]"] = params.team_id;
-  return ctx.pagerduty.get<{ schedules: Schedule[] }>("/schedules", queryParams);
+  return ctx.provider.get<{ schedules: Schedule[] }>("/schedules", queryParams);
 }
 
 async function fetchUsers(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: OncallProgramHealthAuditParams,
 ): Promise<{ users: User[] }> {
   const queryParams: Record<string, string> = { limit: "100" };
   if (params.team_id) queryParams["team_ids[]"] = params.team_id;
-  return ctx.pagerduty.get<{ users: User[] }>("/users", queryParams);
+  return ctx.provider.get<{ users: User[] }>("/users", queryParams);
 }
 
 // ─── Compute helpers ─────────────────────────────────────────────
@@ -281,7 +282,10 @@ function formatBurdenOutput(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const oncallProgramHealthAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const oncallProgramHealthAuditHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as OncallProgramHealthAuditParams;
   validateRequiredString(params.mode, "mode");
 

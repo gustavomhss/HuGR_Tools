@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { RotationSetupValidatorInput } from "./schema.js";
 import type { RotationSetupValidatorParams } from "./types.js";
 import type {
@@ -42,10 +43,10 @@ interface OutputParams {
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function findTeamWithPagination(ctx: ToolContext, teamId: string): Promise<TeamInfo | null> {
+async function findTeamWithPagination(ctx: ToolContext<PagerDutyClient>, teamId: string): Promise<TeamInfo | null> {
   let offset = 0;
   while (true) {
-    const resp = await ctx.pagerduty.get<TeamsResponse>("/teams", {
+    const resp = await ctx.provider.get<TeamsResponse>("/teams", {
       limit: "100",
       offset: String(offset),
     });
@@ -56,18 +57,18 @@ async function findTeamWithPagination(ctx: ToolContext, teamId: string): Promise
   }
 }
 
-async function fetchUsers(ctx: ToolContext, teamId: string): Promise<UsersResponse> {
-  return ctx.pagerduty.get<UsersResponse>("/users", {
+async function fetchUsers(ctx: ToolContext<PagerDutyClient>, teamId: string): Promise<UsersResponse> {
+  return ctx.provider.get<UsersResponse>("/users", {
     "team_ids[]": teamId,
     limit: "100",
   });
 }
 
-async function findSchedulesForTeam(ctx: ToolContext, teamId: string): Promise<ScheduleSummary[]> {
+async function findSchedulesForTeam(ctx: ToolContext<PagerDutyClient>, teamId: string): Promise<ScheduleSummary[]> {
   const result: ScheduleSummary[] = [];
   let offset = 0;
   while (true) {
-    const resp = await ctx.pagerduty.get<SchedulesResponse>("/schedules", {
+    const resp = await ctx.provider.get<SchedulesResponse>("/schedules", {
       limit: "100",
       offset: String(offset),
     });
@@ -78,12 +79,12 @@ async function findSchedulesForTeam(ctx: ToolContext, teamId: string): Promise<S
 }
 
 async function fetchScheduleDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   scheduleId: string,
   since: string,
   until: string,
 ): Promise<ScheduleDetailResponse> {
-  return ctx.pagerduty.get<ScheduleDetailResponse>(`/schedules/${scheduleId}`, {
+  return ctx.provider.get<ScheduleDetailResponse>(`/schedules/${scheduleId}`, {
     "include[]": "schedule_layers",
     since,
     until,
@@ -91,22 +92,22 @@ async function fetchScheduleDetail(
 }
 
 async function fetchOverrides(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   scheduleId: string,
   since: string,
   until: string,
 ): Promise<OverridesResponse> {
-  return ctx.pagerduty.get<OverridesResponse>(`/schedules/${scheduleId}/overrides`, {
+  return ctx.provider.get<OverridesResponse>(`/schedules/${scheduleId}/overrides`, {
     since,
     until,
   });
 }
 
 async function fetchEscalationPolicy(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   epId: string,
 ): Promise<EscalationPolicyResponse | null> {
-  return ctx.pagerduty.get<EscalationPolicyResponse>(`/escalation_policies/${epId}`);
+  return ctx.provider.get<EscalationPolicyResponse>(`/escalation_policies/${epId}`);
 }
 
 // ─── Compute / Derive helpers ────────────────────────────────────
@@ -304,7 +305,10 @@ function buildOutputContent(p: OutputParams): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const rotationSetupValidatorHandler: ToolHandler = async (rawParams, ctx) => {
+export const rotationSetupValidatorHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as RotationSetupValidatorParams;
   validateRequiredString(params.team_id, "team_id");
 

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { StatusPostReadyInput } from "./schema.js";
 import type {
   StatusPostReadyParams,
@@ -28,31 +29,31 @@ interface IncidentRaw {
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-async function fetchStatusPages(ctx: ToolContext): Promise<{ status_pages: StatusPage[] }> {
-  return ctx.pagerduty.get<{ status_pages: StatusPage[] }>("/status_pages", {});
+async function fetchStatusPages(ctx: ToolContext<PagerDutyClient>): Promise<{ status_pages: StatusPage[] }> {
+  return ctx.provider.get<{ status_pages: StatusPage[] }>("/status_pages", {});
 }
 
 async function fetchStatusPageServices(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   pageId: string,
 ): Promise<{ services: StatusPageService[] }> {
-  return ctx.pagerduty.get<{ services: StatusPageService[] }>(
+  return ctx.provider.get<{ services: StatusPageService[] }>(
     `/status_pages/${pageId}/services`,
     {},
   );
 }
 
 async function fetchBusinessServices(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
 ): Promise<{ business_services: BusinessService[] }> {
-  return ctx.pagerduty.get<{ business_services: BusinessService[] }>("/business_services", {});
+  return ctx.provider.get<{ business_services: BusinessService[] }>("/business_services", {});
 }
 
 async function fetchIncident(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   incidentId: string,
 ): Promise<{ incident: IncidentRaw }> {
-  return ctx.pagerduty.get<{ incident: IncidentRaw }>(`/incidents/${incidentId}`, {});
+  return ctx.provider.get<{ incident: IncidentRaw }>(`/incidents/${incidentId}`, {});
 }
 
 // ─── Transform helpers ────────────────────────────────────────────
@@ -128,7 +129,10 @@ function formatIncidentSection(summary: IncidentSummary): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const statusPostReadyHandler: ToolHandler = async (rawParams, ctx) => {
+export const statusPostReadyHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as StatusPostReadyParams;
   validateRequiredString(params.incident_id, "incident_id");
 

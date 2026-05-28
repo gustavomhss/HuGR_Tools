@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { OrchestrationPipelineInspectorInput } from "./schema.js";
 import type {
   OrchestrationPipelineInspectorParams,
@@ -59,35 +60,35 @@ interface CacheVarsApiResponse {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchOrchestration(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   id: string,
 ): Promise<OrchestrationApiResponse> {
-  return ctx.pagerduty.get<OrchestrationApiResponse>(`/event_orchestrations/${id}`);
+  return ctx.provider.get<OrchestrationApiResponse>(`/event_orchestrations/${id}`);
 }
 
 async function fetchGlobalPath(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   id: string,
 ): Promise<OrchPathApiResponse> {
-  return ctx.pagerduty.get<OrchPathApiResponse>(`/event_orchestrations/${id}/global`);
+  return ctx.provider.get<OrchPathApiResponse>(`/event_orchestrations/${id}/global`);
 }
 
 async function fetchCacheVariables(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   id: string,
   limit: number,
 ): Promise<CacheVarsApiResponse> {
-  return ctx.pagerduty.get<CacheVarsApiResponse>(
+  return ctx.provider.get<CacheVarsApiResponse>(
     `/event_orchestrations/${id}/cache_variables`,
     { limit: String(limit) },
   );
 }
 
 async function fetchRouter(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   id: string,
 ): Promise<OrchPathApiResponse> {
-  return ctx.pagerduty.get<OrchPathApiResponse>(`/event_orchestrations/${id}/router`);
+  return ctx.provider.get<OrchPathApiResponse>(`/event_orchestrations/${id}/router`);
 }
 
 // ─── Transform helpers ───────────────────────────────────────────
@@ -244,7 +245,10 @@ function buildHints(summary: PipelineSummary, degraded: string[]): string[] {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const orchestrationPipelineInspectorHandler: ToolHandler = async (rawParams, ctx) => {
+export const orchestrationPipelineInspectorHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as OrchestrationPipelineInspectorParams;
   validateRequiredString(params.orchestration_id, "orchestration_id");
 

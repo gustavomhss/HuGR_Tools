@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { ServiceTopologySnapshotInput } from "./schema.js";
 import type {
   ServiceTopologySnapshotParams,
@@ -15,34 +16,34 @@ import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "..
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchBusinessServices(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: ServiceTopologySnapshotParams,
 ): Promise<{ business_services: RawBusinessService[]; total: number }> {
   const queryParams: Record<string, string> = { limit: "100" };
   if (params.team_id) queryParams["team_id"] = params.team_id;
-  return ctx.pagerduty.get<{ business_services: RawBusinessService[]; total: number }>(
+  return ctx.provider.get<{ business_services: RawBusinessService[]; total: number }>(
     "/business_services",
     queryParams,
   );
 }
 
 async function fetchTechnicalServices(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: ServiceTopologySnapshotParams,
 ): Promise<{ services: RawTechnicalService[]; total: number }> {
   const queryParams: Record<string, string> = { limit: "100" };
   if (params.team_id) queryParams["team_ids[]"] = params.team_id;
-  return ctx.pagerduty.get<{ services: RawTechnicalService[]; total: number }>(
+  return ctx.provider.get<{ services: RawTechnicalService[]; total: number }>(
     "/services",
     queryParams,
   );
 }
 
 async function fetchServiceDependencies(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   bsId: string,
 ): Promise<{ relationships: RawDependencyRelationship[] }> {
-  return ctx.pagerduty.get<{ relationships: RawDependencyRelationship[] }>(
+  return ctx.provider.get<{ relationships: RawDependencyRelationship[] }>(
     `/service_dependencies/business_services/${bsId}`,
     {},
   );
@@ -214,7 +215,10 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const serviceTopologySnapshotHandler: ToolHandler = async (rawParams, ctx) => {
+export const serviceTopologySnapshotHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ServiceTopologySnapshotParams;
 
   // Step 1: Fetch c1 + c2 in parallel — both CRITICAL

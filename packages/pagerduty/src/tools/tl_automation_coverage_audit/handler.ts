@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { AutomationCoverageAuditInput } from "./schema.js";
 import type {
   AutomationCoverageAuditParams,
@@ -23,30 +24,30 @@ interface TriggersResponse { triggers: TriggerItem[]; total: number; more: boole
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-async function fetchRulesets(ctx: ToolContext): Promise<RulesetsResponse> {
-  return ctx.pagerduty.get<RulesetsResponse>("/rulesets", {});
+async function fetchRulesets(ctx: ToolContext<PagerDutyClient>): Promise<RulesetsResponse> {
+  return ctx.provider.get<RulesetsResponse>("/rulesets", {});
 }
 
-async function fetchOrchestrations(ctx: ToolContext): Promise<OrchestrationsResponse> {
-  return ctx.pagerduty.get<OrchestrationsResponse>("/event_orchestrations", {});
+async function fetchOrchestrations(ctx: ToolContext<PagerDutyClient>): Promise<OrchestrationsResponse> {
+  return ctx.provider.get<OrchestrationsResponse>("/event_orchestrations", {});
 }
 
 async function fetchServices(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: AutomationCoverageAuditParams,
 ): Promise<ServicesResponse> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["team_ids[]"] = params.team_id;
   queryParams["limit"] = String(params.limit ?? 100);
-  return ctx.pagerduty.get<ServicesResponse>("/services", queryParams);
+  return ctx.provider.get<ServicesResponse>("/services", queryParams);
 }
 
-async function fetchTeams(ctx: ToolContext): Promise<TeamsResponse> {
-  return ctx.pagerduty.get<TeamsResponse>("/teams", {});
+async function fetchTeams(ctx: ToolContext<PagerDutyClient>): Promise<TeamsResponse> {
+  return ctx.provider.get<TeamsResponse>("/teams", {});
 }
 
-async function fetchTriggers(ctx: ToolContext): Promise<TriggersResponse> {
-  return ctx.pagerduty.get<TriggersResponse>("/incident_workflows/triggers", {});
+async function fetchTriggers(ctx: ToolContext<PagerDutyClient>): Promise<TriggersResponse> {
+  return ctx.provider.get<TriggersResponse>("/incident_workflows/triggers", {});
 }
 
 // ─── Compute helpers ──────────────────────────────────────────────
@@ -185,7 +186,10 @@ function buildWorkflowGapOutput(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const automationCoverageAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const automationCoverageAuditHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as AutomationCoverageAuditParams;
   validateRequiredString(params.mode, "mode");
 

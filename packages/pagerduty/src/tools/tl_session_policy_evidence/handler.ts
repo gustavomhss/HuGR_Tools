@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { SessionPolicyEvidenceInput } from "./schema.js";
 import type { SessionPolicyEvidenceParams } from "./types.js";
 import type { SessionConfigurationResponse, EvidenceArtifact } from "./types.js";
@@ -8,9 +9,9 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchSessionConfiguration(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
 ): Promise<SessionConfigurationResponse> {
-  return ctx.pagerduty.get<SessionConfigurationResponse>("/session_configurations", {});
+  return ctx.provider.get<SessionConfigurationResponse>("/session_configurations", {});
 }
 
 // ─── Compute helpers ─────────────────────────────────────────────
@@ -42,7 +43,10 @@ function computePolicyRows(artifact: EvidenceArtifact): Record<string, string>[]
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const sessionPolicyEvidenceHandler: ToolHandler = async (rawParams, ctx) => {
+export const sessionPolicyEvidenceHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as SessionPolicyEvidenceParams;
   void params;
 

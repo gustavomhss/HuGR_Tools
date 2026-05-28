@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { ServiceOnboardingReadinessInput } from "./schema.js";
 import type { ServiceOnboardingReadinessParams } from "./types.js";
 import type {
@@ -14,29 +15,29 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-async function fetchCustomFields(ctx: ToolContext): Promise<ServiceCustomFieldItem[]> {
-  const resp = await ctx.pagerduty.get<{ custom_fields: ServiceCustomFieldItem[] }>(
+async function fetchCustomFields(ctx: ToolContext<PagerDutyClient>): Promise<ServiceCustomFieldItem[]> {
+  const resp = await ctx.provider.get<{ custom_fields: ServiceCustomFieldItem[] }>(
     "/services/custom_fields",
   );
   return resp.custom_fields ?? [];
 }
 
 async function fetchEscalationPolicies(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: { team_id: string; policy_query?: string },
 ): Promise<EscalationPolicyItem[]> {
   const qp: Record<string, string> = { "team_ids[]": params.team_id };
   if (params.policy_query) qp["query"] = params.policy_query;
-  const resp = await ctx.pagerduty.get<{ escalation_policies: EscalationPolicyItem[] }>(
+  const resp = await ctx.provider.get<{ escalation_policies: EscalationPolicyItem[] }>(
     "/escalation_policies",
     qp,
   );
   return resp.escalation_policies ?? [];
 }
 
-async function fetchService(ctx: ToolContext, serviceId: string): Promise<ServiceItem | null> {
+async function fetchService(ctx: ToolContext<PagerDutyClient>, serviceId: string): Promise<ServiceItem | null> {
   try {
-    const resp = await ctx.pagerduty.get<{ service: ServiceItem }>(`/services/${serviceId}`);
+    const resp = await ctx.provider.get<{ service: ServiceItem }>(`/services/${serviceId}`);
     return resp.service ?? null;
   } catch {
     return null;
@@ -44,11 +45,11 @@ async function fetchService(ctx: ToolContext, serviceId: string): Promise<Servic
 }
 
 async function fetchAlertGroupingSettings(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   serviceId: string,
 ): Promise<AlertGroupingSettingItem[]> {
   try {
-    const resp = await ctx.pagerduty.get<{ alert_grouping_settings: AlertGroupingSettingItem[] }>(
+    const resp = await ctx.provider.get<{ alert_grouping_settings: AlertGroupingSettingItem[] }>(
       "/alert_grouping_settings",
       { "service_ids[]": serviceId },
     );
@@ -143,7 +144,10 @@ function formatServiceVerification(sv: ServiceVerification): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const serviceOnboardingReadinessHandler: ToolHandler = async (rawParams, ctx) => {
+export const serviceOnboardingReadinessHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ServiceOnboardingReadinessParams;
   validateRequiredString(params.team_id, "team_id");
 

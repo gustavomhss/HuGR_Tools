@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { TeamRosterSyncCheckInput } from "./schema.js";
 import type {
   TeamRosterSyncCheckParams,
@@ -19,30 +20,30 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchTeamMembers(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: TeamRosterSyncCheckParams,
 ): Promise<TeamMembersApiResponse> {
-  return ctx.pagerduty.get<TeamMembersApiResponse>(
+  return ctx.provider.get<TeamMembersApiResponse>(
     `/teams/${params.team_id}/members`,
     {},
   );
 }
 
 async function fetchTeamSchedules(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: TeamRosterSyncCheckParams,
 ): Promise<SchedulesApiResponse> {
-  return ctx.pagerduty.get<SchedulesApiResponse>(
+  return ctx.provider.get<SchedulesApiResponse>(
     `/schedules`,
     { "team_ids[]": params.team_id },
   );
 }
 
 async function fetchScheduleDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   scheduleId: string,
 ): Promise<ScheduleDetailApiResponse> {
-  return ctx.pagerduty.get<ScheduleDetailApiResponse>(
+  return ctx.provider.get<ScheduleDetailApiResponse>(
     `/schedules/${scheduleId}`,
     { "include[]": "schedule_layers" },
   );
@@ -155,7 +156,10 @@ function buildContent(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const teamRosterSyncCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const teamRosterSyncCheckHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as TeamRosterSyncCheckParams;
   validateRequiredString(params.team_id, "team_id");
 

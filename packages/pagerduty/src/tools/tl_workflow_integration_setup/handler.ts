@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { WorkflowIntegrationSetupInput } from "./schema.js";
 import type {
   WorkflowIntegrationSetupParams,
@@ -16,39 +17,39 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchWorkflowIntegrations(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: { integration_name: string },
 ): Promise<{ integrations: WorkflowIntegration[] }> {
-  return ctx.pagerduty.get<{ integrations: WorkflowIntegration[] }>(
+  return ctx.provider.get<{ integrations: WorkflowIntegration[] }>(
     "/workflows/integrations",
     { query: params.integration_name },
   );
 }
 
 async function fetchIntegrationConnections(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   integrationId: string,
 ): Promise<{ connections: WorkflowIntegrationConnection[] }> {
-  return ctx.pagerduty.get<{ connections: WorkflowIntegrationConnection[] }>(
+  return ctx.provider.get<{ connections: WorkflowIntegrationConnection[] }>(
     `/workflows/integrations/${integrationId}/connections`,
   );
 }
 
 async function fetchIncidentWorkflows(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: { workflow_name: string },
 ): Promise<{ incident_workflows: IncidentWorkflowSummary[] }> {
-  return ctx.pagerduty.get<{ incident_workflows: IncidentWorkflowSummary[] }>(
+  return ctx.provider.get<{ incident_workflows: IncidentWorkflowSummary[] }>(
     "/incident_workflows",
     { name: params.workflow_name },
   );
 }
 
 async function fetchWorkflowDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   workflowId: string,
 ): Promise<{ incident_workflow: IncidentWorkflowDetail }> {
-  return ctx.pagerduty.get<{ incident_workflow: IncidentWorkflowDetail }>(
+  return ctx.provider.get<{ incident_workflow: IncidentWorkflowDetail }>(
     `/incident_workflows/${workflowId}`,
   );
 }
@@ -120,7 +121,10 @@ function buildOutputContent(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const workflowIntegrationSetupHandler: ToolHandler = async (rawParams, ctx) => {
+export const workflowIntegrationSetupHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as WorkflowIntegrationSetupParams;
   validateRequiredString(params.integration_name, "integration_name");
   validateRequiredString(params.workflow_name, "workflow_name");

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { PerformanceReportInput } from "./schema.js";
 import type { PerformanceReportParams } from "./types.js";
 import type {
@@ -92,7 +93,7 @@ function sortByIncidentCount<T extends { total_incident_count: number; mean_time
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchServiceMetrics(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: PerformanceReportParams,
 ): Promise<ServiceMetricsResponse> {
   const filters: Record<string, unknown> = {
@@ -102,7 +103,7 @@ async function fetchServiceMetrics(
   if (params.service_ids && params.service_ids.length > 0) {
     filters["service_ids"] = params.service_ids;
   }
-  return ctx.pagerduty.post<ServiceMetricsResponse>("/analytics/metrics/incidents/services", {
+  return ctx.provider.post<ServiceMetricsResponse>("/analytics/metrics/incidents/services", {
     filters,
     aggregate_unit: params.aggregate_unit,
     limit: params.limit,
@@ -110,7 +111,7 @@ async function fetchServiceMetrics(
 }
 
 async function fetchTeamMetrics(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: PerformanceReportParams,
 ): Promise<TeamMetricsResponse> {
   const filters: Record<string, unknown> = {
@@ -120,7 +121,7 @@ async function fetchTeamMetrics(
   if (params.team_ids && params.team_ids.length > 0) {
     filters["team_ids"] = params.team_ids;
   }
-  return ctx.pagerduty.post<TeamMetricsResponse>("/analytics/metrics/incidents/teams", {
+  return ctx.provider.post<TeamMetricsResponse>("/analytics/metrics/incidents/teams", {
     filters,
     aggregate_unit: params.aggregate_unit,
     limit: params.limit,
@@ -128,7 +129,7 @@ async function fetchTeamMetrics(
 }
 
 async function fetchResponderMetrics(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: PerformanceReportParams,
 ): Promise<ResponderMetricsResponse> {
   const filters: Record<string, unknown> = {
@@ -138,7 +139,7 @@ async function fetchResponderMetrics(
   if (params.team_ids && params.team_ids.length > 0) {
     filters["team_ids"] = params.team_ids;
   }
-  return ctx.pagerduty.post<ResponderMetricsResponse>("/analytics/metrics/responders/all", {
+  return ctx.provider.post<ResponderMetricsResponse>("/analytics/metrics/responders/all", {
     filters,
     aggregate_unit: params.aggregate_unit,
     limit: params.limit,
@@ -146,7 +147,7 @@ async function fetchResponderMetrics(
 }
 
 async function fetchIncidents(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: PerformanceReportParams,
 ): Promise<IncidentsResponse> {
   const queryParams: Record<string, string> = {
@@ -160,29 +161,29 @@ async function fetchIncidents(
   if (params.team_ids) {
     for (const id of params.team_ids) queryParams["team_ids[]"] = id;
   }
-  return ctx.pagerduty.get<IncidentsResponse>("/incidents", queryParams);
+  return ctx.provider.get<IncidentsResponse>("/incidents", queryParams);
 }
 
 async function fetchServices(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: PerformanceReportParams,
 ): Promise<ServicesResponse> {
   const queryParams: Record<string, string> = { limit: "100" };
   if (params.team_ids) {
     for (const id of params.team_ids) queryParams["team_ids[]"] = id;
   }
-  return ctx.pagerduty.get<ServicesResponse>("/services", queryParams);
+  return ctx.provider.get<ServicesResponse>("/services", queryParams);
 }
 
-async function fetchTeams(ctx: ToolContext): Promise<TeamsResponse> {
-  return ctx.pagerduty.get<TeamsResponse>("/teams", { limit: "100" });
+async function fetchTeams(ctx: ToolContext<PagerDutyClient>): Promise<TeamsResponse> {
+  return ctx.provider.get<TeamsResponse>("/teams", { limit: "100" });
 }
 
 async function fetchEscalationPolicy(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   policyId: string,
 ): Promise<EscalationPolicyResponse> {
-  return ctx.pagerduty.get<EscalationPolicyResponse>(`/escalation_policies/${policyId}`);
+  return ctx.provider.get<EscalationPolicyResponse>(`/escalation_policies/${policyId}`);
 }
 
 // ─── Output builders ──────────────────────────────────────────────
@@ -318,7 +319,10 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const performanceReportHandler: ToolHandler = async (rawParams, ctx) => {
+export const performanceReportHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as PerformanceReportParams;
   validateRequiredString(params.since, "since");
   validateRequiredString(params.until, "until");

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { StandardsComplianceReportInput } from "./schema.js";
 import type {
   StandardsComplianceReportParams,
@@ -23,31 +24,31 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchStandards(ctx: ToolContext): Promise<StandardsApiResponse> {
-  return ctx.pagerduty.get<StandardsApiResponse>("/standards", {});
+async function fetchStandards(ctx: ToolContext<PagerDutyClient>): Promise<StandardsApiResponse> {
+  return ctx.provider.get<StandardsApiResponse>("/standards", {});
 }
 
 async function fetchScores(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   resourceType: string,
 ): Promise<ScoresApiResponse> {
-  return ctx.pagerduty.get<ScoresApiResponse>(
+  return ctx.provider.get<ScoresApiResponse>(
     `/standards/scores/${resourceType}`,
     {},
   );
 }
 
 async function fetchServices(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   teamId?: string,
 ): Promise<ServicesApiResponse> {
   const queryParams: Record<string, string> = {};
   if (teamId) queryParams["team_ids[]"] = teamId;
-  return ctx.pagerduty.get<ServicesApiResponse>("/services", queryParams);
+  return ctx.provider.get<ServicesApiResponse>("/services", queryParams);
 }
 
-async function fetchTeams(ctx: ToolContext): Promise<TeamsApiResponse> {
-  return ctx.pagerduty.get<TeamsApiResponse>("/teams", {});
+async function fetchTeams(ctx: ToolContext<PagerDutyClient>): Promise<TeamsApiResponse> {
+  return ctx.provider.get<TeamsApiResponse>("/teams", {});
 }
 
 // ─── Build helpers ───────────────────────────────────────────────
@@ -207,7 +208,10 @@ function formatRemediation(nonCompliant: ScoredService[], maxResults: number): s
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const standardsComplianceReportHandler: ToolHandler = async (rawParams, ctx) => {
+export const standardsComplianceReportHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as StandardsComplianceReportParams;
   validateRequiredString(params.mode, "mode");
 

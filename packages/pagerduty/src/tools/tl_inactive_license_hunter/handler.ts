@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { InactiveLicenseHunterInput } from "./schema.js";
 import type {
   InactiveLicenseHunterParams,
@@ -28,17 +29,17 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchLicenseAllocations(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
 ): Promise<LicenseAllocationsResponse> {
-  return ctx.pagerduty.get<LicenseAllocationsResponse>("/license_allocations", {});
+  return ctx.provider.get<LicenseAllocationsResponse>("/license_allocations", {});
 }
 
-async function fetchAllUsers(ctx: ToolContext): Promise<UserRecord[]> {
+async function fetchAllUsers(ctx: ToolContext<PagerDutyClient>): Promise<UserRecord[]> {
   const all: UserRecord[] = [];
   let offset = 0;
   let more = true;
   while (more) {
-    const resp = await ctx.pagerduty.get<UsersResponse>("/users", {
+    const resp = await ctx.provider.get<UsersResponse>("/users", {
       limit: "100",
       "include[]": "contact_methods",
       offset: String(offset),
@@ -51,12 +52,12 @@ async function fetchAllUsers(ctx: ToolContext): Promise<UserRecord[]> {
 }
 
 async function fetchUserSessions(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   userId: string,
   since: string,
 ): Promise<UserSession[]> {
   try {
-    const resp = await ctx.pagerduty.get<UserSessionsResponse>(
+    const resp = await ctx.provider.get<UserSessionsResponse>(
       `/users/${userId}/sessions`,
       { since },
     );
@@ -67,7 +68,7 @@ async function fetchUserSessions(
 }
 
 async function fetchSessionsBatched(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   userIds: string[],
   since: string,
 ): Promise<Map<string, UserSession[]>> {
@@ -87,11 +88,11 @@ async function fetchSessionsBatched(
 }
 
 async function fetchOncalls(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   until: string,
 ): Promise<OncallEntry[]> {
   try {
-    const resp = await ctx.pagerduty.get<OncallsResponse>("/oncalls", {
+    const resp = await ctx.provider.get<OncallsResponse>("/oncalls", {
       since: new Date().toISOString(),
       until,
     });
@@ -286,7 +287,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const inactiveLicenseHunterHandler: ToolHandler = async (rawParams, ctx) => {
+export const inactiveLicenseHunterHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as InactiveLicenseHunterParams;
 
   // Step 1: Fetch — sequential (c1 → c2), then parallel (c3 + c4)

@@ -1,6 +1,7 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { UserOffboardingAuditInput } from "./schema.js";
 import type {
   UserOffboardingAuditParams,
@@ -51,30 +52,30 @@ interface LicenseEnvelope {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchUsers(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: { user_email: string },
 ): Promise<UserRecord[]> {
   const queryParams: Record<string, string> = {
     query: params.user_email,
     limit: "50",
   };
-  const resp = await ctx.pagerduty.get<UsersListEnvelope>("/users", queryParams);
+  const resp = await ctx.provider.get<UsersListEnvelope>("/users", queryParams);
   return resp.users ?? [];
 }
 
 async function fetchUserProfile(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: { userId: string },
 ): Promise<UserRecord> {
-  const resp = await ctx.pagerduty.get<UserDetailEnvelope>(`/users/${params.userId}`, {});
+  const resp = await ctx.provider.get<UserDetailEnvelope>(`/users/${params.userId}`, {});
   return resp.user;
 }
 
 async function fetchSessions(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: { userId: string },
 ): Promise<SessionRecord[]> {
-  const resp = await ctx.pagerduty.get<SessionsEnvelope>(
+  const resp = await ctx.provider.get<SessionsEnvelope>(
     `/users/${params.userId}/sessions`,
     { limit: "100" },
   );
@@ -82,10 +83,10 @@ async function fetchSessions(
 }
 
 async function fetchOAuthDelegations(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: { userId: string },
 ): Promise<OAuthDelegationRecord[]> {
-  const resp = await ctx.pagerduty.get<OAuthEnvelope>(
+  const resp = await ctx.provider.get<OAuthEnvelope>(
     `/users/${params.userId}/oauth_delegations`,
     { limit: "100" },
   );
@@ -93,10 +94,10 @@ async function fetchOAuthDelegations(
 }
 
 async function fetchTeams(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: { userId: string },
 ): Promise<TeamRecord[]> {
-  const resp = await ctx.pagerduty.get<TeamsEnvelope>(
+  const resp = await ctx.provider.get<TeamsEnvelope>(
     "/teams",
     { user_id: params.userId, limit: "100" },
   );
@@ -104,18 +105,18 @@ async function fetchTeams(
 }
 
 async function fetchLicenseAllocations(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
 ): Promise<LicenseAllocationRecord[]> {
-  const resp = await ctx.pagerduty.get<LicenseEnvelope>("/license_allocations", { limit: "200" });
+  const resp = await ctx.provider.get<LicenseEnvelope>("/license_allocations", { limit: "200" });
   return resp.license_allocations ?? [];
 }
 
 async function fetchVerification(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: { userId: string },
 ): Promise<VerificationResult> {
   try {
-    const resp = await ctx.pagerduty.get<UserDetailEnvelope>(`/users/${params.userId}`, {});
+    const resp = await ctx.provider.get<UserDetailEnvelope>(`/users/${params.userId}`, {});
     if (resp.user) {
       return { status: "ACTIVE", message: "Account still active — offboarding pending" };
     }
@@ -309,7 +310,10 @@ function buildHints(report: AuditReport, userId: string, degraded: string[]): st
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const userOffboardingAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const userOffboardingAuditHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as UserOffboardingAuditParams;
   validateRequiredString(params.user_email, "user_email");
 

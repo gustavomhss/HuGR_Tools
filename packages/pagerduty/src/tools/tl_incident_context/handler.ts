@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { IncidentContextInput } from "./schema.js";
 import type {
   IncidentContextParams,
@@ -74,51 +75,51 @@ interface RawTemplate {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchIncident(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   incidentId: string,
 ): Promise<{ incident: RawIncident }> {
-  return ctx.pagerduty.get<{ incident: RawIncident }>(`/incidents/${incidentId}`, {});
+  return ctx.provider.get<{ incident: RawIncident }>(`/incidents/${incidentId}`, {});
 }
 
 async function fetchService(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   serviceId: string,
 ): Promise<{ service: RawService }> {
-  return ctx.pagerduty.get<{ service: RawService }>(`/services/${serviceId}`, {});
+  return ctx.provider.get<{ service: RawService }>(`/services/${serviceId}`, {});
 }
 
 async function fetchChangeEvents(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: IncidentContextParams,
 ): Promise<{ change_events: RawChangeEvent[] }> {
-  return ctx.pagerduty.get<{ change_events: RawChangeEvent[] }>(
+  return ctx.provider.get<{ change_events: RawChangeEvent[] }>(
     `/incidents/${params.incident_id}/related_change_events`,
     { limit: String(params.change_event_limit ?? 10) },
   );
 }
 
 async function fetchLogEntries(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: IncidentContextParams,
 ): Promise<{ log_entries: RawLogEntry[] }> {
-  return ctx.pagerduty.get<{ log_entries: RawLogEntry[] }>(
+  return ctx.provider.get<{ log_entries: RawLogEntry[] }>(
     `/incidents/${params.incident_id}/log_entries`,
     { limit: String(params.log_entry_limit ?? 50) },
   );
 }
 
 async function fetchCustomFields(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: IncidentContextParams,
 ): Promise<{ custom_fields: RawCustomField[] }> {
-  return ctx.pagerduty.get<{ custom_fields: RawCustomField[] }>(
+  return ctx.provider.get<{ custom_fields: RawCustomField[] }>(
     `/incidents/${params.incident_id}/custom_fields/values`,
     {},
   );
 }
 
-async function fetchTemplates(ctx: ToolContext): Promise<{ templates: RawTemplate[] }> {
-  return ctx.pagerduty.get<{ templates: RawTemplate[] }>(`/templates`, {});
+async function fetchTemplates(ctx: ToolContext<PagerDutyClient>): Promise<{ templates: RawTemplate[] }> {
+  return ctx.provider.get<{ templates: RawTemplate[] }>(`/templates`, {});
 }
 
 // ─── Transform helpers ────────────────────────────────────────────
@@ -283,7 +284,10 @@ function buildSections(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const incidentContextHandler: ToolHandler = async (rawParams, ctx) => {
+export const incidentContextHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as IncidentContextParams;
   validateRequiredString(params.incident_id, "incident_id");
   const mode = params.mode ?? "TRIAGE";

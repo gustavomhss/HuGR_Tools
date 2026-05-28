@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { EscalationPolicyAuditInput } from "./schema.js";
 import type {
   EscalationPolicyAuditParams,
@@ -12,36 +13,36 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchStalePolicy(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   policyId: string,
 ): Promise<{ escalation_policy: EscalationPolicyDetail }> {
-  return ctx.pagerduty.get<{ escalation_policy: EscalationPolicyDetail }>(
+  return ctx.provider.get<{ escalation_policy: EscalationPolicyDetail }>(
     `/escalation_policies/${policyId}`,
     {},
   );
 }
 
 async function fetchServices(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: { teamId?: string; query?: string },
 ): Promise<{ services: ServiceItem[]; more: boolean; total: number }> {
   const queryParams: Record<string, string> = {};
   if (params.teamId) queryParams["team_ids[]"] = params.teamId;
   if (params.query) queryParams["query"] = params.query;
   queryParams["include[]"] = "escalation_policies";
-  return ctx.pagerduty.get<{ services: ServiceItem[]; more: boolean; total: number }>(
+  return ctx.provider.get<{ services: ServiceItem[]; more: boolean; total: number }>(
     "/services",
     queryParams,
   );
 }
 
 async function fetchEscalationPolicies(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   teamId?: string,
 ): Promise<{ escalation_policies: EscalationPolicyDetail[]; more: boolean; total: number }> {
   const queryParams: Record<string, string> = {};
   if (teamId) queryParams["team_ids[]"] = teamId;
-  return ctx.pagerduty.get<{
+  return ctx.provider.get<{
     escalation_policies: EscalationPolicyDetail[];
     more: boolean;
     total: number;
@@ -49,10 +50,10 @@ async function fetchEscalationPolicies(
 }
 
 async function fetchServiceDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   serviceId: string,
 ): Promise<{ service: ServiceItem }> {
-  return ctx.pagerduty.get<{ service: ServiceItem }>(`/services/${serviceId}`, {});
+  return ctx.provider.get<{ service: ServiceItem }>(`/services/${serviceId}`, {});
 }
 
 // ─── Format helpers ───────────────────────────────────────────────
@@ -97,7 +98,10 @@ function formatReplacementCandidatesSection(candidates: ReplacementCandidateWith
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const escalationPolicyAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const escalationPolicyAuditHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as EscalationPolicyAuditParams;
   validateRequiredString(params.stale_policy_id, "stale_policy_id");
 

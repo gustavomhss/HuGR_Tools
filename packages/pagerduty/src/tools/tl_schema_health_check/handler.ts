@@ -1,6 +1,7 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { SchemaHealthCheckInput } from "./schema.js";
 import type {
   SchemaHealthCheckParams,
@@ -38,23 +39,23 @@ function resolveUntil(until: string): string {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchIncidentTypes(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
 ): Promise<{ incident_types: IncidentTypeItem[] }> {
-  return ctx.pagerduty.get<{ incident_types: IncidentTypeItem[] }>("/incidents/types");
+  return ctx.provider.get<{ incident_types: IncidentTypeItem[] }>("/incidents/types");
 }
 
 async function fetchTypeCustomFields(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   typeId: string,
 ): Promise<TypeCustomField[]> {
-  const response = await ctx.pagerduty.get<{ custom_fields: TypeCustomField[] }>(
+  const response = await ctx.provider.get<{ custom_fields: TypeCustomField[] }>(
     `/incidents/types/${typeId}/custom_fields`,
   );
   return response.custom_fields ?? [];
 }
 
 async function fetchAllTypeCustomFields(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   typeIds: string[],
 ): Promise<Map<string, TypeCustomField[]>> {
   const fieldMap = new Map<string, TypeCustomField[]>();
@@ -72,20 +73,20 @@ async function fetchAllTypeCustomFields(
   return fieldMap;
 }
 
-async function fetchGlobalCustomFields(ctx: ToolContext): Promise<GlobalCustomField[]> {
-  const response = await ctx.pagerduty.get<{ fields: GlobalCustomField[] }>(
+async function fetchGlobalCustomFields(ctx: ToolContext<PagerDutyClient>): Promise<GlobalCustomField[]> {
+  const response = await ctx.provider.get<{ fields: GlobalCustomField[] }>(
     "/incidents/custom_fields",
   );
   return response.fields ?? [];
 }
 
 async function fetchTemplates(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: SchemaHealthCheckParams,
 ): Promise<TemplateItem[]> {
   const queryParams: Record<string, string> = {};
   if (params.template_type) queryParams["template_type"] = params.template_type;
-  const response = await ctx.pagerduty.get<{ templates: TemplateItem[] }>(
+  const response = await ctx.provider.get<{ templates: TemplateItem[] }>(
     "/templates",
     queryParams,
   );
@@ -93,7 +94,7 @@ async function fetchTemplates(
 }
 
 async function fetchIncidents(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: SchemaHealthCheckParams,
 ): Promise<{ incidents: IncidentItem[]; total: number }> {
   const queryParams: Record<string, string> = {
@@ -102,7 +103,7 @@ async function fetchIncidents(
     limit: "100",
     "include[]": "incident_type",
   };
-  return ctx.pagerduty.get<{ incidents: IncidentItem[]; total: number }>(
+  return ctx.provider.get<{ incidents: IncidentItem[]; total: number }>(
     "/incidents",
     queryParams,
   );
@@ -255,7 +256,10 @@ function buildTemplatesTable(groups: TemplateGroup[]): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const schemaHealthCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const schemaHealthCheckHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as SchemaHealthCheckParams;
   validateRequiredString(params.audit_mode, "audit_mode");
 

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { AlertGroupingDiagnosisInput } from "./schema.js";
 import type { AlertGroupingDiagnosisParams } from "./types.js";
 import type {
@@ -17,34 +18,34 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchServices(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   serviceName: string,
 ): Promise<ServiceListResponse> {
-  return ctx.pagerduty.get<ServiceListResponse>("/services", { query: serviceName });
+  return ctx.provider.get<ServiceListResponse>("/services", { query: serviceName });
 }
 
 async function fetchServiceDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   serviceId: string,
 ): Promise<ServiceDetailResponse> {
-  return ctx.pagerduty.get<ServiceDetailResponse>(`/services/${serviceId}`);
+  return ctx.provider.get<ServiceDetailResponse>(`/services/${serviceId}`);
 }
 
 async function fetchAlertGroupingSettings(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   serviceId: string,
 ): Promise<AlertGroupingSettingsListResponse> {
-  return ctx.pagerduty.get<AlertGroupingSettingsListResponse>(
+  return ctx.provider.get<AlertGroupingSettingsListResponse>(
     "/alert_grouping_settings",
     { "service_ids[]": serviceId },
   );
 }
 
 async function fetchAlertGroupingSettingDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   settingId: string,
 ): Promise<AlertGroupingSettingDetailResponse> {
-  return ctx.pagerduty.get<AlertGroupingSettingDetailResponse>(
+  return ctx.provider.get<AlertGroupingSettingDetailResponse>(
     `/alert_grouping_settings/${settingId}`,
   );
 }
@@ -52,7 +53,7 @@ async function fetchAlertGroupingSettingDetail(
 // ─── Resolve helpers (t1) ─────────────────────────────────────────
 
 async function resolveServiceId(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: AlertGroupingDiagnosisParams,
 ): Promise<string> {
   if (params.service_id) return params.service_id;
@@ -212,7 +213,10 @@ function buildHints(payload: DiagnosisPayload): string[] {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const alertGroupingDiagnosisHandler: ToolHandler = async (rawParams, ctx) => {
+export const alertGroupingDiagnosisHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as AlertGroupingDiagnosisParams;
   validateRequiredString(params.service_name, "service_name");
 

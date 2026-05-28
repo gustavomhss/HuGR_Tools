@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { RequiredFieldAuditInput } from "./schema.js";
 import type {
   RequiredFieldAuditParams,
@@ -24,29 +25,29 @@ import {
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchCustomFields(ctx: ToolContext): Promise<CustomFieldsResponse> {
-  return ctx.pagerduty.get<CustomFieldsResponse>("/services/custom_fields");
+async function fetchCustomFields(ctx: ToolContext<PagerDutyClient>): Promise<CustomFieldsResponse> {
+  return ctx.provider.get<CustomFieldsResponse>("/services/custom_fields");
 }
 
 async function fetchServices(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: RequiredFieldAuditParams,
 ): Promise<ServicesResponse> {
   const queryParams: Record<string, string> = { limit: "100" };
   if (params.team_id) queryParams["team_ids[]"] = params.team_id;
   if (params.query) queryParams["query"] = params.query;
-  return ctx.pagerduty.get<ServicesResponse>("/services", queryParams);
+  return ctx.provider.get<ServicesResponse>("/services", queryParams);
 }
 
-async function fetchTeams(ctx: ToolContext): Promise<TeamsResponse> {
-  return ctx.pagerduty.get<TeamsResponse>("/teams", { limit: "100" });
+async function fetchTeams(ctx: ToolContext<PagerDutyClient>): Promise<TeamsResponse> {
+  return ctx.provider.get<TeamsResponse>("/teams", { limit: "100" });
 }
 
 async function fetchServiceFieldValues(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   serviceId: string,
 ): Promise<ServiceFieldValuesResponse> {
-  return ctx.pagerduty.get<ServiceFieldValuesResponse>(
+  return ctx.provider.get<ServiceFieldValuesResponse>(
     `/services/${serviceId}/custom_fields/values`,
   );
 }
@@ -70,7 +71,7 @@ function buildTeamMap(teams: Team[]): Record<string, string> {
 }
 
 async function fetchAllServiceFieldValues(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   services: ExtractedService[],
 ): Promise<Record<string, ServiceFieldValue[]>> {
   const result: Record<string, ServiceFieldValue[]> = {};
@@ -165,7 +166,10 @@ function buildViolationRows(groups: ViolationGroup[]): Record<string, string>[] 
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const requiredFieldAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const requiredFieldAuditHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as RequiredFieldAuditParams;
 
   // Step 1: Fetch c1, c2, c3 in parallel

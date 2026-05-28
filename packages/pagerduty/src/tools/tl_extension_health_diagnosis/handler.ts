@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { ExtensionHealthDiagnosisInput } from "./schema.js";
 import type {
   ExtensionHealthDiagnosisParams,
@@ -14,28 +15,28 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchExtensions(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
 ): Promise<{ extensions: ExtensionItem[] }> {
-  return ctx.pagerduty.get<{ extensions: ExtensionItem[] }>("/extensions", {
+  return ctx.provider.get<{ extensions: ExtensionItem[] }>("/extensions", {
     "include[]": "services",
   });
 }
 
 async function fetchExtensionDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   extensionId: string,
 ): Promise<{ extension: ExtensionDetail }> {
-  return ctx.pagerduty.get<{ extension: ExtensionDetail }>(
+  return ctx.provider.get<{ extension: ExtensionDetail }>(
     `/extensions/${extensionId}`,
     {},
   );
 }
 
 async function fetchVendor(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   vendorId: string,
 ): Promise<{ vendor: VendorDetail }> {
-  return ctx.pagerduty.get<{ vendor: VendorDetail }>(`/vendors/${vendorId}`, {});
+  return ctx.provider.get<{ vendor: VendorDetail }>(`/vendors/${vendorId}`, {});
 }
 
 // ─── Compute helpers ──────────────────────────────────────────────
@@ -119,7 +120,10 @@ function formatVendorDetails(ext: EnrichedExtension): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const extensionHealthDiagnosisHandler: ToolHandler = async (rawParams, ctx) => {
+export const extensionHealthDiagnosisHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ExtensionHealthDiagnosisParams;
   validateRequiredString(params.service_id, "service_id");
 

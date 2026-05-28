@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { CustomFieldSchemaCheckInput } from "./schema.js";
 import type {
   CustomFieldSchemaCheckParams,
@@ -13,7 +14,7 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-async function fetchCustomFields(ctx: ToolContext): Promise<{
+async function fetchCustomFields(ctx: ToolContext<PagerDutyClient>): Promise<{
   custom_fields: Array<{
     id: string;
     display_name: string;
@@ -23,11 +24,11 @@ async function fetchCustomFields(ctx: ToolContext): Promise<{
     required: boolean;
   }>;
 }> {
-  return ctx.pagerduty.get("/services/custom_fields", {});
+  return ctx.provider.get("/services/custom_fields", {});
 }
 
 async function fetchServices(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: { team_id?: string | null },
 ): Promise<{
   services: Array<{
@@ -39,11 +40,11 @@ async function fetchServices(
 }> {
   const queryParams: Record<string, string> = {};
   if (params.team_id) queryParams["team_ids[]"] = params.team_id;
-  return ctx.pagerduty.get("/services", queryParams);
+  return ctx.provider.get("/services", queryParams);
 }
 
 async function fetchServiceFieldValues(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   serviceId: string,
 ): Promise<{
   custom_fields: Array<{
@@ -51,7 +52,7 @@ async function fetchServiceFieldValues(
     value: string | null;
   }>;
 }> {
-  return ctx.pagerduty.get(`/services/${serviceId}/custom_fields/values`, {});
+  return ctx.provider.get(`/services/${serviceId}/custom_fields/values`, {});
 }
 
 // ─── Derive / Compute helpers ─────────────────────────────────────
@@ -173,7 +174,10 @@ function buildSectionContent(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const customFieldSchemaCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const customFieldSchemaCheckHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as CustomFieldSchemaCheckParams;
   validateRequiredString(params.field_name, "field_name");
 

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { WorkflowFinderInput } from "./schema.js";
 import type { WorkflowFinderParams, IncidentResponse, WorkflowSummary, WorkflowDetail, EnrichedWorkflow } from "./types.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -7,10 +8,10 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchIncident(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   incidentId: string,
 ): Promise<IncidentResponse> {
-  const response = await ctx.pagerduty.get<{ incident: IncidentResponse }>(
+  const response = await ctx.provider.get<{ incident: IncidentResponse }>(
     `/incidents/${incidentId}`,
     {},
   );
@@ -18,11 +19,11 @@ async function fetchIncident(
 }
 
 async function fetchIncidentWorkflows(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   limit: number,
 ): Promise<WorkflowSummary[]> {
   const queryParams: Record<string, string> = { limit: String(limit) };
-  const response = await ctx.pagerduty.get<{ incident_workflows: WorkflowSummary[] }>(
+  const response = await ctx.provider.get<{ incident_workflows: WorkflowSummary[] }>(
     "/incident_workflows",
     queryParams,
   );
@@ -30,10 +31,10 @@ async function fetchIncidentWorkflows(
 }
 
 async function fetchWorkflowDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   workflowId: string,
 ): Promise<WorkflowDetail> {
-  const response = await ctx.pagerduty.get<{ incident_workflow: WorkflowDetail }>(
+  const response = await ctx.provider.get<{ incident_workflow: WorkflowDetail }>(
     `/incident_workflows/${workflowId}`,
     {},
   );
@@ -111,7 +112,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const workflowFinderHandler: ToolHandler = async (rawParams, ctx) => {
+export const workflowFinderHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as WorkflowFinderParams;
   validateRequiredString(params.incident_id, "incident_id");
   const maxWorkflows = params.max_workflows ?? 5;

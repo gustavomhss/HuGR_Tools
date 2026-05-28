@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { RulesetMigrationPlannerInput } from "./schema.js";
 import type { RulesetMigrationPlannerParams } from "./types.js";
 import type {
@@ -16,30 +17,30 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-async function fetchRulesets(ctx: ToolContext): Promise<{ rulesets: RulesetItem[] }> {
-  return ctx.pagerduty.get<{ rulesets: RulesetItem[] }>("/rulesets");
+async function fetchRulesets(ctx: ToolContext<PagerDutyClient>): Promise<{ rulesets: RulesetItem[] }> {
+  return ctx.provider.get<{ rulesets: RulesetItem[] }>("/rulesets");
 }
 
 async function fetchService(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   serviceId: string,
 ): Promise<{ service: ServiceData }> {
-  return ctx.pagerduty.get<{ service: ServiceData }>(`/services/${serviceId}`);
+  return ctx.provider.get<{ service: ServiceData }>(`/services/${serviceId}`);
 }
 
 async function fetchRulesetRules(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   rulesetId: string,
 ): Promise<{ rules: RulesetRuleData[] }> {
-  return ctx.pagerduty.get<{ rules: RulesetRuleData[] }>(`/rulesets/${rulesetId}/rules`);
+  return ctx.provider.get<{ rules: RulesetRuleData[] }>(`/rulesets/${rulesetId}/rules`);
 }
 
 async function fetchServiceOrchestration(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   serviceId: string,
 ): Promise<OrchestrationPathData | null> {
   try {
-    const res = await ctx.pagerduty.get<{ orchestration_path: OrchestrationPathData }>(
+    const res = await ctx.provider.get<{ orchestration_path: OrchestrationPathData }>(
       `/event_orchestrations/services/${serviceId}`,
     );
     return res.orchestration_path ?? null;
@@ -216,7 +217,10 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const rulesetMigrationPlannerHandler: ToolHandler = async (rawParams, ctx) => {
+export const rulesetMigrationPlannerHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as RulesetMigrationPlannerParams;
   validateRequiredString(params.service_id, "service_id");
 

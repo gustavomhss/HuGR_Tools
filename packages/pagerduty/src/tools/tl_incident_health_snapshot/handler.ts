@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { IncidentHealthSnapshotInput } from "./schema.js";
 import type { IncidentHealthSnapshotParams } from "./types.js";
 import type {
@@ -20,32 +21,32 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchStatusDashboard(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   dashboardId: string,
 ): Promise<StatusDashboardResponse> {
-  return ctx.pagerduty.get<StatusDashboardResponse>(`/status_dashboards/${dashboardId}`);
+  return ctx.provider.get<StatusDashboardResponse>(`/status_dashboards/${dashboardId}`);
 }
 
 async function fetchServiceImpacts(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   dashboardId: string,
   limit: number,
 ): Promise<ServiceImpactsResponse> {
-  return ctx.pagerduty.get<ServiceImpactsResponse>(
+  return ctx.provider.get<ServiceImpactsResponse>(
     `/status_dashboards/${dashboardId}/service_impacts`,
     { limit: String(limit) },
   );
 }
 
-async function fetchBusinessServiceImpacts(ctx: ToolContext): Promise<BusinessServicesResponse> {
-  return ctx.pagerduty.get<BusinessServicesResponse>("/business_services/impacts");
+async function fetchBusinessServiceImpacts(ctx: ToolContext<PagerDutyClient>): Promise<BusinessServicesResponse> {
+  return ctx.provider.get<BusinessServicesResponse>("/business_services/impacts");
 }
 
 async function fetchServiceDependencies(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   bizServiceId: string,
 ): Promise<ServiceDependenciesResponse> {
-  return ctx.pagerduty.get<ServiceDependenciesResponse>(
+  return ctx.provider.get<ServiceDependenciesResponse>(
     `/service_dependencies/business_services/${bizServiceId}`,
   );
 }
@@ -71,7 +72,7 @@ function buildAnnotatedBizServices(
 }
 
 async function buildDependenciesMap(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   bizServices: AnnotatedBizService[],
 ): Promise<Map<string, DependencyEntry[]>> {
   const map = new Map<string, DependencyEntry[]>();
@@ -246,7 +247,10 @@ function buildHints(modeResult: ModeResult, degraded: string[]): string[] {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const incidentHealthSnapshotHandler: ToolHandler = async (rawParams, ctx) => {
+export const incidentHealthSnapshotHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as IncidentHealthSnapshotParams;
   validateRequiredString(params.dashboard_id, "dashboard_id");
   const mode = params.mode ?? "BLAST_RADIUS";

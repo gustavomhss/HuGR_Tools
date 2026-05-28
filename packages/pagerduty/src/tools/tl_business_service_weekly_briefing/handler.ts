@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { BusinessServiceWeeklyBriefingInput } from "./schema.js";
 import type { BusinessServiceWeeklyBriefingParams } from "./types.js";
 import type {
@@ -13,12 +14,12 @@ import { noDataError } from "../../formatter/errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchAllBusinessServices(ctx: ToolContext): Promise<BusinessServiceRecord[]> {
+async function fetchAllBusinessServices(ctx: ToolContext<PagerDutyClient>): Promise<BusinessServiceRecord[]> {
   const all: BusinessServiceRecord[] = [];
   let offset = 0;
   let more = true;
   while (more) {
-    const resp = await ctx.pagerduty.get<BusinessServicesResponse>("/business_services", {
+    const resp = await ctx.provider.get<BusinessServicesResponse>("/business_services", {
       limit: "100",
       offset: String(offset),
     });
@@ -30,7 +31,7 @@ async function fetchAllBusinessServices(ctx: ToolContext): Promise<BusinessServi
 }
 
 async function fetchAllIncidents(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: BusinessServiceWeeklyBriefingParams,
 ): Promise<IncidentRecord[]> {
   const all: IncidentRecord[] = [];
@@ -41,7 +42,7 @@ async function fetchAllIncidents(
   const statuses = params.statuses ?? ["triggered", "acknowledged", "resolved"];
   const statusQuery = statuses.map((s) => `statuses[]=${encodeURIComponent(s)}`).join("&");
   while (more) {
-    const resp = await ctx.pagerduty.get<IncidentsResponse>(
+    const resp = await ctx.provider.get<IncidentsResponse>(
       `/incidents?${statusQuery}`,
       { since, until, limit: "100", offset: String(offset), "include[]": "business_services" },
     );
@@ -162,7 +163,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const businessServiceWeeklyBriefingHandler: ToolHandler = async (rawParams, ctx) => {
+export const businessServiceWeeklyBriefingHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as BusinessServiceWeeklyBriefingParams;
 
   // ── Step 1: Fetch data (Tier B — parallel, both CRITICAL) ───

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { AgentMemoryHygieneInput } from "./schema.js";
 import type {
   AgentMemoryHygieneParams,
@@ -28,16 +29,16 @@ function resolveTimestamp(value: string): string {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchMemories(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: { limit: number },
 ): Promise<SreMemoriesResponse> {
-  return ctx.pagerduty.get<SreMemoriesResponse>("/sre_agent/memories", {
+  return ctx.provider.get<SreMemoriesResponse>("/sre_agent/memories", {
     limit: String(params.limit),
   });
 }
 
 async function fetchIncidents(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   params: { since: string; until?: string },
 ): Promise<IncidentsResponse> {
   const queryParams: Record<string, string> = {
@@ -46,14 +47,14 @@ async function fetchIncidents(
     since: resolveTimestamp(params.since),
   };
   if (params.until) queryParams["until"] = params.until;
-  return ctx.pagerduty.get<IncidentsResponse>("/incidents", queryParams);
+  return ctx.provider.get<IncidentsResponse>("/incidents", queryParams);
 }
 
 async function fetchIncident(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   incidentId: string,
 ): Promise<IncidentDetailResponse> {
-  return ctx.pagerduty.get<IncidentDetailResponse>(`/incidents/${incidentId}`, {});
+  return ctx.provider.get<IncidentDetailResponse>(`/incidents/${incidentId}`, {});
 }
 
 // ─── Extract helpers ──────────────────────────────────────────────
@@ -248,7 +249,10 @@ function formatPostIncidentTable(sorted: ClassifiedMemory[], maxResults: number)
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const agentMemoryHygieneHandler: ToolHandler = async (rawParams, ctx) => {
+export const agentMemoryHygieneHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as AgentMemoryHygieneParams;
   validateRequiredString(params.mode, "mode");
   const isPostIncident = params.mode === "POST_INCIDENT_MEMORY_CORRECTION";

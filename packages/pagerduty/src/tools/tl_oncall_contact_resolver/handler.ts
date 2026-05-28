@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { OncallContactResolverInput } from "./schema.js";
 import type {
   OncallContactResolverParams,
@@ -28,32 +29,32 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchEscalationPolicies(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   query: string,
 ): Promise<EscalationPoliciesListResponse> {
-  return ctx.pagerduty.get<EscalationPoliciesListResponse>("/escalation_policies", {
+  return ctx.provider.get<EscalationPoliciesListResponse>("/escalation_policies", {
     query,
     limit: "10",
   });
 }
 
 async function fetchEscalationPolicyDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   policyId: string,
 ): Promise<EscalationPolicyDetailResponse> {
-  return ctx.pagerduty.get<EscalationPolicyDetailResponse>(
+  return ctx.provider.get<EscalationPolicyDetailResponse>(
     `/escalation_policies/${policyId}`,
     { "include[]": "targets" },
   );
 }
 
 async function fetchOncalls(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   policyId: string,
   since: string,
   until: string,
 ): Promise<OncallsListResponse> {
-  return ctx.pagerduty.get<OncallsListResponse>("/oncalls", {
+  return ctx.provider.get<OncallsListResponse>("/oncalls", {
     "escalation_policy_ids[]": policyId,
     since,
     until,
@@ -62,11 +63,11 @@ async function fetchOncalls(
 }
 
 async function fetchUserDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   userId: string,
 ): Promise<UserDetailResponse | null> {
   try {
-    return await ctx.pagerduty.get<UserDetailResponse>(`/users/${userId}`, {
+    return await ctx.provider.get<UserDetailResponse>(`/users/${userId}`, {
       "include[]": "contact_methods",
     });
   } catch {
@@ -75,13 +76,13 @@ async function fetchUserDetail(
 }
 
 async function fetchScheduleDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<PagerDutyClient>,
   scheduleId: string,
   since: string,
   until: string,
 ): Promise<ScheduleDetailResponse | null> {
   try {
-    return await ctx.pagerduty.get<ScheduleDetailResponse>(`/schedules/${scheduleId}`, {
+    return await ctx.provider.get<ScheduleDetailResponse>(`/schedules/${scheduleId}`, {
       since,
       until,
     });
@@ -174,7 +175,10 @@ function formatPolicyKV(policyDetail: EscalationPolicyFull, policyRules: PolicyR
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const oncallContactResolverHandler: ToolHandler = async (rawParams, ctx) => {
+export const oncallContactResolverHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as OncallContactResolverParams;
   validateRequiredString(params.query, "query");
 

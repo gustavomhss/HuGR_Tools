@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { IncidentAutomationTriageInput } from "./schema.js";
 import type { IncidentAutomationTriageParams } from "./types.js";
 import type {
@@ -16,20 +17,20 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-async function fetchIncident(ctx: ToolContext, incidentId: string): Promise<IncidentResponse> {
-  return ctx.pagerduty.get<IncidentResponse>(`/incidents/${incidentId}`);
+async function fetchIncident(ctx: ToolContext<PagerDutyClient>, incidentId: string): Promise<IncidentResponse> {
+  return ctx.provider.get<IncidentResponse>(`/incidents/${incidentId}`);
 }
 
-async function fetchActions(ctx: ToolContext): Promise<ActionsResponse> {
-  return ctx.pagerduty.get<ActionsResponse>("/automation_actions/actions", { limit: "100" });
+async function fetchActions(ctx: ToolContext<PagerDutyClient>): Promise<ActionsResponse> {
+  return ctx.provider.get<ActionsResponse>("/automation_actions/actions", { limit: "100" });
 }
 
-async function fetchActionDetail(ctx: ToolContext, actionId: string): Promise<ActionDetailResponse> {
-  return ctx.pagerduty.get<ActionDetailResponse>(`/automation_actions/actions/${actionId}`);
+async function fetchActionDetail(ctx: ToolContext<PagerDutyClient>, actionId: string): Promise<ActionDetailResponse> {
+  return ctx.provider.get<ActionDetailResponse>(`/automation_actions/actions/${actionId}`);
 }
 
-async function fetchWorkflows(ctx: ToolContext): Promise<WorkflowsResponse> {
-  return ctx.pagerduty.get<WorkflowsResponse>("/incident_workflows", { limit: "50" });
+async function fetchWorkflows(ctx: ToolContext<PagerDutyClient>): Promise<WorkflowsResponse> {
+  return ctx.provider.get<WorkflowsResponse>("/incident_workflows", { limit: "50" });
 }
 
 // ─── Transform helpers ────────────────────────────────────────────
@@ -188,7 +189,10 @@ function buildHints(p: HintsParams): string[] {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const incidentAutomationTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const incidentAutomationTriageHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as IncidentAutomationTriageParams;
   validateRequiredString(params.incident_id, "incident_id");
   const mode = params.mode;

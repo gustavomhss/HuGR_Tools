@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { PagerDutyClient } from "../../adapter/client.js";
 import { TeamProvisioningReadinessInput } from "./schema.js";
 import type { TeamProvisioningReadinessParams } from "./types.js";
 import type {
@@ -14,31 +15,31 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchTeams(ctx: ToolContext, teamName: string): Promise<TeamItem[]> {
-  const resp = await ctx.pagerduty.get<{ teams: TeamItem[] }>("/teams", {
+async function fetchTeams(ctx: ToolContext<PagerDutyClient>, teamName: string): Promise<TeamItem[]> {
+  const resp = await ctx.provider.get<{ teams: TeamItem[] }>("/teams", {
     query: teamName,
     limit: "100",
   });
   return resp.teams ?? [];
 }
 
-async function fetchUsers(ctx: ToolContext): Promise<UserItem[]> {
-  const resp = await ctx.pagerduty.get<{ users: UserItem[] }>("/users", {
+async function fetchUsers(ctx: ToolContext<PagerDutyClient>): Promise<UserItem[]> {
+  const resp = await ctx.provider.get<{ users: UserItem[] }>("/users", {
     limit: "100",
   });
   return resp.users ?? [];
 }
 
-async function fetchLicenseAllocations(ctx: ToolContext): Promise<LicenseAllocationItem[]> {
-  const resp = await ctx.pagerduty.get<{ license_allocations: LicenseAllocationItem[] }>(
+async function fetchLicenseAllocations(ctx: ToolContext<PagerDutyClient>): Promise<LicenseAllocationItem[]> {
+  const resp = await ctx.provider.get<{ license_allocations: LicenseAllocationItem[] }>(
     "/license_allocations",
     { limit: "100" },
   );
   return resp.license_allocations ?? [];
 }
 
-async function fetchTags(ctx: ToolContext): Promise<TagItem[]> {
-  const resp = await ctx.pagerduty.get<{ tags: TagItem[] }>("/tags", { limit: "100" });
+async function fetchTags(ctx: ToolContext<PagerDutyClient>): Promise<TagItem[]> {
+  const resp = await ctx.provider.get<{ tags: TagItem[] }>("/tags", { limit: "100" });
   return resp.tags ?? [];
 }
 
@@ -171,7 +172,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const teamProvisioningReadinessHandler: ToolHandler = async (rawParams, ctx) => {
+export const teamProvisioningReadinessHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<PagerDutyClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as TeamProvisioningReadinessParams;
   validateRequiredString(params.team_name, "team_name");
 
