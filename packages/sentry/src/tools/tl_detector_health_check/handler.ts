@@ -1,6 +1,7 @@
 // ─── Imports ──────────────────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { DetectorHealthCheckInput } from "./schema.js";
 import type {
   DetectorHealthCheckParams,
@@ -17,31 +18,31 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────────────────
 
 async function fetchDetector(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; detector_id: string },
 ): Promise<DetectorRecord> {
-  return ctx.sentry.get<DetectorRecord>(
+  return ctx.provider.get<DetectorRecord>(
     `/organizations/${params.organization_slug}/detectors/${params.detector_id}/`,
   );
 }
 
 async function fetchDetectorList(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; environment?: string },
 ): Promise<{ data: DetectorListRecord[] }> {
   const queryParams: Record<string, string> = {};
   if (params.environment) queryParams["environment"] = params.environment;
-  return ctx.sentry.get<{ data: DetectorListRecord[] }>(
+  return ctx.provider.get<{ data: DetectorListRecord[] }>(
     `/organizations/${params.organization_slug}/detectors/`,
     queryParams,
   );
 }
 
 async function fetchProject(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; projectId: string },
 ): Promise<ProjectRecord> {
-  return ctx.sentry.get<ProjectRecord>(
+  return ctx.provider.get<ProjectRecord>(
     `/projects/${params.organization_slug}/${params.projectId}/`,
   );
 }
@@ -103,7 +104,10 @@ function formatKVSection(title: string, pairs: Record<string, string>): string {
 
 // ─── Handler ──────────────────────────────────────────────────────────────────
 
-export const detectorHealthCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const detectorHealthCheckHandler = async (
+  rawParams: DetectorHealthCheckParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   validateRequiredString(p, "detector_id");

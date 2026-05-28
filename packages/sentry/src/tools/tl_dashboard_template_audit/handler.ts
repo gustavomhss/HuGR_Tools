@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { DashboardTemplateAuditInput } from "./schema.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import type { DashboardTemplateAuditParams } from "./types.js";
@@ -19,38 +20,38 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchDashboards(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   org: string,
 ): Promise<DashboardListItem[]> {
-  return ctx.sentry.get<DashboardListItem[]>(
+  return ctx.provider.get<DashboardListItem[]>(
     `/organizations/${org}/dashboards/`,
   );
 }
 
 async function fetchDashboardDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   org: string,
   dashboardId: string,
 ): Promise<DashboardDetail> {
-  return ctx.sentry.get<DashboardDetail>(
+  return ctx.provider.get<DashboardDetail>(
     `/organizations/${org}/dashboards/${dashboardId}/`,
   );
 }
 
 async function fetchProjects(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   org: string,
 ): Promise<ProjectItem[]> {
-  return ctx.sentry.get<ProjectItem[]>(
+  return ctx.provider.get<ProjectItem[]>(
     `/organizations/${org}/projects/`,
   );
 }
 
 async function fetchDiscoverQueries(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   org: string,
 ): Promise<DiscoverQueryItem[]> {
-  return ctx.sentry.get<DiscoverQueryItem[]>(
+  return ctx.provider.get<DiscoverQueryItem[]>(
     `/organizations/${org}/discover/saved/`,
   );
 }
@@ -283,7 +284,10 @@ function formatAuditContent(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const dashboardTemplateAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const dashboardTemplateAuditHandler = async (
+  rawParams: DashboardTemplateAuditParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   const params = rawParams as unknown as DashboardTemplateAuditParams;

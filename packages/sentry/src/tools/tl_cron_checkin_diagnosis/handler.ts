@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { CronCheckinDiagnosisInput } from "./schema.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import type { CronCheckinDiagnosisParams } from "./types.js";
@@ -18,44 +19,44 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchMonitor(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: CronCheckinDiagnosisParams,
 ): Promise<MonitorResponse> {
-  return ctx.sentry.get<MonitorResponse>(
+  return ctx.provider.get<MonitorResponse>(
     `/organizations/${params.organization_slug}/monitors/${params.monitor_slug}/`,
     {},
   );
 }
 
 async function fetchCheckins(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: CronCheckinDiagnosisParams,
 ): Promise<CheckinItem[]> {
   const queryParams: Record<string, string> = {};
   queryParams["limit"] = String(params.limit);
   if (params.environment) queryParams["environment"] = params.environment;
-  return ctx.sentry.get<CheckinItem[]>(
+  return ctx.provider.get<CheckinItem[]>(
     `/organizations/${params.organization_slug}/monitors/${params.monitor_slug}/checkins/`,
     queryParams,
   );
 }
 
 async function fetchEnvironments(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: CronCheckinDiagnosisParams,
 ): Promise<EnvironmentStatusItem[]> {
-  return ctx.sentry.get<EnvironmentStatusItem[]>(
+  return ctx.provider.get<EnvironmentStatusItem[]>(
     `/organizations/${params.organization_slug}/monitors/${params.monitor_slug}/environments/`,
     {},
   );
 }
 
 async function fetchProject(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
   projectSlug: string,
 ): Promise<ProjectResponse> {
-  return ctx.sentry.get<ProjectResponse>(
+  return ctx.provider.get<ProjectResponse>(
     `/projects/${orgSlug}/${projectSlug}/`,
     {},
   );
@@ -204,7 +205,10 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const cronCheckinDiagnosisHandler: ToolHandler = async (rawParams, ctx) => {
+export const cronCheckinDiagnosisHandler = async (
+  rawParams: CronCheckinDiagnosisParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   validateRequiredString(p, "monitor_slug");

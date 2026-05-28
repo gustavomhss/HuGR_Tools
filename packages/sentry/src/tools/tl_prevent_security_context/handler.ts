@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { PreventSecurityContextInput } from "./schema.js";
 import type { PreventSecurityContextParams } from "./types.js";
 import type {
@@ -18,44 +19,44 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-async function fetchIntegrations(ctx: ToolContext, params: PreventSecurityContextParams): Promise<IntegrationItem[]> {
+async function fetchIntegrations(ctx: ToolContext<SentryClient>, params: PreventSecurityContextParams): Promise<IntegrationItem[]> {
   const query: Record<string, string> = { provider_key: params.provider ?? "github" };
-  return ctx.sentry.get<IntegrationItem[]>(
+  return ctx.provider.get<IntegrationItem[]>(
     `/organizations/${params.organization_slug}/integrations/`,
     query,
   );
 }
 
-async function fetchFinding(ctx: ToolContext, params: PreventSecurityContextParams): Promise<FindingResponse> {
-  return ctx.sentry.get<FindingResponse>(
+async function fetchFinding(ctx: ToolContext<SentryClient>, params: PreventSecurityContextParams): Promise<FindingResponse> {
+  return ctx.provider.get<FindingResponse>(
     `/organizations/${params.organization_slug}/prevent/findings/${params.finding_id}/`,
   );
 }
 
-async function fetchRepositories(ctx: ToolContext, params: PreventSecurityContextParams): Promise<RepoListItem[]> {
-  return ctx.sentry.get<RepoListItem[]>(
+async function fetchRepositories(ctx: ToolContext<SentryClient>, params: PreventSecurityContextParams): Promise<RepoListItem[]> {
+  return ctx.provider.get<RepoListItem[]>(
     `/organizations/${params.organization_slug}/prevent/owner/${params.owner}/repositories/`,
   );
 }
 
 async function fetchRepository(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   org: string,
   owner: string,
   repo: string,
 ): Promise<RepoResponse> {
-  return ctx.sentry.get<RepoResponse>(
+  return ctx.provider.get<RepoResponse>(
     `/organizations/${org}/prevent/owner/${owner}/repository/${repo}/`,
   );
 }
 
 async function fetchRepositoryFindings(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   org: string,
   owner: string,
   repo: string,
 ): Promise<FindingItem[]> {
-  return ctx.sentry.get<FindingItem[]>(
+  return ctx.provider.get<FindingItem[]>(
     `/organizations/${org}/prevent/owner/${owner}/repository/${repo}/findings/`,
   );
 }
@@ -262,7 +263,10 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const preventSecurityContextHandler: ToolHandler = async (rawParams, ctx) => {
+export const preventSecurityContextHandler = async (
+  rawParams: PreventSecurityContextParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   validateRequiredString(p, "owner");

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { ScimProvisioningHealthInput } from "./schema.js";
 import type { ScimProvisioningHealthParams } from "./types.js";
 import type {
@@ -19,44 +20,44 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchScimUsers(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; target_email?: string },
 ): Promise<ScimListResponse> {
   const queryParams: Record<string, string> = {};
   if (params.target_email) {
     queryParams["filter"] = `userName eq "${params.target_email}"`;
   }
-  return ctx.sentry.get<ScimListResponse>(
+  return ctx.provider.get<ScimListResponse>(
     `/organizations/${params.organization_slug}/scim/v2/Users`,
     queryParams,
   );
 }
 
 async function fetchMembers(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string },
 ): Promise<Array<{ id: string; email: string; role: string; pending: boolean; dateCreated: string; teamRoles: Array<{ teamSlug: string; role: string }> }>> {
-  return ctx.sentry.get(
+  return ctx.provider.get(
     `/organizations/${params.organization_slug}/members/`,
     {},
   );
 }
 
 async function fetchTeams(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string },
 ): Promise<Array<{ id: string; slug: string; name: string; memberCount: number; isMember: boolean; dateCreated: string }>> {
-  return ctx.sentry.get(
+  return ctx.provider.get(
     `/organizations/${params.organization_slug}/teams/`,
     {},
   );
 }
 
 async function fetchScimGroup(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; team_slug: string },
 ): Promise<ScimGroupResponse> {
-  return ctx.sentry.get<ScimGroupResponse>(
+  return ctx.provider.get<ScimGroupResponse>(
     `/organizations/${params.organization_slug}/scim/v2/Groups/${params.team_slug}`,
     {},
   );
@@ -255,7 +256,10 @@ function formatGroupDriftTable(drift: GroupDrift | null): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const scimProvisioningHealthHandler: ToolHandler = async (rawParams, ctx) => {
+export const scimProvisioningHealthHandler = async (
+  rawParams: ScimProvisioningHealthParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   const params = rawParams as unknown as ScimProvisioningHealthParams;

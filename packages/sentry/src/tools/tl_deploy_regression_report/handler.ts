@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { DeployRegressionReportInput } from "./schema.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import type {
@@ -17,29 +18,29 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchRelease(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: DeployRegressionReportParams,
 ): Promise<ReleaseResponse> {
   const v = encodeURIComponent(params.version);
-  return ctx.sentry.get<ReleaseResponse>(
+  return ctx.provider.get<ReleaseResponse>(
     `/organizations/${params.organization_slug}/releases/${v}/`,
     {},
   );
 }
 
 async function fetchDeploys(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: DeployRegressionReportParams,
 ): Promise<DeployRecord[]> {
   const v = encodeURIComponent(params.version);
-  return ctx.sentry.get<DeployRecord[]>(
+  return ctx.provider.get<DeployRecord[]>(
     `/organizations/${params.organization_slug}/releases/${v}/deploys/`,
     {},
   );
 }
 
 async function fetchIssues(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: DeployRegressionReportParams,
 ): Promise<IssueRecord[]> {
   const queryParams: Record<string, string> = {
@@ -47,19 +48,19 @@ async function fetchIssues(
     limit: String(params.issue_limit ?? 20),
   };
   if (params.project_slug) queryParams["project"] = params.project_slug;
-  return ctx.sentry.get<IssueRecord[]>(
+  return ctx.provider.get<IssueRecord[]>(
     `/organizations/${params.organization_slug}/issues/`,
     queryParams,
   );
 }
 
 async function fetchTopIssueDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   organizationSlug: string,
   issueId: string,
 ): Promise<TopIssueDetail | null> {
   try {
-    return await ctx.sentry.get<TopIssueDetail>(
+    return await ctx.provider.get<TopIssueDetail>(
       `/organizations/${organizationSlug}/issues/${issueId}/`,
       {},
     );
@@ -169,7 +170,10 @@ function formatTopIssueSection(top: RegressionIssue | undefined): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const deployRegressionReportHandler: ToolHandler = async (rawParams, ctx) => {
+export const deployRegressionReportHandler = async (
+  rawParams: DeployRegressionReportParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   validateRequiredString(p, "version");

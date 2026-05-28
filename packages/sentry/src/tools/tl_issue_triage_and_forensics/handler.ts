@@ -1,6 +1,7 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { IssueTriageAndForensicsInput } from "./schema.js";
 import type {
   IssueTriageAndForensicsParams,
@@ -30,7 +31,7 @@ interface ProjectInfo { id: string; slug: string; name: string }
  * not slugs. If the value is already numeric, returns it unchanged.
  */
 async function resolveProjectId(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
   projectValue: string,
 ): Promise<string | null> {
@@ -38,7 +39,7 @@ async function resolveProjectId(
   if (/^\d+$/.test(projectValue)) return projectValue;
   // Otherwise, resolve slug to ID via projects list
   try {
-    const projects = await ctx.sentry.get<ProjectInfo[]>(
+    const projects = await ctx.provider.get<ProjectInfo[]>(
       `/organizations/${orgSlug}/projects/`,
       {},
     );
@@ -50,7 +51,7 @@ async function resolveProjectId(
 }
 
 async function fetchIssues(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: IssueTriageAndForensicsParams,
   resolvedProjectId: string | null,
 ): Promise<IssueListItem[]> {
@@ -59,28 +60,28 @@ async function fetchIssues(
   if (resolvedProjectId) q["project"] = resolvedProjectId;
   if (params.environment) q["environment"] = params.environment;
   q["limit"] = String(params.limit ?? 5);
-  return ctx.sentry.get<IssueListItem[]>(
+  return ctx.provider.get<IssueListItem[]>(
     `/organizations/${params.organization_slug}/issues/`,
     q,
   );
 }
 
 async function fetchIssueDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
   issueId: string,
 ): Promise<IssueDetailResponse> {
-  return ctx.sentry.get<IssueDetailResponse>(
+  return ctx.provider.get<IssueDetailResponse>(
     `/organizations/${orgSlug}/issues/${issueId}/`,
   );
 }
 
 async function fetchIssueEvents(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
   issueId: string,
 ): Promise<EventListItem[]> {
-  return ctx.sentry.get<EventListItem[]>(
+  return ctx.provider.get<EventListItem[]>(
     `/organizations/${orgSlug}/issues/${issueId}/events/`,
   );
 }
@@ -120,12 +121,12 @@ interface RawEventDetail {
 }
 
 async function fetchEventDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
   projectSlug: string,
   eventId: string,
 ): Promise<RawEventDetail> {
-  return ctx.sentry.get<RawEventDetail>(
+  return ctx.provider.get<RawEventDetail>(
     `/projects/${orgSlug}/${projectSlug}/events/${eventId}/`,
   );
 }
@@ -290,7 +291,10 @@ function formatLocalVarsAndRequest(forensics: ForensicsData): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const issueTriageAndForensicsHandler: ToolHandler = async (rawParams, ctx) => {
+export const issueTriageAndForensicsHandler = async (
+  rawParams: IssueTriageAndForensicsParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   const params = rawParams as unknown as IssueTriageAndForensicsParams;

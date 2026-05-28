@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { MonitorEnvCoverageInput } from "./schema.js";
 import type {
   MonitorEnvCoverageParams,
@@ -14,44 +15,44 @@ import { validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchEnvironments(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
 ): Promise<EnvironmentItem[]> {
-  return ctx.sentry.get<EnvironmentItem[]>(
+  return ctx.provider.get<EnvironmentItem[]>(
     `/organizations/${orgSlug}/environments/`,
     {},
   );
 }
 
 async function fetchMonitors(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: MonitorEnvCoverageParams,
 ): Promise<MonitorListItem[]> {
   const qp: Record<string, string> = {};
   if (params.project_slug) qp["project"] = params.project_slug;
-  return ctx.sentry.get<MonitorListItem[]>(
+  return ctx.provider.get<MonitorListItem[]>(
     `/organizations/${params.organization_slug}/monitors/`,
     qp,
   );
 }
 
 async function fetchMonitorDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
   monitorSlug: string,
 ): Promise<MonitorDetail> {
-  return ctx.sentry.get<MonitorDetail>(
+  return ctx.provider.get<MonitorDetail>(
     `/organizations/${orgSlug}/monitors/${monitorSlug}/`,
     {},
   );
 }
 
 async function fetchMonitorEnvironments(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
   monitorSlug: string,
 ): Promise<MonitorEnvironmentItem[]> {
-  return ctx.sentry.get<MonitorEnvironmentItem[]>(
+  return ctx.provider.get<MonitorEnvironmentItem[]>(
     `/organizations/${orgSlug}/monitors/${monitorSlug}/environments/`,
     {},
   );
@@ -60,7 +61,7 @@ async function fetchMonitorEnvironments(
 // ─── Enrichment ──────────────────────────────────────────────────
 
 async function enrichMonitorWithEnvs(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
   monitor: MonitorListItem,
 ): Promise<MonitorWithEnvs> {
@@ -105,7 +106,10 @@ function buildCoveredTable(monitors: MonitorWithEnvs[], max: number): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const monitorEnvCoverageHandler: ToolHandler = async (rawParams, ctx) => {
+export const monitorEnvCoverageHandler = async (
+  rawParams: MonitorEnvCoverageParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   validateRequiredString(p, "target_environment");

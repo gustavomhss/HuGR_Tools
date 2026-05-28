@@ -21,8 +21,8 @@
 
 import { describe, it, expect, beforeAll } from "vitest";
 import * as fc from "fast-check";
-import { SentryClient } from "../../sentry/client.js";
-import type { ToolContext } from "../../server.js";
+import { SentryClient } from "../../adapter/client.js";
+import type { ToolContext } from "@hugr/kernel/tool";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 // ─── Handler imports (all 24 tools) ──────────────────────────────
@@ -69,7 +69,7 @@ beforeAll(() => {
   if (!SENTRY_TOKEN) throw new Error("SENTRY_AUTH_TOKEN env var is required");
 
   ctx = {
-    sentry: new SentryClient({ apiToken: SENTRY_TOKEN }),
+    provider: new SentryClient({ apiToken: SENTRY_TOKEN }),
     user: { id: "audit-test", tier: "pro" as any, sentryToken: SENTRY_TOKEN },
   };
 });
@@ -287,7 +287,7 @@ describe("SECTION 1: ALL 24 TOOLS — INTEGRATION + CROSS-REFERENCE", { timeout:
     it("returns structured alert noise data or legit no-data", async () => {
       let directRules: Array<{ id: number; name: string }> = [];
       try {
-        directRules = await ctx.sentry.get<Array<{ id: number; name: string }>>(
+        directRules = await ctx.provider.get<Array<{ id: number; name: string }>>(
           `/organizations/${ORG_SLUG}/alert-rules/`,
         );
       } catch {
@@ -349,7 +349,7 @@ describe("SECTION 1: ALL 24 TOOLS — INTEGRATION + CROSS-REFERENCE", { timeout:
     it("returns dashboard audit data matching real dashboards", async () => {
       let directDashboards: Array<{ id: string; title: string }> = [];
       try {
-        directDashboards = await ctx.sentry.get<Array<{ id: string; title: string }>>(
+        directDashboards = await ctx.provider.get<Array<{ id: string; title: string }>>(
           `/organizations/${ORG_SLUG}/dashboards/`,
         );
       } catch {
@@ -621,7 +621,7 @@ describe("SECTION 1: ALL 24 TOOLS — INTEGRATION + CROSS-REFERENCE", { timeout:
       // Get real DSN keys from hugr-api — best effort
       let directKeys: Array<{ dsn: { public: string }; label: string }> = [];
       try {
-        directKeys = await ctx.sentry.get<Array<{ dsn: { public: string }; label: string }>>(
+        directKeys = await ctx.provider.get<Array<{ dsn: { public: string }; label: string }>>(
           `/projects/${ORG_SLUG}/${PROJECT_SLUG}/keys/`,
         );
       } catch {

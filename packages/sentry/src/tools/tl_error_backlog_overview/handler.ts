@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { ErrorBacklogOverviewInput } from "./schema.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,7 +9,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "..
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchIssuesForProject(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
   priorityQuery: string,
   limit: number,
@@ -21,14 +22,14 @@ async function fetchIssuesForProject(
     project: projectSlug,
   };
   if (environment) queryParams["environment"] = environment;
-  return ctx.sentry.get<IssueResponse[]>(
+  return ctx.provider.get<IssueResponse[]>(
     `/organizations/${orgSlug}/issues/`,
     queryParams,
   );
 }
 
 async function fetchIssues(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: ErrorBacklogOverviewParams,
   priorityQuery: string,
 ): Promise<IssueResponse[]> {
@@ -53,7 +54,7 @@ async function fetchIssues(
     limit: String(Math.floor(limit)),
   };
   if (params.environment) queryParams["environment"] = params.environment;
-  return ctx.sentry.get<IssueResponse[]>(
+  return ctx.provider.get<IssueResponse[]>(
     `/organizations/${params.organization_slug}/issues/`,
     queryParams,
   );
@@ -92,7 +93,10 @@ function buildRows(issues: EnrichedIssue[]): Record<string, string>[] {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const errorBacklogOverviewHandler: ToolHandler = async (rawParams, ctx) => {
+export const errorBacklogOverviewHandler = async (
+  rawParams: ErrorBacklogOverviewParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   const params = rawParams as unknown as ErrorBacklogOverviewParams;

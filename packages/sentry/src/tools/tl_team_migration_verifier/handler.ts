@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { TeamMigrationVerifierInput } from "./schema.js";
 import type { TeamMigrationVerifierParams } from "./types.js";
 import type {
@@ -23,30 +24,30 @@ import { noDataError, validateRequiredString, validateRequiredStringArray } from
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchSourceTeam(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; source_team_slug: string },
 ): Promise<TeamDetail> {
-  return ctx.sentry.get<TeamDetail>(
+  return ctx.provider.get<TeamDetail>(
     `/teams/${params.organization_slug}/${params.source_team_slug}/`,
     {},
   );
 }
 
 async function fetchOrgTeams(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string },
 ): Promise<TeamRecord[]> {
-  return ctx.sentry.get<TeamRecord[]>(
+  return ctx.provider.get<TeamRecord[]>(
     `/organizations/${params.organization_slug}/teams/`,
     {},
   );
 }
 
 async function fetchSourceTeamMembers(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; source_team_slug: string },
 ): Promise<TeamMemberRecord[]> {
-  return ctx.sentry.get<TeamMemberRecord[]>(
+  return ctx.provider.get<TeamMemberRecord[]>(
     `/teams/${params.organization_slug}/${params.source_team_slug}/members/`,
     {},
   );
@@ -54,11 +55,11 @@ async function fetchSourceTeamMembers(
 
 // c4: OPTIONAL — returns [] on any error (RETURN_EMPTY fallback for 404/500)
 async function fetchOrgTeamsPost(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string },
 ): Promise<TeamRecord[]> {
   try {
-    return await ctx.sentry.get<TeamRecord[]>(
+    return await ctx.provider.get<TeamRecord[]>(
       `/organizations/${params.organization_slug}/teams/`,
       {},
     );
@@ -69,11 +70,11 @@ async function fetchOrgTeamsPost(
 
 // c5: OPTIONAL — returns 404-fallback on 404, null on other errors (SKIP)
 async function fetchSourceTeamPost(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; source_team_slug: string },
 ): Promise<TeamDetailPostMigration | null> {
   try {
-    return await ctx.sentry.get<TeamDetail>(
+    return await ctx.provider.get<TeamDetail>(
       `/teams/${params.organization_slug}/${params.source_team_slug}/`,
       {},
     ) as TeamDetailPostMigration;
@@ -290,7 +291,10 @@ function buildHints(migRecord: MigrationRecord, degraded: string[]): string[] {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const teamMigrationVerifierHandler: ToolHandler = async (rawParams, ctx) => {
+export const teamMigrationVerifierHandler = async (
+  rawParams: TeamMigrationVerifierParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   validateRequiredString(p, "source_team_slug");

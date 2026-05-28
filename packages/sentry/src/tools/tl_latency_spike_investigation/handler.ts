@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { LatencySpikeInvestigationInput } from "./schema.js";
 import type { LatencySpikeInvestigationParams } from "./types.js";
 import type {
@@ -15,41 +16,41 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchDashboard(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; dashboard_id: string },
 ): Promise<DashboardResponse> {
-  return ctx.sentry.get<DashboardResponse>(
+  return ctx.provider.get<DashboardResponse>(
     `/organizations/${params.organization_slug}/dashboards/${params.dashboard_id}/`,
   );
 }
 
 async function fetchProjects(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string },
 ): Promise<ProjectResult[]> {
-  return ctx.sentry.get<ProjectResult[]>(
+  return ctx.provider.get<ProjectResult[]>(
     `/organizations/${params.organization_slug}/projects/`,
   );
 }
 
 async function fetchDiscoverQueries(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; query_keywords?: string },
 ): Promise<DiscoverQueryResult[]> {
   const queryParams: Record<string, string> = {};
   if (params.query_keywords) queryParams["query"] = params.query_keywords;
-  return ctx.sentry.get<DiscoverQueryResult[]>(
+  return ctx.provider.get<DiscoverQueryResult[]>(
     `/organizations/${params.organization_slug}/discover/saved/`,
     queryParams,
   );
 }
 
 async function fetchDiscoverQuery(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string },
   queryId: string,
 ): Promise<DiscoverQueryDetail> {
-  return ctx.sentry.get<DiscoverQueryDetail>(
+  return ctx.provider.get<DiscoverQueryDetail>(
     `/organizations/${params.organization_slug}/discover/saved/${queryId}/`,
   );
 }
@@ -161,7 +162,10 @@ function formatPrimaryQueryKV(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const latencySpikeInvestigationHandler: ToolHandler = async (rawParams, ctx) => {
+export const latencySpikeInvestigationHandler = async (
+  rawParams: LatencySpikeInvestigationParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   validateRequiredString(p, "dashboard_id");

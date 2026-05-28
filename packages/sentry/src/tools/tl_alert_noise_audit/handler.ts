@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { AlertNoiseAuditInput } from "./schema.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import type {
@@ -16,37 +17,37 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchAlertRules(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; project_ids: string[] },
 ): Promise<AlertRuleItem[]> {
   const queryParams: Record<string, string> = {};
   if (params.project_ids && params.project_ids.length > 0) {
     queryParams["project"] = params.project_ids.join(",");
   }
-  return ctx.sentry.get<AlertRuleItem[]>(
+  return ctx.provider.get<AlertRuleItem[]>(
     `/organizations/${params.organization_slug}/alert-rules/`,
     queryParams,
   );
 }
 
 async function fetchIncidents(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; lookback_days: number },
 ): Promise<IncidentItem[]> {
   const startTime = new Date(Date.now() - params.lookback_days * 86400000).toISOString();
   const queryParams: Record<string, string> = { startTime };
-  return ctx.sentry.get<IncidentItem[]>(
+  return ctx.provider.get<IncidentItem[]>(
     `/organizations/${params.organization_slug}/incidents/`,
     queryParams,
   );
 }
 
 async function fetchTopRuleDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; alert_rule_id: string },
 ): Promise<AlertRuleFullConfig | null> {
   try {
-    return await ctx.sentry.get<AlertRuleFullConfig>(
+    return await ctx.provider.get<AlertRuleFullConfig>(
       `/organizations/${params.organization_slug}/alert-rules/${params.alert_rule_id}/`,
     );
   } catch {
@@ -55,11 +56,11 @@ async function fetchTopRuleDetail(
 }
 
 async function fetchTriggers(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; alert_rule_id: string },
 ): Promise<TriggerItem[]> {
   try {
-    return await ctx.sentry.get<TriggerItem[]>(
+    return await ctx.provider.get<TriggerItem[]>(
       `/organizations/${params.organization_slug}/alert-rules/${params.alert_rule_id}/triggers/`,
     );
   } catch {
@@ -134,7 +135,10 @@ function formatTopRuleConfigKV(rule: EnrichedRule): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const alertNoiseAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const alertNoiseAuditHandler = async (
+  rawParams: AlertNoiseAuditParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   const params = rawParams as unknown as AlertNoiseAuditParams;

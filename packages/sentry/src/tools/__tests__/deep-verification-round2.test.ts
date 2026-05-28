@@ -18,8 +18,8 @@
  */
 
 import { describe, it, expect, beforeAll } from "vitest";
-import { SentryClient } from "../../sentry/client.js";
-import type { ToolContext } from "../../server.js";
+import { SentryClient } from "../../adapter/client.js";
+import type { ToolContext } from "@hugr/kernel/tool";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 // Handler imports
@@ -45,7 +45,7 @@ let ctx: ToolContext;
 beforeAll(() => {
   if (!SENTRY_TOKEN) throw new Error("SENTRY_AUTH_TOKEN env var is required");
   ctx = {
-    sentry: new SentryClient({ apiToken: SENTRY_TOKEN }),
+    provider: new SentryClient({ apiToken: SENTRY_TOKEN }),
     user: { id: "deep-verify-r2", tier: "enterprise" as any, sentryToken: SENTRY_TOKEN },
   };
 });
@@ -73,7 +73,7 @@ describe("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeout: 120_000 }, () => {
   describe("tl_discover_query_validator — DEEP VERIFY", () => {
     it("validates real saved Discover queries from the API", async () => {
       // Direct API: fetch saved queries
-      const savedQueries = await ctx.sentry.get<Array<{
+      const savedQueries = await ctx.provider.get<Array<{
         id: number; name: string; fields: string[];
       }>>(
         `/organizations/${ORG_SLUG}/discover/saved/`,
@@ -111,7 +111,7 @@ describe("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeout: 120_000 }, () => {
   describe("tl_external_link_governance — DEEP VERIFY", () => {
     it("audits external link coverage for real issues", async () => {
       // Direct API: issues exist
-      const issues = await ctx.sentry.get<Array<{ id: string; title: string }>>(
+      const issues = await ctx.provider.get<Array<{ id: string; title: string }>>(
         `/organizations/${ORG_SLUG}/issues/`,
         { query: "is:unresolved", limit: "5" },
       );
@@ -152,7 +152,7 @@ describe("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeout: 120_000 }, () => {
   describe("tl_integration_health_inspector — DEEP VERIFY", () => {
     it("returns structured output with 0 integrations (no integrations installed)", async () => {
       // Direct API: verify no integrations
-      const integrations = await ctx.sentry.get<Array<{ id: string }>>(
+      const integrations = await ctx.provider.get<Array<{ id: string }>>(
         `/organizations/${ORG_SLUG}/integrations/`,
       );
 
@@ -189,7 +189,7 @@ describe("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeout: 120_000 }, () => {
   describe("tl_latency_spike_investigation — DEEP VERIFY", () => {
     it("investigates spike via a real dashboard", async () => {
       // Direct API: fetch dashboards
-      const dashboards = await ctx.sentry.get<Array<{ id: string; title: string }>>(
+      const dashboards = await ctx.provider.get<Array<{ id: string; title: string }>>(
         `/organizations/${ORG_SLUG}/dashboards/`,
       );
 
@@ -228,7 +228,7 @@ describe("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeout: 120_000 }, () => {
       // Direct API: verify incidents
       // Sentry API uses 'identifier' (sequential: 1, 2, ...) for the detail endpoint,
       // not the large 'id' field (52558359, etc.)
-      const incidents = await ctx.sentry.get<Array<{ id: string; identifier: string }>>(
+      const incidents = await ctx.provider.get<Array<{ id: string; identifier: string }>>(
         `/organizations/${ORG_SLUG}/incidents/`,
       );
 
@@ -270,7 +270,7 @@ describe("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeout: 120_000 }, () => {
   describe("tl_replay_evidence_harvest — DEEP VERIFY", () => {
     it("handles project fetch correctly (BUG CHECK: projects API returns array not {data:[]})", async () => {
       // Direct API: verify projects returns plain array
-      const projects = await ctx.sentry.get<Array<{ id: string; slug: string }>>(
+      const projects = await ctx.provider.get<Array<{ id: string; slug: string }>>(
         `/organizations/${ORG_SLUG}/projects/`,
       );
       expect(Array.isArray(projects)).toBe(true);
@@ -321,7 +321,7 @@ describe("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeout: 120_000 }, () => {
   describe("tl_team_migration_verifier — DEEP VERIFY", () => {
     it("verifies real team migration from hugr-teste to platform", async () => {
       // Direct API: verify both teams exist
-      const teams = await ctx.sentry.get<Array<{
+      const teams = await ctx.provider.get<Array<{
         slug: string; name: string; memberCount: number;
       }>>(
         `/organizations/${ORG_SLUG}/teams/`,
@@ -331,7 +331,7 @@ describe("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeout: 120_000 }, () => {
       expect(sourceTeam).toBeDefined();
 
       // Direct API: fetch source team members
-      const sourceMembers = await ctx.sentry.get<Array<{
+      const sourceMembers = await ctx.provider.get<Array<{
         id: string; email: string;
       }>>(
         `/teams/${ORG_SLUG}/hugr-teste/members/`,
@@ -384,7 +384,7 @@ describe("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeout: 120_000 }, () => {
   describe("tl_identity_attribution_audit — DEEP VERIFY", () => {
     it("audits real member identity and integration data", async () => {
       // Direct API: fetch members
-      const members = await ctx.sentry.get<Array<{
+      const members = await ctx.provider.get<Array<{
         id: string; email: string; role: string; pending: boolean;
       }>>(
         `/organizations/${ORG_SLUG}/members/`,
@@ -410,7 +410,7 @@ describe("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeout: 120_000 }, () => {
       expect(result.content).toContain("Offboarding Candidates");
 
       // With 0 integrations, healthy/broken should be 0
-      const integrations = await ctx.sentry.get<Array<{ id: string }>>(
+      const integrations = await ctx.provider.get<Array<{ id: string }>>(
         `/organizations/${ORG_SLUG}/integrations/`,
       );
       expect(result.content).toContain(`Total Integrations: ${integrations.length}`);
@@ -429,7 +429,7 @@ describe("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeout: 120_000 }, () => {
   describe("tl_autofix_status_check — DEEP VERIFY", () => {
     it("returns autofix status for a real issue", async () => {
       // Direct API: get a real issue
-      const issues = await ctx.sentry.get<Array<{
+      const issues = await ctx.provider.get<Array<{
         id: string; title: string; project: { name: string };
       }>>(
         `/organizations/${ORG_SLUG}/issues/`,
@@ -440,7 +440,7 @@ describe("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeout: 120_000 }, () => {
       const issue = issues[0]!;
 
       // Direct API: check autofix
-      const autofixDirect = await ctx.sentry.get<{ autofix: unknown }>(
+      const autofixDirect = await ctx.provider.get<{ autofix: unknown }>(
         `/organizations/${ORG_SLUG}/issues/${issue.id}/autofix/`,
       );
 
@@ -478,7 +478,7 @@ describe("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeout: 120_000 }, () => {
   describe("tl_member_team_readiness — DEEP VERIFY", () => {
     it("checks readiness for a real member to join a real team", async () => {
       // Direct API: verify member exists
-      const members = await ctx.sentry.get<Array<{
+      const members = await ctx.provider.get<Array<{
         id: string; email: string; role: string;
       }>>(
         `/organizations/${ORG_SLUG}/members/`,
@@ -488,7 +488,7 @@ describe("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeout: 120_000 }, () => {
       expect(targetMember).toBeDefined();
 
       // Direct API: verify team exists
-      const teams = await ctx.sentry.get<Array<{
+      const teams = await ctx.provider.get<Array<{
         slug: string; name: string; memberCount: number;
       }>>(
         `/organizations/${ORG_SLUG}/teams/`,
@@ -537,7 +537,7 @@ describe("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeout: 120_000 }, () => {
 
     it("checks readiness for member to join a different team (platform)", async () => {
       // Direct API: verify platform team exists
-      const teams = await ctx.sentry.get<Array<{
+      const teams = await ctx.provider.get<Array<{
         slug: string; name: string; memberCount: number;
       }>>(
         `/organizations/${ORG_SLUG}/teams/`,

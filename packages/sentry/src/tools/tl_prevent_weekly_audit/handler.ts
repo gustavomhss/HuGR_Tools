@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { PreventWeeklyAuditInput } from "./schema.js";
 import type { PreventWeeklyAuditParams } from "./types.js";
 import type {
@@ -19,20 +20,20 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchOwners(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: PreventWeeklyAuditParams,
 ): Promise<PreventOwnersResponse> {
-  return ctx.sentry.get<PreventOwnersResponse>(
+  return ctx.provider.get<PreventOwnersResponse>(
     `/organizations/${params.organization_slug}/prevent/owners/`,
   );
 }
 
 async function fetchRepositories(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   { org, owner }: { org: string; owner: string },
 ): Promise<PreventRepositoriesResponse> {
   try {
-    return await ctx.sentry.get<PreventRepositoriesResponse>(
+    return await ctx.provider.get<PreventRepositoriesResponse>(
       `/organizations/${org}/prevent/owner/${owner}/repositories/`,
     );
   } catch {
@@ -41,11 +42,11 @@ async function fetchRepositories(
 }
 
 async function fetchSyncStatus(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   { org, owner }: { org: string; owner: string },
 ): Promise<PreventSyncStatus | null> {
   try {
-    return await ctx.sentry.get<PreventSyncStatus>(
+    return await ctx.provider.get<PreventSyncStatus>(
       `/organizations/${org}/prevent/owner/${owner}/repositories/sync/`,
     );
   } catch {
@@ -54,10 +55,10 @@ async function fetchSyncStatus(
 }
 
 async function fetchFindings(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: PreventWeeklyAuditParams,
 ): Promise<PreventFindingsResponse> {
-  return ctx.sentry.get<PreventFindingsResponse>(
+  return ctx.provider.get<PreventFindingsResponse>(
     `/organizations/${params.organization_slug}/prevent/findings/`,
   );
 }
@@ -230,7 +231,10 @@ function formatAuditContent(summary: AuditSummary, orgSlug: string, maxResults: 
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const preventWeeklyAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const preventWeeklyAuditHandler = async (
+  rawParams: PreventWeeklyAuditParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   const params = rawParams as unknown as PreventWeeklyAuditParams;

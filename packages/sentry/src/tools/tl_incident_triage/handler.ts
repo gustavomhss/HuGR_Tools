@@ -1,6 +1,7 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { IncidentTriageInput } from "./schema.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import type {
@@ -17,29 +18,29 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchIncidents(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; limit: number },
 ): Promise<IncidentListItem[]> {
-  return ctx.sentry.get<IncidentListItem[]>(
+  return ctx.provider.get<IncidentListItem[]>(
     `/organizations/${params.organization_slug}/incidents/`,
     { limit: String(params.limit) },
   );
 }
 
 async function fetchIncidentDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; incident_id: string },
 ): Promise<IncidentDetailResponse> {
-  return ctx.sentry.get<IncidentDetailResponse>(
+  return ctx.provider.get<IncidentDetailResponse>(
     `/organizations/${params.organization_slug}/incidents/${params.incident_id}/`,
   );
 }
 
 async function fetchAlertRule(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; alert_rule_id: string },
 ): Promise<AlertRuleResponse> {
-  return ctx.sentry.get<AlertRuleResponse>(
+  return ctx.provider.get<AlertRuleResponse>(
     `/organizations/${params.organization_slug}/alert-rules/${params.alert_rule_id}/`,
   );
 }
@@ -141,7 +142,10 @@ function buildContent(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const incidentTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const incidentTriageHandler = async (
+  rawParams: IncidentTriageParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   const params = rawParams as unknown as IncidentTriageParams;

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { ExternalLinkGovernanceInput } from "./schema.js";
 import type {
   ExternalLinkGovernanceParams,
@@ -24,7 +25,7 @@ const PRIORITY_ORDER: Record<string, number> = {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchIssues(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: ExternalLinkGovernanceParams,
 ): Promise<IssueItem[]> {
   const queryParams: Record<string, string> = {
@@ -32,27 +33,27 @@ async function fetchIssues(
     limit: String(params.limit ?? 25),
   };
   if (params.project) queryParams["project"] = params.project;
-  return ctx.sentry.get<IssueItem[]>(
+  return ctx.provider.get<IssueItem[]>(
     `/organizations/${params.organization_slug}/issues/`,
     queryParams,
   );
 }
 
 async function fetchSentryAppInstallations(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: ExternalLinkGovernanceParams,
 ): Promise<AppInstallation[]> {
-  return ctx.sentry.get<AppInstallation[]>(
+  return ctx.provider.get<AppInstallation[]>(
     `/organizations/${params.organization_slug}/sentry-app-installations/`,
   );
 }
 
 async function fetchExternalIssues(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: ExternalLinkGovernanceParams,
   issueId: string,
 ): Promise<ExternalIssueItem[]> {
-  return ctx.sentry.get<ExternalIssueItem[]>(
+  return ctx.provider.get<ExternalIssueItem[]>(
     `/organizations/${params.organization_slug}/issues/${issueId}/external-issues/`,
   );
 }
@@ -149,7 +150,10 @@ function buildLinkedTable(issues: EnrichedIssue[]): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const externalLinkGovernanceHandler: ToolHandler = async (rawParams, ctx) => {
+export const externalLinkGovernanceHandler = async (
+  rawParams: ExternalLinkGovernanceParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   const params = rawParams as unknown as ExternalLinkGovernanceParams;
