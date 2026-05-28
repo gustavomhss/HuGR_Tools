@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type {
   DeploymentReadinessCheckParams,
   WorkerScript,
@@ -25,7 +25,7 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Simple YAML-like formatter (formatYAML not available in cloudflare package) ──
 
@@ -36,66 +36,66 @@ function formatYAMLLike(data: Record<string, string>): string {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchWorkerScripts(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<WorkerScript[]>> {
-  return ctx.cloudflare.get<WorkerScript[]>(
+  return ctx.provider.get<WorkerScript[]>(
     `/accounts/${accountId}/workers/scripts`,
   );
 }
 
 async function fetchWorkerSettings(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   scriptName: string,
 ): Promise<CloudflareResponse<WorkerSettingsResult>> {
-  return ctx.cloudflare.get<WorkerSettingsResult>(
+  return ctx.provider.get<WorkerSettingsResult>(
     `/accounts/${accountId}/workers/scripts/${scriptName}/settings`,
   );
 }
 
 async function fetchKvNamespaces(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<KvNamespace[]>> {
-  return ctx.cloudflare.get<KvNamespace[]>(
+  return ctx.provider.get<KvNamespace[]>(
     `/accounts/${accountId}/storage/kv/namespaces`,
   );
 }
 
 async function fetchD1Databases(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<D1Database[]>> {
-  return ctx.cloudflare.get<D1Database[]>(
+  return ctx.provider.get<D1Database[]>(
     `/accounts/${accountId}/d1/database`,
   );
 }
 
 async function fetchR2Buckets(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<{ buckets: R2Bucket[] }>> {
-  return ctx.cloudflare.get<{ buckets: R2Bucket[] }>(
+  return ctx.provider.get<{ buckets: R2Bucket[] }>(
     `/accounts/${accountId}/r2/buckets`,
   );
 }
 
 async function fetchSecretsStores(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<SecretsStoreItem[]>> {
-  return ctx.cloudflare.get<SecretsStoreItem[]>(
+  return ctx.provider.get<SecretsStoreItem[]>(
     `/accounts/${accountId}/secrets_store/stores`,
   );
 }
 
 async function fetchPagesProject(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   projectName: string,
 ): Promise<CloudflareResponse<PagesProjectInfo>> {
-  return ctx.cloudflare.get<PagesProjectInfo>(
+  return ctx.provider.get<PagesProjectInfo>(
     `/accounts/${accountId}/pages/projects/${projectName}`,
   );
 }
@@ -419,7 +419,10 @@ function formatValidation(validation: ValidationResult): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const deploymentReadinessCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const deploymentReadinessCheckHandler = async (
+  rawParams: DeploymentReadinessCheckParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as DeploymentReadinessCheckParams;
 
   // Step 1: Fetch all APIs in parallel

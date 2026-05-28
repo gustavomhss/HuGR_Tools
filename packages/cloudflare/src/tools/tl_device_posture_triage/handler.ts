@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { DevicePostureTriageInput } from "./schema.js";
 void DevicePostureTriageInput;
 import type {
@@ -11,7 +11,7 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Internal API response types ─────────────────────────────────
 
@@ -57,38 +57,38 @@ interface PostureIntegration {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchDevices(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<DeviceRecord[]>> {
-  return ctx.cloudflare.get<DeviceRecord[]>(
+  return ctx.provider.get<DeviceRecord[]>(
     `/accounts/${accountId}/devices`,
   );
 }
 
 async function fetchPostureRule(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   ruleId: string,
 ): Promise<CloudflareResponse<PostureRuleResult>> {
-  return ctx.cloudflare.get<PostureRuleResult>(
+  return ctx.provider.get<PostureRuleResult>(
     `/accounts/${accountId}/devices/posture/${ruleId}`,
   );
 }
 
 async function fetchPostureIntegrations(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<PostureIntegration[]>> {
-  return ctx.cloudflare.get<PostureIntegration[]>(
+  return ctx.provider.get<PostureIntegration[]>(
     `/accounts/${accountId}/devices/posture/integration`,
   );
 }
 
 async function fetchFleetStatus(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<FleetDevice[]>> {
-  return ctx.cloudflare.get<FleetDevice[]>(
+  return ctx.provider.get<FleetDevice[]>(
     `/accounts/${accountId}/dex/fleet-status/devices`,
   );
 }
@@ -323,7 +323,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const devicePostureTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const devicePostureTriageHandler = async (
+  rawParams: DevicePostureTriageParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as DevicePostureTriageParams;
 
   // Step 1: Fetch all data in parallel

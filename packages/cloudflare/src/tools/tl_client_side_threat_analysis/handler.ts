@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import { ClientSideThreatAnalysisInput } from "./schema.js";
 import type {
   ClientSideThreatAnalysisParams,
@@ -21,38 +22,38 @@ const STANDARD_PORTS = new Set(["", "80", "443"]);
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchPageShieldScripts(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: ClientSideThreatAnalysisParams,
 ): Promise<ScriptListItem[]> {
   const queryParams: Record<string, string> = { url: params.script_url };
   if (params.page_url) queryParams.page_url = params.page_url;
   if (params.status) queryParams.status = params.status;
-  const resp = await ctx.cloudflare.get<ScriptListItem[]>(`/zones/${params.zone_id}/page_shield/scripts`, queryParams);
+  const resp = await ctx.provider.get<ScriptListItem[]>(`/zones/${params.zone_id}/page_shield/scripts`, queryParams);
   return resp.result ?? [];
 }
 
 async function fetchScriptDetails(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
   scriptId: string,
 ): Promise<ScriptDetail> {
-  const resp = await ctx.cloudflare.get<ScriptDetail>(`/zones/${zoneId}/page_shield/scripts/${scriptId}`);
+  const resp = await ctx.provider.get<ScriptDetail>(`/zones/${zoneId}/page_shield/scripts/${scriptId}`);
   return resp.result;
 }
 
 async function fetchPageShieldPolicies(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<PolicyItem[]> {
-  const resp = await ctx.cloudflare.get<PolicyItem[]>(`/zones/${zoneId}/page_shield/policies`);
+  const resp = await ctx.provider.get<PolicyItem[]>(`/zones/${zoneId}/page_shield/policies`);
   return resp.result ?? [];
 }
 
 async function fetchPageShieldConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<PageShieldConfig> {
-  const resp = await ctx.cloudflare.get<PageShieldConfig>(`/zones/${zoneId}/page_shield`);
+  const resp = await ctx.provider.get<PageShieldConfig>(`/zones/${zoneId}/page_shield`);
   return resp.result;
 }
 
@@ -262,7 +263,10 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const clientSideThreatAnalysisHandler: ToolHandler = async (rawParams, ctx) => {
+export const clientSideThreatAnalysisHandler = async (
+  rawParams: ClientSideThreatAnalysisParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ClientSideThreatAnalysisParams;
   void ClientSideThreatAnalysisInput;
 

@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { CrawlFailureDiagnosisInput } from "./schema.js";
 import type {
   CrawlFailureDiagnosisParams,
@@ -12,16 +12,16 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchCrawlJob(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   jobId: string,
 ): Promise<CloudflareResponse<CrawlJobResult>> {
-  return ctx.cloudflare.get<CrawlJobResult>(
+  return ctx.provider.get<CrawlJobResult>(
     `/accounts/${accountId}/browser-rendering/crawl/${jobId}`,
   );
 }
@@ -184,7 +184,10 @@ function buildRootCauseSection(rca: RootCauseAnalysis): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const crawlFailureDiagnosisHandler: ToolHandler = async (rawParams, ctx) => {
+export const crawlFailureDiagnosisHandler = async (
+  rawParams: CrawlFailureDiagnosisParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as CrawlFailureDiagnosisParams;
 
   // ── Step 1: Fetch data ──────────────────────────────────────

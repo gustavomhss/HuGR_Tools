@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { DexBaselineAssessmentInput } from "./schema.js";
 import type {
   DexBaselineAssessmentParams,
@@ -14,12 +14,12 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchDexTests(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: DexBaselineAssessmentParams,
 ): Promise<CloudflareResponse<DexTestOverview[]>> {
   const query: Record<string, string> = {
@@ -28,36 +28,36 @@ async function fetchDexTests(
   };
   if (params.from) query.from = params.from;
   if (params.to) query.to = params.to;
-  return ctx.cloudflare.get<DexTestOverview[]>(
+  return ctx.provider.get<DexTestOverview[]>(
     `/accounts/${params.account_id}/dex/tests/overview`,
     query,
   );
 }
 
 async function fetchUniqueDevices(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: DexBaselineAssessmentParams,
 ): Promise<CloudflareResponse<UniqueDeviceCount[]>> {
   const query: Record<string, string> = {};
   if (params.from) query.from = params.from;
   if (params.to) query.to = params.to;
-  return ctx.cloudflare.get<UniqueDeviceCount[]>(
+  return ctx.provider.get<UniqueDeviceCount[]>(
     `/accounts/${params.account_id}/dex/tests/unique-devices`,
     query,
   );
 }
 
 async function fetchDexRules(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<DexRule[]>> {
-  return ctx.cloudflare.get<DexRule[]>(
+  return ctx.provider.get<DexRule[]>(
     `/accounts/${accountId}/dex/rules`,
   );
 }
 
 async function fetchFleetDevices(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: DexBaselineAssessmentParams,
 ): Promise<CloudflareResponse<FleetDevice[]>> {
   const query: Record<string, string> = {
@@ -66,7 +66,7 @@ async function fetchFleetDevices(
   };
   if (params.from) query.from = params.from;
   if (params.to) query.to = params.to;
-  return ctx.cloudflare.get<FleetDevice[]>(
+  return ctx.provider.get<FleetDevice[]>(
     `/accounts/${params.account_id}/dex/fleet-status/devices`,
     query,
   );
@@ -195,7 +195,10 @@ function buildDynamicHints(
 
 void DexBaselineAssessmentInput;
 
-export const dexBaselineAssessmentHandler: ToolHandler = async (rawParams, ctx) => {
+export const dexBaselineAssessmentHandler = async (
+  rawParams: DexBaselineAssessmentParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as DexBaselineAssessmentParams;
 
   // Step 1: Fetch (all 4 in parallel)

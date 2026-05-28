@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { CloudOnrampDiscoveryInput } from "./schema.js";
 import type {
   CloudOnrampDiscoveryParams,
@@ -13,61 +13,61 @@ import type {
 } from "./types.js";
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchProviders(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<ProviderResponse["result"]>> {
-  return ctx.cloudflare.get<ProviderResponse["result"]>(
+  return ctx.provider.get<ProviderResponse["result"]>(
     `/accounts/${accountId}/magic/cloud/providers`,
   );
 }
 
 async function fetchSetupRequirements(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   providerId: string,
 ): Promise<CloudflareResponse<SetupResponse["result"]>> {
-  return ctx.cloudflare.get<SetupResponse["result"]>(
+  return ctx.provider.get<SetupResponse["result"]>(
     `/accounts/${accountId}/magic/cloud/providers/${providerId}/initial_setup`,
   );
 }
 
 async function fetchCatalogSyncs(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<CatalogSyncResponse["result"]>> {
-  return ctx.cloudflare.get<CatalogSyncResponse["result"]>(
+  return ctx.provider.get<CatalogSyncResponse["result"]>(
     `/accounts/${accountId}/magic/cloud/catalog-syncs`,
   );
 }
 
 async function fetchResources(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<ResourceResponse["result"]>> {
-  return ctx.cloudflare.get<ResourceResponse["result"]>(
+  return ctx.provider.get<ResourceResponse["result"]>(
     `/accounts/${accountId}/magic/cloud/resources`,
   );
 }
 
 async function fetchAddressSpace(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<AddressSpaceResponse["result"]>> {
-  return ctx.cloudflare.get<AddressSpaceResponse["result"]>(
+  return ctx.provider.get<AddressSpaceResponse["result"]>(
     `/accounts/${accountId}/magic/cloud/onramps/magic_wan_address_space`,
   );
 }
 
 async function fetchPolicies(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<PolicyResponse["result"]>> {
-  return ctx.cloudflare.get<PolicyResponse["result"]>(
+  return ctx.provider.get<PolicyResponse["result"]>(
     `/accounts/${accountId}/magic/cloud/catalog-syncs/prebuilt-policies`,
   );
 }
@@ -267,7 +267,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const cloudOnrampDiscoveryHandler: ToolHandler = async (rawParams, ctx) => {
+export const cloudOnrampDiscoveryHandler = async (
+  rawParams: CloudOnrampDiscoveryParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as CloudOnrampDiscoveryParams;
 
   // ── Step 1: Phase 1 — parallel independent calls (c1, c3, c4, c5, c6) ──

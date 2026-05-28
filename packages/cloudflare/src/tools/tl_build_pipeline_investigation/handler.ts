@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import { BuildPipelineInvestigationInput } from "./schema.js";
 import type {
   BuildPipelineInvestigationParams,
@@ -15,49 +16,49 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchDeployments(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: BuildPipelineInvestigationParams,
 ): Promise<CloudflareResponse<Deployment[]>> {
   const queryParams: Record<string, string> = {
     per_page: String(params.build_count ?? 5),
     env: params.environment ?? "production",
   };
-  return ctx.cloudflare.get<Deployment[]>(
+  return ctx.provider.get<Deployment[]>(
     `/accounts/${params.account_id}/pages/projects/${params.project_name}/deployments`,
     queryParams,
   );
 }
 
 async function fetchDeploymentDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: BuildPipelineInvestigationParams,
   deploymentId: string,
 ): Promise<CloudflareResponse<DeploymentDetail>> {
-  return ctx.cloudflare.get<DeploymentDetail>(
+  return ctx.provider.get<DeploymentDetail>(
     `/accounts/${params.account_id}/pages/projects/${params.project_name}/deployments/${deploymentId}`,
   );
 }
 
 async function fetchBuildLogs(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: BuildPipelineInvestigationParams,
   buildUuid: string,
 ): Promise<CloudflareResponse<{ total: number; end: boolean; data: BuildLogEntry[] }>> {
-  return ctx.cloudflare.get<{ total: number; end: boolean; data: BuildLogEntry[] }>(
+  return ctx.provider.get<{ total: number; end: boolean; data: BuildLogEntry[] }>(
     `/accounts/${params.account_id}/builds/builds/${buildUuid}/logs`,
   );
 }
 
 async function fetchProjectConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: BuildPipelineInvestigationParams,
 ): Promise<CloudflareResponse<PagesProjectRaw>> {
-  return ctx.cloudflare.get<PagesProjectRaw>(
+  return ctx.provider.get<PagesProjectRaw>(
     `/accounts/${params.account_id}/pages/projects/${params.project_name}`,
   );
 }
@@ -239,7 +240,10 @@ function formatDiagnosisSection(diagnosis: Diagnosis): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const buildPipelineInvestigationHandler: ToolHandler = async (rawParams, ctx) => {
+export const buildPipelineInvestigationHandler = async (
+  rawParams: BuildPipelineInvestigationParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as BuildPipelineInvestigationParams;
 
   // ── Step 1: Fetch c1 + c4 in parallel ──────────────────────
