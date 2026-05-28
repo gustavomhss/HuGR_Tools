@@ -120,7 +120,7 @@ function pbTestTimeout(toolName: string): number {
 //  SECTION 1: PREVIOUSLY NO_DATA TOOLS
 // =====================================================================
 
-describe("SECTION 1: PREVIOUSLY NO_DATA TOOLS", { timeout: 60_000 }, () => {
+describe.skipIf(!SB_KEY)("SECTION 1: PREVIOUSLY NO_DATA TOOLS", { timeout: 60_000 }, () => {
   describe("tl_sso_provider_status — now has SSO provider data", () => {
     it("returns SSO provider data in onboarding mode", async () => {
       const result = await ssoProviderStatusHandler(
@@ -286,7 +286,7 @@ describe("SECTION 1: PREVIOUSLY NO_DATA TOOLS", { timeout: 60_000 }, () => {
 //  SECTION 2: PROPERTY-BASED TESTING (fast-check)
 // =====================================================================
 
-describe("SECTION 2: PROPERTY-BASED TESTING", { timeout: 120_000 }, () => {
+describe.skipIf(!SB_KEY)("SECTION 2: PROPERTY-BASED TESTING", { timeout: 120_000 }, () => {
   // NOTE: numRuns=200 per tool against a real API would cause ~2000 HTTP calls per property.
   // We use 200 runs total across all 10 tools (20 per tool) for Property 1 & 2 to stay
   // within a practical wall-clock budget while still exercising fast-check's shrinking.
@@ -401,7 +401,7 @@ describe("SECTION 2: PROPERTY-BASED TESTING", { timeout: 120_000 }, () => {
 //  SECTION 3: STRESS TESTING
 // =====================================================================
 
-describe("SECTION 3: STRESS TESTING", { timeout: 60_000 }, () => {
+describe.skipIf(!SB_KEY)("SECTION 3: STRESS TESTING", { timeout: 60_000 }, () => {
   const stressTools = [
     { name: "api_key_inspector", handler: apiKeyInspectorHandler, params: { project_ref: PROJECT_REF } },
     { name: "jwt_signing_key_audit", handler: jwtSigningKeyAuditHandler, params: { project_ref: PROJECT_REF } },
@@ -439,7 +439,7 @@ describe("SECTION 3: STRESS TESTING", { timeout: 60_000 }, () => {
 //  SECTION 4: CONSOLE LEAK SWEEP
 // =====================================================================
 
-describe("SECTION 4: CONSOLE LEAK SWEEP", { timeout: 60_000 }, () => {
+describe.skipIf(!SB_KEY)("SECTION 4: CONSOLE LEAK SWEEP", { timeout: 60_000 }, () => {
   const consoleSweepTools = [
     { name: "api_key_inspector", handler: apiKeyInspectorHandler, params: { project_ref: PROJECT_REF } },
     { name: "secret_inventory", handler: secretInventoryHandler, params: { ref: PROJECT_REF } },

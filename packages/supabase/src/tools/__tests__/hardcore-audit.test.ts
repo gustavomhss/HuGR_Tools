@@ -183,7 +183,7 @@ const INTERNAL_LEAK_PATTERNS = [
 //  SECTION 1: CONTRACT TESTING (per tool, against real API)
 // =====================================================================
 
-describe("SECTION 1: CONTRACT TESTING", { timeout: 60_000 }, () => {
+describe.skipIf(!SB_API_KEY)("SECTION 1: CONTRACT TESTING", { timeout: 60_000 }, () => {
   // For each tool, we call the handler and verify it returns valid structured data.
   // We also spot-check key fields against direct API calls where feasible.
 
@@ -574,7 +574,7 @@ describe("SECTION 1: CONTRACT TESTING", { timeout: 60_000 }, () => {
 //  SECTION 2: SECURITY PENETRATION
 // =====================================================================
 
-describe("SECTION 2: SECURITY PENETRATION", { timeout: 60_000 }, () => {
+describe.skipIf(!SB_API_KEY)("SECTION 2: SECURITY PENETRATION", { timeout: 60_000 }, () => {
   // Cache results to avoid re-calling all 28 tools multiple times
   let cachedResults: Map<string, InvokeResult>;
 
@@ -767,7 +767,7 @@ describe("SECTION 2: SECURITY PENETRATION", { timeout: 60_000 }, () => {
 //  SECTION 3: CHAOS — ERROR HANDLING
 // =====================================================================
 
-describe("SECTION 3: CHAOS — ERROR HANDLING", { timeout: 60_000 }, () => {
+describe.skipIf(!SB_API_KEY)("SECTION 3: CHAOS — ERROR HANDLING", { timeout: 60_000 }, () => {
   // Pick 5 representative tools covering different param shapes
   const chaosTargets: ToolSpec[] = [
     ALL_TOOLS.find((t) => t.name === "tl_api_key_inspector")!,
@@ -885,7 +885,7 @@ describe("SECTION 3: CHAOS — ERROR HANDLING", { timeout: 60_000 }, () => {
 //  SECTION 4: IDEMPOTENCY
 // =====================================================================
 
-describe("SECTION 4: IDEMPOTENCY", { timeout: 60_000 }, () => {
+describe.skipIf(!SB_API_KEY)("SECTION 4: IDEMPOTENCY", { timeout: 60_000 }, () => {
   // Select 10 representative tools (mix of project-scoped, fleet, GoTrue)
   const idempotencyTargets = [
     "tl_api_key_inspector",
@@ -929,7 +929,7 @@ describe("SECTION 4: IDEMPOTENCY", { timeout: 60_000 }, () => {
 //  SECTION 5: TOKEN BUDGET
 // =====================================================================
 
-describe("SECTION 5: TOKEN BUDGET", { timeout: 60_000 }, () => {
+describe.skipIf(!SB_API_KEY)("SECTION 5: TOKEN BUDGET", { timeout: 60_000 }, () => {
   const MAX_TOKENS = 5_000;
   const CHARS_PER_TOKEN = 4;
 
@@ -963,7 +963,7 @@ describe("SECTION 5: TOKEN BUDGET", { timeout: 60_000 }, () => {
 //  SECTION 6: OUTPUT STRUCTURE
 // =====================================================================
 
-describe("SECTION 6: OUTPUT STRUCTURE", { timeout: 60_000 }, () => {
+describe.skipIf(!SB_API_KEY)("SECTION 6: OUTPUT STRUCTURE", { timeout: 60_000 }, () => {
   // Cache results
   let structResults: Map<string, InvokeResult>;
 

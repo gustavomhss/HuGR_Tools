@@ -39,7 +39,7 @@ function assertNoTokenLeak(result: { content: string; hints: string[] }): void {
   }
 }
 
-describe("DATA VERIFICATION — 4 previously-NO_DATA tools", { timeout: 60_000 }, () => {
+describe.skipIf(!SENTRY_TOKEN)("DATA VERIFICATION — 4 previously-NO_DATA tools", { timeout: 60_000 }, () => {
 
   // ═══════════════════════════════════════════════════════════════
   // 1. tl_alert_noise_audit — NOW HAS DATA

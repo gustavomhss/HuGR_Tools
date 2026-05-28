@@ -280,7 +280,7 @@ const EXACT_TOKEN = SENTRY_TOKEN;
 //  SECTION 1: ALL 24 TOOLS — INTEGRATION + CROSS-REFERENCE
 // =====================================================================
 
-describe("SECTION 1: ALL 24 TOOLS — INTEGRATION + CROSS-REFERENCE", { timeout: 60_000 }, () => {
+describe.skipIf(!SENTRY_TOKEN)("SECTION 1: ALL 24 TOOLS — INTEGRATION + CROSS-REFERENCE", { timeout: 60_000 }, () => {
   // ─── 1.1: Per-tool integration tests ──────────────────────────
 
   describe("tl_alert_noise_audit — cross-reference with /organizations/{org}/alert-rules/", () => {
@@ -765,7 +765,7 @@ describe("SECTION 1: ALL 24 TOOLS — INTEGRATION + CROSS-REFERENCE", { timeout:
 //  SECTION 2: SECURITY PENETRATION (all 24 tools)
 // =====================================================================
 
-describe("SECTION 2: SECURITY PENETRATION", { timeout: 60_000 }, () => {
+describe.skipIf(!SENTRY_TOKEN)("SECTION 2: SECURITY PENETRATION", { timeout: 60_000 }, () => {
   // ─── 2.0: Cache successful results for leak scanning ──────────
 
   let cachedResults: Map<string, InvokeResult>;
@@ -1003,7 +1003,7 @@ describe("SECTION 2: SECURITY PENETRATION", { timeout: 60_000 }, () => {
 //  SECTION 3: CHAOS — EDGE CASES
 // =====================================================================
 
-describe("SECTION 3: CHAOS — EDGE CASES", { timeout: 60_000 }, () => {
+describe.skipIf(!SENTRY_TOKEN)("SECTION 3: CHAOS — EDGE CASES", { timeout: 60_000 }, () => {
   // Pick 5 representative tools covering different param shapes
   const chaosTargets: ToolSpec[] = [
     ALL_TOOLS.find((t) => t.name === "tl_alert_noise_audit")!,
@@ -1150,7 +1150,7 @@ describe("SECTION 3: CHAOS — EDGE CASES", { timeout: 60_000 }, () => {
 //  SECTION 4: IDEMPOTENCY + TOKEN BUDGET
 // =====================================================================
 
-describe("SECTION 4: IDEMPOTENCY + TOKEN BUDGET", { timeout: 60_000 }, () => {
+describe.skipIf(!SENTRY_TOKEN)("SECTION 4: IDEMPOTENCY + TOKEN BUDGET", { timeout: 60_000 }, () => {
   const MAX_TOKENS = 5_000;
   const CHARS_PER_TOKEN = 4;
 
@@ -1296,7 +1296,7 @@ describe("SECTION 4: IDEMPOTENCY + TOKEN BUDGET", { timeout: 60_000 }, () => {
 //  SECTION 5: PROPERTY-BASED (fast-check)
 // =====================================================================
 
-describe("SECTION 5: PROPERTY-BASED (fast-check)", { timeout: 120_000 }, () => {
+describe.skipIf(!SENTRY_TOKEN)("SECTION 5: PROPERTY-BASED (fast-check)", { timeout: 120_000 }, () => {
   // 5 representative tools across different parameter shapes
   const propertyTargets = [
     ALL_TOOLS.find((t) => t.name === "tl_alert_noise_audit")!,
