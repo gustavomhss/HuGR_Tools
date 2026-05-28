@@ -1,14 +1,17 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { S3Client } from "../../adapter/client.js";
 import type { BucketLoggingParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import { GetBucketLoggingCommand } from "@aws-sdk/client-s3";
 
-export const bucketLoggingHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as BucketLoggingParams;
-  validateRequiredString(rawParams, "bucket", "Bucket name");
+export const bucketLoggingHandler = async (
+  params: BucketLoggingParams,
+  ctx: ToolContext<S3Client>,
+): Promise<ToolResult> => {
+  validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
 
-  const response = await ctx.aws.send(new GetBucketLoggingCommand({ Bucket: params.bucket }));
+  const response = await ctx.provider.send(new GetBucketLoggingCommand({ Bucket: params.bucket }));
 
   const logging = response.LoggingEnabled;
 

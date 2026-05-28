@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { S3Client } from "../../adapter/client.js";
 import type { BucketSecurityAuditParams } from "./schema.js";
 import type { SecurityFinding } from "./types.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -16,16 +17,18 @@ const PUBLIC_URIS = new Set([
   "http://acs.amazonaws.com/groups/global/AuthenticatedUsers",
 ]);
 
-export const bucketSecurityAuditHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as BucketSecurityAuditParams;
-  validateRequiredString(rawParams, "bucket", "Bucket name");
+export const bucketSecurityAuditHandler = async (
+  params: BucketSecurityAuditParams,
+  ctx: ToolContext<S3Client>,
+): Promise<ToolResult> => {
+  validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
   const bucket = params.bucket;
 
   const [policyRes, aclRes, pabRes, encRes] = await Promise.allSettled([
-    ctx.aws.send(new GetBucketPolicyCommand({ Bucket: bucket })),
-    ctx.aws.send(new GetBucketAclCommand({ Bucket: bucket })),
-    ctx.aws.send(new GetPublicAccessBlockCommand({ Bucket: bucket })),
-    ctx.aws.send(new GetBucketEncryptionCommand({ Bucket: bucket })),
+    ctx.provider.send(new GetBucketPolicyCommand({ Bucket: bucket })),
+    ctx.provider.send(new GetBucketAclCommand({ Bucket: bucket })),
+    ctx.provider.send(new GetPublicAccessBlockCommand({ Bucket: bucket })),
+    ctx.provider.send(new GetBucketEncryptionCommand({ Bucket: bucket })),
   ]);
 
   const findings: SecurityFinding[] = [];

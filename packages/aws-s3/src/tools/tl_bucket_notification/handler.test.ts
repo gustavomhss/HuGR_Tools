@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("bucketNotificationHandler", () => {
@@ -15,7 +15,7 @@ describe("bucketNotificationHandler", () => {
 
   it("returns notification config", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       LambdaFunctionConfigurations: [
         { LambdaFunctionArn: "arn:aws:lambda:us-east-1:123:function:processor", Events: ["s3:ObjectCreated:*"] },
       ],
@@ -30,7 +30,7 @@ describe("bucketNotificationHandler", () => {
 
   it("returns empty when no notifications", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       LambdaFunctionConfigurations: [],
       QueueConfigurations: [],
       TopicConfigurations: [],

@@ -10,7 +10,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("bucketSecurityAuditHandler", () => {
@@ -18,7 +18,7 @@ describe("bucketSecurityAuditHandler", () => {
 
   it("returns clean audit for secure bucket", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       // Policy - no policy
       .mockRejectedValueOnce(Object.assign(new Error("NoSuchBucketPolicy"), { name: "NoSuchBucketPolicy" }))
       // ACL
@@ -48,7 +48,7 @@ describe("bucketSecurityAuditHandler", () => {
 
   it("flags public bucket with critical findings", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       // Policy - public
       .mockResolvedValueOnce({
         Policy: JSON.stringify({

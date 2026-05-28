@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("bucketCorsHandler", () => {
@@ -15,7 +15,7 @@ describe("bucketCorsHandler", () => {
 
   it("returns CORS rules", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       CORSRules: [
         { AllowedOrigins: ["https://example.com"], AllowedMethods: ["GET", "HEAD"], AllowedHeaders: ["*"], MaxAgeSeconds: 3600 },
       ],
@@ -28,7 +28,7 @@ describe("bucketCorsHandler", () => {
 
   it("flags wildcard origins", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       CORSRules: [
         { AllowedOrigins: ["*"], AllowedMethods: ["GET"], AllowedHeaders: ["*"], MaxAgeSeconds: 0 },
       ],
@@ -42,7 +42,7 @@ describe("bucketCorsHandler", () => {
     const ctx = makeCtx();
     const noConfig = new Error("NoSuchCORSConfiguration");
     noConfig.name = "NoSuchCORSConfiguration";
-    ctx.aws.send.mockRejectedValueOnce(noConfig);
+    ctx.provider.send.mockRejectedValueOnce(noConfig);
 
     const result = await bucketCorsHandler({ bucket: "my-bucket" }, ctx);
     expect(result.content).toContain("No CORS configuration");

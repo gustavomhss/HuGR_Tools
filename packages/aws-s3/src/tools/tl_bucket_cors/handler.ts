@@ -1,17 +1,20 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { S3Client } from "../../adapter/client.js";
 import type { BucketCorsParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import { GetBucketCorsCommand } from "@aws-sdk/client-s3";
 
-export const bucketCorsHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as BucketCorsParams;
-  validateRequiredString(rawParams, "bucket", "Bucket name");
+export const bucketCorsHandler = async (
+  params: BucketCorsParams,
+  ctx: ToolContext<S3Client>,
+): Promise<ToolResult> => {
+  validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
 
   let rules;
   try {
-    const response = await ctx.aws.send(new GetBucketCorsCommand({ Bucket: params.bucket }));
+    const response = await ctx.provider.send(new GetBucketCorsCommand({ Bucket: params.bucket }));
     rules = response.CORSRules ?? [];
   } catch (err: unknown) {
     const error = err as Error;

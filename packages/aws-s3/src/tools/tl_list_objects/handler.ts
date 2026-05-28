@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { S3Client } from "../../adapter/client.js";
 import type { ListObjectsParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -13,11 +14,13 @@ function formatBytes(bytes: number): string {
   return `${val.toFixed(i > 0 ? 1 : 0)} ${units[i]}`;
 }
 
-export const listObjectsHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ListObjectsParams;
-  validateRequiredString(rawParams, "bucket", "Bucket name");
+export const listObjectsHandler = async (
+  params: ListObjectsParams,
+  ctx: ToolContext<S3Client>,
+): Promise<ToolResult> => {
+  validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
 
-  const response = await ctx.aws.send(new ListObjectsV2Command({
+  const response = await ctx.provider.send(new ListObjectsV2Command({
     Bucket: params.bucket,
     Prefix: params.prefix,
     MaxKeys: params.max_keys ?? 100,

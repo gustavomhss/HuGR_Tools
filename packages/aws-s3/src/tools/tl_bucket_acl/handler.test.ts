@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("bucketAclHandler", () => {
@@ -15,7 +15,7 @@ describe("bucketAclHandler", () => {
 
   it("returns ACL grants", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       Owner: { DisplayName: "myaccount", ID: "abc123" },
       Grants: [
         { Grantee: { Type: "CanonicalUser", DisplayName: "myaccount", ID: "abc123" }, Permission: "FULL_CONTROL" },
@@ -30,7 +30,7 @@ describe("bucketAclHandler", () => {
 
   it("flags public ACL grants", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       Owner: { DisplayName: "myaccount", ID: "abc123" },
       Grants: [
         { Grantee: { Type: "Group", URI: "http://acs.amazonaws.com/groups/global/AllUsers" }, Permission: "READ" },

@@ -1,16 +1,19 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { S3Client } from "../../adapter/client.js";
 import type { BucketWebsiteParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import { GetBucketWebsiteCommand } from "@aws-sdk/client-s3";
 
-export const bucketWebsiteHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as BucketWebsiteParams;
-  validateRequiredString(rawParams, "bucket", "Bucket name");
+export const bucketWebsiteHandler = async (
+  params: BucketWebsiteParams,
+  ctx: ToolContext<S3Client>,
+): Promise<ToolResult> => {
+  validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
 
   let response;
   try {
-    response = await ctx.aws.send(new GetBucketWebsiteCommand({ Bucket: params.bucket }));
+    response = await ctx.provider.send(new GetBucketWebsiteCommand({ Bucket: params.bucket }));
   } catch (err: unknown) {
     const error = err as Error;
     if (error.name === "NoSuchWebsiteConfiguration" || error.message?.includes("NoSuchWebsiteConfiguration")) {

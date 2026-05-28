@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("bucketReplicationHandler", () => {
@@ -15,7 +15,7 @@ describe("bucketReplicationHandler", () => {
 
   it("returns replication rules", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       ReplicationConfiguration: {
         Role: "arn:aws:iam::123:role/replication-role",
         Rules: [
@@ -39,7 +39,7 @@ describe("bucketReplicationHandler", () => {
     const ctx = makeCtx();
     const noConfig = new Error("ReplicationConfigurationNotFoundError");
     noConfig.name = "ReplicationConfigurationNotFoundError";
-    ctx.aws.send.mockRejectedValueOnce(noConfig);
+    ctx.provider.send.mockRejectedValueOnce(noConfig);
 
     const result = await bucketReplicationHandler({ bucket: "my-bucket" }, ctx);
     expect(result.content).toContain("No replication configuration");

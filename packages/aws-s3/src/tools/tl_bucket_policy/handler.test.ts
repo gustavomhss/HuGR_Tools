@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("bucketPolicyHandler", () => {
@@ -15,7 +15,7 @@ describe("bucketPolicyHandler", () => {
 
   it("returns policy statements", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       Policy: JSON.stringify({
         Version: "2012-10-17",
         Statement: [
@@ -32,7 +32,7 @@ describe("bucketPolicyHandler", () => {
 
   it("flags public access statements", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       Policy: JSON.stringify({
         Version: "2012-10-17",
         Statement: [
@@ -51,7 +51,7 @@ describe("bucketPolicyHandler", () => {
     const ctx = makeCtx();
     const noPolicy = new Error("NoSuchBucketPolicy");
     noPolicy.name = "NoSuchBucketPolicy";
-    ctx.aws.send.mockRejectedValueOnce(noPolicy);
+    ctx.provider.send.mockRejectedValueOnce(noPolicy);
 
     const result = await bucketPolicyHandler({ bucket: "no-policy-bucket" }, ctx);
     expect(result.content).toContain("No bucket policy");
