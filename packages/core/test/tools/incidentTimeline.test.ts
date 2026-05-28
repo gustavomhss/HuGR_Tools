@@ -6,10 +6,10 @@ describe("incidentTimelineHandler", () => {
   it("returns chronological YAML timeline", async () => {
     const ctx = createMockContext();
     const now = new Date();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ date_happened: Math.floor(now.getTime() / 1000), text: "deploy v1.2", title: "deployment", tags: [] }],
     });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "error-rate", overall_state: "Alert", modified: now.toISOString() },
     ]);
 
@@ -25,7 +25,7 @@ describe("incidentTimelineHandler", () => {
 
   it("auto-detects start time when not provided", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "latency-alert", overall_state: "Alert", modified: new Date(Date.now() - 600_000).toISOString() },
     ]);
 
@@ -40,7 +40,7 @@ describe("incidentTimelineHandler", () => {
 
   it("throws when no events found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
 
     await expect(
       incidentTimelineHandler({ service: "empty-svc", duration: "1h" }, ctx),
@@ -55,7 +55,7 @@ describe("incidentTimelineHandler", () => {
     const t3 = new Date("2026-03-07T10:45:00Z");
 
     // Deploy events
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [
         { date_happened: Math.floor(t0.getTime() / 1000), text: "deploy v2.1", tags: [] },
         { date_happened: Math.floor(t2.getTime() / 1000), title: "rollback v2.0", tags: [] },
@@ -63,13 +63,13 @@ describe("incidentTimelineHandler", () => {
     });
 
     // Monitor transitions
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "error-rate-spike", overall_state: "Alert", modified: t1.toISOString() },
       { name: "cpu-high", overall_state: "Warn", modified: t3.toISOString() },
     ]);
 
     // Incident updates
-    (ctx.datadog.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -88,7 +88,7 @@ describe("incidentTimelineHandler", () => {
     const logEntries = Array.from({ length: 10 }, (_, i) => ({
       attributes: { message: `NullPointerException in handler ${i}`, timestamp: logTimestamp },
     }));
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: logEntries,
     });
 
@@ -122,13 +122,13 @@ describe("incidentTimelineHandler", () => {
     const t30min = new Date("2026-03-07T08:30:00Z");
     const t90min = new Date("2026-03-07T09:30:00Z");
 
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [
         { date_happened: Math.floor(t30min.getTime() / 1000), text: "deploy v3", tags: [] },
         { date_happened: Math.floor(t0.getTime() / 1000), text: "deploy v2", tags: [] },
       ],
     });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "alert-1", overall_state: "Alert", modified: t5min.toISOString() },
       { name: "alert-2", overall_state: "Alert", modified: t90min.toISOString() },
     ]);
@@ -149,17 +149,17 @@ describe("incidentTimelineHandler", () => {
     const ctx = createMockContext();
     const metricTime = Date.now() - 30 * 60_000;
     // No monitor alerts
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
     // No deploy events
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: [] });
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: [] });
     // No incidents
-    (ctx.datadog.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
     // No log spikes
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     // Metric shift: error rate jumps 50% (before=0.02, after=0.03)
     const midpoint = (Date.now() - 60 * 60_000) + (60 * 60_000 / 2);
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(
       (query: string, _from: number, _to: number) => {
         if (query.includes("errors")) {
           // First call (before period): low error rate
@@ -188,7 +188,7 @@ describe("incidentTimelineHandler", () => {
   it("uses default duration for unknown duration string", async () => {
     const ctx = createMockContext();
     const now = new Date();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "mon-1", overall_state: "Alert", modified: now.toISOString() },
     ]);
 
@@ -206,12 +206,12 @@ describe("incidentTimelineHandler", () => {
     const now = new Date();
 
     // Events and logs APIs fail
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Events API timeout"));
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Logs API timeout"));
-    (ctx.datadog.getIncidents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Incidents API error"));
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Events API timeout"));
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Logs API timeout"));
+    (ctx.provider.getIncidents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Incidents API error"));
 
     // Monitors still work
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "db-latency", overall_state: "Alert", modified: now.toISOString() },
     ]);
 
@@ -235,7 +235,7 @@ describe("incidentTimelineHandler", () => {
     const t0 = new Date("2026-03-07T08:00:00Z");
     const t1h = new Date("2026-03-07T09:00:00Z");
 
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [
         { date_happened: Math.floor(t0.getTime() / 1000), text: "deploy start", tags: [] },
         { date_happened: Math.floor(t1h.getTime() / 1000), text: "deploy end", tags: [] },
@@ -258,7 +258,7 @@ describe("incidentTimelineHandler", () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const nowIso = new Date(nowSec * 1000).toISOString();
 
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [
         { date_happened: nowSec, title: "config update v3", tags: [] },
         { date_happened: nowSec, tags: [] },
@@ -280,13 +280,13 @@ describe("incidentTimelineHandler", () => {
     const ctx = createMockContext();
     const t0 = new Date("2026-03-07T10:00:00Z");
 
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: [] });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
-    (ctx.datadog.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: [] });
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    (ctx.provider.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     // Mock metrics: error rate +150% change, latency +100% change
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(
       (query: string, from: number, to: number) => {
         if (query.includes("errors")) {
           // Before period: 0.02, After period: 0.05
@@ -338,7 +338,7 @@ describe("incidentTimelineHandler", () => {
       { attributes: { message: "Error: timeout", timestamp: normalTime3.toISOString() } },
     ];
 
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [...spikeLogs, ...normalLogs],
     });
 
@@ -356,7 +356,7 @@ describe("incidentTimelineHandler", () => {
     const t0 = new Date("2026-03-07T10:00:00Z");
 
     // 2 logs spread across 2 buckets — no spike (below 3 threshold and below 2x avg)
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { message: "Error A", timestamp: new Date("2026-03-07T10:01:00Z").toISOString() } },
         { attributes: { message: "Error B", timestamp: new Date("2026-03-07T10:05:00Z").toISOString() } },
@@ -376,7 +376,7 @@ describe("incidentTimelineHandler", () => {
     const ctx = createMockContext();
     const t0 = new Date("2026-03-07T10:00:00Z");
 
-    (ctx.datadog.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -405,10 +405,10 @@ describe("incidentTimelineHandler", () => {
     const deployTime = new Date(Date.now() - 20 * 60_000);
 
     // Only deploy events, no monitors, no metric shifts
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ date_happened: Math.floor(deployTime.getTime() / 1000), text: "deploy v5", tags: [] }],
     });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
 
     const result = await incidentTimelineHandler(
       { service: "web", duration: "1h" },
@@ -424,7 +424,7 @@ describe("incidentTimelineHandler", () => {
   it("defaults environment to production when not specified", async () => {
     const ctx = createMockContext();
     const now = new Date();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "mon-1", overall_state: "Alert", modified: now.toISOString() },
     ]);
 
@@ -442,7 +442,7 @@ describe("incidentTimelineHandler", () => {
     const now = new Date();
     const fiveHoursAgo = new Date(now.getTime() - 5 * 60 * 60_000);
 
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [
         { date_happened: Math.floor(fiveHoursAgo.getTime() / 1000), text: "old deploy", tags: [] },
       ],
@@ -468,7 +468,7 @@ describe("incidentTimelineHandler", () => {
     // This event is 3 hours after T+0, outside a 1h window
     const tOutside = new Date("2026-03-07T13:00:00Z");
 
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [
         { date_happened: Math.floor(t0.getTime() / 1000), text: "deploy in-window", tags: [] },
         { date_happened: Math.floor(tOutside.getTime() / 1000), text: "deploy out-of-window", tags: [] },

@@ -3,12 +3,13 @@
 // Sigma-based anomaly detection, temporal event correlation, CSV output
 // Factual hints only (INV-S008)
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { DetectAnomaliesParams } from "../schemas/index.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../formatter/output.js";
-import { noDataError } from "../formatter/errors.js";
-import { TEMPORAL_CORRELATION_WINDOW_MS } from "../constants.js";
-import type { DetailLevel } from "../types/index.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
+import { noDataError } from "@hugr-datadog/shared";
+import { TEMPORAL_CORRELATION_WINDOW_MS } from "@hugr-datadog/shared";
+import type { DetailLevel } from "@hugr-datadog/shared";
 
 // Timeframe string -> milliseconds
 const TIMEFRAME_MS: Record<string, number> = {
@@ -60,7 +61,7 @@ function computeStats(values: number[]): { mean: number; stddev: number } {
   return { mean, stddev: Math.sqrt(variance) };
 }
 
-export const detectAnomaliesHandler: ToolHandler = async (rawParams, ctx) => {
+export const detectAnomaliesHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<DatadogClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as DetectAnomaliesParams;
   const service = params.service;
   const env = params.environment ?? "production";
@@ -88,10 +89,10 @@ export const detectAnomaliesHandler: ToolHandler = async (rawParams, ctx) => {
   const [metricsResults, eventsResult] = await Promise.allSettled([
     // Fetch all metric time series in parallel
     Promise.allSettled(
-      metricQueries.map((m) => ctx.datadog.queryMetrics(m.queryStr, from, now)),
+      metricQueries.map((m) => ctx.provider.queryMetrics(m.queryStr, from, now)),
     ),
     // Fetch events for temporal correlation
-    ctx.datadog.searchEvents(
+    ctx.provider.searchEvents(
       `service:${service} env:${env}`,
       from,
       now,

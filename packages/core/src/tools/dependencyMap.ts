@@ -2,10 +2,11 @@
 // 2 APIs: Service Catalog (dependency graph), Monitors (health per dependency)
 // BFS traversal with circular detection, YAML output, factual hints only (INV-S008)
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { DependencyMapParams } from "../schemas/index.js";
-import { formatYAML, enforceTokenBudget, getTokenBudget } from "../formatter/output.js";
-import { noDataError } from "../formatter/errors.js";
+import { formatYAML, enforceTokenBudget, getTokenBudget } from "@hugr-datadog/shared";
+import { noDataError } from "@hugr-datadog/shared";
 
 type HealthStatus = "HEALTHY" | "DEGRADED" | "CRITICAL" | "UNKNOWN";
 
@@ -26,7 +27,7 @@ interface MonitorState {
   status: string;
 }
 
-export const dependencyMapHandler: ToolHandler = async (rawParams, ctx) => {
+export const dependencyMapHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<DatadogClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as DependencyMapParams;
   const service = params.service;
   const depth = params.depth ?? 2;
@@ -123,8 +124,8 @@ export const dependencyMapHandler: ToolHandler = async (rawParams, ctx) => {
 
 // --- Data fetchers ---
 
-async function fetchServiceCatalog(ctx: ToolContext): Promise<Map<string, ServiceEntry>> {
-  const raw = await ctx.datadog.getServiceCatalog() as {
+async function fetchServiceCatalog(ctx: ToolContext<DatadogClient>): Promise<Map<string, ServiceEntry>> {
+  const raw = await ctx.provider.getServiceCatalog() as {
     data?: Array<{
       attributes?: {
         schema?: {
@@ -284,7 +285,7 @@ function collectServiceNames(
 }
 
 async function fetchHealthForServices(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   services: string[],
 ): Promise<Map<string, HealthStatus>> {
   const healthMap = new Map<string, HealthStatus>();
@@ -309,10 +310,10 @@ async function fetchHealthForServices(
 }
 
 async function fetchMonitorsForService(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
 ): Promise<MonitorState[]> {
-  const raw = (await ctx.datadog.getMonitors(`service:${service}`)) as Array<{
+  const raw = (await ctx.provider.getMonitors(`service:${service}`)) as Array<{
     name?: string;
     overall_state?: string;
   }>;

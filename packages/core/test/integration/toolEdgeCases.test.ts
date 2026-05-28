@@ -24,7 +24,7 @@ describe("Tool Edge Cases", () => {
   it("what_changed flags rapid deploys (>3)", async () => {
     const ctx = createMockContext();
     const now = Date.now();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: Array.from({ length: 5 }, (_, i) => ({
         date_happened: Math.floor((now - i * 60000) / 1000),
         text: `deploy v${i}`,
@@ -45,7 +45,7 @@ describe("Tool Edge Cases", () => {
   it("what_changed returns more results in detailed mode", async () => {
     const ctx = createMockContext();
     const now = Date.now();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: Array.from({ length: 20 }, (_, i) => ({
         date_happened: Math.floor((now - i * 60000) / 1000),
         text: `event ${i}`,
@@ -66,10 +66,10 @@ describe("Tool Edge Cases", () => {
   it("service_health flags recent deploy", async () => {
     const ctx = createMockContext();
     const now = Date.now();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ date_happened: Math.floor((now - 300000) / 1000), text: "deploy v2.0" }],
     });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "latency", overall_state: "OK" },
     ]);
 
@@ -84,7 +84,7 @@ describe("Tool Edge Cases", () => {
   // --- slo_status: with AT_RISK SLOs ---
   it("slo_status identifies AT_RISK SLOs", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           name: "checkout availability",
@@ -114,7 +114,7 @@ describe("Tool Edge Cases", () => {
   // --- slo_status: burn rate > 1 ---
   it("slo_status calculates exhaustion ETA for burning SLO", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{
         name: "checkout",
         tags: [],
@@ -132,7 +132,7 @@ describe("Tool Edge Cases", () => {
   it("deploy_impact analyzes deploy metrics", async () => {
     const ctx = createMockContext();
     const now = Date.now();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{
         date_happened: Math.floor((now - 1800000) / 1000),
         text: "deploy v2.0",
@@ -154,7 +154,7 @@ describe("Tool Edge Cases", () => {
   it("error_analysis groups errors by pattern", async () => {
     const ctx = createMockContext();
     const now = Date.now();
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: new Date(now - 60000).toISOString(), message: "NullPointerException in checkout\nat com.example.Checkout.process", status: "error" } },
         { attributes: { timestamp: new Date(now - 30000).toISOString(), message: "NullPointerException in checkout\nat com.example.Checkout.process", status: "error" } },
@@ -174,7 +174,7 @@ describe("Tool Edge Cases", () => {
   // --- error_analysis: severity filter ---
   it("error_analysis filters by severity", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: new Date().toISOString(), message: "critical error", status: "critical" } },
       ],
@@ -191,10 +191,10 @@ describe("Tool Edge Cases", () => {
   // --- oncall_brief: with incidents ---
   it("oncall_brief includes open incidents in action_needed", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "high-error-rate", overall_state: "Alert", modified: new Date().toISOString(), tags: ["service:checkout"] },
     ]);
-    (ctx.datadog.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{
         attributes: {
           title: "Elevated error rate",
@@ -228,7 +228,7 @@ describe("Tool Edge Cases", () => {
   // --- forecast_risk: with SLO at risk ---
   it("forecast_risk flags SLO budget burn", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{
         name: "checkout-slo",
         thresholds: [{ target: 99.9 }],
@@ -247,7 +247,7 @@ describe("Tool Edge Cases", () => {
   // --- cost_analysis: with usage data ---
   it("cost_analysis estimates costs from usage data", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -280,10 +280,10 @@ describe("Tool Edge Cases", () => {
     const now = Date.now();
 
     // Setup mocks for tools that need data
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ date_happened: Math.floor((now - 60000) / 1000), text: "deploy", title: "deployment", tags: [] }],
     });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "test-mon", overall_state: "OK", modified: new Date().toISOString() },
     ]);
 

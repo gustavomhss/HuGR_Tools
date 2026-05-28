@@ -1,10 +1,11 @@
 // SS-023: Tool 03 — service_health (FREE tier)
 // 4 APIs parallel (Metrics, SLOs, Monitors, Events), deterministic status
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { ServiceHealthParams } from "../schemas/index.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget } from "../formatter/output.js";
-import type { DetailLevel } from "../types/index.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget } from "@hugr-datadog/shared";
+import type { DetailLevel } from "@hugr-datadog/shared";
 
 type HealthStatus = "CRITICAL" | "DEGRADED" | "HEALTHY" | "UNKNOWN";
 
@@ -29,7 +30,7 @@ interface MonitorInfo {
   since: string;
 }
 
-export const serviceHealthHandler: ToolHandler = async (rawParams, ctx) => {
+export const serviceHealthHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<DatadogClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as ServiceHealthParams;
   const detail = (params.detail ?? "concise") as DetailLevel;
   const env = params.environment ?? "production";
@@ -153,7 +154,7 @@ function statusReason(monitors: MonitorInfo[], slos: SloInfo[]): string {
 // --- Data fetchers ---
 
 async function fetchCurrentMetrics(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   from: number,
@@ -167,7 +168,7 @@ async function fetchCurrentMetrics(
   ];
 
   const results = await Promise.allSettled(
-    queries.map((q) => ctx.datadog.queryMetrics(q, from, to)),
+    queries.map((q) => ctx.provider.queryMetrics(q, from, to)),
   );
 
   return {
@@ -178,8 +179,8 @@ async function fetchCurrentMetrics(
   };
 }
 
-async function fetchSLOs(ctx: ToolContext, service: string): Promise<SloInfo[]> {
-  const raw = (await ctx.datadog.getSLOs()) as {
+async function fetchSLOs(ctx: ToolContext<DatadogClient>, service: string): Promise<SloInfo[]> {
+  const raw = (await ctx.provider.getSLOs()) as {
     data?: Array<{
       name?: string;
       thresholds?: Array<{ target?: number }>;
@@ -198,8 +199,8 @@ async function fetchSLOs(ctx: ToolContext, service: string): Promise<SloInfo[]> 
     }));
 }
 
-async function fetchMonitors(ctx: ToolContext, service: string): Promise<MonitorInfo[]> {
-  const raw = (await ctx.datadog.getMonitors(`service:${service}`)) as Array<{
+async function fetchMonitors(ctx: ToolContext<DatadogClient>, service: string): Promise<MonitorInfo[]> {
+  const raw = (await ctx.provider.getMonitors(`service:${service}`)) as Array<{
     name?: string;
     overall_state?: string;
     modified?: string;
@@ -213,14 +214,14 @@ async function fetchMonitors(ctx: ToolContext, service: string): Promise<Monitor
 }
 
 async function fetchRecentDeploy(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
 ): Promise<string | null> {
   const now = Date.now();
   const dayAgo = now - 24 * 60 * 60_000;
   const filter = `service:${service} env:${env} type:deployment`;
-  const raw = (await ctx.datadog.searchEvents(filter, dayAgo, now)) as {
+  const raw = (await ctx.provider.searchEvents(filter, dayAgo, now)) as {
     data?: Array<{ attributes?: { message?: string; timestamp?: string } }>;
   };
 
@@ -235,11 +236,11 @@ async function fetchRecentDeploy(
 }
 
 async function listAllServices(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   env: string,
   detail: DetailLevel,
 ): Promise<{ content: string; hints: string[]; pagination?: undefined }> {
-  const raw = (await ctx.datadog.getServiceCatalog()) as {
+  const raw = (await ctx.provider.getServiceCatalog()) as {
     data?: Array<{ attributes?: { schema?: { "dd-service"?: string } } }>;
   };
 

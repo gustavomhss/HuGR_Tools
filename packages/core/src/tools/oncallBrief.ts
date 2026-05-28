@@ -2,10 +2,11 @@
 // 5 APIs in parallel (Monitors, SLOs, Events, Incidents, Service Catalog)
 // All-services aggregation, team filtering via service catalog tags, YAML output
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { OncallBriefParams } from "../schemas/index.js";
-import { formatYAML, enforceTokenBudget, getTokenBudget } from "../formatter/output.js";
-import type { DetailLevel } from "../types/index.js";
+import { formatYAML, enforceTokenBudget, getTokenBudget } from "@hugr-datadog/shared";
+import type { DetailLevel } from "@hugr-datadog/shared";
 
 // Timeframe string → milliseconds
 const TIMEFRAME_MS: Record<string, number> = {
@@ -50,7 +51,7 @@ interface ServiceEntry {
   tags: Record<string, string>;
 }
 
-export const oncallBriefHandler: ToolHandler = async (rawParams, ctx) => {
+export const oncallBriefHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<DatadogClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as OncallBriefParams;
   const now = Date.now();
   const windowMs = TIMEFRAME_MS[params.timeframe] ?? 8 * 60 * 60_000;
@@ -277,8 +278,8 @@ export const oncallBriefHandler: ToolHandler = async (rawParams, ctx) => {
 
 // --- Data fetchers ---
 
-async function fetchAlertingMonitors(ctx: ToolContext): Promise<MonitorEntry[]> {
-  const raw = (await ctx.datadog.getMonitors()) as Array<{
+async function fetchAlertingMonitors(ctx: ToolContext<DatadogClient>): Promise<MonitorEntry[]> {
+  const raw = (await ctx.provider.getMonitors()) as Array<{
     name?: string;
     overall_state?: string;
     modified?: string;
@@ -298,8 +299,8 @@ async function fetchAlertingMonitors(ctx: ToolContext): Promise<MonitorEntry[]> 
     }));
 }
 
-async function fetchSLOs(ctx: ToolContext): Promise<SloEntry[]> {
-  const raw = (await ctx.datadog.getSLOs()) as {
+async function fetchSLOs(ctx: ToolContext<DatadogClient>): Promise<SloEntry[]> {
+  const raw = (await ctx.provider.getSLOs()) as {
     data?: Array<{
       name?: string;
       tags?: string[];
@@ -334,13 +335,13 @@ async function fetchSLOs(ctx: ToolContext): Promise<SloEntry[]> {
 }
 
 async function fetchDeployEvents(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   env: string,
   from: number,
   to: number,
 ): Promise<DeployEntry[]> {
   const filter = `env:${env} type:deployment`;
-  const raw = (await ctx.datadog.searchEvents(filter, from, to)) as {
+  const raw = (await ctx.provider.searchEvents(filter, from, to)) as {
     events?: Array<{
       date_happened?: number;
       title?: string;
@@ -360,8 +361,8 @@ async function fetchDeployEvents(
   });
 }
 
-async function fetchOpenIncidents(ctx: ToolContext): Promise<IncidentEntry[]> {
-  const raw = (await ctx.datadog.getIncidents("status:active")) as {
+async function fetchOpenIncidents(ctx: ToolContext<DatadogClient>): Promise<IncidentEntry[]> {
+  const raw = (await ctx.provider.getIncidents("status:active")) as {
     data?: Array<{
       attributes?: {
         title?: string;
@@ -388,8 +389,8 @@ async function fetchOpenIncidents(ctx: ToolContext): Promise<IncidentEntry[]> {
   });
 }
 
-async function fetchServiceCatalog(ctx: ToolContext): Promise<ServiceEntry[]> {
-  const raw = (await ctx.datadog.getServiceCatalog()) as {
+async function fetchServiceCatalog(ctx: ToolContext<DatadogClient>): Promise<ServiceEntry[]> {
+  const raw = (await ctx.provider.getServiceCatalog()) as {
     data?: Array<{
       attributes?: {
         schema?: {

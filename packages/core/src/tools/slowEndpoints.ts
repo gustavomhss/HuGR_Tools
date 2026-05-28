@@ -2,11 +2,12 @@
 // 2 APIs parallel (Spans, Metrics), per-endpoint p99/p50, delta vs 24h baseline
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { SlowEndpointsParams } from "../schemas/index.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../formatter/output.js";
-import { noDataError } from "../formatter/errors.js";
-import type { DetailLevel } from "../types/index.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
+import { noDataError } from "@hugr-datadog/shared";
+import type { DetailLevel } from "@hugr-datadog/shared";
 
 // Timeframe string -> milliseconds
 const TIMEFRAME_MS: Record<string, number> = {
@@ -31,7 +32,7 @@ interface EndpointStats {
   count: number;
 }
 
-export const slowEndpointsHandler: ToolHandler = async (rawParams, ctx) => {
+export const slowEndpointsHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<DatadogClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as SlowEndpointsParams;
   const now = Date.now();
   const windowMs = TIMEFRAME_MS[params.timeframe] ?? 3_600_000;
@@ -159,14 +160,14 @@ export const slowEndpointsHandler: ToolHandler = async (rawParams, ctx) => {
 // --- Data fetchers ---
 
 async function fetchSpans(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   from: number,
   to: number,
 ): Promise<Map<string, EndpointStats>> {
   const filter = `service:${service} env:${env}`;
-  const raw = (await ctx.datadog.querySpans(filter, from, to)) as {
+  const raw = (await ctx.provider.querySpans(filter, from, to)) as {
     data?: Array<{
       attributes?: {
         resource_name?: string;
@@ -199,7 +200,7 @@ async function fetchSpans(
 }
 
 async function fetchBaseline(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   now: number,
@@ -208,7 +209,7 @@ async function fetchBaseline(
   const baselineTo = now;
   const query = `p99:trace.http.request.duration{service:${service},env:${env}}`;
 
-  const raw = (await ctx.datadog.queryMetrics(query, baselineFrom, baselineTo)) as {
+  const raw = (await ctx.provider.queryMetrics(query, baselineFrom, baselineTo)) as {
     series?: Array<{ pointlist?: Array<[number, number]> }>;
   };
 

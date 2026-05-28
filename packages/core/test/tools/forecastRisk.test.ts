@@ -6,7 +6,7 @@ describe("forecastRiskHandler", () => {
   it("returns risk assessment for a specific service", async () => {
     const ctx = createMockContext();
     const now = Date.now();
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: Array.from({ length: 10 }, (_, i) => [now - (10 - i) * 60000, 0.01 + i * 0.002]) }],
     });
 
@@ -21,7 +21,7 @@ describe("forecastRiskHandler", () => {
 
   it("scans all services when service omitted", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "checkout" } } },
         { attributes: { schema: { "dd-service": "payments" } } },
@@ -39,8 +39,8 @@ describe("forecastRiskHandler", () => {
 
   it("handles no data gracefully", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     const result = await forecastRiskHandler(
       { service: "checkout", risk_window: "7d" },
@@ -55,10 +55,10 @@ describe("forecastRiskHandler", () => {
     const ctx = createMockContext();
     // Error rate trending sharply up — from 1% to 4.8% over 10 points
     const points = Array.from({ length: 10 }, (_, i) => [Date.now() - (10 - i) * 60000, 1 + i * 0.42]);
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: points }],
     });
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{
         name: "checkout-availability",
         tags: ["service:checkout"],
@@ -77,7 +77,7 @@ describe("forecastRiskHandler", () => {
 
   it("handles empty service catalog when no service specified", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     const result = await forecastRiskHandler(
       { risk_window: "7d" },
@@ -92,7 +92,7 @@ describe("forecastRiskHandler", () => {
 
   it("omits low-risk metrics when scanning all services", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "checkout" } } },
         { attributes: { schema: { "dd-service": "payments" } } },
@@ -100,10 +100,10 @@ describe("forecastRiskHandler", () => {
     });
     // Flat metrics — all low risk
     const points = Array.from({ length: 10 }, (_, i) => [Date.now() - (10 - i) * 60000, 0.1]);
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: points }],
     });
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     const result = await forecastRiskHandler(
       { risk_window: "7d" },
@@ -119,10 +119,10 @@ describe("forecastRiskHandler", () => {
   it("includes SLO budget burn analysis with at-risk SLO", async () => {
     const ctx = createMockContext();
     const points = Array.from({ length: 10 }, (_, i) => [Date.now() - (10 - i) * 60000, 0.5]);
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: points }],
     });
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{
         name: "checkout-latency-slo",
         tags: ["service:checkout"],
@@ -143,11 +143,11 @@ describe("forecastRiskHandler", () => {
     const ctx = createMockContext();
     // Flat metrics — no error_rate/latency risk
     const points = Array.from({ length: 10 }, (_, i) => [Date.now() - (10 - i) * 60000, 0.001]);
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: points }],
     });
     // SLO with budgetRemaining=20 → consumed=80 → breach at ~42h with 7d window → high risk
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{
         name: "checkout-slo",
         tags: ["service:checkout"],
@@ -171,11 +171,11 @@ describe("forecastRiskHandler", () => {
     const ctx = createMockContext();
     // Flat metrics
     const points = Array.from({ length: 10 }, (_, i) => [Date.now() - (10 - i) * 60000, 0.001]);
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: points }],
     });
     // SLO with budgetRemaining=40 → consumed=60 → breach at ~112h with 7d window → medium risk
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{
         name: "checkout-slo",
         tags: ["service:checkout"],
@@ -198,11 +198,11 @@ describe("forecastRiskHandler", () => {
   it("truncates long SLO names to 30 characters", async () => {
     const ctx = createMockContext();
     const points = Array.from({ length: 10 }, (_, i) => [Date.now() - (10 - i) * 60000, 0.001]);
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: points }],
     });
     const longName = "this-is-a-very-long-slo-name-that-exceeds-thirty-characters";
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{
         name: longName,
         tags: ["service:checkout"],
@@ -224,7 +224,7 @@ describe("forecastRiskHandler", () => {
   it("handles 24h risk window correctly", async () => {
     const ctx = createMockContext();
     const points = Array.from({ length: 10 }, (_, i) => [Date.now() - (10 - i) * 60000, 2 + i * 0.5]);
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: points }],
     });
 

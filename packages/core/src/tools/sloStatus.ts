@@ -1,11 +1,12 @@
 // SS-024: Tool 09 — slo_status (FREE tier)
 // 2 APIs (SLOs, Metrics), burn rate, exhaustion ETA
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { SloStatusParams } from "../schemas/index.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../formatter/output.js";
-import { noDataError } from "../formatter/errors.js";
-import type { DetailLevel } from "../types/index.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
+import { noDataError } from "@hugr-datadog/shared";
+import type { DetailLevel } from "@hugr-datadog/shared";
 
 const TIMEFRAME_DAYS: Record<string, number> = {
   "7d": 7,
@@ -24,14 +25,14 @@ interface SloRow {
   status: string;
 }
 
-export const sloStatusHandler: ToolHandler = async (rawParams, ctx) => {
+export const sloStatusHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<DatadogClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as SloStatusParams;
   const detail = "concise" as DetailLevel; // slo_status doesn't have detail param in schema
   const env = params.environment ?? "production";
   const days = TIMEFRAME_DAYS[params.timeframe] ?? 30;
 
   // Fetch SLOs
-  const raw = (await ctx.datadog.getSLOs()) as {
+  const raw = (await ctx.provider.getSLOs()) as {
     data?: Array<{
       id?: string;
       name?: string;

@@ -2,12 +2,13 @@
 // 2 APIs parallel (Metrics period A, Metrics period B), preset + custom periods
 // CSV output, delta %, factual hints only (INV-S008)
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { ComparePeriodsParams } from "../schemas/index.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget } from "../formatter/output.js";
-import { noDataError } from "../formatter/errors.js";
-import { validationError } from "../formatter/errors.js";
-import type { DetailLevel } from "../types/index.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget } from "@hugr-datadog/shared";
+import { noDataError } from "@hugr-datadog/shared";
+import { validationError } from "@hugr-datadog/shared";
+import type { DetailLevel } from "@hugr-datadog/shared";
 
 // Duration string -> milliseconds
 const DURATION_MS: Record<string, number> = {
@@ -36,7 +37,7 @@ interface PeriodWindow {
 // Metrics where "higher is worse" (latency, error rate)
 const HIGHER_IS_WORSE = new Set(["p99_latency_ms", "p50_latency_ms", "error_rate_pct"]);
 
-export const comparePeriodsHandler: ToolHandler = async (rawParams, ctx) => {
+export const comparePeriodsHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<DatadogClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as ComparePeriodsParams;
   const env = params.environment ?? "production";
   const service = params.service;
@@ -75,8 +76,8 @@ export const comparePeriodsHandler: ToolHandler = async (rawParams, ctx) => {
 
   // 2 APIs per metric — all in parallel via Promise.allSettled
   const allQueries = metricDefs.flatMap((m) => [
-    ctx.datadog.queryMetrics(m.query, periodA.from, periodA.to),
-    ctx.datadog.queryMetrics(m.query, periodB.from, periodB.to),
+    ctx.provider.queryMetrics(m.query, periodA.from, periodA.to),
+    ctx.provider.queryMetrics(m.query, periodB.from, periodB.to),
   ]);
 
   const results = await Promise.allSettled(allQueries);

@@ -5,10 +5,10 @@ import { createMockContext } from "./testHelpers.js";
 describe("suggestMonitorsHandler", () => {
   it("returns monitoring coverage for a service", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ attributes: { schema: { "dd-service": "checkout" } } }],
     });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "checkout p99 latency", query: "avg:trace.http.request.duration{service:checkout}", tags: ["service:checkout"] },
     ]);
 
@@ -23,13 +23,13 @@ describe("suggestMonitorsHandler", () => {
 
   it("scans all services when service omitted", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "checkout" } } },
         { attributes: { schema: { "dd-service": "payments" } } },
       ],
     });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
 
     const result = await suggestMonitorsHandler(
       { environment: "production" },
@@ -42,7 +42,7 @@ describe("suggestMonitorsHandler", () => {
 
   it("handles empty service catalog", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     const result = await suggestMonitorsHandler({ environment: "production" }, ctx);
 
@@ -52,11 +52,11 @@ describe("suggestMonitorsHandler", () => {
 
   it("shows gaps when partial coverage exists", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ attributes: { schema: { "dd-service": "checkout" } } }],
     });
     // Only one monitor, missing error_rate, throughput, etc.
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "checkout latency", query: "p99:trace.http.request.duration{service:checkout}", tags: ["service:checkout"] },
     ]);
 
@@ -69,11 +69,11 @@ describe("suggestMonitorsHandler", () => {
 
   it("matches monitors by name/query when service tag is absent", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ attributes: { schema: { "dd-service": "checkout" } } }],
     });
     // Monitors have NO service tag, but contain service name in name/query
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "checkout p99 latency alert", query: "some.metric{*}", tags: [] },
       { name: "generic error monitor", query: "trace.errors{service:checkout}", tags: [] },
       { name: "unrelated monitor", query: "other.metric{service:payments}", tags: [] },
@@ -94,14 +94,14 @@ describe("suggestMonitorsHandler", () => {
 
   it("handles service catalog entries with missing dd-service field", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "checkout" } } },
         { attributes: { schema: {} } },  // missing dd-service → ""
         { attributes: {} },              // missing schema
       ],
     });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
 
     const result = await suggestMonitorsHandler({ environment: "production" }, ctx);
 
@@ -112,11 +112,11 @@ describe("suggestMonitorsHandler", () => {
 
   it("handles monitors with missing name, query, and tags fields", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ attributes: { schema: { "dd-service": "checkout" } } }],
     });
     // Monitors with undefined name/query/tags to trigger ?? fallbacks
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { overall_state: "OK" },  // missing name, query, tags
       { name: "checkout error rate", overall_state: "Alert" },  // missing query and tags
     ]);
@@ -133,8 +133,8 @@ describe("suggestMonitorsHandler", () => {
   it("handles rejected service catalog and monitors APIs", async () => {
     const ctx = createMockContext();
     // Both APIs reject → services=[], monitors=[]
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Catalog down"));
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Monitors down"));
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Catalog down"));
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Monitors down"));
 
     const result = await suggestMonitorsHandler({ environment: "production" }, ctx);
 
@@ -148,10 +148,10 @@ describe("suggestMonitorsHandler", () => {
   it("uses specified service even when not found in catalog", async () => {
     const ctx = createMockContext();
     // Catalog returns services that don't include the specified one
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ attributes: { schema: { "dd-service": "other-service" } } }],
     });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
 
     const result = await suggestMonitorsHandler(
       { service: "checkout", environment: "production" },
@@ -165,11 +165,11 @@ describe("suggestMonitorsHandler", () => {
 
   it("handles non-array monitors response", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ attributes: { schema: { "dd-service": "checkout" } } }],
     });
     // Return an object instead of array to trigger Array.isArray check
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue({} as never);
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue({} as never);
 
     const result = await suggestMonitorsHandler(
       { service: "checkout", environment: "production" },
@@ -183,10 +183,10 @@ describe("suggestMonitorsHandler", () => {
 
   it("identifies full coverage when all metrics monitored", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ attributes: { schema: { "dd-service": "checkout" } } }],
     });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "checkout p99 latency", query: "p99:trace.http.request.duration{service:checkout}", tags: ["service:checkout"] },
       { name: "checkout p50 latency", query: "p50:trace.http.request.duration{service:checkout}", tags: ["service:checkout"] },
       { name: "checkout error rate", query: "trace.http.request.errors{service:checkout}", tags: ["service:checkout"] },

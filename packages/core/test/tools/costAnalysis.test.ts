@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("costAnalysisHandler", () => {
   it("returns cost breakdown for a service", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -28,7 +28,7 @@ describe("costAnalysisHandler", () => {
 
   it("returns org-wide overview when service omitted", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -63,7 +63,7 @@ describe("costAnalysisHandler", () => {
 
   it("handles empty usage data", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     const result = await costAnalysisHandler(
       { service: "checkout", timeframe: "30d" },
@@ -78,7 +78,7 @@ describe("costAnalysisHandler", () => {
 
   it("handles multiple product families (infra_hosts, logs, apm, custom_metrics)", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -129,7 +129,7 @@ describe("costAnalysisHandler", () => {
 
   it("correctly calculates host costs at $15/host/month", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -152,7 +152,7 @@ describe("costAnalysisHandler", () => {
 
   it("correctly calculates custom_metrics costs at $0.05/metric/month", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -176,7 +176,7 @@ describe("costAnalysisHandler", () => {
   it("correctly calculates log ingestion costs with byte-to-GB conversion", async () => {
     const ctx = createMockContext();
     const oneGB = 1024 * 1024 * 1024;
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -201,7 +201,7 @@ describe("costAnalysisHandler", () => {
   it("prorates volume-based costs for shorter timeframes", async () => {
     const ctx = createMockContext();
     const oneGB = 1024 * 1024 * 1024;
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -231,7 +231,7 @@ describe("costAnalysisHandler", () => {
     const ctx = createMockContext();
     // product_family must NOT be "logs" (which matches log_ingestion first);
     // use "log_management" so the indexed_logs branch is reached via usage_type
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -257,7 +257,7 @@ describe("costAnalysisHandler", () => {
 
   it("filters to only the specified service when service param is set", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -289,7 +289,7 @@ describe("costAnalysisHandler", () => {
 
   it("filters by environment tag", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -321,7 +321,7 @@ describe("costAnalysisHandler", () => {
 
   it("reports top cost category in hints", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -352,7 +352,7 @@ describe("costAnalysisHandler", () => {
 
   it("reports number of services in hints", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -390,7 +390,7 @@ describe("costAnalysisHandler", () => {
 
   it("handles data with no tags (untagged / org-wide)", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -413,7 +413,7 @@ describe("costAnalysisHandler", () => {
 
   it("handles missing data field in response", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({});
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
     const result = await costAnalysisHandler(
       { timeframe: "30d", environment: "production" },
@@ -426,7 +426,7 @@ describe("costAnalysisHandler", () => {
 
   it("skips zero-volume categories", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -457,7 +457,7 @@ describe("costAnalysisHandler", () => {
 
   it("sorts rows by estimated cost descending", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -490,7 +490,7 @@ describe("costAnalysisHandler", () => {
 
   it("defaults to 30d timeframe when not specified", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -512,7 +512,7 @@ describe("costAnalysisHandler", () => {
 
   it("includes cost disclaimer in hints", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -535,7 +535,7 @@ describe("costAnalysisHandler", () => {
   it("uses 24h timeframe for cost proration", async () => {
     const ctx = createMockContext();
     const oneGB = 1024 * 1024 * 1024;
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -560,7 +560,7 @@ describe("costAnalysisHandler", () => {
 
   it("falls back to org-wide when service filtering removes all per-service data", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -585,7 +585,7 @@ describe("costAnalysisHandler", () => {
 
   it("shows service-specific header when service is specified", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -607,7 +607,7 @@ describe("costAnalysisHandler", () => {
 
   it("shows org-wide header when service is omitted", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -634,7 +634,7 @@ describe("costAnalysisHandler", () => {
     const oneGB = 1024 * 1024 * 1024;
     // Data with a service that will be filtered out when requesting a different service,
     // forcing allRows to be empty and triggering the org-wide fallback loop.
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -692,7 +692,7 @@ describe("costAnalysisHandler", () => {
         tags: [`service:svc-${i}`, "env:production"],
       },
     }));
-    (ctx.datadog.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getUsageMetering as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: entries,
     });
 

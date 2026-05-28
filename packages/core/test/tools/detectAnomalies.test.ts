@@ -8,7 +8,7 @@ describe("detectAnomaliesHandler", () => {
     const now = Date.now();
     const normal = Array.from({ length: 20 }, (_, i) => [now - (20 - i) * 60000, 100] as [number, number]);
     normal.push([now, 500]); // anomaly
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: normal }],
     });
 
@@ -25,7 +25,7 @@ describe("detectAnomaliesHandler", () => {
     const ctx = createMockContext();
     const now = Date.now();
     const stable = Array.from({ length: 20 }, (_, i) => [now - (20 - i) * 60000, 100]);
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: stable }],
     });
 
@@ -43,10 +43,10 @@ describe("detectAnomaliesHandler", () => {
     const now = Date.now();
     const data = Array.from({ length: 20 }, (_, i) => [now - (20 - i) * 60000, 100] as [number, number]);
     data.push([now, 500]);
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: data }],
     });
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ date_happened: Math.floor((now - 120000) / 1000), text: "deploy v2.0", title: "deployment", tags: [] }],
     });
 
@@ -61,7 +61,7 @@ describe("detectAnomaliesHandler", () => {
 
   it("throws noDataError when no metric data available", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
 
     await expect(
       detectAnomaliesHandler({ service: "checkout", timeframe: "1h", sensitivity: "medium" }, ctx),
@@ -75,11 +75,11 @@ describe("detectAnomaliesHandler", () => {
     const points: Array<[number, number]> = Array.from({ length: 20 }, (_, i) => [nowMs - (20 - i) * 60_000, 100]);
     points.push([nowMs, 500]); // anomaly at nowMs
 
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: points }],
     });
     // Event 2 minutes before the anomaly — within ±5min window
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ date_happened: Math.floor((nowMs - 2 * 60_000) / 1000), text: "deploy v3.0" }],
     });
 
@@ -99,7 +99,7 @@ describe("detectAnomaliesHandler", () => {
     const nowMs = Date.now();
     const points: Array<[number, number]> = Array.from({ length: 20 }, (_, i) => [nowMs - (20 - i) * 60_000, 50]);
     points.push([nowMs, 200]);
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: points }],
     });
 
@@ -119,10 +119,10 @@ describe("detectAnomaliesHandler", () => {
     const nowMs = Date.now();
     const points: Array<[number, number]> = Array.from({ length: 20 }, (_, i) => [nowMs - (20 - i) * 60_000, 100]);
     points.push([nowMs, 500]);
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: points }],
     });
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Events API down"));
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Events API down"));
 
     const result = await detectAnomaliesHandler(
       { service: "checkout", timeframe: "1h", sensitivity: "medium" },
@@ -140,11 +140,11 @@ describe("detectAnomaliesHandler", () => {
     const nowMs = Date.now();
     const points: Array<[number, number]> = Array.from({ length: 20 }, (_, i) => [nowMs - (20 - i) * 60_000, 100]);
     points.push([nowMs, 500]);
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: points }],
     });
     const longMsg = "A".repeat(100);
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ date_happened: Math.floor((nowMs - 60_000) / 1000), text: longMsg }],
     });
 
@@ -161,7 +161,7 @@ describe("detectAnomaliesHandler", () => {
     const nowMs = Date.now();
     // Multiple metrics — each with anomalies
     let callCount = 0;
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
       callCount++;
       const points: Array<[number, number]> = Array.from({ length: 20 }, (_, i) => [nowMs - (20 - i) * 60_000, 100]);
       points.push([nowMs, 500]); // anomaly
@@ -197,7 +197,7 @@ describe("detectAnomaliesHandler", () => {
       points.push([nowMs - (15 - i) * 60_000, 100000]);
     }
 
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: points }],
     });
 
@@ -221,7 +221,7 @@ describe("detectAnomaliesHandler", () => {
     const ctx = createMockContext();
     const nowMs = Date.now();
     let callIndex = 0;
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
       callIndex++;
       if (callIndex === 1) {
         // First metric (latency) succeeds with data including an anomaly
@@ -253,7 +253,7 @@ describe("detectAnomaliesHandler", () => {
     const ctx = createMockContext();
     const nowMs = Date.now();
     let callIndex = 0;
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
       callIndex++;
       if (callIndex === 1) {
         // First metric with enough points and an anomaly
@@ -285,7 +285,7 @@ describe("detectAnomaliesHandler", () => {
     // The outer Promise.allSettled will fulfill with metricsResults.status === "fulfilled"
     // (since allSettled never rejects), but all inner results will be rejected.
     // This should result in no metric series and throw noDataError.
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockRejectedValue(
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockRejectedValue(
       new Error("Metrics totally down"),
     );
 
@@ -304,11 +304,11 @@ describe("detectAnomaliesHandler", () => {
     const nowMs = Date.now();
     const points: Array<[number, number]> = Array.from({ length: 20 }, (_, i) => [nowMs - (20 - i) * 60_000, 100]);
     points.push([nowMs, 500]); // anomaly at nowMs
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: points }],
     });
     // Event 2 minutes AFTER the anomaly
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ date_happened: Math.floor((nowMs + 2 * 60_000) / 1000), text: "incident created" }],
     });
 
@@ -327,11 +327,11 @@ describe("detectAnomaliesHandler", () => {
     const nowMs = Date.now();
     const points: Array<[number, number]> = Array.from({ length: 20 }, (_, i) => [nowMs - (20 - i) * 60_000, 100]);
     points.push([nowMs, 500]);
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: points }],
     });
     // Event with no text, only title
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ date_happened: Math.floor((nowMs - 60_000) / 1000), title: "alert-fired" }],
     });
 
@@ -348,11 +348,11 @@ describe("detectAnomaliesHandler", () => {
     const nowMs = Date.now();
     const points: Array<[number, number]> = Array.from({ length: 20 }, (_, i) => [nowMs - (20 - i) * 60_000, 100]);
     points.push([nowMs, 500]);
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: points }],
     });
     // Event with no text and no title
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ date_happened: Math.floor((nowMs - 60_000) / 1000) }],
     });
 

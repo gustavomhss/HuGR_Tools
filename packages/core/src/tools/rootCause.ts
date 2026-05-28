@@ -3,12 +3,13 @@
 // Does NOT conclude cause — provides all correlated data for the client LLM to reason over.
 // YAML output (nested cross-signal data not suited for CSV).
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { RootCauseParams } from "../schemas/index.js";
-import { formatYAML, enforceTokenBudget } from "../formatter/output.js";
-import { noDataError } from "../formatter/errors.js";
-import { findTemporalCorrelations, type TimestampedEvent } from "../correlator/temporal.js";
-import { TOKEN_BUDGET_DETAILED } from "../constants.js";
+import { formatYAML, enforceTokenBudget } from "@hugr-datadog/shared";
+import { noDataError } from "@hugr-datadog/shared";
+import { findTemporalCorrelations, type TimestampedEvent } from "@hugr-datadog/shared";
+import { TOKEN_BUDGET_DETAILED } from "@hugr-datadog/shared";
 
 // Timeframe string -> milliseconds
 const TIMEFRAME_MS: Record<string, number> = {
@@ -65,7 +66,7 @@ interface DependencyInfo {
   type: string;
 }
 
-export const rootCauseHandler: ToolHandler = async (rawParams, ctx) => {
+export const rootCauseHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<DatadogClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as RootCauseParams;
   const now = Date.now();
   const windowMs = TIMEFRAME_MS[params.timeframe] ?? 3_600_000;
@@ -395,14 +396,14 @@ interface RawDeployEvent {
 }
 
 async function fetchEvents(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   from: number,
   to: number,
 ): Promise<RawDeployEvent[]> {
   const filter = `service:${service} env:${env} (type:deployment OR type:config_change)`;
-  const raw = (await ctx.datadog.searchEvents(filter, from, to)) as {
+  const raw = (await ctx.provider.searchEvents(filter, from, to)) as {
     events?: Array<{
       date_happened?: number;
       title?: string;
@@ -429,7 +430,7 @@ interface MetricsResult {
 }
 
 async function fetchMetrics(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   from: number,
@@ -446,11 +447,11 @@ async function fetchMetrics(
 
   // Current window + error rate baseline (first half for baseline comparison)
   const [p99Res, p50Res, errRes, tpRes, errBaselineRes] = await Promise.allSettled([
-    ctx.datadog.queryMetrics(queries[0]!, from, to),
-    ctx.datadog.queryMetrics(queries[1]!, from, to),
-    ctx.datadog.queryMetrics(queries[2]!, from, to),
-    ctx.datadog.queryMetrics(queries[3]!, from, to),
-    ctx.datadog.queryMetrics(queries[2]!, from, midpoint),
+    ctx.provider.queryMetrics(queries[0]!, from, to),
+    ctx.provider.queryMetrics(queries[1]!, from, to),
+    ctx.provider.queryMetrics(queries[2]!, from, to),
+    ctx.provider.queryMetrics(queries[3]!, from, to),
+    ctx.provider.queryMetrics(queries[2]!, from, midpoint),
   ]);
 
   const p99 = extractMetricAvg(p99Res);
@@ -475,14 +476,14 @@ interface RawSpan {
 }
 
 async function fetchSlowSpans(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   from: number,
   to: number,
 ): Promise<RawSpan[]> {
   const filter = `service:${service} env:${env}`;
-  const raw = (await ctx.datadog.querySpans(filter, from, to)) as {
+  const raw = (await ctx.provider.querySpans(filter, from, to)) as {
     data?: Array<{
       attributes?: {
         resource_name?: string;
@@ -512,14 +513,14 @@ interface RawLogEntry {
 }
 
 async function fetchErrorLogs(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   from: number,
   to: number,
 ): Promise<RawLogEntry[]> {
   const filter = `service:${service} env:${env} status:error`;
-  const raw = (await ctx.datadog.searchLogs(filter, from, to)) as {
+  const raw = (await ctx.provider.searchLogs(filter, from, to)) as {
     data?: Array<{
       attributes?: {
         message?: string;
@@ -543,10 +544,10 @@ interface RawMonitor {
 }
 
 async function fetchMonitors(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
 ): Promise<RawMonitor[]> {
-  const raw = (await ctx.datadog.getMonitors(`service:${service}`)) as Array<{
+  const raw = (await ctx.provider.getMonitors(`service:${service}`)) as Array<{
     name?: string;
     overall_state?: string;
     modified?: string;
@@ -566,10 +567,10 @@ interface RawSlo {
 }
 
 async function fetchSLOs(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
 ): Promise<RawSlo[]> {
-  const raw = (await ctx.datadog.getSLOs()) as {
+  const raw = (await ctx.provider.getSLOs()) as {
     data?: Array<{
       name?: string;
       tags?: string[];
@@ -600,10 +601,10 @@ interface RawIncident {
 }
 
 async function fetchIncidents(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
 ): Promise<RawIncident[]> {
-  const raw = (await ctx.datadog.getIncidents(service)) as {
+  const raw = (await ctx.provider.getIncidents(service)) as {
     data?: Array<{
       attributes?: {
         title?: string;
@@ -621,9 +622,9 @@ async function fetchIncidents(
 }
 
 async function fetchDependencies(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
 ): Promise<DependencyInfo[]> {
-  const raw = (await ctx.datadog.getServiceCatalog()) as {
+  const raw = (await ctx.provider.getServiceCatalog()) as {
     data?: Array<{
       attributes?: {
         schema?: {

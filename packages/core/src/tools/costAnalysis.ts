@@ -2,10 +2,11 @@
 // 1 API: Usage Metering (volume data), published list pricing for cost estimates
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { CostAnalysisParams } from "../schemas/index.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../formatter/output.js";
-import type { DetailLevel } from "../types/index.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
+import type { DetailLevel } from "@hugr-datadog/shared";
 
 // Published list pricing — estimates only, not actual contract rates
 const LIST_PRICING = {
@@ -53,7 +54,7 @@ interface ServiceCostAccumulator {
 const COST_DISCLAIMER =
   "Estimates based on published list pricing, not actual contract rates";
 
-export const costAnalysisHandler: ToolHandler = async (rawParams, ctx) => {
+export const costAnalysisHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<DatadogClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as CostAnalysisParams;
   const now = Date.now();
   const timeframe = params.timeframe ?? "30d";
@@ -64,7 +65,7 @@ export const costAnalysisHandler: ToolHandler = async (rawParams, ctx) => {
   const detail = "concise" as DetailLevel;
 
   // 1 API: Usage Metering
-  const raw = await ctx.datadog.getUsageMetering(from, to) as {
+  const raw = await ctx.provider.getUsageMetering(from, to) as {
     data?: Array<{
       attributes?: {
         product_family?: string;

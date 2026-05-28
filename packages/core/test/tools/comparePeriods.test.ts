@@ -41,7 +41,7 @@ describe("comparePeriodsHandler", () => {
 
   it("throws noDataError when metrics API returns empty series", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
 
     await expect(
       comparePeriodsHandler({ service: "checkout", preset: "this_hour_vs_last_hour" }, ctx),
@@ -177,7 +177,7 @@ describe("comparePeriodsHandler", () => {
     // p50: period_a=50, period_b=50 → 0% STABLE
     // error_rate: period_a=5, period_b=5 → 0% STABLE
     // throughput: period_a=1000, period_b=1000 → 0% STABLE
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
       const i = callIndex.i++;
       const values: number[] = [200, 100, 50, 50, 5, 5, 1000, 1000];
       return Promise.resolve({
@@ -203,7 +203,7 @@ describe("comparePeriodsHandler", () => {
     // p50: period_a=20, period_b=40 → -50% IMPROVEMENT
     // error_rate: period_a=1, period_b=10 → -90% IMPROVEMENT
     // throughput: period_a=2000, period_b=1000 → +100% IMPROVEMENT (higher throughput is better)
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
       const i = callIndex.i++;
       const values: number[] = [50, 100, 20, 40, 1, 10, 2000, 1000];
       return Promise.resolve({
@@ -227,7 +227,7 @@ describe("comparePeriodsHandler", () => {
     const callIndex = { i: 0 };
 
     // All metrics: period_a ≈ period_b (within 10%)
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
       const i = callIndex.i++;
       // Slight variations but within 10%
       const values: number[] = [105, 100, 48, 50, 4.8, 5, 990, 1000];
@@ -252,7 +252,7 @@ describe("comparePeriodsHandler", () => {
     const callIndex = { i: 0 };
 
     // p99, p50, error: stable; throughput drops 50%
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
       const i = callIndex.i++;
       const values: number[] = [100, 100, 50, 50, 5, 5, 500, 1000];
       return Promise.resolve({
@@ -275,7 +275,7 @@ describe("comparePeriodsHandler", () => {
     const ctx = createMockContext();
     const callIndex = { i: 0 };
 
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
       const i = callIndex.i++;
       // Fail the 2nd call (p99 period B) and 5th call (error_rate period A)
       if (i === 1 || i === 4) {
@@ -303,7 +303,7 @@ describe("comparePeriodsHandler", () => {
     const ctx = createMockContext();
     const callIndex = { i: 0 };
 
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
       const i = callIndex.i++;
       // Return empty series for all period B calls (odd indices)
       if (i % 2 === 1) {
@@ -342,7 +342,7 @@ describe("comparePeriodsHandler", () => {
     const callIndex = { i: 0 };
 
     // p99: A=150, B=100 → +50%; throughput: A=50, B=100 → -50%
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
       const i = callIndex.i++;
       const values: number[] = [150, 100, 50, 50, 5, 5, 50, 100];
       return Promise.resolve({
@@ -366,7 +366,7 @@ describe("comparePeriodsHandler", () => {
     const now = Date.now();
 
     // All calls return 3 points averaging to 100
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: [[now, 80], [now + 1000, 100], [now + 2000, 120]] }],
     });
 

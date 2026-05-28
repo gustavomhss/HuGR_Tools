@@ -7,7 +7,7 @@ describe("deployImpactHandler", () => {
     const now = Date.now();
     const ctx = createMockContext();
     // Deploy event
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [
         {
           id: 1,
@@ -18,7 +18,7 @@ describe("deployImpactHandler", () => {
       ],
     });
     // Metrics with before/after
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: [[now, 0.05]] }],
     });
 
@@ -39,7 +39,7 @@ describe("deployImpactHandler", () => {
 
   it("throws noDataError when no deploy found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: [] });
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: [] });
 
     await expect(
       deployImpactHandler({ service: "ghost-svc", timeframe: "1h" }, ctx),
@@ -50,7 +50,7 @@ describe("deployImpactHandler", () => {
     const now = Date.now();
     const deployTs = now - 30 * 60_000;
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{
         id: 1,
         date_happened: Math.floor(deployTs / 1000),
@@ -59,7 +59,7 @@ describe("deployImpactHandler", () => {
     });
     // Return different values for before vs after to produce meaningful deltas
     let callCount = 0;
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
       callCount++;
       // Alternate: before returns low value, after returns high value
       const val = callCount % 2 === 1 ? 0.01 : 0.05;
@@ -78,7 +78,7 @@ describe("deployImpactHandler", () => {
   it("warns about multiple deploys in the comparison window", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [
         { id: 1, date_happened: Math.floor((now - 10 * 60_000) / 1000), text: "deploy v1", title: "deploy v1" },
         { id: 2, date_happened: Math.floor((now - 20 * 60_000) / 1000), text: "deploy v2", title: "deploy v2" },
@@ -101,10 +101,10 @@ describe("deployImpactHandler", () => {
   it("includes spans hint when post-deploy spans exist", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ id: 1, date_happened: Math.floor((now - 30 * 60_000) / 1000), text: "deploy v1" }],
     });
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { resource_name: "GET /api/v1/users", duration: 150000000 } },
         { attributes: { resource_name: "POST /api/v1/orders", duration: 300000000 } },
@@ -124,10 +124,10 @@ describe("deployImpactHandler", () => {
   it("includes monitor alert hints when monitors are alerting", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ id: 1, date_happened: Math.floor((now - 30 * 60_000) / 1000), text: "deploy v1" }],
     });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "high-error-rate", overall_state: "Alert", modified: new Date(now - 10 * 60_000).toISOString() },
       { name: "latency-warn", overall_state: "Warn", modified: new Date(now - 5 * 60_000).toISOString() },
     ]);
@@ -145,7 +145,7 @@ describe("deployImpactHandler", () => {
   it("handles deploy_id parameter for specific deploy lookup", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ id: 123, date_happened: Math.floor((now - 30 * 60_000) / 1000), text: "deploy v5.0" }],
     });
 
@@ -160,12 +160,12 @@ describe("deployImpactHandler", () => {
   it("includes degradation hints when APIs fail", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ id: 1, date_happened: Math.floor((now - 30 * 60_000) / 1000), text: "deploy v1" }],
     });
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Metrics down"));
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Spans down"));
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Metrics down"));
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Spans down"));
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ attributes: { message: "error", timestamp: new Date().toISOString() } }],
     });
 
@@ -182,7 +182,7 @@ describe("deployImpactHandler", () => {
   it("returns detailed mode with more data", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ id: 1, date_happened: Math.floor((now - 30 * 60_000) / 1000), text: "deploy v1" }],
     });
 
@@ -198,7 +198,7 @@ describe("deployImpactHandler", () => {
     const now = Date.now();
     const ctx = createMockContext();
     // Deploy event exists
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{
         id: 1,
         date_happened: Math.floor((now - 30 * 60_000) / 1000),
@@ -206,11 +206,11 @@ describe("deployImpactHandler", () => {
       }],
     });
     // All metrics fail → no metric rows
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
     // Spans empty
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
     // Logs empty
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     // shownRows=0 AND spans=0 AND logs=0 → noDataError (line 103)
     await expect(
@@ -221,7 +221,7 @@ describe("deployImpactHandler", () => {
   it("formats custom metric names with default formatValue (not latency, error_rate, or throughput)", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{
         id: 1,
         date_happened: Math.floor((now - 30 * 60_000) / 1000),
@@ -237,7 +237,7 @@ describe("deployImpactHandler", () => {
     // But we can still verify the handler works with standard metrics — the formatValue default case
     // is tested implicitly if a metric name doesn't match the known patterns.
     // Let's test that the output contains the expected formatted values.
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: [[now, 42.567]] }],
     });
 
@@ -256,21 +256,21 @@ describe("deployImpactHandler", () => {
     const now = Date.now();
     const ctx = createMockContext();
     // Deploy event with missing text, missing title, missing id
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [
         { date_happened: Math.floor((now - 30 * 60_000) / 1000) },
       ],
     });
     // Spans with missing attributes fields
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ attributes: {} }, { }],
     });
     // Logs with missing fields
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ attributes: {} }],
     });
     // Monitors with missing fields
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { overall_state: "OK", modified: new Date(now - 20 * 60_000).toISOString() },
     ]);
 
@@ -289,13 +289,13 @@ describe("deployImpactHandler", () => {
   it("classifies throughput IMPROVEMENT when it increases significantly", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ id: 1, date_happened: Math.floor((now - 30 * 60_000) / 1000), text: "deploy v1" }],
     });
     // For throughput: before=100, after=200 → +100% → IMPROVEMENT (inverted)
     // For latency/error_rate: before=0.01, after=0.01 → 0% → STABLE
     let callCount = 0;
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
       callCount++;
       // 8 calls: 4 metrics × 2 (before/after)
       // throughput is metric 4 (calls 7-8): before=100, after=200
@@ -319,12 +319,12 @@ describe("deployImpactHandler", () => {
   it("classifies throughput REGRESSION when it drops significantly", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ id: 1, date_happened: Math.floor((now - 30 * 60_000) / 1000), text: "deploy v1" }],
     });
     // For throughput: before=200, after=100 → -50% → REGRESSION (inverted)
     let callCount = 0;
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
       callCount++;
       if (callCount === 7) return Promise.resolve({ series: [{ pointlist: [[now, 200]] }] });
       if (callCount === 8) return Promise.resolve({ series: [{ pointlist: [[now, 100]] }] });
@@ -342,11 +342,11 @@ describe("deployImpactHandler", () => {
   it("formats latency values >= 1 second", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ id: 1, date_happened: Math.floor((now - 30 * 60_000) / 1000), text: "deploy v1" }],
     });
     // Return latency values >= 1 second to hit the formatValue >=1 branch
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: [[now, 2.5]] }],
     });
 
@@ -362,10 +362,10 @@ describe("deployImpactHandler", () => {
   it("handles monitors with no alerting state", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ id: 1, date_happened: Math.floor((now - 30 * 60_000) / 1000), text: "deploy v1" }],
     });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "healthy-mon", overall_state: "OK", modified: new Date(now - 10 * 60_000).toISOString() },
     ]);
 
@@ -382,12 +382,12 @@ describe("deployImpactHandler", () => {
   it("handles null before value in delta computation", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ id: 1, date_happened: Math.floor((now - 30 * 60_000) / 1000), text: "deploy v1" }],
     });
     // Return empty series for "before" window, data for "after"
     let callCount = 0;
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
       callCount++;
       // Odd calls are "before" → empty, even calls are "after" → has data
       if (callCount % 2 === 1) return Promise.resolve({ series: [] });
@@ -406,10 +406,10 @@ describe("deployImpactHandler", () => {
   it("includes error log hints when error logs exist post-deploy", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ id: 1, date_happened: Math.floor((now - 30 * 60_000) / 1000), text: "deploy" }],
     });
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { message: "NullPointerException", timestamp: new Date(now - 25 * 60_000).toISOString() } },
         { attributes: { message: "TimeoutException", timestamp: new Date(now - 20 * 60_000).toISOString() } },

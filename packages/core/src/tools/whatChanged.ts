@@ -2,12 +2,13 @@
 // 4 APIs in parallel (Events, DORA, Monitors, Metrics)
 // Temporal correlation ±5min, CSV output, factual hints only
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { WhatChangedParams } from "../schemas/index.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../formatter/output.js";
-import { correlateByTimestamp, type TimestampedEvent } from "../correlator/temporal.js";
-import { noDataError } from "../formatter/errors.js";
-import type { DetailLevel } from "../types/index.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
+import { correlateByTimestamp, type TimestampedEvent } from "@hugr-datadog/shared";
+import { noDataError } from "@hugr-datadog/shared";
+import type { DetailLevel } from "@hugr-datadog/shared";
 
 // Timeframe string → milliseconds
 const TIMEFRAME_MS: Record<string, number> = {
@@ -26,7 +27,7 @@ interface ChangeRow {
   correlation: string;
 }
 
-export const whatChangedHandler: ToolHandler = async (rawParams, ctx) => {
+export const whatChangedHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<DatadogClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as WhatChangedParams;
   const now = Date.now();
   const from = now - (TIMEFRAME_MS[params.timeframe] ?? 3_600_000);
@@ -73,7 +74,7 @@ export const whatChangedHandler: ToolHandler = async (rawParams, ctx) => {
     .map((c) => ({
       timestamp: formatTime(c.event.timestamp),
       type: c.event.type,
-      description: ctx.idResolver.resolveInText(c.event.description),
+      description: c.event.description,
       correlation: c.correlatedWith.length > 0
         ? c.correlatedWith.map((w) => w.label).join("; ")
         : "",
@@ -155,7 +156,7 @@ export const whatChangedHandler: ToolHandler = async (rawParams, ctx) => {
 // --- Data fetchers ---
 
 async function fetchEvents(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   from: number,
@@ -163,7 +164,7 @@ async function fetchEvents(
 ): Promise<TimestampedEvent[]> {
   // RF-WC-001, RF-WC-008: Only deployment, config_change, feature_flag types
   const filter = `service:${service} env:${env} (type:deployment OR type:config_change OR type:feature_flag)`;
-  const raw = (await ctx.datadog.searchEvents(filter, from, to)) as {
+  const raw = (await ctx.provider.searchEvents(filter, from, to)) as {
     events?: Array<{
       date_happened?: number;
       title?: string;
@@ -183,12 +184,12 @@ async function fetchEvents(
 }
 
 async function fetchDORA(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   from: number,
   to: number,
 ): Promise<TimestampedEvent | null> {
-  const raw = (await ctx.datadog.getDORAMetrics(service, from, to)) as {
+  const raw = (await ctx.provider.getDORAMetrics(service, from, to)) as {
     data?: { attributes?: { count?: number } };
   };
   const count = raw.data?.attributes?.count ?? 0;
@@ -201,12 +202,12 @@ async function fetchDORA(
 }
 
 async function fetchMonitors(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   from: number,
   to: number,
 ): Promise<TimestampedEvent[]> {
-  const raw = (await ctx.datadog.getMonitors(`service:${service}`)) as Array<{
+  const raw = (await ctx.provider.getMonitors(`service:${service}`)) as Array<{
     name?: string;
     overall_state?: string;
     modified?: string;
@@ -226,7 +227,7 @@ async function fetchMonitors(
 }
 
 async function fetchMetricsDelta(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   from: number,
@@ -239,8 +240,8 @@ async function fetchMetricsDelta(
   try {
     const query = `avg:trace.http.request.errors{service:${service},env:${env}}.as_rate()`;
     const [before, during] = await Promise.all([
-      ctx.datadog.queryMetrics(query, from, midpoint),
-      ctx.datadog.queryMetrics(query, midpoint, to),
+      ctx.provider.queryMetrics(query, from, midpoint),
+      ctx.provider.queryMetrics(query, midpoint, to),
     ]);
 
     const beforeVal = extractMetricAvg(before);
@@ -264,8 +265,8 @@ async function fetchMetricsDelta(
   try {
     const query = `avg:trace.http.request.duration{service:${service},env:${env}}.as_count()`;
     const [before, during] = await Promise.all([
-      ctx.datadog.queryMetrics(query, from, midpoint),
-      ctx.datadog.queryMetrics(query, midpoint, to),
+      ctx.provider.queryMetrics(query, from, midpoint),
+      ctx.provider.queryMetrics(query, midpoint, to),
     ]);
 
     const beforeVal = extractMetricAvg(before);

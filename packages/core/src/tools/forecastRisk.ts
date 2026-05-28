@@ -3,10 +3,11 @@
 // Identifies services at risk: SLO budget burn, latency trending up, error rates growing
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { ForecastRiskParams } from "../schemas/index.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../formatter/output.js";
-import type { DetailLevel } from "../types/index.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
+import type { DetailLevel } from "@hugr-datadog/shared";
 
 // Risk window string -> milliseconds
 const RISK_WINDOW_MS: Record<string, number> = {
@@ -118,7 +119,7 @@ function formatTrend(slope: number, unit: string): string {
 
 // --- Main handler ---
 
-export const forecastRiskHandler: ToolHandler = async (rawParams, ctx) => {
+export const forecastRiskHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<DatadogClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as ForecastRiskParams;
   const env = params.environment ?? "production";
   const riskWindow = params.risk_window ?? "7d";
@@ -222,7 +223,7 @@ export const forecastRiskHandler: ToolHandler = async (rawParams, ctx) => {
 // --- Per-service analysis ---
 
 async function analyzeService(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   now: number,
@@ -234,18 +235,18 @@ async function analyzeService(
   // 2 API groups in parallel: Metrics (error_rate + p99_latency) and SLOs (budget burn)
   const [metricsResults, sloResult] = await Promise.allSettled([
     Promise.allSettled([
-      ctx.datadog.queryMetrics(
+      ctx.provider.queryMetrics(
         `avg:trace.http.request.errors{service:${service},env:${env}}.as_rate()`,
         from,
         now,
       ),
-      ctx.datadog.queryMetrics(
+      ctx.provider.queryMetrics(
         `p99:trace.http.request.duration{service:${service},env:${env}}`,
         from,
         now,
       ),
     ]),
-    ctx.datadog.getSLOs(),
+    ctx.provider.getSLOs(),
   ]);
 
   const rows: ForecastRow[] = [];
@@ -353,8 +354,8 @@ function extractPointValues(raw: unknown): number[] {
   return points.map(([, val]) => val ?? 0);
 }
 
-async function fetchAllServiceNames(ctx: ToolContext): Promise<string[]> {
-  const raw = (await ctx.datadog.getServiceCatalog()) as {
+async function fetchAllServiceNames(ctx: ToolContext<DatadogClient>): Promise<string[]> {
+  const raw = (await ctx.provider.getServiceCatalog()) as {
     data?: Array<{ attributes?: { schema?: { "dd-service"?: string } } }>;
   };
 

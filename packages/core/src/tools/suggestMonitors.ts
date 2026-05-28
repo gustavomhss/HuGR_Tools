@@ -1,10 +1,11 @@
 // SS-035: Tool 13 — suggest_monitors (PRO tier)
 // 2 APIs parallel (Service Catalog, Monitors), coverage gap analysis, read-only
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { SuggestMonitorsParams } from "../schemas/index.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../formatter/output.js";
-import type { DetailLevel } from "../types/index.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
+import type { DetailLevel } from "@hugr-datadog/shared";
 
 const EXPECTED_CATEGORIES = ["latency_p99", "latency_p50", "error_rate", "throughput"] as const;
 type MetricCategory = typeof EXPECTED_CATEGORIES[number];
@@ -37,7 +38,7 @@ interface ServiceGapSummary {
   rows: GapRow[];
 }
 
-export const suggestMonitorsHandler: ToolHandler = async (rawParams, ctx) => {
+export const suggestMonitorsHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<DatadogClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as SuggestMonitorsParams;
   const detail = "concise" as DetailLevel;
   const env = params.environment ?? "production";
@@ -159,8 +160,8 @@ export const suggestMonitorsHandler: ToolHandler = async (rawParams, ctx) => {
 
 // --- Data fetchers ---
 
-async function fetchServiceCatalog(ctx: ToolContext): Promise<string[]> {
-  const raw = await ctx.datadog.getServiceCatalog() as {
+async function fetchServiceCatalog(ctx: ToolContext<DatadogClient>): Promise<string[]> {
+  const raw = await ctx.provider.getServiceCatalog() as {
     data?: Array<{
       attributes?: {
         schema?: {
@@ -177,11 +178,11 @@ async function fetchServiceCatalog(ctx: ToolContext): Promise<string[]> {
 }
 
 async function fetchMonitors(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service?: string,
 ): Promise<MonitorEntry[]> {
   const tag = service ? `service:${service}` : undefined;
-  const raw = await ctx.datadog.getMonitors(tag) as Array<{
+  const raw = await ctx.provider.getMonitors(tag) as Array<{
     name?: string;
     query?: string;
     overall_state?: string;

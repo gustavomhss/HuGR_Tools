@@ -2,11 +2,12 @@
 // 5 APIs in parallel (Events, Monitors, Metrics, Logs, Incidents)
 // Chronological timeline with relative timestamps, YAML output, factual hints only
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { IncidentTimelineParams } from "../schemas/index.js";
-import { formatYAML, enforceTokenBudget, getTokenBudget } from "../formatter/output.js";
-import { noDataError } from "../formatter/errors.js";
-import type { TimestampedEvent } from "../correlator/temporal.js";
+import { formatYAML, enforceTokenBudget, getTokenBudget } from "@hugr-datadog/shared";
+import { noDataError } from "@hugr-datadog/shared";
+import type { TimestampedEvent } from "@hugr-datadog/shared";
 
 // Duration string → milliseconds
 const DURATION_MS: Record<string, number> = {
@@ -35,7 +36,7 @@ interface TimelineEntry {
 
 type DataSource = "events" | "monitors" | "metrics" | "logs" | "incidents";
 
-export const incidentTimelineHandler: ToolHandler = async (rawParams, ctx) => {
+export const incidentTimelineHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<DatadogClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as IncidentTimelineParams;
   const now = Date.now();
   const durationMs = DURATION_MS[params.duration] ?? 2 * 60 * 60_000;
@@ -207,14 +208,14 @@ export const incidentTimelineHandler: ToolHandler = async (rawParams, ctx) => {
 // --- Data fetchers ---
 
 async function fetchDeployEvents(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   from: number,
   to: number,
 ): Promise<TimelineEntry[]> {
   const filter = `service:${service} env:${env} (type:deployment OR type:config_change)`;
-  const raw = (await ctx.datadog.searchEvents(filter, from, to)) as {
+  const raw = (await ctx.provider.searchEvents(filter, from, to)) as {
     events?: Array<{
       date_happened?: number;
       title?: string;
@@ -236,12 +237,12 @@ async function fetchDeployEvents(
 }
 
 async function fetchMonitorTransitions(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   from: number,
   to: number,
 ): Promise<TimelineEntry[]> {
-  const raw = (await ctx.datadog.getMonitors(`service:${service}`)) as Array<{
+  const raw = (await ctx.provider.getMonitors(`service:${service}`)) as Array<{
     name?: string;
     overall_state?: string;
     modified?: string;
@@ -262,7 +263,7 @@ async function fetchMonitorTransitions(
 }
 
 async function fetchMetricShifts(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   from: number,
@@ -275,8 +276,8 @@ async function fetchMetricShifts(
   try {
     const query = `avg:trace.http.request.errors{service:${service},env:${env}}.as_rate()`;
     const [before, after] = await Promise.all([
-      ctx.datadog.queryMetrics(query, from, midpoint),
-      ctx.datadog.queryMetrics(query, midpoint, to),
+      ctx.provider.queryMetrics(query, from, midpoint),
+      ctx.provider.queryMetrics(query, midpoint, to),
     ]);
 
     const beforeVal = extractMetricAvg(before);
@@ -302,8 +303,8 @@ async function fetchMetricShifts(
   try {
     const query = `avg:trace.http.request.duration{service:${service},env:${env}}`;
     const [before, after] = await Promise.all([
-      ctx.datadog.queryMetrics(query, from, midpoint),
-      ctx.datadog.queryMetrics(query, midpoint, to),
+      ctx.provider.queryMetrics(query, from, midpoint),
+      ctx.provider.queryMetrics(query, midpoint, to),
     ]);
 
     const beforeVal = extractMetricAvg(before);
@@ -329,14 +330,14 @@ async function fetchMetricShifts(
 }
 
 async function fetchLogSpikes(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   from: number,
   to: number,
 ): Promise<TimelineEntry[]> {
   const filter = `service:${service} env:${env} status:error`;
-  const raw = (await ctx.datadog.searchLogs(filter, from, to)) as {
+  const raw = (await ctx.provider.searchLogs(filter, from, to)) as {
     data?: Array<{
       attributes?: {
         message?: string;
@@ -395,12 +396,12 @@ async function fetchLogSpikes(
 }
 
 async function fetchIncidentUpdates(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   from: number,
   to: number,
 ): Promise<TimelineEntry[]> {
-  const raw = (await ctx.datadog.getIncidents(`service:${service}`)) as {
+  const raw = (await ctx.provider.getIncidents(`service:${service}`)) as {
     data?: Array<{
       attributes?: {
         title?: string;

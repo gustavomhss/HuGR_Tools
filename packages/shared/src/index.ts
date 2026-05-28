@@ -26,6 +26,7 @@ export {
   STRIPE_CACHE_TTL_MS,
   API_CALL_TIMEOUT_MS,
   TEMPORAL_CORRELATION_WINDOW_MS,
+  TOKEN_BUDGET_DETAILED,
   CONCLUSION_FILTER_WORDS,
   MCP_SERVER_NAME,
   MCP_SERVER_VERSION,
@@ -47,11 +48,12 @@ export { checkRateLimit } from "./middleware/rateLimit.js";
 
 // Formatter
 export { formatCSV, formatYAML, enforceTokenBudget, getTokenBudget, getMaxResults } from "./formatter/output.js";
-export { handleError, ToolExecutionError, noDataError } from "./formatter/errors.js";
+export { handleError, ToolExecutionError, noDataError, validationError } from "./formatter/errors.js";
 export { IdResolver } from "./formatter/idResolver.js";
 
 // Correlator
-export { correlateByTimestamp } from "./correlator/temporal.js";
+export { correlateByTimestamp, findTemporalCorrelations } from "./correlator/temporal.js";
+export type { TimestampedEvent } from "./correlator/temporal.js";
 export { validateHints } from "./correlator/hintFilter.js";
 
 // Cache
