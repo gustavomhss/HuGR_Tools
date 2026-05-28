@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-iam", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("accessKeyRotationCheckHandler", () => {
@@ -20,7 +20,7 @@ describe("accessKeyRotationCheckHandler", () => {
     const oldDate = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000);
     const recentDate = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000);
 
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ Users: [{ UserName: "alice" }, { UserName: "bob" }] })
       // alice keys
       .mockResolvedValueOnce({ AccessKeyMetadata: [{ AccessKeyId: "AKIA1OLD", Status: "Active", CreateDate: oldDate }] })
@@ -40,7 +40,7 @@ describe("accessKeyRotationCheckHandler", () => {
 
   it("throws noDataError when no users", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ Users: [] });
+    ctx.provider.send.mockResolvedValueOnce({ Users: [] });
 
     await expect(accessKeyRotationCheckHandler({}, ctx)).rejects.toThrow("No data found");
   });

@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-iam", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("iamRoleListHandler", () => {
@@ -15,7 +15,7 @@ describe("iamRoleListHandler", () => {
 
   it("returns role list with trust distribution", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       Roles: [
         { RoleName: "lambda-role", RoleId: "AROA1", Path: "/service-role/", CreateDate: new Date("2024-01-01"), MaxSessionDuration: 3600, AssumeRolePolicyDocument: encodeURIComponent(JSON.stringify({ Statement: [{ Principal: { Service: "lambda.amazonaws.com" } }] })) },
         { RoleName: "ec2-role", RoleId: "AROA2", Path: "/", CreateDate: new Date("2024-02-01"), MaxSessionDuration: 7200, AssumeRolePolicyDocument: encodeURIComponent(JSON.stringify({ Statement: [{ Principal: { Service: "ec2.amazonaws.com" } }] })) },
@@ -31,7 +31,7 @@ describe("iamRoleListHandler", () => {
 
   it("throws noDataError when no roles", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ Roles: [] });
+    ctx.provider.send.mockResolvedValueOnce({ Roles: [] });
 
     await expect(iamRoleListHandler({}, ctx)).rejects.toThrow("No data found");
   });

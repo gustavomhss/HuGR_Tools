@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-iam", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("iamRoleDetailHandler", () => {
@@ -17,7 +17,7 @@ describe("iamRoleDetailHandler", () => {
 
   it("returns full role detail with trust policy", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         Role: {
           RoleName: "lambda-exec", RoleId: "AROA1", Arn: "arn:aws:iam::123:role/lambda-exec",

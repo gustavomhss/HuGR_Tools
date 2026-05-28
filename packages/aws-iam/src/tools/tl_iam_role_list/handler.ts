@@ -1,11 +1,15 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { IAMClient } from "../../adapter/client.js";
 import type { IamRoleListParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListRolesCommand } from "@aws-sdk/client-iam";
 
-export const iamRoleListHandler: ToolHandler = async (rawParams, ctx) => {
+export const iamRoleListHandler = async (
+  rawParams: IamRoleListParams,
+  ctx: ToolContext<IAMClient>,
+) => {
   const params = rawParams as unknown as IamRoleListParams;
   const maxItems = params.limit ?? 50;
 
@@ -14,7 +18,7 @@ export const iamRoleListHandler: ToolHandler = async (rawParams, ctx) => {
     command.PathPrefix = params.path_prefix;
   }
 
-  const response = await ctx.aws.send(new ListRolesCommand(command));
+  const response = await ctx.provider.send(new ListRolesCommand(command));
   const roles = response.Roles ?? [];
 
   if (roles.length === 0) {

@@ -1,4 +1,6 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { IAMClient } from "../../adapter/client.js";
+import type { IamAccountSummaryParams } from "./schema.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { GetAccountSummaryCommand } from "@aws-sdk/client-iam";
@@ -12,8 +14,11 @@ const SECURITY_KEYS = [
   "PoliciesQuota", "GroupsQuota", "UsersQuota", "RolesQuota",
 ];
 
-export const iamAccountSummaryHandler: ToolHandler = async (_rawParams, ctx) => {
-  const response = await ctx.aws.send(new GetAccountSummaryCommand({}));
+export const iamAccountSummaryHandler = async (
+  _rawParams: IamAccountSummaryParams,
+  ctx: ToolContext<IAMClient>,
+) => {
+  const response = await ctx.provider.send(new GetAccountSummaryCommand({}));
   const summary = response.SummaryMap;
 
   if (!summary || Object.keys(summary).length === 0) {

@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { IAMClient } from "../../adapter/client.js";
 import type { IamUserRiskAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -16,11 +17,14 @@ function daysSince(date: Date | undefined): number {
   return Math.floor((Date.now() - date.getTime()) / (1000 * 60 * 60 * 24));
 }
 
-export const iamUserRiskAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const iamUserRiskAuditHandler = async (
+  rawParams: IamUserRiskAuditParams,
+  ctx: ToolContext<IAMClient>,
+) => {
   const params = rawParams as unknown as IamUserRiskAuditParams;
   const maxItems = params.limit ?? 50;
 
-  const usersResp = await ctx.aws.send(new ListUsersCommand({ MaxItems: maxItems }));
+  const usersResp = await ctx.provider.send(new ListUsersCommand({ MaxItems: maxItems }));
   const users = usersResp.Users ?? [];
 
   if (users.length === 0) {
@@ -33,8 +37,8 @@ export const iamUserRiskAuditHandler: ToolHandler = async (rawParams, ctx) => {
     toAudit.map(async (user) => {
       const userName = user.UserName!;
       const [keysResp, mfaResp] = await Promise.all([
-        ctx.aws.send(new ListAccessKeysCommand({ UserName: userName })),
-        ctx.aws.send(new ListMFADevicesCommand({ UserName: userName })),
+        ctx.provider.send(new ListAccessKeysCommand({ UserName: userName })),
+        ctx.provider.send(new ListMFADevicesCommand({ UserName: userName })),
       ]);
 
       const keys = keysResp.AccessKeyMetadata ?? [];
@@ -51,7 +55,7 @@ export const iamUserRiskAuditHandler: ToolHandler = async (rawParams, ctx) => {
         if (ageDays > oldestKeyAgeDays) oldestKeyAgeDays = ageDays;
 
         try {
-          const lastUsed = await ctx.aws.send(new GetAccessKeyLastUsedCommand({ AccessKeyId: key.AccessKeyId! }));
+          const lastUsed = await ctx.provider.send(new GetAccessKeyLastUsedCommand({ AccessKeyId: key.AccessKeyId! }));
           if (!lastUsed.AccessKeyLastUsed?.LastUsedDate) {
             unusedKeyPresent = true;
           } else {
