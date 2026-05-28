@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { RDSClient } from "../../adapter/client.js";
 import type { DbSecurityAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,12 +9,15 @@ import {
   DescribeDBSubnetGroupsCommand,
 } from "@aws-sdk/client-rds";
 
-export const dbSecurityAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const dbSecurityAuditHandler = async (
+  rawParams: DbSecurityAuditParams,
+  ctx: ToolContext<RDSClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as DbSecurityAuditParams;
 
   const [rInstances, rSubnetGroups] = await Promise.allSettled([
-    ctx.aws.send(new DescribeDBInstancesCommand({ MaxRecords: Math.min(params.limit ?? 50, 100) })),
-    ctx.aws.send(new DescribeDBSubnetGroupsCommand({})),
+    ctx.provider.send(new DescribeDBInstancesCommand({ MaxRecords: Math.min(params.limit ?? 50, 100) })),
+    ctx.provider.send(new DescribeDBSubnetGroupsCommand({})),
   ]);
 
   const instances = rInstances.status === "fulfilled" ? (rInstances.value.DBInstances ?? []) : [];

@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-rds", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("dbParameterGroupsHandler", () => {
@@ -15,7 +15,7 @@ describe("dbParameterGroupsHandler", () => {
 
   it("returns parameter groups with family distribution", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       DBParameterGroups: [
         { DBParameterGroupName: "default.postgres15", DBParameterGroupFamily: "postgres15", Description: "Default parameter group for postgres15" },
         { DBParameterGroupName: "custom-pg15", DBParameterGroupFamily: "postgres15", Description: "Custom tuned for production" },
@@ -31,7 +31,7 @@ describe("dbParameterGroupsHandler", () => {
 
   it("throws noDataError when no groups", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ DBParameterGroups: [] });
+    ctx.provider.send.mockResolvedValueOnce({ DBParameterGroups: [] });
     await expect(dbParameterGroupsHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

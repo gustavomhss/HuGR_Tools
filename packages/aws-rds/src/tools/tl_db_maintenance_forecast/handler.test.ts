@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-rds", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("dbMaintenanceForecastHandler", () => {
@@ -17,7 +17,7 @@ describe("dbMaintenanceForecastHandler", () => {
 
   it("returns maintenance forecast with pending actions", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         PendingMaintenanceActions: [{
           ResourceIdentifier: "arn:aws:rds:us-east-1:123:db:prod-db",
@@ -42,7 +42,7 @@ describe("dbMaintenanceForecastHandler", () => {
 
   it("handles no pending maintenance", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ PendingMaintenanceActions: [] })
       .mockResolvedValueOnce({ DBInstances: [{ DBInstanceIdentifier: "db-1", PreferredMaintenanceWindow: "mon:02:00-mon:03:00" }] })
       .mockResolvedValueOnce({ Events: [] });

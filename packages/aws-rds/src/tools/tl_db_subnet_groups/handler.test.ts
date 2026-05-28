@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-rds", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("dbSubnetGroupsHandler", () => {
@@ -15,7 +15,7 @@ describe("dbSubnetGroupsHandler", () => {
 
   it("returns subnet groups list", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       DBSubnetGroups: [{
         DBSubnetGroupName: "default-vpc", VpcId: "vpc-123", SubnetGroupStatus: "Complete",
         DBSubnetGroupDescription: "Default VPC subnet group",
@@ -34,7 +34,7 @@ describe("dbSubnetGroupsHandler", () => {
 
   it("throws noDataError when no subnet groups", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ DBSubnetGroups: [] });
+    ctx.provider.send.mockResolvedValueOnce({ DBSubnetGroups: [] });
     await expect(dbSubnetGroupsHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

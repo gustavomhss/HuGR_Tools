@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-rds", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("dbSnapshotInventoryHandler", () => {
@@ -16,7 +16,7 @@ describe("dbSnapshotInventoryHandler", () => {
 
   it("returns snapshot inventory with both types", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         DBSnapshots: [
           { DBSnapshotIdentifier: "snap-1", DBInstanceIdentifier: "prod-db", Engine: "postgres", Status: "available", SnapshotType: "automated", Encrypted: true, AllocatedStorage: 100, SnapshotCreateTime: new Date("2026-01-15") },
@@ -36,7 +36,7 @@ describe("dbSnapshotInventoryHandler", () => {
 
   it("throws noDataError when no snapshots", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ DBSnapshots: [] })
       .mockResolvedValueOnce({ DBClusterSnapshots: [] });
     await expect(dbSnapshotInventoryHandler({}, ctx)).rejects.toThrow("No data found");

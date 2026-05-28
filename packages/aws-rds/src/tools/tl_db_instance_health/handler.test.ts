@@ -10,7 +10,7 @@ vi.mock("@aws-sdk/client-rds", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("dbInstanceHealthHandler", () => {
@@ -18,7 +18,7 @@ describe("dbInstanceHealthHandler", () => {
 
   it("returns health snapshot for happy path", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         DBInstances: [{
           DBInstanceIdentifier: "prod-db", Engine: "postgres", EngineVersion: "15.4",
@@ -50,13 +50,13 @@ describe("dbInstanceHealthHandler", () => {
     const ctx = makeCtx();
     const err = new Error("DB instance not found");
     err.name = "DBInstanceNotFoundFault";
-    ctx.aws.send.mockRejectedValueOnce(err);
+    ctx.provider.send.mockRejectedValueOnce(err);
     await expect(dbInstanceHealthHandler({ db_instance_id: "no-such" }, ctx)).rejects.toThrow("No data found");
   });
 
   it("shows health concerns for unencrypted single-AZ instance", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         DBInstances: [{
           DBInstanceIdentifier: "dev-db", Engine: "mysql", EngineVersion: "8.0",
