@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCicdExtProvider } from "../../adapter/client.js";
 import type { ArtifactDomainAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -9,14 +10,14 @@ import {
   DescribeDomainCommand,
 } from "@aws-sdk/client-codeartifact";
 
-export const artifactDomainAuditHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ArtifactDomainAuditParams;
+export const artifactDomainAuditHandler = async (rawParams: ArtifactDomainAuditParams, ctx: ToolContext<AwsCicdExtProvider>): Promise<ToolResult> => {
+  const params = rawParams;
 
   const sections: string[] = [];
 
   if (params.domain) {
     // Detailed view of a single domain
-    const domainResp = await ctx.codeartifact.send(
+    const domainResp = await ctx.provider.codeartifact.send(
       new DescribeDomainCommand({ domain: params.domain }),
     );
     const domain = domainResp.domain;
@@ -39,7 +40,7 @@ export const artifactDomainAuditHandler: ToolHandler = async (rawParams, ctx) =>
     sections.push(`Encryption: ${encryptionKey}`);
 
     // List repos in this domain
-    const repoResp = await ctx.codeartifact.send(
+    const repoResp = await ctx.provider.codeartifact.send(
       new ListRepositoriesCommand({}),
     );
     const allRepos = repoResp.repositories ?? [];
@@ -54,7 +55,7 @@ export const artifactDomainAuditHandler: ToolHandler = async (rawParams, ctx) =>
     }
   } else {
     // List all domains
-    const listResp = await ctx.codeartifact.send(new ListDomainsCommand({}));
+    const listResp = await ctx.provider.codeartifact.send(new ListDomainsCommand({}));
     const domains = listResp.domains ?? [];
     if (domains.length === 0) throw noDataError("CodeArtifact domains", "this account/region");
 

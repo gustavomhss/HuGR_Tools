@@ -10,11 +10,14 @@ vi.mock("@aws-sdk/client-codedeploy", () => ({
 
 function makeCtx() {
   return {
-    codedeploy: { send: vi.fn() },
-    codecommit: { send: vi.fn() },
-    codeartifact: { send: vi.fn() },
-    proton: { send: vi.fn() },
+    provider: {
+      codedeploy: { send: vi.fn() },
+      codecommit: { send: vi.fn() },
+      codeartifact: { send: vi.fn() },
+      proton: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
+    clock: { now: () => new Date() },
   } as any;
 }
 
@@ -23,7 +26,7 @@ describe("deploymentHealthHandler", () => {
 
   it("returns formatted deployment health", async () => {
     const ctx = makeCtx();
-    ctx.codedeploy.send
+    ctx.provider.codedeploy.send
       .mockResolvedValueOnce({
         deployments: ["d-ABC123"],
       })
@@ -57,7 +60,7 @@ describe("deploymentHealthHandler", () => {
 
   it("fetches specific deployment when ID provided", async () => {
     const ctx = makeCtx();
-    ctx.codedeploy.send.mockResolvedValueOnce({
+    ctx.provider.codedeploy.send.mockResolvedValueOnce({
       deploymentInfo: {
         deploymentId: "d-SPECIFIC",
         status: "InProgress",
@@ -78,7 +81,7 @@ describe("deploymentHealthHandler", () => {
 
   it("throws noDataError when no deployments", async () => {
     const ctx = makeCtx();
-    ctx.codedeploy.send.mockResolvedValueOnce({ deployments: [] });
+    ctx.provider.codedeploy.send.mockResolvedValueOnce({ deployments: [] });
     await expect(deploymentHealthHandler({ application_name: "empty" }, ctx)).rejects.toThrow("No data found");
   });
 });

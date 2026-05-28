@@ -9,11 +9,14 @@ vi.mock("@aws-sdk/client-proton", () => ({
 
 function makeCtx() {
   return {
-    codedeploy: { send: vi.fn() },
-    codecommit: { send: vi.fn() },
-    codeartifact: { send: vi.fn() },
-    proton: { send: vi.fn() },
+    provider: {
+      codedeploy: { send: vi.fn() },
+      codecommit: { send: vi.fn() },
+      codeartifact: { send: vi.fn() },
+      proton: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
+    clock: { now: () => new Date() },
   } as any;
 }
 
@@ -22,7 +25,7 @@ describe("protonServiceInventoryHandler", () => {
 
   it("lists all services", async () => {
     const ctx = makeCtx();
-    ctx.proton.send.mockResolvedValueOnce({
+    ctx.provider.proton.send.mockResolvedValueOnce({
       services: [
         {
           name: "api-service",
@@ -49,7 +52,7 @@ describe("protonServiceInventoryHandler", () => {
 
   it("returns detailed info for specific service", async () => {
     const ctx = makeCtx();
-    ctx.proton.send.mockResolvedValueOnce({
+    ctx.provider.proton.send.mockResolvedValueOnce({
       service: {
         name: "api-service",
         status: "ACTIVE",
@@ -73,13 +76,13 @@ describe("protonServiceInventoryHandler", () => {
 
   it("throws noDataError when no services", async () => {
     const ctx = makeCtx();
-    ctx.proton.send.mockResolvedValueOnce({ services: [] });
+    ctx.provider.proton.send.mockResolvedValueOnce({ services: [] });
     await expect(protonServiceInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("throws noDataError when specific service not found", async () => {
     const ctx = makeCtx();
-    ctx.proton.send.mockResolvedValueOnce({ service: undefined });
+    ctx.provider.proton.send.mockResolvedValueOnce({ service: undefined });
     await expect(protonServiceInventoryHandler({ service_name: "missing" }, ctx)).rejects.toThrow("No data found");
   });
 });

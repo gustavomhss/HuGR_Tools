@@ -10,11 +10,14 @@ vi.mock("@aws-sdk/client-codeartifact", () => ({
 
 function makeCtx() {
   return {
-    codedeploy: { send: vi.fn() },
-    codecommit: { send: vi.fn() },
-    codeartifact: { send: vi.fn() },
-    proton: { send: vi.fn() },
+    provider: {
+      codedeploy: { send: vi.fn() },
+      codecommit: { send: vi.fn() },
+      codeartifact: { send: vi.fn() },
+      proton: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
+    clock: { now: () => new Date() },
   } as any;
 }
 
@@ -23,7 +26,7 @@ describe("artifactDomainAuditHandler", () => {
 
   it("lists all domains", async () => {
     const ctx = makeCtx();
-    ctx.codeartifact.send.mockResolvedValueOnce({
+    ctx.provider.codeartifact.send.mockResolvedValueOnce({
       domains: [
         { name: "my-domain", status: "Active", owner: "123456789012" },
         { name: "shared-domain", status: "Active", owner: "123456789012" },
@@ -40,7 +43,7 @@ describe("artifactDomainAuditHandler", () => {
 
   it("returns detailed info for specific domain with repos", async () => {
     const ctx = makeCtx();
-    ctx.codeartifact.send
+    ctx.provider.codeartifact.send
       .mockResolvedValueOnce({
         domain: {
           name: "my-domain",
@@ -72,13 +75,13 @@ describe("artifactDomainAuditHandler", () => {
 
   it("throws noDataError when no domains", async () => {
     const ctx = makeCtx();
-    ctx.codeartifact.send.mockResolvedValueOnce({ domains: [] });
+    ctx.provider.codeartifact.send.mockResolvedValueOnce({ domains: [] });
     await expect(artifactDomainAuditHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("throws noDataError when specific domain not found", async () => {
     const ctx = makeCtx();
-    ctx.codeartifact.send.mockResolvedValueOnce({ domain: undefined });
+    ctx.provider.codeartifact.send.mockResolvedValueOnce({ domain: undefined });
     await expect(artifactDomainAuditHandler({ domain: "missing" }, ctx)).rejects.toThrow("No data found");
   });
 });

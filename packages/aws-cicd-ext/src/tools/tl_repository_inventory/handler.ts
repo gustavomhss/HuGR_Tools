@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCicdExtProvider } from "../../adapter/client.js";
 import type { RepositoryInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,12 +9,12 @@ import {
   GetRepositoryCommand,
 } from "@aws-sdk/client-codecommit";
 
-export const repositoryInventoryHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as RepositoryInventoryParams;
+export const repositoryInventoryHandler = async (rawParams: RepositoryInventoryParams, ctx: ToolContext<AwsCicdExtProvider>): Promise<ToolResult> => {
+  const params = rawParams;
 
   if (params.repository_name) {
     // Fetch single repo
-    const repoResp = await ctx.codecommit.send(
+    const repoResp = await ctx.provider.codecommit.send(
       new GetRepositoryCommand({ repositoryName: params.repository_name }),
     );
     const repo = repoResp.repositoryMetadata;
@@ -36,7 +37,7 @@ export const repositoryInventoryHandler: ToolHandler = async (rawParams, ctx) =>
   }
 
   // List all repos
-  const listResp = await ctx.codecommit.send(new ListRepositoriesCommand({}));
+  const listResp = await ctx.provider.codecommit.send(new ListRepositoriesCommand({}));
   const repos = listResp.repositories ?? [];
   if (repos.length === 0) throw noDataError("CodeCommit repositories", "this account/region");
 

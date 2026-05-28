@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCicdExtProvider } from "../../adapter/client.js";
 import type { ProtonServiceInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,11 +9,11 @@ import {
   GetServiceCommand,
 } from "@aws-sdk/client-proton";
 
-export const protonServiceInventoryHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ProtonServiceInventoryParams;
+export const protonServiceInventoryHandler = async (rawParams: ProtonServiceInventoryParams, ctx: ToolContext<AwsCicdExtProvider>): Promise<ToolResult> => {
+  const params = rawParams;
 
   if (params.service_name) {
-    const svcResp = await ctx.proton.send(
+    const svcResp = await ctx.provider.proton.send(
       new GetServiceCommand({ name: params.service_name }),
     );
     const svc = svcResp.service;
@@ -47,7 +48,7 @@ export const protonServiceInventoryHandler: ToolHandler = async (rawParams, ctx)
   }
 
   // List all services
-  const listResp = await ctx.proton.send(new ListServicesCommand({}));
+  const listResp = await ctx.provider.proton.send(new ListServicesCommand({}));
   const services = listResp.services ?? [];
   if (services.length === 0) throw noDataError("Proton services", "this account/region");
 

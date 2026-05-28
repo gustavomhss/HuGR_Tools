@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCicdExtProvider } from "../../adapter/client.js";
 import type { DeploymentHealthParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -9,17 +10,17 @@ import {
   BatchGetDeploymentInstancesCommand,
 } from "@aws-sdk/client-codedeploy";
 
-export const deploymentHealthHandler: ToolHandler = async (rawParams, ctx) => {
+export const deploymentHealthHandler = async (rawParams: DeploymentHealthParams, ctx: ToolContext<AwsCicdExtProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "application_name");
-  const params = rawParams as unknown as DeploymentHealthParams;
+  const params = rawParams;
 
   let deploymentIds: string[] = [];
 
   if (params.deployment_id) {
     deploymentIds = [params.deployment_id];
   } else {
-    const listResp = await ctx.codedeploy.send(
+    const listResp = await ctx.provider.codedeploy.send(
       new ListDeploymentsCommand({ applicationName: params.application_name }),
     );
     deploymentIds = (listResp.deployments ?? []).slice(0, 10);
@@ -31,7 +32,7 @@ export const deploymentHealthHandler: ToolHandler = async (rawParams, ctx) => {
   sections.push(`## Deployment Health: ${sanitizeForOutput(params.application_name)} (${deploymentIds.length} deployments)`);
 
   for (const depId of deploymentIds) {
-    const depResp = await ctx.codedeploy.send(
+    const depResp = await ctx.provider.codedeploy.send(
       new GetDeploymentCommand({ deploymentId: depId }),
     );
     const dep = depResp.deploymentInfo;

@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCicdExtProvider } from "../../adapter/client.js";
 import type { DeploymentGroupAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,17 +9,17 @@ import {
   GetDeploymentGroupCommand,
 } from "@aws-sdk/client-codedeploy";
 
-export const deploymentGroupAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const deploymentGroupAuditHandler = async (rawParams: DeploymentGroupAuditParams, ctx: ToolContext<AwsCicdExtProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "application_name");
-  const params = rawParams as unknown as DeploymentGroupAuditParams;
+  const params = rawParams;
 
   let groupNames: string[] = [];
 
   if (params.deployment_group_name) {
     groupNames = [params.deployment_group_name];
   } else {
-    const listResp = await ctx.codedeploy.send(
+    const listResp = await ctx.provider.codedeploy.send(
       new ListDeploymentGroupsCommand({ applicationName: params.application_name }),
     );
     groupNames = listResp.deploymentGroups ?? [];
@@ -30,7 +31,7 @@ export const deploymentGroupAuditHandler: ToolHandler = async (rawParams, ctx) =
   sections.push(`## Deployment Group Audit: ${sanitizeForOutput(params.application_name)} (${groupNames.length} groups)`);
 
   for (const gName of groupNames) {
-    const grpResp = await ctx.codedeploy.send(
+    const grpResp = await ctx.provider.codedeploy.send(
       new GetDeploymentGroupCommand({
         applicationName: params.application_name,
         deploymentGroupName: gName,
