@@ -1,15 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsAiProvider } from "../../adapter/client.js";
 import type { GuardrailAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListGuardrailsCommand, GetGuardrailCommand } from "@aws-sdk/client-bedrock";
 
-export const guardrailAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const guardrailAuditHandler = async (rawParams: GuardrailAuditParams, ctx: ToolContext<AwsAiProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as GuardrailAuditParams;
   const limit = params.limit ?? 20;
 
-  const response = await ctx.aws.bedrock.send(new ListGuardrailsCommand({ maxResults: Math.min(limit, 100) }));
+  const response = await ctx.provider.bedrock.send(new ListGuardrailsCommand({ maxResults: Math.min(limit, 100) }));
   const guardrails = response.guardrails ?? [];
 
   if (guardrails.length === 0) {
@@ -19,7 +20,7 @@ export const guardrailAuditHandler: ToolHandler = async (rawParams, ctx) => {
   // Fetch details for first 5
   const detailed = await Promise.allSettled(
     guardrails.slice(0, 5).map(g =>
-      ctx.aws.bedrock.send(new GetGuardrailCommand({ guardrailIdentifier: g.id!, guardrailVersion: "DRAFT" }))
+      ctx.provider.bedrock.send(new GetGuardrailCommand({ guardrailIdentifier: g.id!, guardrailVersion: "DRAFT" }))
     ),
   );
 

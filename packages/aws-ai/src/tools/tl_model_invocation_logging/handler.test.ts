@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-bedrock", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { bedrock: { send: vi.fn() }, bedrockAgent: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { bedrock: { send: vi.fn() }, bedrockAgent: { send: vi.fn() } }, user: { id: "test", plan: "enterprise" } } as any;
 }
 
 describe("modelInvocationLoggingHandler", () => {
@@ -15,7 +15,7 @@ describe("modelInvocationLoggingHandler", () => {
 
   it("returns logging config when enabled", async () => {
     const ctx = makeCtx();
-    ctx.aws.bedrock.send.mockResolvedValueOnce({
+    ctx.provider.bedrock.send.mockResolvedValueOnce({
       loggingConfig: {
         textDataDeliveryEnabled: true,
         imageDataDeliveryEnabled: false,
@@ -32,7 +32,7 @@ describe("modelInvocationLoggingHandler", () => {
 
   it("reports when logging not configured", async () => {
     const ctx = makeCtx();
-    ctx.aws.bedrock.send.mockResolvedValueOnce({ loggingConfig: null });
+    ctx.provider.bedrock.send.mockResolvedValueOnce({ loggingConfig: null });
     const result = await modelInvocationLoggingHandler({}, ctx);
     expect(result.content).toContain("NOT configured");
   });

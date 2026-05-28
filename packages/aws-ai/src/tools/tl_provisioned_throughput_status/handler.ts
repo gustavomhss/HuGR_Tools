@@ -1,15 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsAiProvider } from "../../adapter/client.js";
 import type { ProvisionedThroughputStatusParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListProvisionedModelThroughputsCommand } from "@aws-sdk/client-bedrock";
 
-export const provisionedThroughputStatusHandler: ToolHandler = async (rawParams, ctx) => {
+export const provisionedThroughputStatusHandler = async (rawParams: ProvisionedThroughputStatusParams, ctx: ToolContext<AwsAiProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as ProvisionedThroughputStatusParams;
   const limit = params.limit ?? 20;
 
-  const response = await ctx.aws.bedrock.send(new ListProvisionedModelThroughputsCommand({ maxResults: Math.min(limit, 100) }));
+  const response = await ctx.provider.bedrock.send(new ListProvisionedModelThroughputsCommand({ maxResults: Math.min(limit, 100) }));
   const throughputs = response.provisionedModelSummaries ?? [];
 
   if (throughputs.length === 0) {

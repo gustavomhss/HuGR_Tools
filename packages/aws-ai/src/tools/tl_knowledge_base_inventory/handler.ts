@@ -1,15 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsAiProvider } from "../../adapter/client.js";
 import type { KnowledgeBaseInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListKnowledgeBasesCommand } from "@aws-sdk/client-bedrock-agent";
 
-export const knowledgeBaseInventoryHandler: ToolHandler = async (rawParams, ctx) => {
+export const knowledgeBaseInventoryHandler = async (rawParams: KnowledgeBaseInventoryParams, ctx: ToolContext<AwsAiProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as KnowledgeBaseInventoryParams;
   const limit = params.limit ?? 20;
 
-  const response = await ctx.aws.bedrockAgent.send(new ListKnowledgeBasesCommand({ maxResults: Math.min(limit, 100) }));
+  const response = await ctx.provider.bedrockAgent.send(new ListKnowledgeBasesCommand({ maxResults: Math.min(limit, 100) }));
   const kbs = response.knowledgeBaseSummaries ?? [];
 
   if (kbs.length === 0) {

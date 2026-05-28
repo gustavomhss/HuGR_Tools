@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-bedrock-agent", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { bedrock: { send: vi.fn() }, bedrockAgent: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { bedrock: { send: vi.fn() }, bedrockAgent: { send: vi.fn() } }, user: { id: "test", plan: "enterprise" } } as any;
 }
 
 describe("knowledgeBaseInventoryHandler", () => {
@@ -15,7 +15,7 @@ describe("knowledgeBaseInventoryHandler", () => {
 
   it("returns knowledge bases", async () => {
     const ctx = makeCtx();
-    ctx.aws.bedrockAgent.send.mockResolvedValueOnce({
+    ctx.provider.bedrockAgent.send.mockResolvedValueOnce({
       knowledgeBaseSummaries: [
         { knowledgeBaseId: "kb-abc123", name: "company-docs", status: "ACTIVE", description: "Company documentation KB", updatedAt: new Date("2026-02-01") },
       ],
@@ -28,7 +28,7 @@ describe("knowledgeBaseInventoryHandler", () => {
 
   it("throws noDataError when no KBs", async () => {
     const ctx = makeCtx();
-    ctx.aws.bedrockAgent.send.mockResolvedValueOnce({ knowledgeBaseSummaries: [] });
+    ctx.provider.bedrockAgent.send.mockResolvedValueOnce({ knowledgeBaseSummaries: [] });
     await expect(knowledgeBaseInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

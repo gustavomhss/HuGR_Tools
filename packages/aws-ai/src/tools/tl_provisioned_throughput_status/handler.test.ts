@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-bedrock", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { bedrock: { send: vi.fn() }, bedrockAgent: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { bedrock: { send: vi.fn() }, bedrockAgent: { send: vi.fn() } }, user: { id: "test", plan: "enterprise" } } as any;
 }
 
 describe("provisionedThroughputStatusHandler", () => {
@@ -15,7 +15,7 @@ describe("provisionedThroughputStatusHandler", () => {
 
   it("returns provisioned throughputs", async () => {
     const ctx = makeCtx();
-    ctx.aws.bedrock.send.mockResolvedValueOnce({
+    ctx.provider.bedrock.send.mockResolvedValueOnce({
       provisionedModelSummaries: [
         { provisionedModelName: "my-pt", modelArn: "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-v2", desiredModelUnits: 1, status: "InService", commitmentDuration: "OneMonth", creationTime: new Date("2026-01-01") },
       ],
@@ -28,7 +28,7 @@ describe("provisionedThroughputStatusHandler", () => {
 
   it("throws noDataError when empty", async () => {
     const ctx = makeCtx();
-    ctx.aws.bedrock.send.mockResolvedValueOnce({ provisionedModelSummaries: [] });
+    ctx.provider.bedrock.send.mockResolvedValueOnce({ provisionedModelSummaries: [] });
     await expect(provisionedThroughputStatusHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });
