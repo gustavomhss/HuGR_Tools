@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { DiscoverQueryValidatorInput } from "./schema.js";
 import type { DiscoverQueryValidatorParams } from "./types.js";
 import type {
@@ -17,31 +18,31 @@ const MAX_QUERIES_TO_VALIDATE = 10;
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchProjects(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
 ): Promise<ProjectInfo[]> {
-  return ctx.sentry.get<ProjectInfo[]>(
+  return ctx.provider.get<ProjectInfo[]>(
     `/organizations/${orgSlug}/projects/`,
     {},
   );
 }
 
 async function fetchSavedQueries(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
 ): Promise<DiscoverQueryListItem[]> {
-  return ctx.sentry.get<DiscoverQueryListItem[]>(
+  return ctx.provider.get<DiscoverQueryListItem[]>(
     `/organizations/${orgSlug}/discover/saved/`,
     {},
   );
 }
 
 async function fetchQueryDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
   queryId: string,
 ): Promise<DiscoverQueryDetail> {
-  return ctx.sentry.get<DiscoverQueryDetail>(
+  return ctx.provider.get<DiscoverQueryDetail>(
     `/organizations/${orgSlug}/discover/saved/${queryId}/`,
     {},
   );
@@ -250,7 +251,10 @@ function buildHints(summary: ValidationSummary): string[] {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const discoverQueryValidatorHandler: ToolHandler = async (rawParams, ctx) => {
+export const discoverQueryValidatorHandler = async (
+  rawParams: DiscoverQueryValidatorParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   const params = rawParams as unknown as DiscoverQueryValidatorParams;

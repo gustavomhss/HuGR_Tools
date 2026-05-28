@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { ReplayEvidenceHarvestInput } from "./schema.js";
 import type { ReplayEvidenceHarvestParams } from "./types.js";
 import type {
@@ -21,16 +22,16 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchProjects(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
 ): Promise<ProjectListItem[]> {
-  return ctx.sentry.get<ProjectListItem[]>(
+  return ctx.provider.get<ProjectListItem[]>(
     `/organizations/${orgSlug}/projects/`,
   );
 }
 
 async function fetchReplays(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
   projectId: string,
   params: ReplayEvidenceHarvestParams,
@@ -43,7 +44,7 @@ async function fetchReplays(
   if (params.environment) qp["environment"] = params.environment;
   if (params.start_time) qp["start"] = params.start_time;
   if (params.end_time) qp["end"] = params.end_time;
-  const res = await ctx.sentry.get<{ data: ReplayListItem[] }>(
+  const res = await ctx.provider.get<{ data: ReplayListItem[] }>(
     `/organizations/${orgSlug}/replays/`,
     qp,
   );
@@ -51,18 +52,18 @@ async function fetchReplays(
 }
 
 async function fetchReplayDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
   replayId: string,
 ): Promise<ReplayDetailResponse> {
-  const res = await ctx.sentry.get<{ data: ReplayDetailResponse }>(
+  const res = await ctx.provider.get<{ data: ReplayDetailResponse }>(
     `/organizations/${orgSlug}/replays/${replayId}/`,
   );
   return res.data;
 }
 
 async function fetchIssues(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
   projectId: string,
   errorIds: string[],
@@ -71,7 +72,7 @@ async function fetchIssues(
     .slice(0, 10)
     .map((id) => `id:${id}`)
     .join(" OR ");
-  return ctx.sentry.get<IssueItem[]>(
+  return ctx.provider.get<IssueItem[]>(
     `/organizations/${orgSlug}/issues/`,
     { query, project: projectId },
   );
@@ -268,7 +269,10 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const replayEvidenceHarvestHandler: ToolHandler = async (rawParams, ctx) => {
+export const replayEvidenceHarvestHandler = async (
+  rawParams: ReplayEvidenceHarvestParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   validateRequiredString(p, "project_slug");

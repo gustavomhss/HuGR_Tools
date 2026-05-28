@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { TeamEnvironmentHygieneInput } from "./schema.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import type {
@@ -19,29 +20,29 @@ const DEFAULT_STANDARD_ENVS = ["production", "staging", "development", "dev", "p
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchTeam(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; team_slug: string },
 ): Promise<TeamResponse> {
-  return ctx.sentry.get<TeamResponse>(
+  return ctx.provider.get<TeamResponse>(
     `/teams/${params.organization_slug}/${params.team_slug}/`,
   );
 }
 
 async function fetchTeamProjects(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; team_slug: string },
 ): Promise<ProjectItem[]> {
-  return ctx.sentry.get<ProjectItem[]>(
+  return ctx.provider.get<ProjectItem[]>(
     `/teams/${params.organization_slug}/${params.team_slug}/projects/`,
   );
 }
 
 async function fetchProjectEnvironments(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
   projectSlug: string,
 ): Promise<EnvironmentItem[]> {
-  return ctx.sentry.get<EnvironmentItem[]>(
+  return ctx.provider.get<EnvironmentItem[]>(
     `/projects/${orgSlug}/${projectSlug}/environments/`,
   );
 }
@@ -165,7 +166,10 @@ function buildHints(summary: HygieneSummary): string[] {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const teamEnvironmentHygieneHandler: ToolHandler = async (rawParams, ctx) => {
+export const teamEnvironmentHygieneHandler = async (
+  rawParams: TeamEnvironmentHygieneParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   validateRequiredString(p, "team_slug");

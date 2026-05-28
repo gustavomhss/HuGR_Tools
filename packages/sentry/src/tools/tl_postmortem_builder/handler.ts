@@ -1,6 +1,7 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { PostmortemBuilderInput } from "./schema.js";
 import type {
   PostmortemBuilderParams,
@@ -15,29 +16,29 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchIncident(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; incident_id: string },
 ): Promise<IncidentResponse> {
-  return ctx.sentry.get<IncidentResponse>(
+  return ctx.provider.get<IncidentResponse>(
     `/organizations/${params.organization_slug}/incidents/${params.incident_id}/`,
   );
 }
 
 async function fetchIncidentActivity(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; incident_id: string },
 ): Promise<ActivityEntry[]> {
-  return ctx.sentry.get<ActivityEntry[]>(
+  return ctx.provider.get<ActivityEntry[]>(
     `/organizations/${params.organization_slug}/incidents/${params.incident_id}/activity/`,
   );
 }
 
 async function fetchAlertRule(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; alert_rule_id: string },
 ): Promise<AlertRuleResponse | null> {
   try {
-    return await ctx.sentry.get<AlertRuleResponse>(
+    return await ctx.provider.get<AlertRuleResponse>(
       `/organizations/${params.organization_slug}/alert-rules/${params.alert_rule_id}/`,
     );
   } catch {
@@ -136,7 +137,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const postmortemBuilderHandler: ToolHandler = async (rawParams, ctx) => {
+export const postmortemBuilderHandler = async (
+  rawParams: PostmortemBuilderParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   validateRequiredString(p, "incident_id");

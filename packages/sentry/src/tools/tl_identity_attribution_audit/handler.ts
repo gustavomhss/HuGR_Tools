@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { IdentityAttributionAuditInput } from "./schema.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import type { IdentityAttributionAuditParams } from "./types.js";
@@ -16,34 +17,34 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchMembers(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   organizationSlug: string,
 ): Promise<MemberRecord[]> {
-  return ctx.sentry.get<MemberRecord[]>(
+  return ctx.provider.get<MemberRecord[]>(
     `/organizations/${organizationSlug}/members/`,
   );
 }
 
 async function fetchIntegrations(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   organizationSlug: string,
   providerKey?: string,
 ): Promise<IntegrationRecord[]> {
   const queryParams: Record<string, string> = {};
   if (providerKey) queryParams["provider_key"] = providerKey;
-  return ctx.sentry.get<IntegrationRecord[]>(
+  return ctx.provider.get<IntegrationRecord[]>(
     `/organizations/${organizationSlug}/integrations/`,
     queryParams,
   );
 }
 
 async function fetchIntegrationDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   organizationSlug: string,
   integrationId: string,
 ): Promise<IntegrationRecord | null> {
   try {
-    return await ctx.sentry.get<IntegrationRecord>(
+    return await ctx.provider.get<IntegrationRecord>(
       `/organizations/${organizationSlug}/integrations/${integrationId}/`,
     );
   } catch {
@@ -147,7 +148,10 @@ function buildOutputContent(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const identityAttributionAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const identityAttributionAuditHandler = async (
+  rawParams: IdentityAttributionAuditParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   const params = rawParams as unknown as IdentityAttributionAuditParams;

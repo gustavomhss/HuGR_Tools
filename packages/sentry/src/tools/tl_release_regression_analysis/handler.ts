@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { ReleaseRegressionAnalysisInput } from "./schema.js";
 import type {
   ReleaseRegressionAnalysisParams,
@@ -26,18 +27,18 @@ const PRIORITY_ORDER: Record<string, number> = {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchRelease(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; version: string },
 ): Promise<ReleaseResponse> {
   const encodedVersion = encodeURIComponent(params.version);
-  return ctx.sentry.get<ReleaseResponse>(
+  return ctx.provider.get<ReleaseResponse>(
     `/organizations/${params.organization_slug}/releases/${encodedVersion}/`,
     {},
   );
 }
 
 async function fetchNewIssues(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: ReleaseRegressionAnalysisParams,
 ): Promise<IssueItem[]> {
   const queryParams: Record<string, string> = {
@@ -46,18 +47,18 @@ async function fetchNewIssues(
   };
   if (params.project) queryParams["project"] = params.project;
   if (params.environment) queryParams["environment"] = params.environment;
-  return ctx.sentry.get<IssueItem[]>(
+  return ctx.provider.get<IssueItem[]>(
     `/organizations/${params.organization_slug}/issues/`,
     queryParams,
   );
 }
 
 async function fetchResolvedIssues(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; version: string },
 ): Promise<IssueItem[]> {
   const encodedVersion = encodeURIComponent(params.version);
-  return ctx.sentry.get<IssueItem[]>(
+  return ctx.provider.get<IssueItem[]>(
     `/organizations/${params.organization_slug}/releases/${encodedVersion}/resolved/`,
     {},
   );
@@ -204,7 +205,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const releaseRegressionAnalysisHandler: ToolHandler = async (rawParams, ctx) => {
+export const releaseRegressionAnalysisHandler = async (
+  rawParams: ReleaseRegressionAnalysisParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   validateRequiredString(p, "version");

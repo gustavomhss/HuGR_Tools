@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { PreDeployBaselineSnapshotInput } from "./schema.js";
 import type {
   PreDeployBaselineSnapshotParams,
@@ -17,17 +18,17 @@ import { noDataError, validateRequiredString, validateRequiredStringArray } from
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchProjects(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string },
 ): Promise<ProjectResult[]> {
-  return ctx.sentry.get<ProjectResult[]>(
+  return ctx.provider.get<ProjectResult[]>(
     `/organizations/${params.organization_slug}/projects/`,
     {},
   );
 }
 
 async function fetchIssuesForProject(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; issue_query?: string; environment?: string },
   projectId: string,
 ): Promise<IssueResult[]> {
@@ -39,21 +40,21 @@ async function fetchIssuesForProject(
   if (params.environment) {
     queryParams["environment"] = params.environment;
   }
-  return ctx.sentry.get<IssueResult[]>(
+  return ctx.provider.get<IssueResult[]>(
     `/organizations/${params.organization_slug}/issues/`,
     queryParams,
   );
 }
 
 async function fetchIssues(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; issue_query?: string; environment?: string },
   projectIds: string[],
 ): Promise<IssueResult[]> {
   // Sentry requires separate project= params for each project ID (no comma-separation)
   // Fetch per-project in parallel and merge results
   if (projectIds.length === 0) {
-    return ctx.sentry.get<IssueResult[]>(
+    return ctx.provider.get<IssueResult[]>(
       `/organizations/${params.organization_slug}/issues/`,
       { limit: "100", query: params.issue_query ?? "is:unresolved" },
     );
@@ -130,7 +131,10 @@ function buildContent(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const preDeployBaselineSnapshotHandler: ToolHandler = async (rawParams, ctx) => {
+export const preDeployBaselineSnapshotHandler = async (
+  rawParams: PreDeployBaselineSnapshotParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   validateRequiredStringArray(p, "project_slugs");

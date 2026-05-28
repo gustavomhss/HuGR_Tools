@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { MemberAccessProfileInput } from "./schema.js";
 import type {
   MemberAccessProfileParams,
@@ -17,41 +18,41 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchOrganization(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: MemberAccessProfileParams,
 ): Promise<OrganizationResponse> {
-  return ctx.sentry.get<OrganizationResponse>(
+  return ctx.provider.get<OrganizationResponse>(
     `/organizations/${params.organization_slug}/`,
     {},
   );
 }
 
 async function fetchMembers(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: MemberAccessProfileParams,
 ): Promise<MemberListItem[]> {
-  return ctx.sentry.get<MemberListItem[]>(
+  return ctx.provider.get<MemberListItem[]>(
     `/organizations/${params.organization_slug}/members/`,
     { query: params.member_email },
   );
 }
 
 async function fetchMemberDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: MemberAccessProfileParams,
   memberId: string,
 ): Promise<MemberDetailResponse> {
-  return ctx.sentry.get<MemberDetailResponse>(
+  return ctx.provider.get<MemberDetailResponse>(
     `/organizations/${params.organization_slug}/members/${memberId}/`,
     {},
   );
 }
 
 async function fetchTeams(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: MemberAccessProfileParams,
 ): Promise<TeamListItem[]> {
-  return ctx.sentry.get<TeamListItem[]>(
+  return ctx.provider.get<TeamListItem[]>(
     `/organizations/${params.organization_slug}/teams/`,
     {},
   );
@@ -59,7 +60,10 @@ async function fetchTeams(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const memberAccessProfileHandler: ToolHandler = async (rawParams, ctx) => {
+export const memberAccessProfileHandler = async (
+  rawParams: MemberAccessProfileParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   validateRequiredString(p, "member_email");

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { AutofixStatusCheckInput } from "./schema.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import type {
@@ -15,20 +16,20 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchIssue(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: AutofixStatusCheckParams,
 ): Promise<IssueResponse> {
-  return ctx.sentry.get<IssueResponse>(
+  return ctx.provider.get<IssueResponse>(
     `/organizations/${params.organization_slug}/issues/${params.issue_id}/`,
     {},
   );
 }
 
 async function fetchAutofix(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: AutofixStatusCheckParams,
 ): Promise<AutofixResponse> {
-  return ctx.sentry.get<AutofixResponse>(
+  return ctx.provider.get<AutofixResponse>(
     `/organizations/${params.organization_slug}/issues/${params.issue_id}/autofix/`,
     {},
   );
@@ -135,7 +136,10 @@ function buildHints(f: FinalOutput): string[] {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const autofixStatusCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const autofixStatusCheckHandler = async (
+  rawParams: AutofixStatusCheckParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   validateRequiredString(p, "issue_id");

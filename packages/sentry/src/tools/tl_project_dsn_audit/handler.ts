@@ -1,6 +1,7 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { ProjectDsnAuditInput } from "./schema.js";
 import type {
   ProjectDsnAuditParams,
@@ -16,28 +17,28 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchOrganization(ctx: ToolContext, orgSlug: string): Promise<OrgDetail> {
-  return ctx.sentry.get<OrgDetail>(`/organizations/${orgSlug}/`);
+async function fetchOrganization(ctx: ToolContext<SentryClient>, orgSlug: string): Promise<OrgDetail> {
+  return ctx.provider.get<OrgDetail>(`/organizations/${orgSlug}/`);
 }
 
-async function fetchProjects(ctx: ToolContext, orgSlug: string): Promise<ProjectSummary[]> {
-  return ctx.sentry.get<ProjectSummary[]>(`/organizations/${orgSlug}/projects/`);
+async function fetchProjects(ctx: ToolContext<SentryClient>, orgSlug: string): Promise<ProjectSummary[]> {
+  return ctx.provider.get<ProjectSummary[]>(`/organizations/${orgSlug}/projects/`);
 }
 
 async function fetchProjectDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
   projectSlug: string,
 ): Promise<ProjectDetail> {
-  return ctx.sentry.get<ProjectDetail>(`/projects/${orgSlug}/${projectSlug}/`);
+  return ctx.provider.get<ProjectDetail>(`/projects/${orgSlug}/${projectSlug}/`);
 }
 
 async function fetchProjectKeys(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   orgSlug: string,
   projectSlug: string,
 ): Promise<ClientKey[]> {
-  return ctx.sentry.get<ClientKey[]>(`/projects/${orgSlug}/${projectSlug}/keys/`);
+  return ctx.provider.get<ClientKey[]>(`/projects/${orgSlug}/${projectSlug}/keys/`);
 }
 
 // ─── Derive / Compute helpers ────────────────────────────────────
@@ -133,7 +134,10 @@ function buildAuditSection(record: AuditRecord): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const projectDsnAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const projectDsnAuditHandler = async (
+  rawParams: ProjectDsnAuditParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   validateRequiredString(p, "compromised_dsn");

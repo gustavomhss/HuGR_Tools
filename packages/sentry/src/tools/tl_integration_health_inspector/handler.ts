@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { IntegrationHealthInspectorInput } from "./schema.js";
 import type { IntegrationHealthInspectorParams } from "./types.js";
 import type {
@@ -15,26 +16,26 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-async function fetchOrganizations(ctx: ToolContext): Promise<OrgResponse[]> {
-  return ctx.sentry.get<OrgResponse[]>("/organizations/", {});
+async function fetchOrganizations(ctx: ToolContext<SentryClient>): Promise<OrgResponse[]> {
+  return ctx.provider.get<OrgResponse[]>("/organizations/", {});
 }
 
 async function fetchIntegrations(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: IntegrationHealthInspectorParams,
 ): Promise<IntegrationListItem[]> {
-  return ctx.sentry.get<IntegrationListItem[]>(
+  return ctx.provider.get<IntegrationListItem[]>(
     `/organizations/${params.organization_slug}/integrations/`,
     {},
   );
 }
 
 async function fetchIntegrationDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: IntegrationHealthInspectorParams,
   integrationId: string,
 ): Promise<IntegrationDetail> {
-  return ctx.sentry.get<IntegrationDetail>(
+  return ctx.provider.get<IntegrationDetail>(
     `/organizations/${params.organization_slug}/integrations/${integrationId}/`,
     {},
   );
@@ -67,7 +68,10 @@ function deriveRecommendation(authState: "healthy" | "degraded" | "unknown"): st
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const integrationHealthInspectorHandler: ToolHandler = async (rawParams, ctx) => {
+export const integrationHealthInspectorHandler = async (
+  rawParams: IntegrationHealthInspectorParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   const params = rawParams as unknown as IntegrationHealthInspectorParams;

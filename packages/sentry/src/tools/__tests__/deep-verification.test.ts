@@ -20,8 +20,8 @@
  */
 
 import { describe, it, expect, beforeAll } from "vitest";
-import { SentryClient } from "../../sentry/client.js";
-import type { ToolContext } from "../../server.js";
+import { SentryClient } from "../../adapter/client.js";
+import type { ToolContext } from "@hugr/kernel/tool";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 // Handler imports
@@ -50,7 +50,7 @@ let ctx: ToolContext;
 beforeAll(() => {
   if (!SENTRY_TOKEN) throw new Error("SENTRY_AUTH_TOKEN env var is required");
   ctx = {
-    sentry: new SentryClient({ apiToken: SENTRY_TOKEN }),
+    provider: new SentryClient({ apiToken: SENTRY_TOKEN }),
     user: { id: "deep-verify", tier: "enterprise" as any, sentryToken: SENTRY_TOKEN },
   };
 });
@@ -72,7 +72,7 @@ describe("DEEP VERIFICATION — Tool vs Direct API Cross-Reference", { timeout: 
   describe("tl_issue_triage_and_forensics — DEEP VERIFY", () => {
     it("tool output contains real issue IDs, titles, and statuses from direct API", async () => {
       // Direct API call
-      const directIssues = await ctx.sentry.get<Array<{
+      const directIssues = await ctx.provider.get<Array<{
         id: string; title: string; status: string; count: string; lastSeen: string; priority: string;
       }>>(
         `/organizations/${ORG_SLUG}/issues/`,
@@ -112,12 +112,12 @@ describe("DEEP VERIFICATION — Tool vs Direct API Cross-Reference", { timeout: 
   describe("tl_error_backlog_overview — DEEP VERIFY", () => {
     it("tool output reflects real high/medium priority issues", async () => {
       // Direct API: high priority unresolved
-      const highIssues = await ctx.sentry.get<Array<{ id: string; title: string }>>(
+      const highIssues = await ctx.provider.get<Array<{ id: string; title: string }>>(
         `/organizations/${ORG_SLUG}/issues/`,
         { query: "is:unresolved priority:high", limit: "10" },
       );
       // Direct API: medium priority unresolved
-      const medIssues = await ctx.sentry.get<Array<{ id: string; title: string }>>(
+      const medIssues = await ctx.provider.get<Array<{ id: string; title: string }>>(
         `/organizations/${ORG_SLUG}/issues/`,
         { query: "is:unresolved priority:medium", limit: "10" },
       );
@@ -156,7 +156,7 @@ describe("DEEP VERIFICATION — Tool vs Direct API Cross-Reference", { timeout: 
   describe("tl_release_regression_analysis — DEEP VERIFY", () => {
     it("tool output contains real release data for a known version", async () => {
       // First, find a real release
-      const releases = await ctx.sentry.get<Array<{
+      const releases = await ctx.provider.get<Array<{
         version: string; shortVersion: string; dateCreated: string;
       }>>(
         `/organizations/${ORG_SLUG}/releases/`,
@@ -198,7 +198,7 @@ describe("DEEP VERIFICATION — Tool vs Direct API Cross-Reference", { timeout: 
   describe("tl_alert_noise_audit — DEEP VERIFY", () => {
     it("tool handles metric alert rules correctly (may be 0 if only issue alert rules exist)", async () => {
       // Direct API call — metric alert rules
-      const metricAlertRules = await ctx.sentry.get<Array<{
+      const metricAlertRules = await ctx.provider.get<Array<{
         id: string; name: string; status: number;
       }>>(
         `/organizations/${ORG_SLUG}/alert-rules/`,
@@ -240,7 +240,7 @@ describe("DEEP VERIFICATION — Tool vs Direct API Cross-Reference", { timeout: 
   describe("tl_monitor_env_coverage — DEEP VERIFY", () => {
     it("tool output contains real monitors from direct API", async () => {
       // Direct API call
-      const monitors = await ctx.sentry.get<Array<{
+      const monitors = await ctx.provider.get<Array<{
         id: string; name: string; slug: string; status: string;
       }>>(
         `/organizations/${ORG_SLUG}/monitors/`,
@@ -274,7 +274,7 @@ describe("DEEP VERIFICATION — Tool vs Direct API Cross-Reference", { timeout: 
   describe("tl_incident_triage — DEEP VERIFY", () => {
     it("tool returns structured output or legit no-data for incidents", async () => {
       // Direct API call
-      const incidents = await ctx.sentry.get<Array<{
+      const incidents = await ctx.provider.get<Array<{
         id: string; title: string; status: number; dateStarted: string;
       }>>(
         `/organizations/${ORG_SLUG}/incidents/`,
@@ -311,7 +311,7 @@ describe("DEEP VERIFICATION — Tool vs Direct API Cross-Reference", { timeout: 
   describe("tl_project_dsn_audit — DEEP VERIFY", () => {
     it("tool output shows real DSN keys for hugr-api project", async () => {
       // Direct API: fetch DSN keys
-      const keys = await ctx.sentry.get<Array<{
+      const keys = await ctx.provider.get<Array<{
         id: string; label: string; dsn: { public: string }; isActive: boolean;
       }>>(
         `/projects/${ORG_SLUG}/${PROJECT_SLUG}/keys/`,
@@ -345,7 +345,7 @@ describe("DEEP VERIFICATION — Tool vs Direct API Cross-Reference", { timeout: 
   describe("tl_member_access_profile — DEEP VERIFY", () => {
     it("tool output shows real member data from direct API", async () => {
       // Direct API: fetch members
-      const members = await ctx.sentry.get<Array<{
+      const members = await ctx.provider.get<Array<{
         id: string; email: string; role: string; pending: boolean;
       }>>(
         `/organizations/${ORG_SLUG}/members/`,
@@ -380,7 +380,7 @@ describe("DEEP VERIFICATION — Tool vs Direct API Cross-Reference", { timeout: 
   describe("tl_team_environment_hygiene — DEEP VERIFY", () => {
     it("tool output shows real team data and project environments", async () => {
       // Direct API: fetch teams
-      const teams = await ctx.sentry.get<Array<{
+      const teams = await ctx.provider.get<Array<{
         slug: string; name: string; memberCount: number;
       }>>(
         `/organizations/${ORG_SLUG}/teams/`,
@@ -390,7 +390,7 @@ describe("DEEP VERIFICATION — Tool vs Direct API Cross-Reference", { timeout: 
       const firstTeam = teams[0]!;
 
       // Direct API: fetch team's projects
-      const teamProjects = await ctx.sentry.get<Array<{
+      const teamProjects = await ctx.provider.get<Array<{
         slug: string; name: string;
       }>>(
         `/teams/${ORG_SLUG}/${firstTeam.slug}/projects/`,
@@ -427,7 +427,7 @@ describe("DEEP VERIFICATION — Tool vs Direct API Cross-Reference", { timeout: 
   describe("tl_dashboard_template_audit — DEEP VERIFY", () => {
     it("tool output shows real dashboards from direct API", async () => {
       // Direct API: fetch dashboards
-      const dashboards = await ctx.sentry.get<Array<{
+      const dashboards = await ctx.provider.get<Array<{
         id: string; title: string; dateCreated: string;
       }>>(
         `/organizations/${ORG_SLUG}/dashboards/`,
@@ -460,7 +460,7 @@ describe("DEEP VERIFICATION — Tool vs Direct API Cross-Reference", { timeout: 
   describe("tl_deploy_regression_report — DEEP VERIFY", () => {
     it("tool output shows real release and deploy data", async () => {
       // Direct API: find a release with deploys
-      const releases = await ctx.sentry.get<Array<{
+      const releases = await ctx.provider.get<Array<{
         version: string; shortVersion: string; dateCreated: string;
       }>>(
         `/organizations/${ORG_SLUG}/releases/`,
@@ -478,7 +478,7 @@ describe("DEEP VERIFICATION — Tool vs Direct API Cross-Reference", { timeout: 
       let deploys: Array<{ environment: string; dateFinished: string }> = [];
       try {
         const encodedVersion = encodeURIComponent(targetVersion);
-        deploys = await ctx.sentry.get<Array<{ environment: string; dateFinished: string }>>(
+        deploys = await ctx.provider.get<Array<{ environment: string; dateFinished: string }>>(
           `/organizations/${ORG_SLUG}/releases/${encodedVersion}/deploys/`,
         );
       } catch {
@@ -510,7 +510,7 @@ describe("DEEP VERIFICATION — Tool vs Direct API Cross-Reference", { timeout: 
   describe("tl_pre_deploy_baseline_snapshot — DEEP VERIFY", () => {
     it("tool output shows real project issue counts", async () => {
       // Direct API: fetch projects
-      const projects = await ctx.sentry.get<Array<{
+      const projects = await ctx.provider.get<Array<{
         id: string; slug: string; name: string;
       }>>(
         `/organizations/${ORG_SLUG}/projects/`,
@@ -563,7 +563,7 @@ describe("DEEP VERIFICATION — Tool vs Direct API Cross-Reference", { timeout: 
   describe("tl_cron_checkin_diagnosis — DEEP VERIFY", () => {
     it("tool output shows real monitor check-in data", async () => {
       // Direct API: fetch monitors to find a real one
-      const monitors = await ctx.sentry.get<Array<{
+      const monitors = await ctx.provider.get<Array<{
         id: string; slug: string; name: string; status: string;
       }>>(
         `/organizations/${ORG_SLUG}/monitors/`,

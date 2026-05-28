@@ -32,13 +32,8 @@ export type {
 // Sentry client
 export {
   SentryClient,
-} from "./sentry/client.js";
-export type { SentryClientConfig } from "./sentry/client.js";
-
-// Sentry resilience
-export { withRetry } from "./sentry/retry.js";
-export type { RetryOptions } from "./sentry/retry.js";
-export { CircuitBreaker } from "./sentry/circuitBreaker.js";
+} from "./adapter/client.js";
+export type { SentryClientConfig } from "./adapter/client.js";
 
 // Formatter
 export {
@@ -65,11 +60,6 @@ export {
 
 // Server
 export {
-  registerTool,
   handleRequest,
-} from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
+  listTools,
 } from "./server.js";

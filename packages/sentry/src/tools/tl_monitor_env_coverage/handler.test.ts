@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { monitorEnvCoverageHandler } from "./handler.js";
-import { SentryClient } from "../../sentry/client.js";
-import type { ToolContext } from "../../server.js";
+import { SentryClient } from "../../adapter/client.js";
+import type { ToolContext } from "@hugr/kernel/tool";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 const originalFetch = globalThis.fetch;
@@ -14,8 +14,8 @@ function jsonResponse(data: unknown, status = 200): Response {
   });
 }
 
-function makeCtx(): ToolContext {
-  return { sentry: new SentryClient({ apiToken: "sntryu_test_token_for_unit_tests_only" }) };
+function makeCtx(): ToolContext<SentryClient> {
+  return { provider: new SentryClient({ apiToken: "sntryu_test_token_for_unit_tests_only" }) };
 }
 
 // ─── Tests ───────────────────────────────────────────────────────

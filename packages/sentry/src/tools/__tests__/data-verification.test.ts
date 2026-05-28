@@ -10,8 +10,8 @@
  */
 
 import { describe, it, expect, beforeAll } from "vitest";
-import { SentryClient } from "../../sentry/client.js";
-import type { ToolContext } from "../../server.js";
+import { SentryClient } from "../../adapter/client.js";
+import type { ToolContext } from "@hugr/kernel/tool";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 import { alertNoiseAuditHandler } from "../tl_alert_noise_audit/handler.js";
@@ -27,7 +27,7 @@ let ctx: ToolContext;
 beforeAll(() => {
   if (!SENTRY_TOKEN) throw new Error("SENTRY_AUTH_TOKEN env var is required");
   ctx = {
-    sentry: new SentryClient({ apiToken: SENTRY_TOKEN }),
+    provider: new SentryClient({ apiToken: SENTRY_TOKEN }),
     user: { id: "data-verify", tier: "pro" as any, sentryToken: SENTRY_TOKEN },
   };
 });
@@ -47,7 +47,7 @@ describe("DATA VERIFICATION — 4 previously-NO_DATA tools", { timeout: 60_000 }
   describe("tl_alert_noise_audit — VERIFIED", () => {
     it("returns noise audit with 4 metric alert rules", async () => {
       // Direct API: confirm rules exist
-      const rules = await ctx.sentry.get<Array<{
+      const rules = await ctx.provider.get<Array<{
         id: string; name: string; aggregate: string; timeWindow: number;
       }>>(
         `/organizations/${ORG_SLUG}/alert-rules/`,
@@ -83,7 +83,7 @@ describe("DATA VERIFICATION — 4 previously-NO_DATA tools", { timeout: 60_000 }
   describe("tl_latency_spike_investigation — VERIFIED", () => {
     it("investigates spike via API Latency Dashboard", async () => {
       // Direct API: find the API Latency Dashboard
-      const dashboards = await ctx.sentry.get<Array<{ id: string; title: string }>>(
+      const dashboards = await ctx.provider.get<Array<{ id: string; title: string }>>(
         `/organizations/${ORG_SLUG}/dashboards/`,
       );
 
@@ -119,7 +119,7 @@ describe("DATA VERIFICATION — 4 previously-NO_DATA tools", { timeout: 60_000 }
   describe("tl_postmortem_builder — VERIFIED", () => {
     it("builds postmortem for a real incident", async () => {
       // Direct API: find incidents
-      const incidents = await ctx.sentry.get<Array<{
+      const incidents = await ctx.provider.get<Array<{
         id: string; identifier: string; title: string; status: number; dateStarted: string;
         alertRule: { id: string; name: string };
       }>>(

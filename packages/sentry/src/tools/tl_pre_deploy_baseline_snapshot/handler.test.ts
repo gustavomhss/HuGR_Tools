@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { preDeployBaselineSnapshotHandler } from "./handler.js";
-import { SentryClient } from "../../sentry/client.js";
-import type { ToolContext } from "../../server.js";
+import { SentryClient } from "../../adapter/client.js";
+import type { ToolContext } from "@hugr/kernel/tool";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
 
-function makeCtx(): ToolContext {
-  return { sentry: new SentryClient({ apiToken: "sntryu_test_token_for_unit_tests_only" }) };
+function makeCtx(): ToolContext<SentryClient> {
+  return { provider: new SentryClient({ apiToken: "sntryu_test_token_for_unit_tests_only" }) };
 }
 
 function json(data: unknown): Response {

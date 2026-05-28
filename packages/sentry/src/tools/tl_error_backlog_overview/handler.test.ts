@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { errorBacklogOverviewHandler } from "./handler.js";
-import { SentryClient } from "../../sentry/client.js";
-import type { ToolContext } from "../../server.js";
+import { SentryClient } from "../../adapter/client.js";
+import type { ToolContext } from "@hugr/kernel/tool";
 import { ToolExecutionError } from "../../formatter/errors.js";
+import { ToolExecutionError as KernelToolExecutionError } from "@hugr/kernel/formatter";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {
@@ -16,8 +17,8 @@ function jsonResponse(data: unknown, status = 200) {
   });
 }
 
-function makeCtx(): ToolContext {
-  return { sentry: new SentryClient({ apiToken: "sntryu_test_token_for_unit_tests_only" }) };
+function makeCtx(): ToolContext<SentryClient> {
+  return { provider: new SentryClient({ apiToken: "sntryu_test_token_for_unit_tests_only" }) };
 }
 
 // ─── Mock data ───────────────────────────────────────────────────
@@ -870,7 +871,7 @@ describe("errorBacklogOverviewHandler", () => {
       );
       expect.unreachable("Should throw");
     } catch (e) {
-      expect(e).toBeInstanceOf(ToolExecutionError);
+      expect(e instanceof ToolExecutionError || e instanceof KernelToolExecutionError).toBe(true);
     }
   });
 

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { SentryClient } from "../../adapter/client.js";
 import { MemberTeamReadinessInput } from "./schema.js";
 import type { MemberTeamReadinessParams } from "./types.js";
 import type {
@@ -17,42 +18,42 @@ import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchOrganization(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string },
 ): Promise<OrganizationResponse> {
-  return ctx.sentry.get<OrganizationResponse>(
+  return ctx.provider.get<OrganizationResponse>(
     `/organizations/${params.organization_slug}/`,
     {},
   );
 }
 
 async function fetchMembers(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; query?: string | null },
 ): Promise<MemberRecord[]> {
   const queryParams: Record<string, string> = {};
   if (params.query) queryParams["query"] = params.query;
-  return ctx.sentry.get<MemberRecord[]>(
+  return ctx.provider.get<MemberRecord[]>(
     `/organizations/${params.organization_slug}/members/`,
     queryParams,
   );
 }
 
 async function fetchTeam(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; team_slug: string },
 ): Promise<TeamResponse> {
-  return ctx.sentry.get<TeamResponse>(
+  return ctx.provider.get<TeamResponse>(
     `/teams/${params.organization_slug}/${params.team_slug}/`,
     {},
   );
 }
 
 async function fetchTeamMembers(
-  ctx: ToolContext,
+  ctx: ToolContext<SentryClient>,
   params: { organization_slug: string; team_slug: string },
 ): Promise<TeamMemberRecord[]> {
-  return ctx.sentry.get<TeamMemberRecord[]>(
+  return ctx.provider.get<TeamMemberRecord[]>(
     `/teams/${params.organization_slug}/${params.team_slug}/members/`,
     {},
   );
@@ -170,7 +171,10 @@ function formatReport(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const memberTeamReadinessHandler: ToolHandler = async (rawParams, ctx) => {
+export const memberTeamReadinessHandler = async (
+  rawParams: MemberTeamReadinessParams,
+  ctx: ToolContext<SentryClient>,
+): Promise<ToolResult & { pagination?: unknown }> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "organization_slug");
   validateRequiredString(p, "team_slug");
