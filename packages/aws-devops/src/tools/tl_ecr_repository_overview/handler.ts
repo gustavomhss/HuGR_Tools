@@ -1,13 +1,14 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { AwsDevopsProvider } from "../../adapter/client.js";
 import type { EcrRepositoryOverviewParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeRepositoriesCommand } from "@aws-sdk/client-ecr";
 
-export const ecrRepositoryOverviewHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as EcrRepositoryOverviewParams;
-  const resp = await ctx.ecr.send(new DescribeRepositoriesCommand({ maxResults: params.max_results ?? 50 }));
+export const ecrRepositoryOverviewHandler = async (rawParams: EcrRepositoryOverviewParams, ctx: ToolContext<AwsDevopsProvider>) => {
+  const params = rawParams;
+  const resp = await ctx.provider.ecr.send(new DescribeRepositoriesCommand({ maxResults: params.max_results ?? 50 }));
   const repos = resp.repositories ?? [];
   if (repos.length === 0) throw noDataError("ECR repositories", "this account/region");
 

@@ -1,13 +1,14 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { AwsDevopsProvider } from "../../adapter/client.js";
 import type { SsmFleetComplianceParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeInstanceInformationCommand } from "@aws-sdk/client-ssm";
 
-export const ssmFleetComplianceHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as SsmFleetComplianceParams;
-  const resp = await ctx.ssm.send(new DescribeInstanceInformationCommand({ MaxResults: params.max_instances ?? 50 }));
+export const ssmFleetComplianceHandler = async (rawParams: SsmFleetComplianceParams, ctx: ToolContext<AwsDevopsProvider>) => {
+  const params = rawParams;
+  const resp = await ctx.provider.ssm.send(new DescribeInstanceInformationCommand({ MaxResults: params.max_instances ?? 50 }));
   const instances = resp.InstanceInformationList ?? [];
   if (instances.length === 0) throw noDataError("managed instances", "this account/region");
 

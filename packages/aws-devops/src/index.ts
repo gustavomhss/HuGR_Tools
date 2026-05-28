@@ -27,30 +27,26 @@ export type {
   DetailLevel,
 } from "./types/index.js";
 
-// AWS clients
+// AWS adapter
 export {
-  createCodePipelineClient,
+  createAutoScalingClient,
   createCodeBuildClient,
+  createCodePipelineClient,
   createEcrClient,
   createSsmClient,
-  createAutoScalingClient,
   createXrayClient,
-  CodePipelineClient,
+  createAwsDevopsProvider,
+  AutoScalingClient,
   CodeBuildClient,
+  CodePipelineClient,
   ECRClient,
   SSMClient,
-  AutoScalingClient,
   XRayClient,
-} from "./aws/client.js";
+} from "./adapter/client.js";
 export type {
   AwsClientConfig,
-  CodePipelineClientConfig,
-  CodeBuildClientConfig,
-  ECRClientConfig,
-  SSMClientConfig,
-  AutoScalingClientConfig,
-  XRayClientConfig,
-} from "./aws/client.js";
+  AwsDevopsProvider,
+} from "./adapter/client.js";
 
 // Formatter
 export {
@@ -76,12 +72,4 @@ export {
 } from "./formatter/sanitize.js";
 
 // Server
-export {
-  registerTool,
-  handleRequest,
-} from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
-} from "./server.js";
+export { handleRequest, listTools } from "./server.js";

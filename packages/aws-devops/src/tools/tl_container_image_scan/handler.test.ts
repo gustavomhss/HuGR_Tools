@@ -8,12 +8,14 @@ vi.mock("@aws-sdk/client-ecr", () => ({
 
 function makeCtx() {
   return {
-    codepipeline: { send: vi.fn() },
-    codebuild: { send: vi.fn() },
-    ecr: { send: vi.fn() },
-    ssm: { send: vi.fn() },
-    autoscaling: { send: vi.fn() },
-    xray: { send: vi.fn() },
+    provider: {
+      codepipeline: { send: vi.fn() },
+      codebuild: { send: vi.fn() },
+      ecr: { send: vi.fn() },
+      ssm: { send: vi.fn() },
+      autoscaling: { send: vi.fn() },
+      xray: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -23,7 +25,7 @@ describe("containerImageScanHandler", () => {
 
   it("returns scan findings", async () => {
     const ctx = makeCtx();
-    ctx.ecr.send.mockResolvedValueOnce({
+    ctx.provider.ecr.send.mockResolvedValueOnce({
       imageScanFindings: {
         findings: [{ name: "CVE-2026-0001", severity: "HIGH", description: "Buffer overflow" }],
         findingSeverityCounts: { HIGH: 1, MEDIUM: 3 },

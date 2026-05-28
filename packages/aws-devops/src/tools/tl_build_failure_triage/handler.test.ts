@@ -9,12 +9,14 @@ vi.mock("@aws-sdk/client-codebuild", () => ({
 
 function makeCtx() {
   return {
-    codepipeline: { send: vi.fn() },
-    codebuild: { send: vi.fn() },
-    ecr: { send: vi.fn() },
-    ssm: { send: vi.fn() },
-    autoscaling: { send: vi.fn() },
-    xray: { send: vi.fn() },
+    provider: {
+      codepipeline: { send: vi.fn() },
+      codebuild: { send: vi.fn() },
+      ecr: { send: vi.fn() },
+      ssm: { send: vi.fn() },
+      autoscaling: { send: vi.fn() },
+      xray: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -24,7 +26,7 @@ describe("buildFailureTriageHandler", () => {
 
   it("returns build failure triage", async () => {
     const ctx = makeCtx();
-    ctx.codebuild.send
+    ctx.provider.codebuild.send
       .mockResolvedValueOnce({ ids: ["proj:build-1"] })
       .mockResolvedValueOnce({
         builds: [{ id: "proj:build-1", buildStatus: "FAILED", phases: [{ phaseType: "BUILD", phaseStatus: "FAILED" }] }],

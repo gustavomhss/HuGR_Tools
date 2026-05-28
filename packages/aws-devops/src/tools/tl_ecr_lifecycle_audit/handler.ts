@@ -1,18 +1,19 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { AwsDevopsProvider } from "../../adapter/client.js";
 import type { EcrLifecycleAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import { DescribeRepositoriesCommand, GetLifecyclePolicyCommand } from "@aws-sdk/client-ecr";
 
-export const ecrLifecycleAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const ecrLifecycleAuditHandler = async (rawParams: EcrLifecycleAuditParams, ctx: ToolContext<AwsDevopsProvider>) => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "repository_name");
-  const params = rawParams as unknown as EcrLifecycleAuditParams;
+  const params = rawParams;
 
   const [rRepo, rPolicy] = await Promise.allSettled([
-    ctx.ecr.send(new DescribeRepositoriesCommand({ repositoryNames: [params.repository_name] })),
-    ctx.ecr.send(new GetLifecyclePolicyCommand({ repositoryName: params.repository_name })),
+    ctx.provider.ecr.send(new DescribeRepositoriesCommand({ repositoryNames: [params.repository_name] })),
+    ctx.provider.ecr.send(new GetLifecyclePolicyCommand({ repositoryName: params.repository_name })),
   ]);
 
   const repo = rRepo.status === "fulfilled" ? rRepo.value.repositories?.[0] : null;

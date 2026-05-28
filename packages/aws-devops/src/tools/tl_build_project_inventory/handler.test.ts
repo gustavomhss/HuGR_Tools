@@ -9,12 +9,14 @@ vi.mock("@aws-sdk/client-codebuild", () => ({
 
 function makeCtx() {
   return {
-    codepipeline: { send: vi.fn() },
-    codebuild: { send: vi.fn() },
-    ecr: { send: vi.fn() },
-    ssm: { send: vi.fn() },
-    autoscaling: { send: vi.fn() },
-    xray: { send: vi.fn() },
+    provider: {
+      codepipeline: { send: vi.fn() },
+      codebuild: { send: vi.fn() },
+      ecr: { send: vi.fn() },
+      ssm: { send: vi.fn() },
+      autoscaling: { send: vi.fn() },
+      xray: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -24,7 +26,7 @@ describe("buildProjectInventoryHandler", () => {
 
   it("returns project inventory", async () => {
     const ctx = makeCtx();
-    ctx.codebuild.send
+    ctx.provider.codebuild.send
       .mockResolvedValueOnce({ projects: ["my-build-project"] })
       .mockResolvedValueOnce({
         projects: [{ name: "my-build-project", environment: { computeType: "BUILD_GENERAL1_SMALL", image: "aws/codebuild/standard:7.0", type: "LINUX_CONTAINER" } }],
@@ -37,7 +39,7 @@ describe("buildProjectInventoryHandler", () => {
 
   it("throws noDataError when no projects", async () => {
     const ctx = makeCtx();
-    ctx.codebuild.send.mockResolvedValueOnce({ projects: [] });
+    ctx.provider.codebuild.send.mockResolvedValueOnce({ projects: [] });
     await expect(buildProjectInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

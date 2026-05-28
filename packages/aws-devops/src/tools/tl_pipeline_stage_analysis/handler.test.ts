@@ -8,12 +8,14 @@ vi.mock("@aws-sdk/client-codepipeline", () => ({
 
 function makeCtx() {
   return {
-    codepipeline: { send: vi.fn() },
-    codebuild: { send: vi.fn() },
-    ecr: { send: vi.fn() },
-    ssm: { send: vi.fn() },
-    autoscaling: { send: vi.fn() },
-    xray: { send: vi.fn() },
+    provider: {
+      codepipeline: { send: vi.fn() },
+      codebuild: { send: vi.fn() },
+      ecr: { send: vi.fn() },
+      ssm: { send: vi.fn() },
+      autoscaling: { send: vi.fn() },
+      xray: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -23,7 +25,7 @@ describe("pipelineStageAnalysisHandler", () => {
 
   it("returns stage analysis", async () => {
     const ctx = makeCtx();
-    ctx.codepipeline.send.mockResolvedValueOnce({
+    ctx.provider.codepipeline.send.mockResolvedValueOnce({
       stageStates: [
         { stageName: "Source", latestExecution: { status: "Succeeded" }, actionStates: [{ actionName: "S3Source", latestExecution: { status: "Succeeded" } }] },
         { stageName: "Build", latestExecution: { status: "Failed" }, actionStates: [{ actionName: "CBBuild", latestExecution: { status: "Failed", errorDetails: { message: "Build failed" } } }] },

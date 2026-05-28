@@ -1,23 +1,24 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { AwsDevopsProvider } from "../../adapter/client.js";
 import type { BuildFailureTriageParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import { ListBuildsForProjectCommand, BatchGetBuildsCommand } from "@aws-sdk/client-codebuild";
 
-export const buildFailureTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const buildFailureTriageHandler = async (rawParams: BuildFailureTriageParams, ctx: ToolContext<AwsDevopsProvider>) => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "project_name");
-  const params = rawParams as unknown as BuildFailureTriageParams;
+  const params = rawParams;
 
-  const buildsListResp = await ctx.codebuild.send(
+  const buildsListResp = await ctx.provider.codebuild.send(
     new ListBuildsForProjectCommand({ projectName: params.project_name }),
   );
   const buildIds = buildsListResp.ids ?? [];
 
   const recentIds = buildIds.slice(0, 10);
   const detailResp = recentIds.length > 0
-    ? await ctx.codebuild.send(new BatchGetBuildsCommand({ ids: recentIds }))
+    ? await ctx.provider.codebuild.send(new BatchGetBuildsCommand({ ids: recentIds }))
     : null;
   const builds = detailResp?.builds ?? [];
   const failed = builds.filter(b => b.buildStatus === "FAILED");

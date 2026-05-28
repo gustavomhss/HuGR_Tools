@@ -9,12 +9,14 @@ vi.mock("@aws-sdk/client-codepipeline", () => ({
 
 function makeCtx() {
   return {
-    codepipeline: { send: vi.fn() },
-    codebuild: { send: vi.fn() },
-    ecr: { send: vi.fn() },
-    ssm: { send: vi.fn() },
-    autoscaling: { send: vi.fn() },
-    xray: { send: vi.fn() },
+    provider: {
+      codepipeline: { send: vi.fn() },
+      codebuild: { send: vi.fn() },
+      ecr: { send: vi.fn() },
+      ssm: { send: vi.fn() },
+      autoscaling: { send: vi.fn() },
+      xray: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -24,7 +26,7 @@ describe("pipelineHealthDashboardHandler", () => {
 
   it("returns pipeline health dashboard", async () => {
     const ctx = makeCtx();
-    ctx.codepipeline.send
+    ctx.provider.codepipeline.send
       .mockResolvedValueOnce({ pipelines: [{ name: "my-pipeline" }] })
       .mockResolvedValueOnce({
         stageStates: [
@@ -40,7 +42,7 @@ describe("pipelineHealthDashboardHandler", () => {
 
   it("throws noDataError when no pipelines", async () => {
     const ctx = makeCtx();
-    ctx.codepipeline.send.mockResolvedValueOnce({ pipelines: [] });
+    ctx.provider.codepipeline.send.mockResolvedValueOnce({ pipelines: [] });
     await expect(pipelineHealthDashboardHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });
