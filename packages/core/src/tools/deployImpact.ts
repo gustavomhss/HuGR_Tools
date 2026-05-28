@@ -2,11 +2,12 @@
 // 5 APIs in parallel (Events, Metrics, Spans, Logs, Monitors)
 // Before/after comparison, delta calculation, CSV output, factual hints only
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { DeployImpactParams } from "../schemas/index.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../formatter/output.js";
-import { noDataError } from "../formatter/errors.js";
-import type { DetailLevel } from "../types/index.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
+import { noDataError } from "@hugr-datadog/shared";
+import type { DetailLevel } from "@hugr-datadog/shared";
 
 // Timeframe string → milliseconds
 const TIMEFRAME_MS: Record<string, number> = {
@@ -36,7 +37,7 @@ interface MetricComparison {
   after: number | null;
 }
 
-export const deployImpactHandler: ToolHandler = async (rawParams, ctx) => {
+export const deployImpactHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<DatadogClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as DeployImpactParams;
   const now = Date.now();
   const windowMs = TIMEFRAME_MS[params.timeframe] ?? 3_600_000;
@@ -172,7 +173,7 @@ export const deployImpactHandler: ToolHandler = async (rawParams, ctx) => {
 // --- Data fetchers ---
 
 async function findDeploy(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   deployId: string | undefined,
@@ -186,7 +187,7 @@ async function findDeploy(
     ? `service:${service} env:${env} type:deployment @evt.id:${deployId}`
     : `service:${service} env:${env} type:deployment`;
 
-  const raw = (await ctx.datadog.searchEvents(filter, searchFrom, searchTo)) as {
+  const raw = (await ctx.provider.searchEvents(filter, searchFrom, searchTo)) as {
     events?: Array<{
       id?: number;
       date_happened?: number;
@@ -216,7 +217,7 @@ async function findDeploy(
 }
 
 async function fetchMetricsComparison(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   beforeFrom: number,
@@ -236,8 +237,8 @@ async function fetchMetricsComparison(
   // Query before and after for each metric in parallel
   const promises = metricQueries.map(async (m) => {
     const [before, after] = await Promise.all([
-      ctx.datadog.queryMetrics(m.query, beforeFrom, beforeTo),
-      ctx.datadog.queryMetrics(m.query, afterFrom, afterTo),
+      ctx.provider.queryMetrics(m.query, beforeFrom, beforeTo),
+      ctx.provider.queryMetrics(m.query, afterFrom, afterTo),
     ]);
 
     return {
@@ -258,14 +259,14 @@ async function fetchMetricsComparison(
 }
 
 async function fetchSpans(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   from: number,
   to: number,
 ): Promise<Array<{ resource: string; duration: number }>> {
   const filter = `service:${service} env:${env}`;
-  const raw = (await ctx.datadog.querySpans(filter, from, to)) as {
+  const raw = (await ctx.provider.querySpans(filter, from, to)) as {
     data?: Array<{
       attributes?: {
         resource_name?: string;
@@ -281,14 +282,14 @@ async function fetchSpans(
 }
 
 async function fetchErrorLogs(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   from: number,
   to: number,
 ): Promise<Array<{ message: string; timestamp: number }>> {
   const filter = `service:${service} env:${env} status:error`;
-  const raw = (await ctx.datadog.searchLogs(filter, from, to)) as {
+  const raw = (await ctx.provider.searchLogs(filter, from, to)) as {
     data?: Array<{
       attributes?: {
         message?: string;
@@ -304,12 +305,12 @@ async function fetchErrorLogs(
 }
 
 async function fetchMonitors(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   from: number,
   to: number,
 ): Promise<Array<{ name: string; state: string }>> {
-  const raw = (await ctx.datadog.getMonitors(`service:${service}`)) as Array<{
+  const raw = (await ctx.provider.getMonitors(`service:${service}`)) as Array<{
     name?: string;
     overall_state?: string;
     modified?: string;
@@ -327,14 +328,14 @@ async function fetchMonitors(
 }
 
 async function fetchDeploysInWindow(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   from: number,
   to: number,
 ): Promise<DeployEvent[]> {
   const filter = `service:${service} env:${env} type:deployment`;
-  const raw = (await ctx.datadog.searchEvents(filter, from, to)) as {
+  const raw = (await ctx.provider.searchEvents(filter, from, to)) as {
     events?: Array<{
       id?: number;
       date_happened?: number;

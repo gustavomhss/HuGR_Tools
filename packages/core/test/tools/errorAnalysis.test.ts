@@ -6,7 +6,7 @@ describe("errorAnalysisHandler", () => {
   it("returns grouped error data with CSV headers", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: new Date(now - 10_000).toISOString(), message: "NullPointerException in CheckoutService", status: "error" } },
         { attributes: { timestamp: new Date(now - 20_000).toISOString(), message: "NullPointerException in CheckoutService", status: "error" } },
@@ -31,8 +31,8 @@ describe("errorAnalysisHandler", () => {
 
   it("throws noDataError when no error logs found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     await expect(
       errorAnalysisHandler({ service: "ghost-svc", timeframe: "1h" }, ctx),
@@ -42,7 +42,7 @@ describe("errorAnalysisHandler", () => {
   it("classifies errors as NEW vs EXISTING based on midpoint", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         // Old error (first half of 1h window)
         { attributes: { timestamp: new Date(now - 50 * 60_000).toISOString(), message: "OldError: connection refused", status: "error" } },
@@ -66,12 +66,12 @@ describe("errorAnalysisHandler", () => {
     const deployTs = errorTs - 2 * 60_000; // Deploy 2 min before error
     const ctx = createMockContext();
 
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: new Date(errorTs).toISOString(), message: "Error after deploy", status: "error" } },
       ],
     });
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: new Date(deployTs).toISOString(), message: "Deploy v3.0", evt: { name: "deploy" } } },
       ],
@@ -100,7 +100,7 @@ describe("errorAnalysisHandler", () => {
     const oldErrors = Array.from({ length: 2 }, (_, i) => ({
       attributes: { timestamp: new Date(now - (50 + i) * 60_000).toISOString(), message: "TrendingError: rate exceeded", status: "error" },
     }));
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [...recentErrors, ...oldErrors],
     });
 
@@ -119,7 +119,7 @@ describe("errorAnalysisHandler", () => {
     const errors = Array.from({ length: 20 }, (_, i) => ({
       attributes: { timestamp: new Date(now - i * 60_000).toISOString(), message: `Error type ${i % 5}: different errors`, status: "error" },
     }));
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: errors });
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: errors });
 
     const result = await errorAnalysisHandler(
       { service: "api", timeframe: "1h", detail: "detailed" },
@@ -132,11 +132,11 @@ describe("errorAnalysisHandler", () => {
   it("handles degraded APIs gracefully", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ attributes: { timestamp: new Date(now).toISOString(), message: "Error", status: "error" } }],
     });
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Events down"));
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Metrics down"));
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Events down"));
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Metrics down"));
 
     const result = await errorAnalysisHandler(
       { service: "api", timeframe: "1h" },
@@ -149,7 +149,7 @@ describe("errorAnalysisHandler", () => {
   it("includes severity filter in hints when severity is specified", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: new Date(now - 5_000).toISOString(), message: "Critical failure", status: "critical" } },
       ],
@@ -172,7 +172,7 @@ describe("errorAnalysisHandler", () => {
   it("uses status:error filter when severity is 'error'", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: new Date(now - 5_000).toISOString(), message: "Some error occurred", status: "error" } },
       ],
@@ -184,7 +184,7 @@ describe("errorAnalysisHandler", () => {
     );
 
     // Verify the filter used for searchLogs includes "status:error"
-    const searchLogsCall = (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mock.calls[0];
+    const searchLogsCall = (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(searchLogsCall[0]).toContain("status:error");
     expect(result.content).toContain("error_analysis");
     expect(result.hints).toEqual(
@@ -202,13 +202,13 @@ describe("errorAnalysisHandler", () => {
     const deployTs = errorTs + 2 * 60_000; // Deploy 2 min after error — within ±5min
     const ctx = createMockContext();
 
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: new Date(errorTs).toISOString(), message: "Error after deploy", status: "error" } },
       ],
     });
     // Deploy event with NO message, only evt.name
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: new Date(deployTs).toISOString(), evt: { name: "deploy-via-evt" } } },
       ],
@@ -229,7 +229,7 @@ describe("errorAnalysisHandler", () => {
     const ctx = createMockContext();
     // 2 errors in first half, 2 errors in second half → STABLE
     const halfwayBack = 30 * 60_000; // 30 min for 1h timeframe
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: new Date(now - halfwayBack - 5 * 60_000).toISOString(), message: "StableError: same count", status: "error" } },
         { attributes: { timestamp: new Date(now - halfwayBack - 10 * 60_000).toISOString(), message: "StableError: same count", status: "error" } },
@@ -253,7 +253,7 @@ describe("errorAnalysisHandler", () => {
     const ctx = createMockContext();
     const longMessage = "A".repeat(100) + ": this is a very long error message pattern";
 
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: new Date(now - 5_000).toISOString(), message: longMessage, status: "error" } },
       ],
@@ -273,7 +273,7 @@ describe("errorAnalysisHandler", () => {
   it("handles log entries with missing attributes", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: {} },
         {},
@@ -294,12 +294,12 @@ describe("errorAnalysisHandler", () => {
     const now = Date.now();
     const errorTs = now - 2 * 60_000;
     const ctx = createMockContext();
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: new Date(errorTs).toISOString(), message: "Error during deploy", status: "error" } },
       ],
     });
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: {} },
         {},
@@ -319,12 +319,12 @@ describe("errorAnalysisHandler", () => {
   it("handles deploys API rejection gracefully", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { timestamp: new Date(now - 5_000).toISOString(), message: "Error occurred", status: "error" } },
       ],
     });
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Events API down"));
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Events API down"));
 
     const result = await errorAnalysisHandler(
       { service: "api", timeframe: "1h" },

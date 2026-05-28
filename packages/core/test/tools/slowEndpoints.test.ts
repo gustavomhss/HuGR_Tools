@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("slowEndpointsHandler", () => {
   it("returns ranked endpoints with latency data", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { resource_name: "GET /checkout", duration: 500_000_000, timestamp: new Date().toISOString() } },
         { attributes: { resource_name: "GET /checkout", duration: 600_000_000, timestamp: new Date().toISOString() } },
@@ -25,7 +25,7 @@ describe("slowEndpointsHandler", () => {
 
   it("throws noDataError when no spans found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     await expect(
       slowEndpointsHandler({ service: "empty-svc", timeframe: "1h" }, ctx),
@@ -34,7 +34,7 @@ describe("slowEndpointsHandler", () => {
 
   it("ranks endpoints by p99 latency", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { resource_name: "GET /fast", duration: 100_000_000, timestamp: new Date().toISOString() } },
         { attributes: { resource_name: "GET /slow", duration: 900_000_000, timestamp: new Date().toISOString() } },
@@ -59,13 +59,13 @@ describe("slowEndpointsHandler", () => {
   it("includes delta vs 24h baseline when metrics available", async () => {
     const ctx = createMockContext();
     const now = Date.now();
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { resource_name: "GET /api", duration: 500_000_000, timestamp: new Date().toISOString() } },
       ],
     });
     // Baseline metrics showing different values
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: [[now, 0.3]] }],
     });
 
@@ -80,7 +80,7 @@ describe("slowEndpointsHandler", () => {
 
   it("filters by min_latency_ms", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { resource_name: "GET /fast", duration: 50_000_000, timestamp: new Date().toISOString() } },
         { attributes: { resource_name: "GET /slow", duration: 800_000_000, timestamp: new Date().toISOString() } },
@@ -101,14 +101,14 @@ describe("slowEndpointsHandler", () => {
   it("shows 'all endpoints within normal latency range' when none are slow or degraded", async () => {
     const ctx = createMockContext();
     // Low latency endpoints (p99 < 500ms) and no baseline to produce delta
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { resource_name: "GET /healthy", duration: 100_000_000 } },
         { attributes: { resource_name: "POST /ok", duration: 200_000_000 } },
       ],
     });
     // No baseline → delta will be N/A → status OK
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
 
     const result = await slowEndpointsHandler(
       { service: "checkout", timeframe: "1h" },
@@ -126,12 +126,12 @@ describe("slowEndpointsHandler", () => {
 
   it("shows partial data hint when spans API is rejected", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { resource_name: "GET /api", duration: 300_000_000 } },
       ],
     });
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Metrics down"));
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Metrics down"));
 
     const result = await slowEndpointsHandler(
       { service: "checkout", timeframe: "1h" },
@@ -149,7 +149,7 @@ describe("slowEndpointsHandler", () => {
 
   it("handles spans with missing resource_name falling back to resource field", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { resource: "GET /fallback-resource", duration: 300_000_000 } },
       ],
@@ -165,7 +165,7 @@ describe("slowEndpointsHandler", () => {
 
   it("handles spans with missing attributes falling back to defaults", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: {} },
         {},
@@ -185,13 +185,13 @@ describe("slowEndpointsHandler", () => {
   it("computes baseline from multiple metric data points", async () => {
     const ctx = createMockContext();
     const now = Date.now();
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { resource_name: "GET /api", duration: 600_000_000 } },
       ],
     });
     // Multiple baseline points — average them
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: [[now - 60000, 0.2], [now - 30000, 0.4], [now, 0.3]] }],
     });
 
@@ -215,13 +215,13 @@ describe("slowEndpointsHandler", () => {
   it("shows DEGRADED status when delta exceeds 50% but p99 < 500ms", async () => {
     const ctx = createMockContext();
     const now = Date.now();
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { resource_name: "GET /api", duration: 400_000_000 } },
       ],
     });
     // Baseline low enough so delta > 50%: baseline = 0.1s = 100ms, current p99 = 400ms → delta = +300%
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: [[now, 0.1]] }],
     });
 

@@ -6,7 +6,7 @@ describe("whatChangedHandler", () => {
   it("returns CSV content with changes when events exist", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [
         {
           date_happened: Math.floor((now - 60_000) / 1000),
@@ -31,10 +31,10 @@ describe("whatChangedHandler", () => {
 
   it("throws noDataError when no changes found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: [] });
-    (ctx.datadog.getDORAMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { attributes: { count: 0 } } });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: [] });
+    (ctx.provider.getDORAMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { attributes: { count: 0 } } });
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
 
     await expect(
       whatChangedHandler({ service: "ghost-svc", timeframe: "5m" }, ctx),
@@ -44,7 +44,7 @@ describe("whatChangedHandler", () => {
   it("includes deploy hints when deploys are detected", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [
         {
           date_happened: Math.floor((now - 120_000) / 1000),
@@ -69,9 +69,9 @@ describe("whatChangedHandler", () => {
 
   it("includes degradation hints when APIs fail", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Events API down"));
-    (ctx.datadog.getDORAMetrics as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("DORA API down"));
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Events API down"));
+    (ctx.provider.getDORAMetrics as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("DORA API down"));
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "high-error-rate", overall_state: "Alert", modified: new Date().toISOString() },
     ]);
 
@@ -91,7 +91,7 @@ describe("whatChangedHandler", () => {
   it("includes metric delta hints when error rate changes significantly", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{
         date_happened: Math.floor((now - 60_000) / 1000),
         title: "deploy",
@@ -101,7 +101,7 @@ describe("whatChangedHandler", () => {
     });
     // Different metric values for before vs after to trigger metric_shift
     let callCount = 0;
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
       callCount++;
       // First call (before) = low, second call (after) = high → significant change
       const val = callCount % 2 === 1 ? 0.01 : 0.05;
@@ -127,7 +127,7 @@ describe("whatChangedHandler", () => {
       text: `Config update ${i}`,
       tags: ["config"],
     }));
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events });
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events });
 
     const result = await whatChangedHandler(
       { service: "gateway", timeframe: "1h", detail: "detailed" },
@@ -141,7 +141,7 @@ describe("whatChangedHandler", () => {
   it("handles DORA data hint when deployments detected", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{
         date_happened: Math.floor((now - 60_000) / 1000),
         title: "deploy",
@@ -149,7 +149,7 @@ describe("whatChangedHandler", () => {
         tags: ["deployment"],
       }],
     });
-    (ctx.datadog.getDORAMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getDORAMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { attributes: { count: 5 } },
     });
 
@@ -167,17 +167,17 @@ describe("whatChangedHandler", () => {
     const now = Date.now();
     const ctx = createMockContext();
     // Events return empty (no deploys/config changes)
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: [] });
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: [] });
     // DORA returns 0
-    (ctx.datadog.getDORAMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getDORAMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { attributes: { count: 0 } },
     });
     // Monitors return data (so there's still rows to avoid noDataError)
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "latency-alert", overall_state: "Alert", modified: new Date(now - 60_000).toISOString() },
     ]);
     // Metrics with no significant change
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
 
     const result = await whatChangedHandler(
       { service: "api", timeframe: "1h" },
@@ -196,7 +196,7 @@ describe("whatChangedHandler", () => {
     const now = Date.now();
     const ctx = createMockContext();
     // Event with name/tags that don't match deploy/config/feature patterns → default "deploy"
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [
         {
           date_happened: Math.floor((now - 60_000) / 1000),
@@ -219,7 +219,7 @@ describe("whatChangedHandler", () => {
   it("infers config_change and feature_flag event types", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [
         {
           date_happened: Math.floor((now - 60_000) / 1000),
@@ -249,14 +249,14 @@ describe("whatChangedHandler", () => {
     const now = Date.now();
     const ctx = createMockContext();
     // No deploy events, but monitors trigger to provide rows
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: [] });
-    (ctx.datadog.getDORAMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: [] });
+    (ctx.provider.getDORAMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { attributes: { count: 0 } },
     });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
     // Create large metric changes to trigger metric_shift events for both error_rate and latency
     let callCount = 0;
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
       callCount++;
       // Calls 1-2: error_rate before=0.01, during=0.05 → +400% change > 10%
       // Calls 3-4: latency before=0.5, during=1.5 → +200% change > 20%
@@ -281,15 +281,15 @@ describe("whatChangedHandler", () => {
   it("handles monitors with missing name and state fields", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: [] });
-    (ctx.datadog.getDORAMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: [] });
+    (ctx.provider.getDORAMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { attributes: { count: 0 } },
     });
     // Monitor with missing name and overall_state → triggers ?? fallbacks (line 227)
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { modified: new Date(now - 60_000).toISOString() },
     ]);
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
 
     const result = await whatChangedHandler(
       { service: "api", timeframe: "1h" },
@@ -303,7 +303,7 @@ describe("whatChangedHandler", () => {
   it("formats millisecond values >= 1 with ms suffix", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{
         date_happened: Math.floor((now - 60_000) / 1000),
         title: "deploy",
@@ -314,7 +314,7 @@ describe("whatChangedHandler", () => {
     // Return latency values >= 1 to trigger formatMs val >= 1 path (line 323)
     // Need before and after with > 20% change to create a metric_shift event
     let callCount = 0;
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
       callCount++;
       // For error rate queries (calls 1-2): return small values
       // For latency queries (calls 3-4): return values >= 1 with > 20% change
@@ -346,7 +346,7 @@ describe("whatChangedHandler", () => {
       text: `Deploy v${i}`,
       tags: ["deployment"],
     }));
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events });
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events });
 
     const result = await whatChangedHandler(
       { service: "api", timeframe: "1h" },

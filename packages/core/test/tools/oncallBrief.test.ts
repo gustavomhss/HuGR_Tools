@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("oncallBriefHandler", () => {
   it("returns YAML briefing with period and environment", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "checkout-latency", overall_state: "Alert", modified: new Date().toISOString(), tags: ["service:checkout"] },
     ]);
 
@@ -21,7 +21,7 @@ describe("oncallBriefHandler", () => {
 
   it("filters by team when team param provided", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "checkout", team: "payments" } } },
         { attributes: { schema: { "dd-service": "auth", team: "platform" } } },
@@ -54,7 +54,7 @@ describe("oncallBriefHandler", () => {
     const ctx = createMockContext();
     const now = new Date().toISOString();
 
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "checkout-error-rate", overall_state: "Alert", modified: now, tags: ["service:checkout"] },
       { name: "checkout-latency", overall_state: "Critical", modified: now, tags: ["service:checkout"] },
       { name: "auth-cpu", overall_state: "Warn", modified: now, tags: ["service:auth"] },
@@ -88,13 +88,13 @@ describe("oncallBriefHandler", () => {
     const ctx = createMockContext();
 
     // All APIs return empty/healthy data
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "healthy", overall_state: "OK", tags: [] },
     ]);
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ name: "api-avail", overall_status: [{ error_budget_remaining: 85 }], thresholds: [{ target: 99.9 }], tags: [] }],
     });
-    (ctx.datadog.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     const result = await oncallBriefHandler(
       { timeframe: "4h", detail: "concise" },
@@ -110,16 +110,16 @@ describe("oncallBriefHandler", () => {
     const ctx = createMockContext();
     const now = new Date().toISOString();
 
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "alert-1", overall_state: "Alert", modified: now, tags: ["service:svc-a"] },
       { name: "warn-1", overall_state: "Warn", modified: now, tags: ["service:svc-b"] },
     ]);
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { name: "svc-a availability", overall_status: [{ error_budget_remaining: 3.5 }], thresholds: [{ target: 99.9 }], tags: ["service:svc-a"] },
       ],
     });
-    (ctx.datadog.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { title: "Major outage", severity: "SEV-1" } },
         { attributes: { title: "Minor issue", fields: { severity: { value: "SEV-3" } } } },
@@ -141,23 +141,23 @@ describe("oncallBriefHandler", () => {
     const ctx = createMockContext();
     const now = new Date().toISOString();
 
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "checkout", team: "payments", tags: [] } } },
         { attributes: { schema: { "dd-service": "inventory", team: "platform", tags: [] } } },
       ],
     });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "checkout-alert", overall_state: "Alert", modified: now, tags: ["service:checkout"] },
       { name: "inventory-alert", overall_state: "Alert", modified: now, tags: ["service:inventory"] },
     ]);
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { name: "checkout availability", overall_status: [{ error_budget_remaining: 5 }], thresholds: [{ target: 99.9 }], tags: ["service:checkout"] },
         { name: "inventory availability", overall_status: [{ error_budget_remaining: 2 }], thresholds: [{ target: 99.9 }], tags: ["service:inventory"] },
       ],
     });
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [
         { date_happened: Math.floor(new Date(now).getTime() / 1000), text: "deploy checkout", tags: ["service:checkout"] },
         { date_happened: Math.floor(new Date(now).getTime() / 1000), text: "deploy inventory", tags: ["service:inventory"] },
@@ -183,13 +183,13 @@ describe("oncallBriefHandler", () => {
     const ctx = createMockContext();
     const now = new Date().toISOString();
 
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "api-gateway", tags: ["team:infra", "env:production"] } } },
         { attributes: { schema: { "dd-service": "web-app", team: "frontend", tags: [] } } },
       ],
     });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "api-gw-latency", overall_state: "Alert", modified: now, tags: ["service:api-gateway"] },
       { name: "web-app-errors", overall_state: "Alert", modified: now, tags: ["service:web-app"] },
     ]);
@@ -206,7 +206,7 @@ describe("oncallBriefHandler", () => {
   it("includes SLO data with at_risk and healthy counts and budget details", async () => {
     const ctx = createMockContext();
 
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           name: "checkout availability",
@@ -258,7 +258,7 @@ describe("oncallBriefHandler", () => {
       modified: now,
       tags: [`service:svc-${i}`],
     }));
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue(monitors);
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue(monitors);
 
     // 7 SLOs — mix of at_risk and healthy
     const slos = Array.from({ length: 7 }, (_, i) => ({
@@ -267,13 +267,13 @@ describe("oncallBriefHandler", () => {
       thresholds: [{ target: 99.9 }],
       tags: [`service:svc-${i}`],
     }));
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: slos });
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: slos });
 
     // 7 deploys
     const deploys = Array.from({ length: 7 }, (_, i) => ({
       date_happened: Math.floor(new Date(now).getTime() / 1000), text: `deploy-${i}`, tags: [`service:svc-${i}`],
     }));
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: deploys });
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: deploys });
 
     const result = await oncallBriefHandler(
       { timeframe: "8h", detail: "detailed", environment: "production" },
@@ -307,13 +307,13 @@ describe("oncallBriefHandler", () => {
       modified: now,
       tags: [`service:svc-${i}`],
     }));
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue(monitors);
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue(monitors);
 
     // 8 deploys
     const deploys = Array.from({ length: 8 }, (_, i) => ({
       date_happened: Math.floor(new Date(now).getTime() / 1000), text: `deploy-${i}`, tags: [`service:svc-${i}`],
     }));
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: deploys });
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events: deploys });
 
     const result = await oncallBriefHandler(
       { timeframe: "8h", detail: "concise" },
@@ -337,9 +337,9 @@ describe("oncallBriefHandler", () => {
   it("handles degraded APIs with partial data hints", async () => {
     const ctx = createMockContext();
 
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Monitors API down"));
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("SLOs timeout"));
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Events error"));
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Monitors API down"));
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("SLOs timeout"));
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Events error"));
 
     const result = await oncallBriefHandler(
       { timeframe: "8h", detail: "concise" },
@@ -355,7 +355,7 @@ describe("oncallBriefHandler", () => {
   it("includes open incidents with severity from fields fallback", async () => {
     const ctx = createMockContext();
 
-    (ctx.datadog.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { title: "Database outage", severity: "SEV-1" } },
         { attributes: { title: "Slow queries", fields: { severity: { value: "sev-3" } } } },
@@ -385,7 +385,7 @@ describe("oncallBriefHandler", () => {
     const ctx = createMockContext();
     const now = new Date().toISOString();
 
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [
         { date_happened: Math.floor(new Date(now).getTime() / 1000), text: "deploy A", tags: ["service:checkout-svc"] },
         { date_happened: Math.floor(new Date(now).getTime() / 1000), text: "deploy B", tags: ["service:payments-svc"] },
@@ -434,7 +434,7 @@ describe("oncallBriefHandler", () => {
   it("SLO section with no SLOs shows zero counts and no slos list", async () => {
     const ctx = createMockContext();
 
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     const result = await oncallBriefHandler(
       { timeframe: "8h", detail: "concise" },
@@ -448,7 +448,7 @@ describe("oncallBriefHandler", () => {
   it("concise mode only shows at-risk SLOs, not healthy ones", async () => {
     const ctx = createMockContext();
 
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           name: "critical-slo",
@@ -478,7 +478,7 @@ describe("oncallBriefHandler", () => {
   it("detailed mode shows both at-risk and healthy SLOs", async () => {
     const ctx = createMockContext();
 
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           name: "critical-slo",
@@ -507,11 +507,11 @@ describe("oncallBriefHandler", () => {
   it("includes all 5 degradation messages when all APIs fail", async () => {
     const ctx = createMockContext();
 
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
-    (ctx.datadog.getIncidents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
+    (ctx.provider.getIncidents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
 
     const result = await oncallBriefHandler(
       { timeframe: "8h", detail: "concise" },

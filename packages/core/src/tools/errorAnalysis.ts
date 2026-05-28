@@ -2,11 +2,12 @@
 // 3 APIs in parallel (Logs, Events, Metrics), error grouping by root cause pattern,
 // NEW vs EXISTING classification, deploy correlation ±5min, CSV output
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { ErrorAnalysisParams } from "../schemas/index.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../formatter/output.js";
-import { noDataError } from "../formatter/errors.js";
-import type { DetailLevel } from "../types/index.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
+import { noDataError } from "@hugr-datadog/shared";
+import type { DetailLevel } from "@hugr-datadog/shared";
 
 // Timeframe string -> milliseconds
 const TIMEFRAME_MS: Record<string, number> = {
@@ -48,7 +49,7 @@ interface ErrorGroupRow {
   correlated_deploy: string;
 }
 
-export const errorAnalysisHandler: ToolHandler = async (rawParams, ctx) => {
+export const errorAnalysisHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<DatadogClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as ErrorAnalysisParams;
   const now = Date.now();
   const timeframeMs = TIMEFRAME_MS[params.timeframe] ?? 3_600_000;
@@ -173,7 +174,7 @@ export const errorAnalysisHandler: ToolHandler = async (rawParams, ctx) => {
 // --- Data fetchers ---
 
 async function fetchErrorLogs(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   severity: string,
@@ -191,7 +192,7 @@ async function fetchErrorLogs(
     filter += " (status:error OR status:critical)";
   }
 
-  const raw = (await ctx.datadog.searchLogs(filter, from, to)) as {
+  const raw = (await ctx.provider.searchLogs(filter, from, to)) as {
     data?: Array<{
       attributes?: {
         timestamp?: string;
@@ -212,14 +213,14 @@ async function fetchErrorLogs(
 }
 
 async function fetchDeploys(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   from: number,
   to: number,
 ): Promise<DeployEvent[]> {
   const filter = `service:${service} env:${env} type:deployment`;
-  const raw = (await ctx.datadog.searchEvents(filter, from, to)) as {
+  const raw = (await ctx.provider.searchEvents(filter, from, to)) as {
     data?: Array<{
       attributes?: {
         timestamp?: string;
@@ -241,14 +242,14 @@ async function fetchDeploys(
 }
 
 async function fetchErrorRateMetrics(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   service: string,
   env: string,
   from: number,
   to: number,
 ): Promise<unknown> {
   const query = `avg:trace.http.request.errors{service:${service},env:${env}}.as_rate()`;
-  return ctx.datadog.queryMetrics(query, from, to);
+  return ctx.provider.queryMetrics(query, from, to);
 }
 
 // --- Grouping ---

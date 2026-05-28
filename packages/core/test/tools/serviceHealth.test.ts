@@ -5,10 +5,10 @@ import { createMockContext } from "./testHelpers.js";
 describe("serviceHealthHandler", () => {
   it("returns health status for a specific service", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "checkout-latency", overall_state: "OK", modified: new Date().toISOString() },
     ]);
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           name: "checkout availability",
@@ -32,7 +32,7 @@ describe("serviceHealthHandler", () => {
 
   it("returns CRITICAL status when monitors are alerting", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "error-rate-monitor", overall_state: "Alert", modified: new Date().toISOString() },
     ]);
 
@@ -51,8 +51,8 @@ describe("serviceHealthHandler", () => {
 
   it("returns UNKNOWN status when no monitors and no SLOs", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     const result = await serviceHealthHandler(
       { service: "new-service" },
@@ -70,7 +70,7 @@ describe("serviceHealthHandler", () => {
 
   it("lists all services when no service parameter provided", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "checkout" } } },
         { attributes: { schema: { "dd-service": "payments" } } },
@@ -94,10 +94,10 @@ describe("serviceHealthHandler", () => {
 
   it("returns DEGRADED status when SLO budget is low", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "latency-mon", overall_state: "OK" },
     ]);
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           name: "checkout-slo",
@@ -119,11 +119,11 @@ describe("serviceHealthHandler", () => {
   // returning null values from extractLastValue. All metrics show N/A.
   it("shows N/A metrics when queryMetrics rejects (graceful degradation)", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Metrics API down"));
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Metrics API down"));
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "health-mon", overall_state: "OK" },
     ]);
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           name: "checkout availability",
@@ -148,13 +148,13 @@ describe("serviceHealthHandler", () => {
   it("uses nullMetrics fallback and reports degradation when fetchCurrentMetrics throws", async () => {
     const ctx = createMockContext();
     // Synchronous throw causes fetchCurrentMetrics to reject entirely
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockImplementation(() => {
       throw new Error("Sync metrics failure");
     });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "health-mon", overall_state: "OK" },
     ]);
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           name: "checkout availability",
@@ -183,11 +183,11 @@ describe("serviceHealthHandler", () => {
   it("shows recent deploy hint when deploy event exists", async () => {
     const now = Date.now();
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "health-mon", overall_state: "OK" },
     ]);
     // Deploy event with timestamp and message
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{
         attributes: {
           message: "Deployed checkout v3.0",
@@ -212,11 +212,11 @@ describe("serviceHealthHandler", () => {
 
   it("shows deploy with fallbacks when attributes are missing", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "health-mon", overall_state: "OK" },
     ]);
     // Deploy with no timestamp and no message
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ attributes: {} }],
     });
 
@@ -233,7 +233,7 @@ describe("serviceHealthHandler", () => {
   it("handles non-array monitors response", async () => {
     const ctx = createMockContext();
     // getMonitors returns non-array → Array.isArray check
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue({} as never);
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue({} as never);
 
     const result = await serviceHealthHandler(
       { service: "checkout" },
@@ -246,11 +246,11 @@ describe("serviceHealthHandler", () => {
 
   it("handles metrics with null point values", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "health-mon", overall_state: "OK" },
     ]);
     // Return pointlist with null second element
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: [[Date.now(), null]] }],
     });
 
@@ -265,7 +265,7 @@ describe("serviceHealthHandler", () => {
 
   it("handles service catalog entries with missing dd-service", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "checkout" } } },
         { attributes: {} },  // missing schema
@@ -285,10 +285,10 @@ describe("serviceHealthHandler", () => {
   // Cover SLOs rejected and monitors rejected (lines 112, 113)
   it("reports degradation when SLOs and monitors APIs are rejected", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockImplementation(() => {
       throw new Error("Monitors down");
     });
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockImplementation(() => {
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockImplementation(() => {
       throw new Error("SLOs down");
     });
 

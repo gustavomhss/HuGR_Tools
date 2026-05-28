@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@hugr-datadog/shared": "workspace:*",
+    "@hugr/kernel": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.27.1",
     "stripe": "^20.4.1",
     "zod": "^4.3.6"

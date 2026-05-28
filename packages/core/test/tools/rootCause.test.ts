@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("rootCauseHandler", () => {
   it("returns YAML output with data_completeness", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ date_happened: Math.floor(Date.now() / 1000), text: "deploy v2.3", title: "deployment", tags: [] }],
     });
 
@@ -21,14 +21,14 @@ describe("rootCauseHandler", () => {
 
   it("throws noDataError when all APIs fail", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
-    (ctx.datadog.getIncidents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
+    (ctx.provider.getIncidents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("fail"));
 
     await expect(
       rootCauseHandler(
@@ -54,7 +54,7 @@ describe("rootCauseHandler", () => {
   it("fetchEvents parses event attributes and produces deploy section + hints", async () => {
     const ctx = createMockContext();
     const tsDate = new Date("2026-03-07T10:00:00Z");
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [
         { date_happened: Math.floor(tsDate.getTime() / 1000), text: "deploy v2.3" },
         { date_happened: Math.floor(tsDate.getTime() / 1000), title: "config update" },
@@ -79,7 +79,7 @@ describe("rootCauseHandler", () => {
   // --- fetchEvents: event without timestamp or message falls back ---
   it("fetchEvents falls back to defaults for missing attributes", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{}],
     });
 
@@ -95,7 +95,7 @@ describe("rootCauseHandler", () => {
   it("fetchMetrics produces metrics section when API returns data", async () => {
     const ctx = createMockContext();
     // queryMetrics is called 5 times (p99, p50, errRate, throughput, errBaseline)
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>)
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({ series: [{ pointlist: [[Date.now(), 0.250]] }] }) // p99 = 0.25s = 250ms
       .mockResolvedValueOnce({ series: [{ pointlist: [[Date.now(), 0.050]] }] }) // p50 = 0.05s = 50ms
       .mockResolvedValueOnce({ series: [{ pointlist: [[Date.now(), 0.05]] }] })  // errRate = 0.05 = 5%
@@ -118,9 +118,9 @@ describe("rootCauseHandler", () => {
   // --- fetchMetrics: null when series is empty ---
   it("fetchMetrics returns null metrics when series has no pointlist", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
     // Need some data to avoid noDataError
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "High Latency", overall_state: "Alert", modified: new Date().toISOString() },
     ]);
 
@@ -138,7 +138,7 @@ describe("rootCauseHandler", () => {
   it("shows error rate delta vs baseline when baseline is available", async () => {
     const ctx = createMockContext();
     // errRate = 0.10 = 10%, baseline = 0.02 = 2%, delta = +400%
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>)
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({ series: [] })  // p99
       .mockResolvedValueOnce({ series: [] })  // p50
       .mockResolvedValueOnce({ series: [{ pointlist: [[Date.now(), 0.10]] }] })  // errRate = 10%
@@ -159,7 +159,7 @@ describe("rootCauseHandler", () => {
   it("suppresses error rate delta when it is less than 1%", async () => {
     const ctx = createMockContext();
     // errRate ≈ baseline, delta < 1%
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>)
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({ series: [] })  // p99
       .mockResolvedValueOnce({ series: [] })  // p50
       .mockResolvedValueOnce({ series: [{ pointlist: [[Date.now(), 0.10]] }] })   // errRate = 10%
@@ -177,7 +177,7 @@ describe("rootCauseHandler", () => {
   // --- Error rate with no baseline (null) ---
   it("shows error rate without delta when baseline is null", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>)
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({ series: [] })  // p99
       .mockResolvedValueOnce({ series: [] })  // p50
       .mockResolvedValueOnce({ series: [{ pointlist: [[Date.now(), 0.05]] }] })  // errRate = 5%
@@ -197,7 +197,7 @@ describe("rootCauseHandler", () => {
   it("fetchSlowSpans parses span data and produces slow span hints", async () => {
     const ctx = createMockContext();
     const ts = new Date("2026-03-07T10:00:00Z").toISOString();
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { resource_name: "GET /api/checkout", duration: 2_500_000, timestamp: ts } },
         { attributes: { resource_name: "POST /api/payment", duration: 5_000_000, timestamp: ts } },
@@ -221,7 +221,7 @@ describe("rootCauseHandler", () => {
     const ctx = createMockContext();
     const ts1 = new Date("2026-03-07T10:00:00Z").toISOString();
     const ts2 = new Date("2026-03-07T10:05:00Z").toISOString();
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { message: "NullPointerException in CartService", timestamp: ts1 } },
         { attributes: { message: "NullPointerException in CartService", timestamp: ts2 } },
@@ -250,7 +250,7 @@ describe("rootCauseHandler", () => {
   // --- fetchErrorLogs: fallback for missing attributes ---
   it("fetchErrorLogs uses defaults when attributes are missing", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ attributes: {} }],
     });
 
@@ -267,7 +267,7 @@ describe("rootCauseHandler", () => {
   it("fetchMonitors includes ALERT and WARN monitors in output and hints", async () => {
     const ctx = createMockContext();
     const now = new Date().toISOString();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "High Latency", overall_state: "Alert", modified: now },
       { name: "Error Spike", overall_state: "Warn", modified: now },
       { name: "CPU Usage", overall_state: "OK", modified: now },
@@ -294,7 +294,7 @@ describe("rootCauseHandler", () => {
   // --- fetchMonitors: all OK ---
   it("fetchMonitors shows all OK when no alerting monitors", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "CPU Usage", overall_state: "OK" },
     ]);
 
@@ -309,7 +309,7 @@ describe("rootCauseHandler", () => {
   // --- fetchSLOs with service filter and budget ---
   it("fetchSLOs filters by service name and shows budget info", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           name: "checkout availability",
@@ -345,9 +345,9 @@ describe("rootCauseHandler", () => {
   // --- fetchSLOs: no SLOs ---
   it("shows no SLOs in status_summary when none match", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
     // Need some data to avoid noDataError
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "test", overall_state: "Alert" },
     ]);
 
@@ -362,7 +362,7 @@ describe("rootCauseHandler", () => {
   // --- fetchIncidents with data ---
   it("fetchIncidents produces incidents section and hints", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { title: "Checkout outage", status: "active", created: "2026-03-07T09:00:00Z" } },
         { attributes: { title: "Slow API responses", status: "stable", created: "2026-03-07T08:00:00Z" } },
@@ -385,7 +385,7 @@ describe("rootCauseHandler", () => {
   // --- fetchIncidents: fallback for missing attributes ---
   it("fetchIncidents uses defaults when attributes are missing", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ attributes: {} }],
     });
 
@@ -400,7 +400,7 @@ describe("rootCauseHandler", () => {
   // --- fetchDependencies with data and filtering ---
   it("fetchDependencies includes dependencies matching service name", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -421,7 +421,7 @@ describe("rootCauseHandler", () => {
       ],
     });
     // Need some data to avoid noDataError
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "test", overall_state: "Alert" },
     ]);
 
@@ -436,7 +436,7 @@ describe("rootCauseHandler", () => {
   // --- fetchDependencies: service with no integrations falls back to service entry ---
   it("fetchDependencies adds service entry when no dependencies listed", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -448,7 +448,7 @@ describe("rootCauseHandler", () => {
       ],
     });
     // Need some data to avoid noDataError
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "test", overall_state: "Alert" },
     ]);
 
@@ -465,7 +465,7 @@ describe("rootCauseHandler", () => {
   // --- dependency graph filtering: upstream/downstream types ---
   it("dependency filter includes upstream and downstream types", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -478,7 +478,7 @@ describe("rootCauseHandler", () => {
       ],
     });
     // Need some data to avoid noDataError
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "test", overall_state: "Alert" },
     ]);
 
@@ -496,11 +496,11 @@ describe("rootCauseHandler", () => {
   it("data_completeness shows error for failed APIs and ok for successful ones", async () => {
     const ctx = createMockContext();
     // Events fail
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("events fail"));
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("events fail"));
     // Logs fail
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("logs fail"));
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("logs fail"));
     // Monitors succeed with data (to avoid noDataError)
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "High Latency", overall_state: "Alert" },
     ]);
 
@@ -525,7 +525,7 @@ describe("rootCauseHandler", () => {
   // --- dependencies completeness: skipped vs error ---
   it("data_completeness shows skipped for dependencies when not included", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "test", overall_state: "Alert" },
     ]);
 
@@ -539,8 +539,8 @@ describe("rootCauseHandler", () => {
 
   it("data_completeness shows error for dependencies when included but API fails", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("catalog fail"));
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("catalog fail"));
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "test", overall_state: "Alert" },
     ]);
 
@@ -555,10 +555,10 @@ describe("rootCauseHandler", () => {
   // --- YAML output format ---
   it("produces valid YAML-formatted output", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ date_happened: Math.floor(Date.now() / 1000), text: "deploy v1" }],
     });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "Latency Monitor", overall_state: "Alert" },
     ]);
 
@@ -577,7 +577,7 @@ describe("rootCauseHandler", () => {
   // --- Timeframe mapping ---
   it("uses correct timeframe mapping for 15m", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "test", overall_state: "Alert" },
     ]);
 
@@ -591,7 +591,7 @@ describe("rootCauseHandler", () => {
 
   it("uses default timeframe (1h) for unknown timeframe values", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "test", overall_state: "Alert" },
     ]);
 
@@ -607,7 +607,7 @@ describe("rootCauseHandler", () => {
   // --- Default environment ---
   it("defaults environment to production when not provided", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "test", overall_state: "Alert" },
     ]);
 
@@ -622,7 +622,7 @@ describe("rootCauseHandler", () => {
   // --- Default include_dependencies (defaults to true) ---
   it("defaults include_dependencies to true when not provided", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "test", overall_state: "Alert" },
     ]);
 
@@ -640,10 +640,10 @@ describe("rootCauseHandler", () => {
     const ctx = createMockContext();
     const baseTs = Date.now() - 30 * 60_000; // 30 min ago
     // Deploy event within 2 minutes of error log => should correlate
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [{ date_happened: Math.floor(baseTs / 1000), text: "deploy v3.0" }],
     });
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ attributes: { message: "Connection refused", timestamp: new Date(baseTs + 120_000).toISOString() } }],
     });
 
@@ -662,11 +662,11 @@ describe("rootCauseHandler", () => {
   // --- No deploys and no failed APIs hint ---
   it("shows no deploy hint when events are empty and all APIs succeeded", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "test", overall_state: "OK" },
     ]);
     // queryMetrics returns data to avoid noDataError
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: [[Date.now(), 0.1]] }],
     });
 
@@ -686,36 +686,36 @@ describe("rootCauseHandler", () => {
     const tsMs = new Date("2026-03-07T10:00:00Z").getTime();
 
     // Events
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
       events: [
         { date_happened: Math.floor(tsMs / 1000), text: "deploy v5.0" },
       ],
     });
     // Metrics
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>)
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({ series: [{ pointlist: [[tsMs, 0.500]] }] })  // p99 = 500ms
       .mockResolvedValueOnce({ series: [{ pointlist: [[tsMs, 0.100]] }] })  // p50 = 100ms
       .mockResolvedValueOnce({ series: [{ pointlist: [[tsMs, 0.08]] }] })   // errRate = 8%
       .mockResolvedValueOnce({ series: [{ pointlist: [[tsMs, 20]] }] })     // throughput = 1200rpm
       .mockResolvedValueOnce({ series: [{ pointlist: [[tsMs, 0.03]] }] });  // errBaseline = 3%
     // Spans
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { resource_name: "GET /api/items", duration: 3_000_000, timestamp: ts } },
       ],
     });
     // Logs
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { message: "DB connection timeout", timestamp: ts } },
       ],
     });
     // Monitors
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "Latency SLO", overall_state: "Alert", modified: ts },
     ]);
     // SLOs
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           name: "checkout latency SLO",
@@ -726,13 +726,13 @@ describe("rootCauseHandler", () => {
       ],
     });
     // Incidents
-    (ctx.datadog.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { title: "P1: Checkout down", status: "active", created: ts } },
       ],
     });
     // Dependencies
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -775,7 +775,7 @@ describe("rootCauseHandler", () => {
   // --- Monitors without modified timestamp don't add to correlations ---
   it("monitors without modified timestamp are excluded from temporal correlation", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "No Modified Monitor", overall_state: "Alert" },
     ]);
 
@@ -792,7 +792,7 @@ describe("rootCauseHandler", () => {
   // --- fetchSpans: attributes missing resource_name ---
   it("fetchSlowSpans uses unknown for missing resource_name", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ attributes: { duration: 1_000_000, timestamp: new Date().toISOString() } }],
     });
 
@@ -810,9 +810,9 @@ describe("rootCauseHandler", () => {
   // --- fetchMonitors: non-array response handled gracefully ---
   it("fetchMonitors handles non-array response", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue({ data: "invalid" });
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue({ data: "invalid" });
     // Need data to avoid noDataError
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: [[Date.now(), 0.1]] }],
     });
 
@@ -828,7 +828,7 @@ describe("rootCauseHandler", () => {
   // --- SLO filtered by tag ---
   it("fetchSLOs matches service by tag service:name", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           name: "API availability",
@@ -853,7 +853,7 @@ describe("rootCauseHandler", () => {
   // --- SLO defaults for missing thresholds/status ---
   it("fetchSLOs uses defaults for missing thresholds and overall_status", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           name: "checkout SLO",
@@ -879,7 +879,7 @@ describe("rootCauseHandler", () => {
     const ctx = createMockContext();
     // All defaults from createMockContext return empty data
     // But queryMetrics returns pointlist, so we must override it
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
 
     await expect(
       rootCauseHandler(
@@ -892,8 +892,8 @@ describe("rootCauseHandler", () => {
   // --- hasAnyData: only monitors have data ---
   it("does not throw noDataError when only monitors have data", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "test", overall_state: "OK" },
     ]);
 
@@ -908,8 +908,8 @@ describe("rootCauseHandler", () => {
   // --- hasAnyData: only SLOs have data ---
   it("does not throw noDataError when only SLOs have data", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           name: "checkout SLO",
@@ -932,8 +932,8 @@ describe("rootCauseHandler", () => {
   // --- hasAnyData: only incidents have data ---
   it("does not throw noDataError when only incidents have data", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
-    (ctx.datadog.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
+    (ctx.provider.getIncidents as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { title: "Incident 1", status: "active", created: "2026-01-01" } },
       ],
@@ -950,8 +950,8 @@ describe("rootCauseHandler", () => {
   // --- Error rate summary: N/A when no metrics ---
   it("shows error_rate as N/A when no error rate metric available", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ series: [] });
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "test", overall_state: "Alert" },
     ]);
 
@@ -966,7 +966,7 @@ describe("rootCauseHandler", () => {
   // --- Error rate with zero baseline ---
   it("skips baseline comparison when baseline is zero", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>)
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({ series: [] })  // p99
       .mockResolvedValueOnce({ series: [] })  // p50
       .mockResolvedValueOnce({ series: [{ pointlist: [[Date.now(), 0.05]] }] })  // errRate = 5%
@@ -987,7 +987,7 @@ describe("rootCauseHandler", () => {
     const ctx = createMockContext();
     // Duration in nanoseconds: 2_000_000_000ns = 2s = 2000ms
     // The condition: (duration * 1e9) > 1 => true for nanoseconds input, so divide by 1e6
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { resource_name: "GET /slow", duration: 2_000_000_000, timestamp: new Date().toISOString() } },
       ],
@@ -1011,7 +1011,7 @@ describe("rootCauseHandler", () => {
     // For the seconds path, we need a value small enough: val * 1e9 <= 1 => val <= 1e-9
     // This means practically no value takes the seconds path unless very tiny
     // Let's use 0 which should produce 0ms
-    (ctx.datadog.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.querySpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { resource_name: "GET /fast", duration: 0, timestamp: new Date().toISOString() } },
       ],
@@ -1029,11 +1029,11 @@ describe("rootCauseHandler", () => {
   // --- Monitors with missing name/state use defaults ---
   it("fetchMonitors uses defaults for missing name and overall_state", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       {},
     ]);
     // Need data, give metrics
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       series: [{ pointlist: [[Date.now(), 0.1]] }],
     });
 
@@ -1051,7 +1051,7 @@ describe("rootCauseHandler", () => {
     const ctx = createMockContext();
     const now = Date.now();
     // p99 with 2 points: avg of 0.200 and 0.400 = 0.300 => 300ms
-    (ctx.datadog.queryMetrics as ReturnType<typeof vi.fn>)
+    (ctx.provider.queryMetrics as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({ series: [{ pointlist: [[now, 0.200], [now + 1000, 0.400]] }] }) // p99 = 300ms
       .mockResolvedValueOnce({ series: [] })  // p50
       .mockResolvedValueOnce({ series: [] })  // errRate
@@ -1069,7 +1069,7 @@ describe("rootCauseHandler", () => {
   // --- Custom environment ---
   it("uses custom environment when provided", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "test", overall_state: "Alert" },
     ]);
 
@@ -1084,9 +1084,9 @@ describe("rootCauseHandler", () => {
   // --- fetchEvents: data is undefined in response ---
   it("fetchEvents handles response with no events field", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({});
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({});
     // Need data for hasAnyData
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockResolvedValue([
       { name: "test", overall_state: "Alert" },
     ]);
 
@@ -1118,8 +1118,8 @@ describe("rootCauseHandler", () => {
         },
       });
     }
-    (ctx.datadog.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events });
-    (ctx.datadog.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: logs });
+    (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({ events });
+    (ctx.provider.searchLogs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: logs });
 
     const result = await rootCauseHandler(
       { service: "checkout", timeframe: "1h", include_dependencies: false },

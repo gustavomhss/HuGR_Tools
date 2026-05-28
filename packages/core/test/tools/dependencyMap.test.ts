@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("dependencyMapHandler", () => {
   it("returns YAML dependency graph", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "checkout", integrations: { dependencies: ["payments", "inventory"] } } } },
         { attributes: { schema: { "dd-service": "payments" } } },
@@ -24,7 +24,7 @@ describe("dependencyMapHandler", () => {
 
   it("detects circular dependencies", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "a", integrations: { dependencies: ["b"] } } } },
         { attributes: { schema: { "dd-service": "b", integrations: { dependencies: ["a"] } } } },
@@ -42,7 +42,7 @@ describe("dependencyMapHandler", () => {
 
   it("throws when service not in catalog", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     await expect(
       dependencyMapHandler({ service: "nonexistent", depth: 2, include_health: false }, ctx),
@@ -51,7 +51,7 @@ describe("dependencyMapHandler", () => {
 
   it("builds upstream and downstream trees from catalog dependencies", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "web", integrations: { dependencies: ["api"] }, team: "frontend" } } },
         { attributes: { schema: { "dd-service": "api", integrations: { dependencies: ["db", "cache"] }, team: "backend" } } },
@@ -79,7 +79,7 @@ describe("dependencyMapHandler", () => {
 
   it("detects circular dependency in upstream traversal and reports in hints", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "a", integrations: { dependencies: ["b"] } } } },
         { attributes: { schema: { "dd-service": "b", integrations: { dependencies: ["c"] } } } },
@@ -102,7 +102,7 @@ describe("dependencyMapHandler", () => {
 
   it("derives per-dependency health from monitors (HEALTHY, DEGRADED, CRITICAL)", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "app", integrations: { dependencies: ["svc-ok", "svc-warn", "svc-alert"] } } } },
         { attributes: { schema: { "dd-service": "svc-ok" } } },
@@ -112,7 +112,7 @@ describe("dependencyMapHandler", () => {
     });
 
     // Mock getMonitors to return different statuses per service query
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockImplementation((query: string) => {
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockImplementation((query: string) => {
       if (query === "service:svc-ok") {
         return Promise.resolve([{ name: "mon-ok", overall_state: "OK" }]);
       }
@@ -140,7 +140,7 @@ describe("dependencyMapHandler", () => {
 
   it("respects depth limit and does not traverse beyond it", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "L0", integrations: { dependencies: ["L1"] } } } },
         { attributes: { schema: { "dd-service": "L1", integrations: { dependencies: ["L2"] } } } },
@@ -163,7 +163,7 @@ describe("dependencyMapHandler", () => {
 
   it("returns UNKNOWN health when monitors API fails for a service", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "root", integrations: { dependencies: ["dep-fail"] } } } },
         { attributes: { schema: { "dd-service": "dep-fail" } } },
@@ -171,7 +171,7 @@ describe("dependencyMapHandler", () => {
     });
 
     // getMonitors rejects for dep-fail
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("API Error"));
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("API Error"));
 
     const result = await dependencyMapHandler(
       { service: "root", depth: 2, include_health: true },
@@ -183,7 +183,7 @@ describe("dependencyMapHandler", () => {
 
   it("handles include_health=false and adds hint about omitted health", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "svc", integrations: { dependencies: ["dep"] } } } },
         { attributes: { schema: { "dd-service": "dep" } } },
@@ -198,12 +198,12 @@ describe("dependencyMapHandler", () => {
     const omittedHint = result.hints.find((h) => h.includes("Health status omitted"));
     expect(omittedHint).toBeDefined();
     // Should NOT call getMonitors when include_health is false
-    expect(ctx.datadog.getMonitors).not.toHaveBeenCalled();
+    expect(ctx.provider.getMonitors).not.toHaveBeenCalled();
   });
 
   it("includes downstream dependents (reverse dependencies)", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "frontend", integrations: { dependencies: ["gateway"] } } } },
         { attributes: { schema: { "dd-service": "mobile", integrations: { dependencies: ["gateway"] } } } },
@@ -226,7 +226,7 @@ describe("dependencyMapHandler", () => {
 
   it("handles services with no dependencies and no dependents", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "isolated" } } },
         { attributes: { schema: { "dd-service": "other", integrations: { dependencies: ["unrelated"] } } } },
@@ -246,14 +246,14 @@ describe("dependencyMapHandler", () => {
 
   it("returns CRITICAL health when monitor has CRITICAL status", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "main", integrations: { dependencies: ["critical-dep"] } } } },
         { attributes: { schema: { "dd-service": "critical-dep" } } },
       ],
     });
 
-    (ctx.datadog.getMonitors as ReturnType<typeof vi.fn>).mockImplementation((query: string) => {
+    (ctx.provider.getMonitors as ReturnType<typeof vi.fn>).mockImplementation((query: string) => {
       if (query === "service:critical-dep") {
         return Promise.resolve([
           { name: "health-check", overall_state: "OK" },
@@ -274,7 +274,7 @@ describe("dependencyMapHandler", () => {
 
   it("uses default depth of 2 when not specified", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getServiceCatalog as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { schema: { "dd-service": "root", integrations: { dependencies: ["d1"] } } } },
         { attributes: { schema: { "dd-service": "d1", integrations: { dependencies: ["d2"] } } } },

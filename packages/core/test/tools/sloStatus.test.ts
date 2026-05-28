@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("sloStatusHandler", () => {
   it("returns SLO data with CSV headers when SLOs exist", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           id: "slo-1",
@@ -30,7 +30,7 @@ describe("sloStatusHandler", () => {
 
   it("throws noDataError when filtered by service with no matching SLOs", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     await expect(
       sloStatusHandler({ service: "nonexistent", timeframe: "30d" }, ctx),
@@ -39,7 +39,7 @@ describe("sloStatusHandler", () => {
 
   it("returns no SLOs configured message when no SLOs exist globally", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     const result = await sloStatusHandler({ timeframe: "30d" }, ctx);
 
@@ -53,7 +53,7 @@ describe("sloStatusHandler", () => {
 
   it("marks AT_RISK SLOs when budget < 10%", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           name: "critical-slo",
@@ -83,7 +83,7 @@ describe("sloStatusHandler", () => {
 
   it("filters by service name in SLO name", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { name: "checkout availability", tags: [], thresholds: [{ target: 99.9 }], overall_status: [{ status: 99.5, error_budget_remaining: 50.0 }] },
         { name: "payments uptime", tags: [], thresholds: [{ target: 99.0 }], overall_status: [{ status: 99.2, error_budget_remaining: 80.0 }] },
@@ -98,7 +98,7 @@ describe("sloStatusHandler", () => {
 
   it("calculates exhaustion ETA when budget overconsumed (burn rate > 1)", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{
         name: "burning-slo",
         tags: ["service:api"],
@@ -119,7 +119,7 @@ describe("sloStatusHandler", () => {
 
   it("shows safe ETA when burn rate <= 1", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{
         name: "healthy-slo",
         tags: [],
@@ -136,7 +136,7 @@ describe("sloStatusHandler", () => {
 
   it("filters by service tag", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { name: "api-latency", tags: ["service:checkout"], thresholds: [{ target: 99.9 }], overall_status: [{ status: 99.9, error_budget_remaining: 50 }] },
         { name: "api-throughput", tags: ["service:payments"], thresholds: [{ target: 99.5 }], overall_status: [{ status: 99.5, error_budget_remaining: 80 }] },
@@ -157,7 +157,7 @@ describe("sloStatusHandler", () => {
     // The eta stays "N/A" because budgetRemaining <= 0.
     // With error_budget_remaining = 2: consumedPct=98, burnRate=0.98, so eta="safe"
     // Test the overconsumed case to cover the burnRate > 1 evaluation path
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{
         name: "overconsumed-slo",
         tags: ["service:api"],
@@ -177,7 +177,7 @@ describe("sloStatusHandler", () => {
 
   it("sorts two OK SLOs by budget_remaining ascending", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           name: "slo-high-budget",
@@ -205,7 +205,7 @@ describe("sloStatusHandler", () => {
 
   it("sorts AT_RISK SLOs first", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getSLOs as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           name: "healthy-slo",
