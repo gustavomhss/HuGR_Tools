@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-elasticache", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { elasticache: { send: vi.fn() }, redshift: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { elasticache: { send: vi.fn() }, redshift: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("cacheSecurityReviewHandler", () => {
@@ -15,7 +15,7 @@ describe("cacheSecurityReviewHandler", () => {
 
   it("returns security findings", async () => {
     const ctx = makeCtx();
-    ctx.aws.elasticache.send.mockResolvedValueOnce({
+    ctx.provider.elasticache.send.mockResolvedValueOnce({
       CacheClusters: [
         { CacheClusterId: "redis-prod", Engine: "redis", EngineVersion: "7.0", TransitEncryptionEnabled: true, AtRestEncryptionEnabled: true, AuthTokenEnabled: true, AutoMinorVersionUpgrade: true },
         { CacheClusterId: "redis-dev", Engine: "redis", EngineVersion: "5.0", TransitEncryptionEnabled: false, AtRestEncryptionEnabled: false, AuthTokenEnabled: false, AutoMinorVersionUpgrade: false },
@@ -29,7 +29,7 @@ describe("cacheSecurityReviewHandler", () => {
 
   it("throws noDataError when no clusters", async () => {
     const ctx = makeCtx();
-    ctx.aws.elasticache.send.mockResolvedValueOnce({ CacheClusters: [] });
+    ctx.provider.elasticache.send.mockResolvedValueOnce({ CacheClusters: [] });
     await expect(cacheSecurityReviewHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

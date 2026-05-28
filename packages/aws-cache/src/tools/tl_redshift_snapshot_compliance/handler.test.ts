@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-redshift", () => ({
 }));
 
 function makeCtx() {
-  return { aws: { elasticache: { send: vi.fn() }, redshift: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { elasticache: { send: vi.fn() }, redshift: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("redshiftSnapshotComplianceHandler", () => {
@@ -15,7 +15,7 @@ describe("redshiftSnapshotComplianceHandler", () => {
 
   it("returns snapshot compliance overview", async () => {
     const ctx = makeCtx();
-    ctx.aws.redshift.send.mockResolvedValueOnce({
+    ctx.provider.redshift.send.mockResolvedValueOnce({
       Snapshots: [
         { SnapshotIdentifier: "snap-1", ClusterIdentifier: "analytics-prod", SnapshotType: "automated", Status: "available", Encrypted: true, SnapshotCreateTime: new Date("2026-03-20"), TotalBackupSizeInMegaBytes: 51200 },
         { SnapshotIdentifier: "snap-2", ClusterIdentifier: "test-cluster", SnapshotType: "manual", Status: "available", Encrypted: false, SnapshotCreateTime: new Date("2026-03-15"), TotalBackupSizeInMegaBytes: 10240 },
@@ -29,7 +29,7 @@ describe("redshiftSnapshotComplianceHandler", () => {
 
   it("throws noDataError when no snapshots", async () => {
     const ctx = makeCtx();
-    ctx.aws.redshift.send.mockResolvedValueOnce({ Snapshots: [] });
+    ctx.provider.redshift.send.mockResolvedValueOnce({ Snapshots: [] });
     await expect(redshiftSnapshotComplianceHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });
