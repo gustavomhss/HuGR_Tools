@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { HyperdrivePerformanceAuditInput } from "./schema.js";
 import type {
   HyperdrivePerformanceAuditParams,
@@ -15,44 +15,44 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchTargetConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   hyperdriveId: string,
 ): Promise<CloudflareResponse<HyperdriveConfig>> {
-  return ctx.cloudflare.get<HyperdriveConfig>(
+  return ctx.provider.get<HyperdriveConfig>(
     `/accounts/${accountId}/hyperdrive/configs/${hyperdriveId}`,
   );
 }
 
 async function fetchAllConfigs(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<HyperdriveConfig[]>> {
-  return ctx.cloudflare.get<HyperdriveConfig[]>(
+  return ctx.provider.get<HyperdriveConfig[]>(
     `/accounts/${accountId}/hyperdrive/configs`,
   );
 }
 
 async function fetchD1Database(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   d1DatabaseId: string,
 ): Promise<CloudflareResponse<D1DatabaseResponse["result"]>> {
-  return ctx.cloudflare.get<D1DatabaseResponse["result"]>(
+  return ctx.provider.get<D1DatabaseResponse["result"]>(
     `/accounts/${accountId}/d1/database/${d1DatabaseId}`,
   );
 }
 
 async function fetchWorkers(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<WorkerListResponse["result"]>> {
-  return ctx.cloudflare.get<WorkerListResponse["result"]>(
+  return ctx.provider.get<WorkerListResponse["result"]>(
     `/accounts/${accountId}/workers/scripts`,
   );
 }
@@ -154,7 +154,10 @@ function buildKvSection(title: string, pairs: Record<string, string>): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const hyperdrivePerformanceAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const hyperdrivePerformanceAuditHandler = async (
+  rawParams: HyperdrivePerformanceAuditParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as HyperdrivePerformanceAuditParams;
   const accountId = params.account_id ?? "auto";
 

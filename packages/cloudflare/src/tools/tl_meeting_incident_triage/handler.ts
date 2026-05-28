@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { MeetingIncidentTriageInput } from "./schema.js";
 import type {
   MeetingIncidentTriageParams,
@@ -11,14 +11,14 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 void MeetingIncidentTriageInput;
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchMeeting(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: MeetingIncidentTriageParams,
 ): Promise<CloudflareResponse<{
   id: string;
@@ -29,23 +29,23 @@ async function fetchMeeting(
   created_at: string;
 }>> {
   const path = `/accounts/${params.account_id}/realtime/kit/${params.app_id}/meetings/${params.meeting_id}`;
-  return ctx.cloudflare.get(path, {});
+  return ctx.provider.get(path, {});
 }
 
 async function fetchParticipants(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: MeetingIncidentTriageParams,
 ): Promise<CloudflareResponse<ParticipantRecord[]>> {
   const path = `/accounts/${params.account_id}/realtime/kit/${params.app_id}/meetings/${params.meeting_id}/participants`;
-  return ctx.cloudflare.get<ParticipantRecord[]>(path, {});
+  return ctx.provider.get<ParticipantRecord[]>(path, {});
 }
 
 async function fetchTurnKeys(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: MeetingIncidentTriageParams,
 ): Promise<CloudflareResponse<TurnKey[]>> {
   const path = `/accounts/${params.account_id}/calls/turn_keys`;
-  return ctx.cloudflare.get<TurnKey[]>(path, {});
+  return ctx.provider.get<TurnKey[]>(path, {});
 }
 
 // ─── Derive helpers ──────────────────────────────────────────────
@@ -269,7 +269,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const meetingIncidentTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const meetingIncidentTriageHandler = async (
+  rawParams: MeetingIncidentTriageParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as MeetingIncidentTriageParams;
 
   // Step 1: Fetch meeting details (c1 — CRITICAL, sequential)

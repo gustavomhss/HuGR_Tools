@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { InterconnectCapacityReviewInput } from "./schema.js";
 import type {
   InterconnectCapacityReviewParams,
@@ -12,68 +12,68 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 void InterconnectCapacityReviewInput;
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchInterconnects(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<InterconnectItem[]>> {
-  return ctx.cloudflare.get<InterconnectItem[]>(
+  return ctx.provider.get<InterconnectItem[]>(
     `/accounts/${accountId}/cni/interconnects`,
     {},
   );
 }
 
 async function fetchInterconnect(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   icon: string,
 ): Promise<CloudflareResponse<InterconnectItem>> {
-  return ctx.cloudflare.get<InterconnectItem>(
+  return ctx.provider.get<InterconnectItem>(
     `/accounts/${accountId}/cni/interconnects/${icon}`,
     {},
   );
 }
 
 async function fetchSlots(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<SlotItem[]>> {
-  return ctx.cloudflare.get<SlotItem[]>(
+  return ctx.provider.get<SlotItem[]>(
     `/accounts/${accountId}/cni/slots`,
     {},
   );
 }
 
 async function fetchCnis(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<CniItem[]>> {
-  return ctx.cloudflare.get<CniItem[]>(
+  return ctx.provider.get<CniItem[]>(
     `/accounts/${accountId}/cni/cnis`,
     {},
   );
 }
 
 async function fetchServices(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<ServiceItem[]>> {
-  return ctx.cloudflare.get<ServiceItem[]>(
+  return ctx.provider.get<ServiceItem[]>(
     `/accounts/${accountId}/connectivity/directory/services`,
     {},
   );
 }
 
 async function fetchSettings(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<CniSettings>> {
-  return ctx.cloudflare.get<CniSettings>(
+  return ctx.provider.get<CniSettings>(
     `/accounts/${accountId}/cni/settings`,
     {},
   );
@@ -222,7 +222,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const interconnectCapacityReviewHandler: ToolHandler = async (rawParams, ctx) => {
+export const interconnectCapacityReviewHandler = async (
+  rawParams: InterconnectCapacityReviewParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as InterconnectCapacityReviewParams;
 
   // ── Step 1: Fetch data ──────────────────────────────────────

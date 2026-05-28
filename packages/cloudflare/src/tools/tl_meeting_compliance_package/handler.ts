@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { MeetingCompliancePackageParams } from "./types.js";
 import type {
   SessionMetadata,
@@ -11,7 +11,7 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Internal response types ─────────────────────────────────────
 
@@ -42,39 +42,39 @@ interface TranscriptResponseData {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchSession(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: MeetingCompliancePackageParams,
 ): Promise<CloudflareResponse<SessionData>> {
-  return ctx.cloudflare.get<SessionData>(
+  return ctx.provider.get<SessionData>(
     `/accounts/${params.account_id}/realtime/kit/${params.app_id}/sessions/${params.session_id}`,
   );
 }
 
 async function fetchRecordings(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: MeetingCompliancePackageParams,
 ): Promise<CloudflareResponse<RecordingItem[]>> {
   const queryParams: Record<string, string> = { session_id: params.session_id };
-  return ctx.cloudflare.get<RecordingItem[]>(
+  return ctx.provider.get<RecordingItem[]>(
     `/accounts/${params.account_id}/realtime/kit/${params.app_id}/recordings`,
     queryParams,
   );
 }
 
 async function fetchTranscript(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: MeetingCompliancePackageParams,
 ): Promise<CloudflareResponse<TranscriptResponseData>> {
-  return ctx.cloudflare.get<TranscriptResponseData>(
+  return ctx.provider.get<TranscriptResponseData>(
     `/accounts/${params.account_id}/realtime/kit/${params.app_id}/sessions/${params.session_id}/transcript`,
   );
 }
 
 async function fetchParticipants(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: MeetingCompliancePackageParams,
 ): Promise<CloudflareResponse<ParticipantData[]>> {
-  return ctx.cloudflare.get<ParticipantData[]>(
+  return ctx.provider.get<ParticipantData[]>(
     `/accounts/${params.account_id}/realtime/kit/${params.app_id}/sessions/${params.session_id}/participants`,
   );
 }
@@ -178,7 +178,10 @@ function buildTranscriptSection(transcriptData: TranscriptData | null): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const meetingCompliancePackageHandler: ToolHandler = async (rawParams, ctx) => {
+export const meetingCompliancePackageHandler = async (
+  rawParams: MeetingCompliancePackageParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as MeetingCompliancePackageParams;
 
   // Step 1: Fetch data in parallel (Tier B — Promise.allSettled)

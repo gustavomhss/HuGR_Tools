@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type {
   ModelCatalogExplorerParams,
   ModelResult,
@@ -7,12 +7,12 @@ import type {
 } from "./types.js";
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchWorkersAiModels(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: ModelCatalogExplorerParams,
 ): Promise<CloudflareResponse<ModelResult[]>> {
   const queryParams: Record<string, string> = {};
@@ -23,17 +23,17 @@ async function fetchWorkersAiModels(
   queryParams["per_page"] = String(params.per_page ?? 50);
   queryParams["page"] = String(params.page ?? 1);
 
-  return ctx.cloudflare.get<ModelResult[]>(
+  return ctx.provider.get<ModelResult[]>(
     `/accounts/${params.account_id}/ai/models/search`,
     queryParams,
   );
 }
 
 async function fetchFinetunes(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<FinetuneResult[]>> {
-  return ctx.cloudflare.get<FinetuneResult[]>(
+  return ctx.provider.get<FinetuneResult[]>(
     `/accounts/${accountId}/ai/finetunes`,
   );
 }
@@ -47,7 +47,10 @@ function deriveAuthor(modelName: string): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const modelCatalogExplorerHandler: ToolHandler = async (rawParams, ctx) => {
+export const modelCatalogExplorerHandler = async (
+  rawParams: ModelCatalogExplorerParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ModelCatalogExplorerParams;
 
   // ── Step 1: Fetch (parallel, graceful degradation for finetunes) ──

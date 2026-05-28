@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import { GatewayOperationsAuditInput } from "./schema.js";
 import type {
   GatewayOperationsAuditParams,
@@ -68,28 +69,28 @@ interface BillingResult {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchGateways(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: GatewayOperationsAuditParams,
 ): Promise<GatewayRecord[]> {
-  const resp = await ctx.cloudflare.get<GatewayRecord[]>(
+  const resp = await ctx.provider.get<GatewayRecord[]>(
     `/accounts/${params.account_id}/ai-gateway/gateways`,
   );
   return resp.result ?? [];
 }
 
 async function fetchGatewayDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: GatewayOperationsAuditParams,
   targetId: string,
 ): Promise<GatewayRecord> {
-  const resp = await ctx.cloudflare.get<GatewayRecord>(
+  const resp = await ctx.provider.get<GatewayRecord>(
     `/accounts/${params.account_id}/ai-gateway/gateways/${targetId}`,
   );
   return resp.result;
 }
 
 async function fetchLogs(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: GatewayOperationsAuditParams,
   targetId: string,
 ): Promise<LogEntry[]> {
@@ -98,7 +99,7 @@ async function fetchLogs(
   };
   if (params.from) query.from = params.from;
   if (params.to) query.to = params.to;
-  const resp = await ctx.cloudflare.get<LogEntry[]>(
+  const resp = await ctx.provider.get<LogEntry[]>(
     `/accounts/${params.account_id}/ai-gateway/gateways/${targetId}/logs`,
     query,
   );
@@ -106,24 +107,24 @@ async function fetchLogs(
 }
 
 async function fetchEvaluations(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: GatewayOperationsAuditParams,
   targetId: string,
 ): Promise<EvaluationEntry[]> {
-  const resp = await ctx.cloudflare.get<EvaluationEntry[]>(
+  const resp = await ctx.provider.get<EvaluationEntry[]>(
     `/accounts/${params.account_id}/ai-gateway/gateways/${targetId}/evaluations`,
   );
   return resp.result ?? [];
 }
 
 async function fetchBilling(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: GatewayOperationsAuditParams,
 ): Promise<BillingResult | null> {
   const query: Record<string, string> = {};
   if (params.from) query.from = params.from;
   if (params.to) query.to = params.to;
-  const resp = await ctx.cloudflare.get<BillingResult | null>(
+  const resp = await ctx.provider.get<BillingResult | null>(
     `/accounts/${params.account_id}/billing/usage/paygo`,
     query,
   );
@@ -325,7 +326,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const gatewayOperationsAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const gatewayOperationsAuditHandler = async (
+  rawParams: GatewayOperationsAuditParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as GatewayOperationsAuditParams;
 
   // Step 1 — c1: list gateways (CRITICAL, sequential)

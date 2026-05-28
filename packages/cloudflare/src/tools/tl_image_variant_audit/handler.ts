@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import { ImageVariantAuditInput } from "./schema.js";
 import type {
   ImageVariantAuditParams,
@@ -36,22 +37,22 @@ interface StatsApiResult {
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchVariants(ctx: ToolContext, accountId: string): Promise<VariantsApiResult> {
-  const resp = await ctx.cloudflare.get<VariantsApiResult>(
+async function fetchVariants(ctx: ToolContext<CloudflareClient>, accountId: string): Promise<VariantsApiResult> {
+  const resp = await ctx.provider.get<VariantsApiResult>(
     `/accounts/${accountId}/images/v1/variants`,
   );
   return resp.result;
 }
 
-async function fetchSigningKeys(ctx: ToolContext, accountId: string): Promise<KeysApiResult> {
-  const resp = await ctx.cloudflare.get<KeysApiResult>(
+async function fetchSigningKeys(ctx: ToolContext<CloudflareClient>, accountId: string): Promise<KeysApiResult> {
+  const resp = await ctx.provider.get<KeysApiResult>(
     `/accounts/${accountId}/images/v1/keys`,
   );
   return resp.result;
 }
 
-async function fetchUsageStats(ctx: ToolContext, accountId: string): Promise<StatsApiResult | null> {
-  const resp = await ctx.cloudflare.get<StatsApiResult>(
+async function fetchUsageStats(ctx: ToolContext<CloudflareClient>, accountId: string): Promise<StatsApiResult | null> {
+  const resp = await ctx.provider.get<StatsApiResult>(
     `/accounts/${accountId}/images/v1/stats`,
   );
   return resp.result;
@@ -188,7 +189,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const imageVariantAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const imageVariantAuditHandler = async (
+  rawParams: ImageVariantAuditParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ImageVariantAuditParams;
 
   // Step 1: Fetch data (parallel — Tier B)
