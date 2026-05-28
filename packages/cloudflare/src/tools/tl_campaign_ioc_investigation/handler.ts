@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import { CampaignIocInvestigationInput } from "./schema.js";
 import type {
   CampaignIocInvestigationParams,
@@ -20,53 +21,53 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchCampaignEvent(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   eventId: string,
 ): Promise<CampaignEventData> {
-  const resp = await ctx.cloudflare.get<CampaignEventData>(
+  const resp = await ctx.provider.get<CampaignEventData>(
     `/accounts/${accountId}/cloudforce-one/events/${eventId}`,
   );
   return resp.result;
 }
 
 async function fetchCampaignIndicators(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<IndicatorRecord[]> {
-  const resp = await ctx.cloudflare.get<IndicatorRecord[]>(
+  const resp = await ctx.provider.get<IndicatorRecord[]>(
     `/accounts/${accountId}/cloudforce-one/events/indicators`,
   );
   return resp.result ?? [];
 }
 
 async function fetchDomainIntel(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   domains: string[],
 ): Promise<DomainIntelRecord[]> {
   const queryParams: Record<string, string> = {};
   if (domains.length > 0) queryParams.domain = domains.join(",");
-  const resp = await ctx.cloudflare.get<DomainIntelRecord[]>(`/accounts/${accountId}/intel/domain`, queryParams);
+  const resp = await ctx.provider.get<DomainIntelRecord[]>(`/accounts/${accountId}/intel/domain`, queryParams);
   return resp.result ?? [];
 }
 
 async function fetchIpIntel(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   ips: string[],
 ): Promise<IpIntelRecord[]> {
   const queryParams: Record<string, string> = {};
   if (ips.length > 0) queryParams.ipv4 = ips.join(",");
-  const resp = await ctx.cloudflare.get<IpIntelRecord[]>(`/accounts/${accountId}/intel/ip`, queryParams);
+  const resp = await ctx.provider.get<IpIntelRecord[]>(`/accounts/${accountId}/intel/ip`, queryParams);
   return resp.result ?? [];
 }
 
 async function fetchAttackSurfaceIssues(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<{ issues: AttackSurfaceIssue[]; total_count: number }> {
-  const resp = await ctx.cloudflare.get<{ issues: AttackSurfaceIssue[]; total_count: number }>(
+  const resp = await ctx.provider.get<{ issues: AttackSurfaceIssue[]; total_count: number }>(
     `/accounts/${accountId}/intel/attack-surface-report/issues`,
   );
   return resp.result;
@@ -402,7 +403,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const campaignIocInvestigationHandler: ToolHandler = async (rawParams, ctx) => {
+export const campaignIocInvestigationHandler = async (
+  rawParams: CampaignIocInvestigationParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as CampaignIocInvestigationParams;
 
   // Step 1: Fetch critical endpoints (sequential)

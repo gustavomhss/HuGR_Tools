@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type {
   CredentialLeakAssessmentParams,
   DetectionItem,
@@ -9,38 +9,38 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchDetections(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: CredentialLeakAssessmentParams,
 ): Promise<CloudflareResponse<DetectionItem[]>> {
   const queryParams: Record<string, string> = {
     page: String(params.page ?? 1),
     per_page: String(params.per_page ?? 20),
   };
-  return ctx.cloudflare.get<DetectionItem[]>(
+  return ctx.provider.get<DetectionItem[]>(
     `/zones/${params.zone_id}/leaked-credential-checks/detections`,
     queryParams,
   );
 }
 
 async function fetchTokenValidationConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<TokenValidationConfigItem[]>> {
-  return ctx.cloudflare.get<TokenValidationConfigItem[]>(
+  return ctx.provider.get<TokenValidationConfigItem[]>(
     `/zones/${zoneId}/token_validation/config`,
   );
 }
 
 async function fetchRateLimits(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<RateLimitItem[]>> {
-  return ctx.cloudflare.get<RateLimitItem[]>(
+  return ctx.provider.get<RateLimitItem[]>(
     `/zones/${zoneId}/rate_limits`,
   );
 }
@@ -194,7 +194,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const credentialLeakAssessmentHandler: ToolHandler = async (rawParams, ctx) => {
+export const credentialLeakAssessmentHandler = async (
+  rawParams: CredentialLeakAssessmentParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as CredentialLeakAssessmentParams;
 
   // ── Step 1: Fetch data ──────────────────────────────────────

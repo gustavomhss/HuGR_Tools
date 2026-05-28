@@ -1,6 +1,6 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type {
   ConnectivityInvestigationParams,
   DexTestEntry,
@@ -18,26 +18,26 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchDexTests(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: ConnectivityInvestigationParams,
 ): Promise<CloudflareResponse<DexTestEntry[]>> {
   const queryParams: Record<string, string> = {
     from: params.time_from,
     to: params.time_to,
   };
-  return ctx.cloudflare.get<DexTestEntry[]>(
+  return ctx.provider.get<DexTestEntry[]>(
     `/accounts/${params.account_id}/dex/tests/overview`,
     queryParams,
   );
 }
 
 async function fetchFleetStatus(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: ConnectivityInvestigationParams,
 ): Promise<CloudflareResponse<{ time_series: FleetTimePoint[] }>> {
   const queryParams: Record<string, string> = {
@@ -45,41 +45,41 @@ async function fetchFleetStatus(
     to: params.time_to,
   };
   if (params.region) queryParams.colo = params.region;
-  return ctx.cloudflare.get<{ time_series: FleetTimePoint[] }>(
+  return ctx.provider.get<{ time_series: FleetTimePoint[] }>(
     `/accounts/${params.account_id}/dex/fleet-status/over-time`,
     queryParams,
   );
 }
 
 async function fetchWarpChangeEvents(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: ConnectivityInvestigationParams,
 ): Promise<CloudflareResponse<WarpChangeEvent[]>> {
   const queryParams: Record<string, string> = {
     from: params.time_from,
     to: params.time_to,
   };
-  return ctx.cloudflare.get<WarpChangeEvent[]>(
+  return ctx.provider.get<WarpChangeEvent[]>(
     `/accounts/${params.account_id}/dex/warp-change-events`,
     queryParams,
   );
 }
 
 async function fetchTunnels(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<TunnelEntry[]>> {
-  return ctx.cloudflare.get<TunnelEntry[]>(
+  return ctx.provider.get<TunnelEntry[]>(
     `/accounts/${accountId}/cfd_tunnel`,
     { is_deleted: "false" },
   );
 }
 
 async function fetchGatewayConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<GatewayConfigResult>> {
-  return ctx.cloudflare.get<GatewayConfigResult>(
+  return ctx.provider.get<GatewayConfigResult>(
     `/accounts/${accountId}/gateway/configuration`,
   );
 }
@@ -359,7 +359,10 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const connectivityInvestigationHandler: ToolHandler = async (rawParams, ctx) => {
+export const connectivityInvestigationHandler = async (
+  rawParams: ConnectivityInvestigationParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ConnectivityInvestigationParams;
 
   // Step 1: Fetch all data in parallel

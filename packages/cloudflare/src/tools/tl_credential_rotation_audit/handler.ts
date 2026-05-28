@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { CredentialRotationAuditInput } from "./schema.js";
 import type {
   CredentialRotationAuditParams,
@@ -12,33 +12,33 @@ import type {
 } from "./types.js";
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchBuildTokens(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<BuildTokenApiItem[]>> {
-  return ctx.cloudflare.get<BuildTokenApiItem[]>(
+  return ctx.provider.get<BuildTokenApiItem[]>(
     `/accounts/${accountId}/builds/tokens`,
   );
 }
 
 async function fetchSecretsStores(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<SecretsStoreApiItem[]>> {
-  return ctx.cloudflare.get<SecretsStoreApiItem[]>(
+  return ctx.provider.get<SecretsStoreApiItem[]>(
     `/accounts/${accountId}/secrets_store/stores`,
   );
 }
 
 async function fetchPagesProjects(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<PagesProjectApiItem[]>> {
-  return ctx.cloudflare.get<PagesProjectApiItem[]>(
+  return ctx.provider.get<PagesProjectApiItem[]>(
     `/accounts/${accountId}/pages/projects`,
   );
 }
@@ -164,7 +164,10 @@ function buildTableSections(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const credentialRotationAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const credentialRotationAuditHandler = async (
+  rawParams: CredentialRotationAuditParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as CredentialRotationAuditParams;
 
   // Step 1: Fetch (parallel)

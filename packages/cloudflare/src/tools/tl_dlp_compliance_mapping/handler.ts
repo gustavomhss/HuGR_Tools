@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { DlpComplianceMappingInput } from "./schema.js";
 import type {
   DlpComplianceMappingParams,
@@ -12,45 +12,45 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 void DlpComplianceMappingInput;
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchDlpProfiles(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<DlpProfileListItem[]>> {
-  return ctx.cloudflare.get<DlpProfileListItem[]>(
+  return ctx.provider.get<DlpProfileListItem[]>(
     `/accounts/${accountId}/dlp/profiles`,
   );
 }
 
 async function fetchDlpProfileDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   profileId: string,
 ): Promise<CloudflareResponse<DlpProfileDetail | null>> {
-  return ctx.cloudflare.get<DlpProfileDetail | null>(
+  return ctx.provider.get<DlpProfileDetail | null>(
     `/accounts/${accountId}/dlp/profiles/${profileId}`,
   );
 }
 
 async function fetchDlpEntries(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<DlpEntry[]>> {
-  return ctx.cloudflare.get<DlpEntry[]>(
+  return ctx.provider.get<DlpEntry[]>(
     `/accounts/${accountId}/dlp/entries`,
   );
 }
 
 async function fetchGatewayRules(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<GatewayRule[]>> {
-  return ctx.cloudflare.get<GatewayRule[]>(
+  return ctx.provider.get<GatewayRule[]>(
     `/accounts/${accountId}/gateway/rules`,
   );
 }
@@ -236,7 +236,10 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const dlpComplianceMappingHandler: ToolHandler = async (rawParams, ctx) => {
+export const dlpComplianceMappingHandler = async (
+  rawParams: DlpComplianceMappingParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as DlpComplianceMappingParams;
 
   const [r1, r3, r4] = await Promise.allSettled([
