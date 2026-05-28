@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import type { StrategicSecurityReportParams } from "./types.js";
 import type {
   InsightItem,
@@ -26,44 +27,44 @@ const SEVERITY_RANK: Record<string, number> = { critical: 3, high: 2, medium: 1,
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchInsights(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: StrategicSecurityReportParams,
 ): Promise<InsightsResponse> {
   const queryParams: Record<string, string> = { page: "1" };
   if (params.max_issues) queryParams.per_page = String(params.max_issues);
   if (params.severity_filter) queryParams.severity = params.severity_filter;
-  return (await ctx.cloudflare.get<unknown>(
+  return (await ctx.provider.get<unknown>(
     `/accounts/${params.account_id}/security-center/insights`,
     queryParams,
   )) as unknown as InsightsResponse;
 }
 
 async function fetchSeverityCounts(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: StrategicSecurityReportParams,
 ): Promise<SeverityResponse> {
-  return (await ctx.cloudflare.get<unknown>(
+  return (await ctx.provider.get<unknown>(
     `/accounts/${params.account_id}/security-center/insights/severity`,
   )) as unknown as SeverityResponse;
 }
 
 async function fetchEvents(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: StrategicSecurityReportParams,
 ): Promise<EventsResponse> {
-  return (await ctx.cloudflare.get<unknown>(
+  return (await ctx.provider.get<unknown>(
     `/accounts/${params.account_id}/cloudforce-one/events`,
     { per_page: "100", page: "1" },
   )) as unknown as EventsResponse;
 }
 
 async function fetchRfis(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: StrategicSecurityReportParams,
 ): Promise<RfisResponse> {
   const body: Record<string, unknown> = { per_page: 100, page: 1 };
   if (params.rfi_status_filter) body.status = params.rfi_status_filter;
-  return (await ctx.cloudflare.post<unknown>(
+  return (await ctx.provider.post<unknown>(
     `/accounts/${params.account_id}/cloudforce-one/requests`,
     body as unknown as Record<string, string>,
   )) as unknown as RfisResponse;
@@ -396,7 +397,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const strategicSecurityReportHandler: ToolHandler = async (rawParams, ctx) => {
+export const strategicSecurityReportHandler = async (
+  rawParams: StrategicSecurityReportParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as StrategicSecurityReportParams;
 
   // ── Step 1: Fetch all APIs in parallel ──────────────────────────

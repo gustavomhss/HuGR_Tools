@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import type {
   WafIncidentTriageParams,
   ZoneInfo,
@@ -55,33 +56,33 @@ interface RawRuleset {
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchZone(ctx: ToolContext, zoneId: string): Promise<{ result: RawZone }> {
-  return (await ctx.cloudflare.get<RawZone>(`/zones/${zoneId}`)) as unknown as { result: RawZone };
+async function fetchZone(ctx: ToolContext<CloudflareClient>, zoneId: string): Promise<{ result: RawZone }> {
+  return (await ctx.provider.get<RawZone>(`/zones/${zoneId}`)) as unknown as { result: RawZone };
 }
 
 async function fetchFirewallRules(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<{ result: RawFirewallRule[] }> {
-  return (await ctx.cloudflare.get<RawFirewallRule[]>(
+  return (await ctx.provider.get<RawFirewallRule[]>(
     `/zones/${zoneId}/firewall/rules`,
   )) as unknown as { result: RawFirewallRule[] };
 }
 
 async function fetchIpAccessRules(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<{ result: RawIpAccessRule[] }> {
-  return (await ctx.cloudflare.get<RawIpAccessRule[]>(
+  return (await ctx.provider.get<RawIpAccessRule[]>(
     `/zones/${zoneId}/firewall/access_rules/rules`,
   )) as unknown as { result: RawIpAccessRule[] };
 }
 
 async function fetchRulesets(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<{ result: RawRuleset[] }> {
-  return (await ctx.cloudflare.get<RawRuleset[]>(
+  return (await ctx.provider.get<RawRuleset[]>(
     `/zones/${zoneId}/rulesets`,
   )) as unknown as { result: RawRuleset[] };
 }
@@ -168,7 +169,10 @@ function formatZoneOverview(zone: ZoneInfo): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const wafIncidentTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const wafIncidentTriageHandler = async (
+  rawParams: WafIncidentTriageParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as WafIncidentTriageParams;
 
   if (!params.zone_id || typeof params.zone_id !== "string" || params.zone_id.trim() === "") {

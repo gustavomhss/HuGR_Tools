@@ -1,6 +1,6 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { ZarazMigrationReadinessInput } from "./schema.js";
 import type {
   ZarazMigrationReadinessParams,
@@ -12,7 +12,7 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Internal API response types ─────────────────────────────────
 
@@ -33,32 +33,32 @@ interface ZarazHistoryEntry {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchZones(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   namePattern: string,
 ): Promise<CloudflareResponse<Array<{ id: string; name: string; status: string }>>> {
-  return ctx.cloudflare.get<Array<{ id: string; name: string; status: string }>>("/zones", { name: namePattern });
+  return ctx.provider.get<Array<{ id: string; name: string; status: string }>>("/zones", { name: namePattern });
 }
 
 async function fetchZarazConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<ZarazConfigResult | null>> {
-  return ctx.cloudflare.get<ZarazConfigResult | null>(`/zones/${zoneId}/settings/zaraz/config`);
+  return ctx.provider.get<ZarazConfigResult | null>(`/zones/${zoneId}/settings/zaraz/config`);
 }
 
 async function fetchZarazWorkflow(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<{ workflow: string } | null>> {
-  return ctx.cloudflare.get<{ workflow: string } | null>(`/zones/${zoneId}/settings/zaraz/workflow`);
+  return ctx.provider.get<{ workflow: string } | null>(`/zones/${zoneId}/settings/zaraz/workflow`);
 }
 
 async function fetchZarazHistory(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
   limit: number,
 ): Promise<CloudflareResponse<ZarazHistoryEntry[] | null>> {
-  return ctx.cloudflare.get<ZarazHistoryEntry[] | null>(
+  return ctx.provider.get<ZarazHistoryEntry[] | null>(
     `/zones/${zoneId}/settings/zaraz/history/configs`,
     { limit: String(limit) },
   );
@@ -78,7 +78,7 @@ function buildAllZones(discoveredZones: ZoneInfo[], zoneIds: string[]): ZoneInfo
 }
 
 async function processZoneData(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zone: ZoneInfo,
   historyLimit: number,
 ): Promise<PerZoneAssessment> {
@@ -186,7 +186,10 @@ function buildHints(summary: MigrationSummary, workflowUnavailableZones: string[
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const zarazMigrationReadinessHandler: ToolHandler = async (rawParams, ctx) => {
+export const zarazMigrationReadinessHandler = async (
+  rawParams: ZarazMigrationReadinessParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ZarazMigrationReadinessParams;
 
   // ── Step 1: Fetch zone discovery (c1 — ENRICHMENT) ──────────

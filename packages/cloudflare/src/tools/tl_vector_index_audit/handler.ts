@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import type { VectorIndexAuditParams } from "./types.js";
 import type {
   VectorizeIndexRaw,
@@ -20,40 +21,40 @@ void VectorIndexAuditInput; // Suppress unused import warning — schema consume
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchVectorizeIndexList(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<VectorizeIndexListResponse> {
-  return (await ctx.cloudflare.get<unknown>(
+  return (await ctx.provider.get<unknown>(
     `/accounts/${accountId}/vectorize/v2/indexes`, {},
   )) as unknown as VectorizeIndexListResponse;
 }
 
 async function fetchVectorizeIndexInfo(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   indexName: string,
 ): Promise<VectorizeIndexInfoResponse> {
-  return (await ctx.cloudflare.get<unknown>(
+  return (await ctx.provider.get<unknown>(
     `/accounts/${accountId}/vectorize/v2/indexes/${indexName}/info`,
     {},
   )) as unknown as VectorizeIndexInfoResponse;
 }
 
 async function fetchAiSearchList(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<AiSearchListResponse> {
-  return (await ctx.cloudflare.get<unknown>(
+  return (await ctx.provider.get<unknown>(
     `/accounts/${accountId}/ai-search/instances`, {},
   )) as unknown as AiSearchListResponse;
 }
 
 async function fetchAiSearchDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   instanceId: string,
 ): Promise<AiSearchDetailResponse> {
-  return (await ctx.cloudflare.get<unknown>(
+  return (await ctx.provider.get<unknown>(
     `/accounts/${accountId}/ai-search/instances/${instanceId}`,
     {},
   )) as unknown as AiSearchDetailResponse;
@@ -243,7 +244,10 @@ function buildHints(summary: Summary, params: VectorIndexAuditParams): string[] 
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const vectorIndexAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const vectorIndexAuditHandler = async (
+  rawParams: VectorIndexAuditParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as VectorIndexAuditParams;
 
   // Phase 1: parallel CRITICAL calls (c1, c3 — no dependencies)

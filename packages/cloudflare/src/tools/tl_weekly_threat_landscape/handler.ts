@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { WeeklyThreatLandscapeInput } from "./schema.js";
 import type { WeeklyThreatLandscapeParams } from "./types.js";
 import type {
@@ -20,7 +20,7 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Helpers ─────────────────────────────────────────────────────
 
@@ -131,17 +131,17 @@ function mapTopTargets(top0: TopAttackEntry[], limit: number): TopTargetEntry[] 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchL3Timeseries(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   dateRange: string,
   location?: string[],
 ): Promise<CloudflareResponse<L3TimeseriesResponse>> {
   const q: Record<string, string> = { dateRange };
   if (location && location.length > 0) q.location = location.join(",");
-  return ctx.cloudflare.get<L3TimeseriesResponse>("/radar/attacks/layer3/timeseries_groups/vector", q);
+  return ctx.provider.get<L3TimeseriesResponse>("/radar/attacks/layer3/timeseries_groups/vector", q);
 }
 
 async function fetchL7Timeseries(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   dateRange: string,
   location?: string[],
   industry?: string[],
@@ -149,47 +149,47 @@ async function fetchL7Timeseries(
   const q: Record<string, string> = { dateRange };
   if (location && location.length > 0) q.location = location.join(",");
   if (industry && industry.length > 0) q.industry = industry.join(",");
-  return ctx.cloudflare.get<L7TimeseriesResponse>("/radar/attacks/layer7/timeseries_groups/http_method", q);
+  return ctx.provider.get<L7TimeseriesResponse>("/radar/attacks/layer7/timeseries_groups/http_method", q);
 }
 
 async function fetchBGPHijacks(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: WeeklyThreatLandscapeParams,
 ): Promise<CloudflareResponse<BGPHijackResponse>> {
   const q: Record<string, string> = { dateRange: params.date_range ?? "7d" };
   if (params.location && params.location.length > 0) q.involvedCountry = params.location.join(",");
   q.per_page = String(params.top_limit ?? 10);
-  return ctx.cloudflare.get<BGPHijackResponse>("/radar/bgp/hijacks/events", q);
+  return ctx.provider.get<BGPHijackResponse>("/radar/bgp/hijacks/events", q);
 }
 
 async function fetchBGPLeaks(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: WeeklyThreatLandscapeParams,
 ): Promise<CloudflareResponse<BGPLeakResponse>> {
   const q: Record<string, string> = { dateRange: params.date_range ?? "7d" };
   if (params.location && params.location.length > 0) q.involvedCountry = params.location.join(",");
   q.per_page = String(params.top_limit ?? 10);
-  return ctx.cloudflare.get<BGPLeakResponse>("/radar/bgp/leaks/events", q);
+  return ctx.provider.get<BGPLeakResponse>("/radar/bgp/leaks/events", q);
 }
 
 async function fetchOutages(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: WeeklyThreatLandscapeParams,
 ): Promise<CloudflareResponse<OutageResponse>> {
   const q: Record<string, string> = { dateRange: params.date_range ?? "7d" };
   if (params.location && params.location.length > 0) q.location = params.location.join(",");
-  return ctx.cloudflare.get<OutageResponse>("/radar/annotations/outages", q);
+  return ctx.provider.get<OutageResponse>("/radar/annotations/outages", q);
 }
 
 async function fetchTopAttacks(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: WeeklyThreatLandscapeParams,
 ): Promise<CloudflareResponse<TopAttacksResponse>> {
   const q: Record<string, string> = { dateRange: params.date_range ?? "7d" };
   if (params.location && params.location.length > 0) q.location = params.location.join(",");
   if (params.industry && params.industry.length > 0) q.industry = params.industry.join(",");
   q.limit = String(params.top_limit ?? 10);
-  return ctx.cloudflare.get<TopAttacksResponse>("/radar/attacks/layer7/top/attacks", q);
+  return ctx.provider.get<TopAttacksResponse>("/radar/attacks/layer7/top/attacks", q);
 }
 
 // ─── Output formatters ────────────────────────────────────────────
@@ -314,7 +314,10 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const weeklyThreatLandscapeHandler: ToolHandler = async (rawParams, ctx) => {
+export const weeklyThreatLandscapeHandler = async (
+  rawParams: WeeklyThreatLandscapeParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as WeeklyThreatLandscapeParams;
 
   // Step 1: Fetch all 6 endpoints in parallel

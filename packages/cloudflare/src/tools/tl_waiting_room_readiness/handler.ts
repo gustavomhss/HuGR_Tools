@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { WaitingRoomReadinessInput } from "./schema.js";
 void WaitingRoomReadinessInput;
 import type { WaitingRoomReadinessParams } from "./types.js";
@@ -13,44 +13,44 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchZone(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<{ id: string; name: string; status: string; plan: { name: string } }>> {
-  return ctx.cloudflare.get<{ id: string; name: string; status: string; plan: { name: string } }>(
+  return ctx.provider.get<{ id: string; name: string; status: string; plan: { name: string } }>(
     `/zones/${zoneId}`,
   );
 }
 
 async function fetchWaitingRooms(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<WaitingRoomListItem[]>> {
-  return ctx.cloudflare.get<WaitingRoomListItem[]>(
+  return ctx.provider.get<WaitingRoomListItem[]>(
     `/zones/${zoneId}/waiting_rooms`,
   );
 }
 
 async function fetchWaitingRoomDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
   wrId: string,
 ): Promise<CloudflareResponse<WaitingRoomDetail>> {
-  return ctx.cloudflare.get<WaitingRoomDetail>(
+  return ctx.provider.get<WaitingRoomDetail>(
     `/zones/${zoneId}/waiting_rooms/${wrId}`,
   );
 }
 
 async function fetchWaitingRoomEvents(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
   wrId: string,
 ): Promise<CloudflareResponse<WaitingRoomEvent[]>> {
-  return ctx.cloudflare.get<WaitingRoomEvent[]>(
+  return ctx.provider.get<WaitingRoomEvent[]>(
     `/zones/${zoneId}/waiting_rooms/${wrId}/events`,
   );
 }
@@ -185,7 +185,10 @@ function buildAllRoomsTable(rooms: WaitingRoomListItem[]): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const waitingRoomReadinessHandler: ToolHandler = async (rawParams, ctx) => {
+export const waitingRoomReadinessHandler = async (
+  rawParams: WaitingRoomReadinessParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as WaitingRoomReadinessParams;
 
   // Step 1: Parallel fetch c1 (zone) and c2 (waiting rooms list)

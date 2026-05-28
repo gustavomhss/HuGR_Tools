@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import type {
   ThreatTriageParams,
   EmailDetails,
@@ -18,41 +19,41 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchEmailMessage(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   postfixId: string,
 ): Promise<EmailMessageResponse> {
-  return (await ctx.cloudflare.get<unknown>(
+  return (await ctx.provider.get<unknown>(
     `/accounts/{account_id}/email-security/investigate/${postfixId}`,
     {},
   )) as unknown as EmailMessageResponse;
 }
 
 async function fetchEmailDetections(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   postfixId: string,
 ): Promise<EmailDetectionsResponse> {
-  return (await ctx.cloudflare.get<unknown>(
+  return (await ctx.provider.get<unknown>(
     `/accounts/{account_id}/email-security/investigate/${postfixId}/detections`,
     {},
   )) as unknown as EmailDetectionsResponse;
 }
 
 async function fetchUrlScan(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   url: string | undefined,
 ): Promise<UrlScanResponse> {
   const queryParams: Record<string, string> = { limit: "5" };
   if (url) queryParams.url = url;
-  return (await ctx.cloudflare.get<unknown>(
+  return (await ctx.provider.get<unknown>(
     "/accounts/{account_id}/urlscanner/v2/search", queryParams,
   )) as unknown as UrlScanResponse;
 }
 
 async function fetchWhois(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   domain: string,
 ): Promise<WhoisResponse> {
-  return (await ctx.cloudflare.get<unknown>(
+  return (await ctx.provider.get<unknown>(
     "/accounts/{account_id}/intel/whois", { domain },
   )) as unknown as WhoisResponse;
 }
@@ -163,7 +164,10 @@ function buildWhoisSection(whois: WhoisData | null): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const threatTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const threatTriageHandler = async (
+  rawParams: ThreatTriageParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ThreatTriageParams;
 
   // Step 1: Fetch c1 (CRITICAL — sequential)

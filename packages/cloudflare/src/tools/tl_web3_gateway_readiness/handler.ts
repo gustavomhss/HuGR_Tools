@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { Web3GatewayReadinessInput } from "./schema.js";
 import type {
   Web3GatewayReadinessParams,
@@ -9,7 +9,7 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Internal API response types ─────────────────────────────────
 
@@ -57,35 +57,35 @@ interface ContentListResult {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchWeb3Hostnames(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<Web3HostnameListItem[]>> {
-  return ctx.cloudflare.get<Web3HostnameListItem[]>(`/zones/${zoneId}/web3/hostnames`);
+  return ctx.provider.get<Web3HostnameListItem[]>(`/zones/${zoneId}/web3/hostnames`);
 }
 
 async function fetchZone(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<CloudflareResponse<ZoneResult>> {
-  return ctx.cloudflare.get<ZoneResult>(`/zones/${zoneId}`);
+  return ctx.provider.get<ZoneResult>(`/zones/${zoneId}`);
 }
 
 async function fetchWeb3Hostname(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
   identifier: string,
 ): Promise<CloudflareResponse<Web3HostnameDetailResult>> {
-  return ctx.cloudflare.get<Web3HostnameDetailResult>(
+  return ctx.provider.get<Web3HostnameDetailResult>(
     `/zones/${zoneId}/web3/hostnames/${identifier}`,
   );
 }
 
 async function fetchContentList(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
   identifier: string,
 ): Promise<CloudflareResponse<ContentListResult>> {
-  return ctx.cloudflare.get<ContentListResult>(
+  return ctx.provider.get<ContentListResult>(
     `/zones/${zoneId}/web3/hostnames/${identifier}/ipfs_universal_path/content_list`,
   );
 }
@@ -227,7 +227,10 @@ function buildContent(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const web3GatewayReadinessHandler: ToolHandler = async (rawParams, ctx) => {
+export const web3GatewayReadinessHandler = async (
+  rawParams: Web3GatewayReadinessParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as Web3GatewayReadinessParams;
 
   // Step 1: Fetch c1 and c2 in parallel (both CRITICAL)

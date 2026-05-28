@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { WorkerDependencyDiagnosisInput } from "./schema.js";
 import type {
   WorkerDependencyDiagnosisParams,
@@ -17,7 +17,7 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // Silence unused-import lint for schema (used by registration layer)
 void WorkerDependencyDiagnosisInput;
@@ -32,48 +32,48 @@ function parseTimeframe(tf: string): number {
   }
 }
 
-function getAccountId(ctx: ToolContext): string {
+function getAccountId(ctx: ToolContext<CloudflareClient>): string {
   return (ctx as unknown as { accountId?: string }).accountId ?? "auto";
 }
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchWorkerSettings(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   scriptName: string,
 ): Promise<CloudflareResponse<WorkerSettingsResponse["result"]>> {
   const accountId = getAccountId(ctx);
-  return ctx.cloudflare.get<WorkerSettingsResponse["result"]>(
+  return ctx.provider.get<WorkerSettingsResponse["result"]>(
     `/accounts/${accountId}/workers/scripts/${scriptName}/settings`,
   );
 }
 
 async function fetchWorkerDeployments(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   scriptName: string,
 ): Promise<CloudflareResponse<WorkerDeploymentsResponse["result"]>> {
   const accountId = getAccountId(ctx);
-  return ctx.cloudflare.get<WorkerDeploymentsResponse["result"]>(
+  return ctx.provider.get<WorkerDeploymentsResponse["result"]>(
     `/accounts/${accountId}/workers/scripts/${scriptName}/deployments`,
   );
 }
 
 async function fetchD1Database(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   databaseId: string,
 ): Promise<CloudflareResponse<D1DatabaseResponse["result"]>> {
   const accountId = getAccountId(ctx);
-  return ctx.cloudflare.get<D1DatabaseResponse["result"]>(
+  return ctx.provider.get<D1DatabaseResponse["result"]>(
     `/accounts/${accountId}/d1/database/${databaseId}`,
   );
 }
 
 async function fetchKvNamespace(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   namespaceId: string,
 ): Promise<CloudflareResponse<KvNamespaceResponse["result"]>> {
   const accountId = getAccountId(ctx);
-  return ctx.cloudflare.get<KvNamespaceResponse["result"]>(
+  return ctx.provider.get<KvNamespaceResponse["result"]>(
     `/accounts/${accountId}/storage/kv/namespaces/${namespaceId}`,
   );
 }
@@ -245,7 +245,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const workerDependencyDiagnosisHandler: ToolHandler = async (rawParams, ctx) => {
+export const workerDependencyDiagnosisHandler = async (
+  rawParams: WorkerDependencyDiagnosisParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as WorkerDependencyDiagnosisParams;
 
   // ── Step 1: Fetch c1 and c2 in parallel (both CRITICAL) ────────
