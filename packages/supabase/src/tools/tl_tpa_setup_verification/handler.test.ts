@@ -1,18 +1,21 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { tpaSetupVerificationHandler } from "./handler.js";
-import { SupabaseManagementClient } from "../../supabase/client.js";
-import { GoTrueAdminClient } from "../../supabase/gotrue-client.js";
-import type { ToolContext } from "../../server.js";
+import { SupabaseManagementClient } from "../../adapter/client.js";
+import { GoTrueAdminClient } from "../../adapter/gotrue.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
 
-function makeCtx(): ToolContext {
+function makeCtx(): ToolContext<SupabaseProvider> {
   return {
-    supabase: new SupabaseManagementClient({ apiToken: "sbp_test_token_for_unit_tests_only" }),
-    gotrue: new GoTrueAdminClient({ projectRef: "testproject", serviceRoleKey: "test_service_role_key_for_unit_tests" }),
-  } as ToolContext;
+    provider: {
+      supabase: new SupabaseManagementClient({ apiToken: "sbp_test_token_for_unit_tests_only" }),
+      gotrue: new GoTrueAdminClient({ projectRef: "testproject", serviceRoleKey: "test_service_role_key_for_unit_tests" }),
+    },
+  } as unknown as ToolContext<SupabaseProvider>;
 }
 
 // URL-based mock dispatcher — checks more specific patterns first

@@ -1,14 +1,15 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { storageComplianceSnapshotHandler } from "./handler.js";
-import { SupabaseManagementClient } from "../../supabase/client.js";
-import type { ToolContext } from "../../server.js";
+import { SupabaseManagementClient } from "../../adapter/client.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
 
-function makeCtx(): ToolContext {
-  return { supabase: new SupabaseManagementClient({ apiToken: "sbp_test_token_for_unit_tests_only" }) };
+function makeCtx(): ToolContext<SupabaseProvider> {
+  return { provider: { supabase: new SupabaseManagementClient({ apiToken: "sbp_test_token_for_unit_tests_only" }) } };
 }
 
 function makeUrlAwareFetch(

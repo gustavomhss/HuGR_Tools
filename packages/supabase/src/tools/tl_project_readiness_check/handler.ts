@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { ProjectReadinessCheckInput } from "./schema.js";
 import type {
   ProjectReadinessCheckParams,
@@ -22,32 +24,32 @@ import { noDataError } from "../../formatter/errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-async function fetchOrganizations(ctx: ToolContext): Promise<OrgItem[]> {
-  return ctx.supabase.get<OrgItem[]>("/v1/organizations", {});
+async function fetchOrganizations(ctx: ToolContext<SupabaseProvider>): Promise<OrgItem[]> {
+  return ctx.provider.supabase.get<OrgItem[]>("/v1/organizations", {});
 }
 
-async function fetchOrgProjects(ctx: ToolContext, slug: string): Promise<OrgProjectItem[]> {
-  return ctx.supabase.get<OrgProjectItem[]>(`/v1/organizations/${slug}/projects`, {});
+async function fetchOrgProjects(ctx: ToolContext<SupabaseProvider>, slug: string): Promise<OrgProjectItem[]> {
+  return ctx.provider.supabase.get<OrgProjectItem[]>(`/v1/organizations/${slug}/projects`, {});
 }
 
-async function fetchAvailableRegions(ctx: ToolContext): Promise<RegionsResponse> {
-  return ctx.supabase.get<RegionsResponse>("/v1/projects/available-regions", {});
+async function fetchAvailableRegions(ctx: ToolContext<SupabaseProvider>): Promise<RegionsResponse> {
+  return ctx.provider.supabase.get<RegionsResponse>("/v1/projects/available-regions", {});
 }
 
-async function fetchProject(ctx: ToolContext, ref: string): Promise<ProjectDetail> {
-  return ctx.supabase.get<ProjectDetail>(`/v1/projects/${ref}`, {});
+async function fetchProject(ctx: ToolContext<SupabaseProvider>, ref: string): Promise<ProjectDetail> {
+  return ctx.provider.supabase.get<ProjectDetail>(`/v1/projects/${ref}`, {});
 }
 
-async function fetchProjectHealth(ctx: ToolContext, ref: string): Promise<HealthResponse> {
-  return ctx.supabase.get<HealthResponse>(`/v1/projects/${ref}/health`, {});
+async function fetchProjectHealth(ctx: ToolContext<SupabaseProvider>, ref: string): Promise<HealthResponse> {
+  return ctx.provider.supabase.get<HealthResponse>(`/v1/projects/${ref}/health`, {});
 }
 
-async function fetchBranch(ctx: ToolContext, branchId: string): Promise<BranchDetail> {
-  return ctx.supabase.get<BranchDetail>(`/v1/branches/${branchId}`, {});
+async function fetchBranch(ctx: ToolContext<SupabaseProvider>, branchId: string): Promise<BranchDetail> {
+  return ctx.provider.supabase.get<BranchDetail>(`/v1/branches/${branchId}`, {});
 }
 
-async function fetchBranchDiff(ctx: ToolContext, branchId: string): Promise<BranchDiff> {
-  return ctx.supabase.get<BranchDiff>(`/v1/branches/${branchId}/diff`, {});
+async function fetchBranchDiff(ctx: ToolContext<SupabaseProvider>, branchId: string): Promise<BranchDiff> {
+  return ctx.provider.supabase.get<BranchDiff>(`/v1/branches/${branchId}/diff`, {});
 }
 
 // ─── Compute helpers ──────────────────────────────────────────────
@@ -220,7 +222,7 @@ function buildSchemaDiffTable(schemaValidation: SchemaValidation, expectedMigrat
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const projectReadinessCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const projectReadinessCheckHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as ProjectReadinessCheckParams;
   const budget = getTokenBudget("detailed");
   const maxResults = getMaxResults("detailed");

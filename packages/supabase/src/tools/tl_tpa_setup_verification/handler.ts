@@ -1,6 +1,8 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { TpaSetupVerificationInput } from "./schema.js";
 import type {
   TpaSetupVerificationParams,
@@ -22,40 +24,40 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchThirdPartyAuthList(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   ref: string,
 ): Promise<ThirdPartyAuthEntry[]> {
-  const res = await ctx.supabase.get<{ data: ThirdPartyAuthEntry[] }>(
+  const res = await ctx.provider.supabase.get<{ data: ThirdPartyAuthEntry[] }>(
     `/v1/projects/${ref}/config/auth/third-party-auth`,
   );
   return res.data ?? [];
 }
 
 async function fetchCustomOAuthProviders(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
 ): Promise<CustomOAuthProviderEntry[]> {
   // Custom OAuth providers are on the GoTrue Admin API, not Management API
-  if (!ctx.gotrue) return [];
-  const res = await ctx.gotrue.get<{ providers?: CustomOAuthProviderEntry[]; data?: CustomOAuthProviderEntry[] }>(
+  if (!ctx.provider.gotrue) return [];
+  const res = await ctx.provider.gotrue.get<{ providers?: CustomOAuthProviderEntry[]; data?: CustomOAuthProviderEntry[] }>(
     `/admin/custom-providers`,
   );
   return res.providers ?? res.data ?? [];
 }
 
 async function fetchAuthConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   ref: string,
 ): Promise<AuthConfigResponse> {
-  return ctx.supabase.get<AuthConfigResponse>(`/v1/projects/${ref}/config/auth`);
+  return ctx.provider.supabase.get<AuthConfigResponse>(`/v1/projects/${ref}/config/auth`);
 }
 
 async function fetchThirdPartyAuthDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   ref: string,
   tpaId: string,
 ): Promise<ThirdPartyAuthDetail | null> {
   try {
-    return await ctx.supabase.get<ThirdPartyAuthDetail>(
+    return await ctx.provider.supabase.get<ThirdPartyAuthDetail>(
       `/v1/projects/${ref}/config/auth/third-party-auth/${tpaId}`,
     );
   } catch {
@@ -64,13 +66,13 @@ async function fetchThirdPartyAuthDetail(
 }
 
 async function fetchCustomOAuthProviderDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   identifier: string,
 ): Promise<CustomOAuthProviderDetail | null> {
   // Custom OAuth providers are on GoTrue Admin API
-  if (!ctx.gotrue) return null;
+  if (!ctx.provider.gotrue) return null;
   try {
-    return await ctx.gotrue.get<CustomOAuthProviderDetail>(
+    return await ctx.provider.gotrue.get<CustomOAuthProviderDetail>(
       `/admin/custom-providers/${identifier}`,
     );
   } catch {
@@ -78,11 +80,11 @@ async function fetchCustomOAuthProviderDetail(
   }
 }
 
-async function fetchAuditLogs(ctx: ToolContext): Promise<AuditLogEntry[]> {
+async function fetchAuditLogs(ctx: ToolContext<SupabaseProvider>): Promise<AuditLogEntry[]> {
   // Audit logs are on GoTrue Admin API
-  if (!ctx.gotrue) return [];
+  if (!ctx.provider.gotrue) return [];
   try {
-    const res = await ctx.gotrue.get<{ data?: AuditLogEntry[]; audit_log_entries?: AuditLogEntry[] }>(
+    const res = await ctx.provider.gotrue.get<{ data?: AuditLogEntry[]; audit_log_entries?: AuditLogEntry[] }>(
       `/admin/audit`,
       { page: "1", per_page: "50" },
     );
@@ -95,7 +97,7 @@ async function fetchAuditLogs(ctx: ToolContext): Promise<AuditLogEntry[]> {
 // ─── Fetch orchestration ──────────────────────────────────────────
 
 async function fetchCriticalData(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: TpaSetupVerificationParams,
 ): Promise<{ tpaList: ThirdPartyAuthEntry[]; oidcList: CustomOAuthProviderEntry[]; authConfig: AuthConfigResponse }> {
   if (params.provider_type === "firebase") {
@@ -118,7 +120,7 @@ async function fetchCriticalData(
 }
 
 async function fetchEnrichmentData(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: TpaSetupVerificationParams,
 ): Promise<{ tpaDetail: ThirdPartyAuthDetail | null; oidcDetail: CustomOAuthProviderDetail | null; auditLogs: AuditLogEntry[] }> {
   if (params.provider_type === "firebase" && params.provider_id) {
@@ -423,7 +425,7 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const tpaSetupVerificationHandler: ToolHandler = async (rawParams, ctx) => {
+export const tpaSetupVerificationHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as TpaSetupVerificationParams;
 
   if (params.provider_type !== "firebase" && params.provider_type !== "oidc") {

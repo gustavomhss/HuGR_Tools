@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { AuthConfigDriftCheckInput } from "./schema.js";
 import type {
   AuthConfigDriftCheckParams,
@@ -15,33 +17,33 @@ import { noDataError } from "../../formatter/errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchAuthHealth(ctx: ToolContext): Promise<HealthResponse> {
+async function fetchAuthHealth(ctx: ToolContext<SupabaseProvider>): Promise<HealthResponse> {
   try {
-    return await ctx.supabase.get<HealthResponse>("/auth/health", {});
+    return await ctx.provider.supabase.get<HealthResponse>("/auth/health", {});
   } catch {
     return { version: null, name: null, description: null };
   }
 }
 
 async function fetchAuthConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   projectRef: string,
 ): Promise<AuthConfigResponse> {
-  return ctx.supabase.get<AuthConfigResponse>(
+  return ctx.provider.supabase.get<AuthConfigResponse>(
     `/v1/projects/${projectRef}/config/auth`,
     {},
   );
 }
 
 async function fetchAuditLogs(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   perPage: number,
 ): Promise<AuditLogResponse> {
   const queryParams: Record<string, string> = {
     page: "1",
     per_page: String(perPage),
   };
-  return ctx.supabase.get<AuditLogResponse>("/auth/admin/audit", queryParams);
+  return ctx.provider.supabase.get<AuditLogResponse>("/auth/admin/audit", queryParams);
 }
 
 // ─── Derive helpers ──────────────────────────────────────────────
@@ -140,7 +142,7 @@ function computeDriftSummary(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const authConfigDriftCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const authConfigDriftCheckHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as AuthConfigDriftCheckParams;
   const perPage = params.per_page ?? 50;
 

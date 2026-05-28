@@ -1,6 +1,8 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import type { PaginationInfo } from "../../types/index.js";
 import { UserMfaProfileInput } from "./schema.js";
 import type {
@@ -18,8 +20,8 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 // Uses GoTrue Admin API: GET /admin/users, GET /admin/users/{id}, GET /admin/users/{id}/factors
 
-function requireGotrue(ctx: ToolContext): void {
-  if (!ctx.gotrue) {
+function requireGotrue(ctx: ToolContext<SupabaseProvider>): void {
+  if (!ctx.provider.gotrue) {
     throw noDataError(
       "AuthUsers",
       "MFA profile requires the GoTrue Admin API. Set SUPABASE_PROJECT_REF and SUPABASE_SERVICE_ROLE_KEY environment variables.",
@@ -28,7 +30,7 @@ function requireGotrue(ctx: ToolContext): void {
 }
 
 async function fetchAuthUsers(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: UserMfaProfileParams,
 ): Promise<AuthUsersResponse> {
   requireGotrue(ctx);
@@ -37,7 +39,7 @@ async function fetchAuthUsers(
     per_page: String(params.per_page ?? 50),
   };
   // GoTrue /admin/users returns { users: [...], aud: "..." } without a total field
-  const raw = await ctx.gotrue!.get<{ users: AuthUserBase[]; aud?: string }>(
+  const raw = await ctx.provider.gotrue!.get<{ users: AuthUserBase[]; aud?: string }>(
     "/admin/users",
     queryParams,
   );
@@ -48,24 +50,24 @@ async function fetchAuthUsers(
 }
 
 async function fetchAuthUserDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   userId: string,
 ): Promise<AuthUserDetail | null> {
   requireGotrue(ctx);
   try {
-    return await ctx.gotrue!.get<AuthUserDetail>(`/admin/users/${userId}`);
+    return await ctx.provider.gotrue!.get<AuthUserDetail>(`/admin/users/${userId}`);
   } catch {
     return null;
   }
 }
 
 async function fetchUserFactors(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   userId: string,
 ): Promise<MfaFactor[]> {
   requireGotrue(ctx);
   try {
-    return await ctx.gotrue!.get<MfaFactor[]>(`/admin/users/${userId}/factors`);
+    return await ctx.provider.gotrue!.get<MfaFactor[]>(`/admin/users/${userId}/factors`);
   } catch {
     return [];
   }
@@ -157,7 +159,7 @@ function formatAuditSection(
 // ─── Mode handlers ────────────────────────────────────────────────
 
 async function handleIndividualMode(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: UserMfaProfileParams,
   targetUser: AuthUserBase,
 ): Promise<{ content: string; hints: string[]; pagination?: PaginationInfo }> {
@@ -192,7 +194,7 @@ async function handleIndividualMode(
 }
 
 async function handleAuditMode(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   targetUsers: AuthUserBase[],
 ): Promise<{ content: string; hints: string[]; pagination?: PaginationInfo }> {
   const budget = getTokenBudget("concise");
@@ -249,7 +251,7 @@ async function handleAuditMode(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const userMfaProfileHandler: ToolHandler = async (rawParams, ctx) => {
+export const userMfaProfileHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as UserMfaProfileParams;
   const isIndividual = Boolean(params.user_id || params.email);
 

@@ -1,6 +1,8 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { TpaDecommissionSafetyCheckInput } from "./schema.js";
 import type {
   TpaDecommissionSafetyCheckParams,
@@ -24,11 +26,11 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchThirdPartyAuth(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string; tpa_id: string },
 ): Promise<ThirdPartyAuthRecord> {
   try {
-    return await ctx.supabase.get<ThirdPartyAuthRecord>(
+    return await ctx.provider.supabase.get<ThirdPartyAuthRecord>(
       `/v1/projects/${params.project_ref}/config/auth/third-party-auth/${params.tpa_id}`,
     );
   } catch (err: unknown) {
@@ -41,17 +43,17 @@ async function fetchThirdPartyAuth(
 }
 
 async function fetchThirdPartyAuthList(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string },
 ): Promise<ThirdPartyAuthListRaw> {
-  return ctx.supabase.get<ThirdPartyAuthListRaw>(
+  return ctx.provider.supabase.get<ThirdPartyAuthListRaw>(
     `/v1/projects/${params.project_ref}/config/auth/third-party-auth`,
   );
 }
 
 // NOTE: /auth/settings is a GoTrue endpoint, not available via Management API.
 // Auth settings are fetched as an enrichment call (c3) and gracefully degrade to null.
-async function fetchAuthSettings(_ctx: ToolContext): Promise<AuthSettingsResponse> {
+async function fetchAuthSettings(_ctx: ToolContext<SupabaseProvider>): Promise<AuthSettingsResponse> {
   // GoTrue auth settings are not available via the Management API (api.supabase.com).
   // The handler already handles null/failed c3 gracefully via extractAuthMethods.
   throw new Error("Auth settings require the GoTrue API (not available via Management API token)");
@@ -265,7 +267,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const tpaDecommissionSafetyCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const tpaDecommissionSafetyCheckHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as TpaDecommissionSafetyCheckParams;
 
   // Step 1: Fetch data

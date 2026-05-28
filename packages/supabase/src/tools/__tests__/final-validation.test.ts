@@ -19,9 +19,10 @@
 
 import { describe, it, expect, beforeAll } from "vitest";
 import * as fc from "fast-check";
-import { SupabaseManagementClient } from "../../supabase/client.js";
-import { GoTrueAdminClient } from "../../supabase/gotrue-client.js";
-import type { ToolContext } from "../../server.js";
+import { SupabaseManagementClient } from "../../adapter/client.js";
+import { GoTrueAdminClient } from "../../adapter/gotrue.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 // ─── Handler imports ─────────────────────────────────────────────
@@ -66,7 +67,7 @@ const ORG_ID = "qeonjernavukvhcfizlc";
 
 // ─── Shared context builder ─────────────────────────────────────
 
-let ctx: ToolContext;
+let ctx: ToolContext<SupabaseProvider>;
 
 beforeAll(() => {
   if (!SB_KEY) throw new Error("SUPABASE_API_KEY env var is required");
@@ -82,17 +83,15 @@ beforeAll(() => {
   }
 
   ctx = {
-    supabase,
-    gotrue,
-    user: { id: "final-validation", tier: "enterprise", supabaseToken: SB_KEY },
-  };
+    provider: { supabase, gotrue },
+  } as unknown as ToolContext<SupabaseProvider>;
 });
 
 // ─── Property-based test tool registry ──────────────────────────
 
 interface PBTool {
   name: string;
-  handler: (params: Record<string, unknown>, ctx: ToolContext) => Promise<{ content: string; hints: string[] }>;
+  handler: (params: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>) => Promise<{ content: string; hints: string[] }>;
   validParams: Record<string, unknown>;
 }
 

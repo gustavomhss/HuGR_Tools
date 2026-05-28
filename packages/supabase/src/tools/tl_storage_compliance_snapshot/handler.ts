@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { StorageComplianceSnapshotInput } from "./schema.js";
 import type {
   StorageComplianceSnapshotParams,
@@ -13,19 +15,19 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchStorageConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string },
 ): Promise<StorageConfigResponse> {
-  return ctx.supabase.get<StorageConfigResponse>(
+  return ctx.provider.supabase.get<StorageConfigResponse>(
     `/v1/projects/${params.project_ref}/config/storage`,
   );
 }
 
 async function fetchBuckets(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string },
 ): Promise<BucketResponse[]> {
-  return ctx.supabase.get<BucketResponse[]>(
+  return ctx.provider.supabase.get<BucketResponse[]>(
     `/v1/projects/${params.project_ref}/storage/buckets`,
   );
 }
@@ -119,7 +121,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const storageComplianceSnapshotHandler: ToolHandler = async (rawParams, ctx) => {
+export const storageComplianceSnapshotHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as StorageComplianceSnapshotParams;
 
   // Step 1: Fetch (parallel — c1 CRITICAL, c2 ENRICHMENT)

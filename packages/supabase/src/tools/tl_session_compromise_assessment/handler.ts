@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { SessionCompromiseAssessmentInput } from "./schema.js";
 import type {
   SessionCompromiseAssessmentParams,
@@ -14,8 +16,8 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 // Uses GoTrue Admin API: GET /admin/users, GET /admin/users/{id}
 
-function requireGotrue(ctx: ToolContext): void {
-  if (!ctx.gotrue) {
+function requireGotrue(ctx: ToolContext<SupabaseProvider>): void {
+  if (!ctx.provider.gotrue) {
     throw noDataError(
       "AuthUsers",
       "Session compromise assessment requires the GoTrue Admin API. Set SUPABASE_PROJECT_REF and SUPABASE_SERVICE_ROLE_KEY environment variables.",
@@ -24,12 +26,12 @@ function requireGotrue(ctx: ToolContext): void {
 }
 
 async function fetchAuthUsers(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   _params: SessionCompromiseAssessmentParams,
 ): Promise<AuthUserListResponse> {
   requireGotrue(ctx);
   // GoTrue /admin/users returns { users: [...], aud: "..." }
-  const raw = await ctx.gotrue!.get<{ users: AuthUserProfile[]; aud?: string }>(
+  const raw = await ctx.provider.gotrue!.get<{ users: AuthUserProfile[]; aud?: string }>(
     "/admin/users",
     { page: "1", per_page: "50" },
   );
@@ -49,14 +51,14 @@ async function fetchAuthUsers(
 }
 
 async function fetchAuthUserProfile(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   userId: string,
 ): Promise<AuthUserProfile> {
   requireGotrue(ctx);
-  return ctx.gotrue!.get<AuthUserProfile>(`/admin/users/${userId}`);
+  return ctx.provider.gotrue!.get<AuthUserProfile>(`/admin/users/${userId}`);
 }
 
-async function fetchOAuthGrants(_ctx: ToolContext): Promise<OAuthGrantRaw[]> {
+async function fetchOAuthGrants(_ctx: ToolContext<SupabaseProvider>): Promise<OAuthGrantRaw[]> {
   // OAuth grants are not available via GoTrue Admin API — they are per-user session data
   // not exposed through any admin endpoint. Return empty array (graceful degradation).
   return [];
@@ -164,7 +166,7 @@ function buildIndicatorsSection(indicators: string[]): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const sessionCompromiseAssessmentHandler: ToolHandler = async (rawParams, ctx) => {
+export const sessionCompromiseAssessmentHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as SessionCompromiseAssessmentParams;
 
   // Step 1: Fetch c1 — list users, filter to target user (t1)

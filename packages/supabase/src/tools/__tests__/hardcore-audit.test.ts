@@ -18,9 +18,10 @@
  */
 
 import { describe, it, expect, beforeAll } from "vitest";
-import { SupabaseManagementClient } from "../../supabase/client.js";
-import { GoTrueAdminClient } from "../../supabase/gotrue-client.js";
-import type { ToolContext } from "../../server.js";
+import { SupabaseManagementClient } from "../../adapter/client.js";
+import { GoTrueAdminClient } from "../../adapter/gotrue.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 // ─── Handler imports (all 28 working tools) ─────────────────────
@@ -65,7 +66,7 @@ const REAL_USER_EMAIL = "testuser1@hugr-validation.dev";
 
 // ─── Shared context builder ─────────────────────────────────────
 
-let ctx: ToolContext;
+let ctx: ToolContext<SupabaseProvider>;
 
 beforeAll(() => {
   if (!SB_API_KEY) throw new Error("SUPABASE_API_KEY env var is required");
@@ -81,10 +82,8 @@ beforeAll(() => {
   }
 
   ctx = {
-    supabase,
-    gotrue,
-    user: { id: "audit-test", tier: "enterprise", supabaseToken: SB_API_KEY },
-  };
+    provider: { supabase, gotrue },
+  } as unknown as ToolContext<SupabaseProvider>;
 });
 
 // ─── Tool registry for iteration ────────────────────────────────
@@ -191,7 +190,7 @@ describe("SECTION 1: CONTRACT TESTING", { timeout: 60_000 }, () => {
   describe("tl_api_key_inspector — cross-validate with /v1/projects/{ref}/api-keys", () => {
     it("tool output contains all API keys returned by direct API call", async () => {
       // Direct API call
-      const directKeys = await ctx.supabase.get<Array<{ name: string; type: string; prefix: string }>>(
+      const directKeys = await ctx.provider.supabase.get<Array<{ name: string; type: string; prefix: string }>>(
         `/v1/projects/${PROJECT_REF}/api-keys`,
       );
 
@@ -214,7 +213,7 @@ describe("SECTION 1: CONTRACT TESTING", { timeout: 60_000 }, () => {
 
   describe("tl_ssl_policy_check — cross-validate with /v1/projects/{ref}/ssl-enforcement", () => {
     it("tool output matches direct SSL enforcement state", async () => {
-      const directSsl = await ctx.supabase.get<{ enforced?: boolean }>(
+      const directSsl = await ctx.provider.supabase.get<{ enforced?: boolean }>(
         `/v1/projects/${PROJECT_REF}/ssl-enforcement`,
       );
       const result = await sslPolicyCheckHandler({ project_ref: PROJECT_REF }, ctx);
@@ -233,10 +232,10 @@ describe("SECTION 1: CONTRACT TESTING", { timeout: 60_000 }, () => {
   describe("tl_service_config_read — cross-validate PostgREST + Realtime config", () => {
     it("tool output contains PostgREST and Realtime configuration data", async () => {
       const [postgrest, realtime] = await Promise.all([
-        ctx.supabase.get<{ db_schema?: string; max_rows?: number }>(
+        ctx.provider.supabase.get<{ db_schema?: string; max_rows?: number }>(
           `/v1/projects/${PROJECT_REF}/postgrest`,
         ),
-        ctx.supabase.get<{ enabled?: boolean }>(
+        ctx.provider.supabase.get<{ enabled?: boolean }>(
           `/v1/projects/${PROJECT_REF}/config/realtime`,
         ),
       ]);
@@ -267,7 +266,7 @@ describe("SECTION 1: CONTRACT TESTING", { timeout: 60_000 }, () => {
 
   describe("tl_secret_inventory — cross-validate with /v1/projects/{ref}/secrets", () => {
     it("tool output reflects secrets from direct API call", async () => {
-      const directSecrets = await ctx.supabase.get<Array<{ name: string }>>(
+      const directSecrets = await ctx.provider.supabase.get<Array<{ name: string }>>(
         `/v1/projects/${PROJECT_REF}/secrets`,
       );
       const result = await secretInventoryHandler({ ref: PROJECT_REF }, ctx);
@@ -504,11 +503,11 @@ describe("SECTION 1: CONTRACT TESTING", { timeout: 60_000 }, () => {
 
   describe("tl_user_profile_lookup — cross-validate with GoTrue /admin/users/{id}", () => {
     it("tool output matches direct GoTrue user lookup", async () => {
-      if (!ctx.gotrue) {
+      if (!ctx.provider.gotrue) {
         console.warn("SKIP: GoTrue not configured");
         return;
       }
-      const directUser = await ctx.gotrue.get<{ id: string; email?: string; role?: string }>(
+      const directUser = await ctx.provider.gotrue.get<{ id: string; email?: string; role?: string }>(
         `/admin/users/${REAL_USER_ID}`,
       );
       const result = await userProfileLookupHandler({ user_id: REAL_USER_ID }, ctx);
@@ -525,7 +524,7 @@ describe("SECTION 1: CONTRACT TESTING", { timeout: 60_000 }, () => {
 
   describe("tl_user_mfa_profile — verify MFA audit mode", () => {
     it("returns MFA profile audit content", async () => {
-      if (!ctx.gotrue) {
+      if (!ctx.provider.gotrue) {
         console.warn("SKIP: GoTrue not configured");
         return;
       }
@@ -540,7 +539,7 @@ describe("SECTION 1: CONTRACT TESTING", { timeout: 60_000 }, () => {
 
   describe("tl_session_compromise_assessment — verify session analysis", () => {
     it("returns compromise assessment for known user", async () => {
-      if (!ctx.gotrue) {
+      if (!ctx.provider.gotrue) {
         console.warn("SKIP: GoTrue not configured");
         return;
       }
@@ -557,7 +556,7 @@ describe("SECTION 1: CONTRACT TESTING", { timeout: 60_000 }, () => {
   // Phantom data check: no tool should fabricate data not from the API
   describe("phantom data guard — API key inspector output has no extra keys", () => {
     it("output key count matches API response key count", async () => {
-      const directKeys = await ctx.supabase.get<Array<{ name: string }>>(
+      const directKeys = await ctx.provider.supabase.get<Array<{ name: string }>>(
         `/v1/projects/${PROJECT_REF}/api-keys`,
       );
       const result = await apiKeyInspectorHandler({ project_ref: PROJECT_REF }, ctx);

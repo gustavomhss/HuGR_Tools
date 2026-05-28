@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { JitAccessReviewInput } from "./schema.js";
 import type {
   JitAccessReviewParams,
@@ -26,10 +28,10 @@ const AUTH_USER_FALLBACK: AuthUserData = {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchJitGrants(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string },
 ): Promise<DatabaseJitAccessGrant[]> {
-  const raw = await ctx.supabase.get<
+  const raw = await ctx.provider.supabase.get<
     | DatabaseJitAccessGrant[]
     | { items: DatabaseJitAccessGrant[] }
     | { grants: DatabaseJitAccessGrant[] }
@@ -56,10 +58,10 @@ async function fetchJitGrants(
 }
 
 async function fetchAuthUser(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   userId: string,
 ): Promise<AuthUserData> {
-  return ctx.supabase.get<AuthUserData>(`/auth/admin/users/${userId}`);
+  return ctx.provider.supabase.get<AuthUserData>(`/auth/admin/users/${userId}`);
 }
 
 // ─── Derive helpers ──────────────────────────────────────────────
@@ -84,7 +86,7 @@ function deriveEnrichedGrants(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const jitAccessReviewHandler: ToolHandler = async (rawParams, ctx) => {
+export const jitAccessReviewHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as JitAccessReviewParams;
 
   // ── Step 1: Fetch JIT grants (CRITICAL) ────────────────────────

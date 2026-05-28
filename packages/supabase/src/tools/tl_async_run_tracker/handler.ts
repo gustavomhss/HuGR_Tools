@@ -1,6 +1,8 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { AsyncRunTrackerInput } from "./schema.js";
 import type {
   AsyncRunTrackerParams,
@@ -26,51 +28,51 @@ interface StallAnalysis {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchActionRuns(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { ref: string },
 ): Promise<ActionRunSummary[]> {
-  return ctx.supabase.get<ActionRunSummary[]>(`/v1/projects/${params.ref}/actions`, {});
+  return ctx.provider.supabase.get<ActionRunSummary[]>(`/v1/projects/${params.ref}/actions`, {});
 }
 
 async function fetchActionRunDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { ref: string; run_id: string },
 ): Promise<ActionRunDetail> {
-  return ctx.supabase.get<ActionRunDetail>(
+  return ctx.provider.supabase.get<ActionRunDetail>(
     `/v1/projects/${params.ref}/actions/${params.run_id}`,
     {},
   );
 }
 
 async function fetchActionRunLogs(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { ref: string; run_id: string },
 ): Promise<LogEntry[]> {
-  return ctx.supabase.get<LogEntry[]>(
+  return ctx.provider.supabase.get<LogEntry[]>(
     `/v1/projects/${params.ref}/actions/${params.run_id}/logs`,
     {},
   );
 }
 
 async function fetchProject(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { ref: string },
 ): Promise<ProjectDetail | null> {
-  return ctx.supabase.get<ProjectDetail | null>(`/v1/projects/${params.ref}`, {});
+  return ctx.provider.supabase.get<ProjectDetail | null>(`/v1/projects/${params.ref}`, {});
 }
 
 async function fetchProjectHealth(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { ref: string },
 ): Promise<HealthService[]> {
-  return ctx.supabase.get<HealthService[]>(`/v1/projects/${params.ref}/health`, {});
+  return ctx.provider.supabase.get<HealthService[]>(`/v1/projects/${params.ref}/health`, {});
 }
 
 async function fetchBranch(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   branchId: string,
 ): Promise<BranchDetail | null> {
-  return ctx.supabase.get<BranchDetail | null>(`/v1/branches/${branchId}`, {});
+  return ctx.provider.supabase.get<BranchDetail | null>(`/v1/branches/${branchId}`, {});
 }
 
 // ─── Compute / Derive helpers ──────────────────────────────────────
@@ -235,7 +237,7 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const asyncRunTrackerHandler: ToolHandler = async (rawParams, ctx) => {
+export const asyncRunTrackerHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as AsyncRunTrackerParams;
 
   // Phase 1: parallel — c1 (CRITICAL) + c4/c5/c6 (enrichment/optional)

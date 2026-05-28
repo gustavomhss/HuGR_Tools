@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { ReplicaScaleReadinessInput } from "./schema.js";
 import type {
   ReplicaScaleReadinessParams,
@@ -13,26 +15,26 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchProject(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string },
 ): Promise<ProjectResponse> {
-  return ctx.supabase.get<ProjectResponse>(`/v1/projects/${params.project_ref}`);
+  return ctx.provider.supabase.get<ProjectResponse>(`/v1/projects/${params.project_ref}`);
 }
 
 async function fetchPgbouncerConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string },
 ): Promise<PgbouncerConfigResponse> {
-  return ctx.supabase.get<PgbouncerConfigResponse>(
+  return ctx.provider.supabase.get<PgbouncerConfigResponse>(
     `/v1/projects/${params.project_ref}/config/database/pgbouncer`,
   );
 }
 
 async function fetchPostgresConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string },
 ): Promise<PostgresConfigResponse> {
-  return ctx.supabase.get<PostgresConfigResponse>(
+  return ctx.provider.supabase.get<PostgresConfigResponse>(
     `/v1/projects/${params.project_ref}/config/database/postgres`,
   );
 }
@@ -119,7 +121,7 @@ function formatPrerequisitesTable(prerequisites: Prerequisite[]): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const replicaScaleReadinessHandler: ToolHandler = async (rawParams, ctx) => {
+export const replicaScaleReadinessHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as ReplicaScaleReadinessParams;
 
   // Step 1: Fetch c1 (CRITICAL — must succeed before c2/c3)

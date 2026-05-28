@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { OauthChainInvestigationInput } from "./schema.js";
 import type { OauthChainInvestigationParams } from "./types.js";
 import type {
@@ -15,8 +17,8 @@ import { noDataError } from "../../formatter/errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-function requireGotrue(ctx: ToolContext): void {
-  if (!ctx.gotrue) {
+function requireGotrue(ctx: ToolContext<SupabaseProvider>): void {
+  if (!ctx.provider.gotrue) {
     throw noDataError(
       "OAuthToken",
       "OAuth chain investigation requires the GoTrue Admin API. Set SUPABASE_PROJECT_REF and SUPABASE_SERVICE_ROLE_KEY environment variables.",
@@ -25,27 +27,27 @@ function requireGotrue(ctx: ToolContext): void {
 }
 
 async function fetchAuthUser(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { user_id: string },
 ): Promise<AuthUserResponse> {
   requireGotrue(ctx);
-  return ctx.gotrue!.get<AuthUserResponse>(`/admin/users/${params.user_id}`);
+  return ctx.provider.gotrue!.get<AuthUserResponse>(`/admin/users/${params.user_id}`);
 }
 
-async function fetchOAuthGrants(ctx: ToolContext): Promise<OAuthGrantResponse[]> {
+async function fetchOAuthGrants(ctx: ToolContext<SupabaseProvider>): Promise<OAuthGrantResponse[]> {
   // OAuth grants are per-user session data, not available via admin endpoint.
   // Return empty array for graceful degradation.
   return [];
 }
 
-async function fetchOAuthClients(ctx: ToolContext): Promise<OAuthClientResponse[]> {
+async function fetchOAuthClients(ctx: ToolContext<SupabaseProvider>): Promise<OAuthClientResponse[]> {
   // OAuth clients are not exposed via standard GoTrue admin API.
   // Return empty array for graceful degradation.
   return [];
 }
 
 async function fetchOAuthAuthorization(
-  _ctx: ToolContext,
+  _ctx: ToolContext<SupabaseProvider>,
   _authorizationId: string,
 ): Promise<OAuthAuthorizationResponse> {
   // Authorization details are not exposed via GoTrue admin API.
@@ -191,7 +193,7 @@ function formatSummarySection(summary: ChainSummary): string {
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const oauthChainInvestigationHandler: ToolHandler = async (rawParams, ctx) => {
+export const oauthChainInvestigationHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as OauthChainInvestigationParams;
 
   // Step 1: Fetch c1 — CRITICAL, must succeed before parallel calls

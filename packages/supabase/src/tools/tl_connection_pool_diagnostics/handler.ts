@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { ConnectionPoolDiagnosticsInput } from "./schema.js";
 import type {
   ConnectionPoolDiagnosticsParams,
@@ -13,26 +15,26 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchProject(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string },
 ): Promise<ProjectInfo> {
-  return ctx.supabase.get<ProjectInfo>(`/v1/projects/${params.project_ref}`);
+  return ctx.provider.supabase.get<ProjectInfo>(`/v1/projects/${params.project_ref}`);
 }
 
 async function fetchPgbouncerConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string },
 ): Promise<PgBouncerConfig> {
-  return ctx.supabase.get<PgBouncerConfig>(
+  return ctx.provider.supabase.get<PgBouncerConfig>(
     `/v1/projects/${params.project_ref}/config/database/pgbouncer`,
   );
 }
 
 async function fetchPoolerConfig(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string },
 ): Promise<PoolerConfig> {
-  return ctx.supabase.get<PoolerConfig>(
+  return ctx.provider.supabase.get<PoolerConfig>(
     `/v1/projects/${params.project_ref}/config/database/pooler`,
   );
 }
@@ -108,7 +110,7 @@ function buildPoolConfigRows(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const connectionPoolDiagnosticsHandler: ToolHandler = async (rawParams, ctx) => {
+export const connectionPoolDiagnosticsHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as ConnectionPoolDiagnosticsParams;
 
   // ── Step 1: Fetch data ──────────────────────────────────────

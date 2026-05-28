@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { SslPolicyCheckInput } from "./schema.js";
 import type { SslPolicyCheckParams, SslEnforcementResponse, ComplianceState } from "./types.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -7,10 +9,10 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchSslEnforcement(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string },
 ): Promise<SslEnforcementResponse> {
-  return ctx.supabase.get<SslEnforcementResponse>(
+  return ctx.provider.supabase.get<SslEnforcementResponse>(
     `/v1/projects/${params.project_ref}/ssl-enforcement`,
   );
 }
@@ -34,7 +36,7 @@ function computeComplianceState(enforced: boolean): ComplianceState {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const sslPolicyCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const sslPolicyCheckHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as SslPolicyCheckParams;
 
   // ── Step 1: Fetch data ──────────────────────────────────────

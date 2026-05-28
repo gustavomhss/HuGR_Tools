@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { EdgeDeployReadinessInput } from "./schema.js";
 import type {
   EdgeDeployReadinessParams,
@@ -13,25 +15,25 @@ import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "..
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchFunctions(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: EdgeDeployReadinessParams,
 ): Promise<EdgeFunctionItem[]> {
-  return ctx.supabase.get<EdgeFunctionItem[]>(`/v1/projects/${params.ref}/functions`);
+  return ctx.provider.supabase.get<EdgeFunctionItem[]>(`/v1/projects/${params.ref}/functions`);
 }
 
 async function fetchFunction(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   ref: string,
   functionSlug: string,
 ): Promise<EdgeFunctionDetail> {
-  return ctx.supabase.get<EdgeFunctionDetail>(`/v1/projects/${ref}/functions/${functionSlug}`);
+  return ctx.provider.supabase.get<EdgeFunctionDetail>(`/v1/projects/${ref}/functions/${functionSlug}`);
 }
 
 async function fetchSecrets(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: EdgeDeployReadinessParams,
 ): Promise<SecretItem[]> {
-  return ctx.supabase.get<SecretItem[]>(`/v1/projects/${params.ref}/secrets`);
+  return ctx.provider.supabase.get<SecretItem[]>(`/v1/projects/${params.ref}/secrets`);
 }
 
 // ─── Compute helpers ─────────────────────────────────────────────
@@ -110,7 +112,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const edgeDeployReadinessHandler: ToolHandler = async (rawParams, ctx) => {
+export const edgeDeployReadinessHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as EdgeDeployReadinessParams;
 
   // Step 1: Fetch — c1 + c3 always; c2 only in mode 1

@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { OidcProviderMigrationInput } from "./schema.js";
 import type {
   OidcProviderMigrationParams,
@@ -17,8 +19,8 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 // Uses GoTrue Admin API: GET /admin/custom-providers
 
-function requireGotrue(ctx: ToolContext): void {
-  if (!ctx.gotrue) {
+function requireGotrue(ctx: ToolContext<SupabaseProvider>): void {
+  if (!ctx.provider.gotrue) {
     throw noDataError(
       "CustomOAuthProviders",
       "OIDC provider migration requires the GoTrue Admin API. Set SUPABASE_PROJECT_REF and SUPABASE_SERVICE_ROLE_KEY environment variables.",
@@ -26,33 +28,33 @@ function requireGotrue(ctx: ToolContext): void {
   }
 }
 
-async function fetchCustomProviders(ctx: ToolContext): Promise<unknown> {
+async function fetchCustomProviders(ctx: ToolContext<SupabaseProvider>): Promise<unknown> {
   requireGotrue(ctx);
   // GoTrue /admin/custom-providers returns { providers: [...] }
-  return ctx.gotrue!.get<unknown>("/admin/custom-providers");
+  return ctx.provider.gotrue!.get<unknown>("/admin/custom-providers");
 }
 
 async function fetchCustomProviderDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   identifier: string,
 ): Promise<CustomOAuthProviderDetail> {
   requireGotrue(ctx);
-  return ctx.gotrue!.get<CustomOAuthProviderDetail>(`/admin/custom-providers/${identifier}`);
+  return ctx.provider.gotrue!.get<CustomOAuthProviderDetail>(`/admin/custom-providers/${identifier}`);
 }
 
-async function fetchSsoProviders(ctx: ToolContext, projectRef: string): Promise<unknown> {
-  return ctx.supabase.get<unknown>(
+async function fetchSsoProviders(ctx: ToolContext<SupabaseProvider>, projectRef: string): Promise<unknown> {
+  return ctx.provider.supabase.get<unknown>(
     `/v1/projects/${projectRef}/config/auth/sso/providers`,
   );
 }
 
 async function fetchSsoProviderDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   projectRef: string,
   providerId: string,
 ): Promise<SsoProviderDetail | null> {
   try {
-    return await ctx.supabase.get<SsoProviderDetail>(
+    return await ctx.provider.supabase.get<SsoProviderDetail>(
       `/v1/projects/${projectRef}/config/auth/sso/providers/${providerId}`,
     );
   } catch {
@@ -237,7 +239,7 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const oidcProviderMigrationHandler: ToolHandler = async (rawParams, ctx) => {
+export const oidcProviderMigrationHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as OidcProviderMigrationParams;
 
   // Step 1: c1 — List CustomOAuthProviders

@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { ApiKeyInspectorInput } from "./schema.js";
 import type { ApiKeyInspectorParams, ApiKeyItem } from "./types.js";
 import {
@@ -11,10 +13,10 @@ import {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchApiKeys(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   params: { project_ref: string },
 ): Promise<ApiKeyItem[]> {
-  return ctx.supabase.get<ApiKeyItem[]>(
+  return ctx.provider.supabase.get<ApiKeyItem[]>(
     `/v1/projects/${params.project_ref}/api-keys`,
     {},
   );
@@ -22,7 +24,7 @@ async function fetchApiKeys(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const apiKeyInspectorHandler: ToolHandler = async (rawParams, ctx) => {
+export const apiKeyInspectorHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as ApiKeyInspectorParams;
 
   // ── Step 1: Fetch ───────────────────────────────────────────

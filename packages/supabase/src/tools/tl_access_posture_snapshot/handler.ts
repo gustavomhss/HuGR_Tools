@@ -1,4 +1,6 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import type { ToolResult } from "../../types/index.js";
+import type { SupabaseProvider } from "../../adapter/client.js";
 import { AccessPostureSnapshotInput } from "./schema.js";
 import type {
   AccessPostureSnapshotParams,
@@ -12,24 +14,24 @@ import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "..
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-async function fetchApiKeys(ctx: ToolContext, ref: string): Promise<ApiKey[]> {
-  return ctx.supabase.get<ApiKey[]>(`/v1/projects/${ref}/api-keys`);
+async function fetchApiKeys(ctx: ToolContext<SupabaseProvider>, ref: string): Promise<ApiKey[]> {
+  return ctx.provider.supabase.get<ApiKey[]>(`/v1/projects/${ref}/api-keys`);
 }
 
 async function fetchNetworkRestrictions(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   ref: string,
 ): Promise<NetworkRestrictionResponse> {
-  return ctx.supabase.get<NetworkRestrictionResponse>(
+  return ctx.provider.supabase.get<NetworkRestrictionResponse>(
     `/v1/projects/${ref}/network-restrictions`,
   );
 }
 
 async function fetchSslEnforcement(
-  ctx: ToolContext,
+  ctx: ToolContext<SupabaseProvider>,
   ref: string,
 ): Promise<SslEnforcementResponse> {
-  return ctx.supabase.get<SslEnforcementResponse>(
+  return ctx.provider.supabase.get<SslEnforcementResponse>(
     `/v1/projects/${ref}/ssl-enforcement`,
   );
 }
@@ -57,7 +59,7 @@ function deriveSslPolicy(sslData: SslEnforcementResponse): SslPolicy {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const accessPostureSnapshotHandler: ToolHandler = async (rawParams, ctx) => {
+export const accessPostureSnapshotHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as AccessPostureSnapshotParams;
 
   // ── Step 1: Fetch (Tier B — Promise.allSettled) ─────────────
