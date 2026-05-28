@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-service-catalog", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       cloudformation: { send: vi.fn() },
       servicecatalog: { send: vi.fn() },
       support: { send: vi.fn() },
@@ -23,7 +23,7 @@ describe("serviceCatalogPortfolioHandler", () => {
 
   it("lists all portfolios", async () => {
     const ctx = makeCtx();
-    ctx.aws.servicecatalog.send.mockResolvedValueOnce({
+    ctx.provider.servicecatalog.send.mockResolvedValueOnce({
       PortfolioDetails: [
         { Id: "port-001", DisplayName: "Infrastructure", ProviderName: "Platform Team", CreatedTime: new Date("2026-01-01"), Description: "Core infrastructure products" },
         { Id: "port-002", DisplayName: "Applications", ProviderName: "App Team", CreatedTime: new Date("2026-02-01"), Description: "Application templates" },
@@ -39,7 +39,7 @@ describe("serviceCatalogPortfolioHandler", () => {
 
   it("lists products in a specific portfolio", async () => {
     const ctx = makeCtx();
-    ctx.aws.servicecatalog.send.mockResolvedValueOnce({
+    ctx.provider.servicecatalog.send.mockResolvedValueOnce({
       ProductViewDetails: [
         { ProductViewSummary: { ProductId: "prod-001", Name: "VPC Template", Type: "CLOUD_FORMATION_TEMPLATE", Owner: "Platform", Distributor: "Internal" } },
         { ProductViewSummary: { ProductId: "prod-002", Name: "ECS Cluster", Type: "CLOUD_FORMATION_TEMPLATE", Owner: "Platform", Distributor: "Internal" } },
@@ -53,14 +53,14 @@ describe("serviceCatalogPortfolioHandler", () => {
 
   it("throws noDataError when no portfolios", async () => {
     const ctx = makeCtx();
-    ctx.aws.servicecatalog.send.mockResolvedValueOnce({ PortfolioDetails: [] });
+    ctx.provider.servicecatalog.send.mockResolvedValueOnce({ PortfolioDetails: [] });
 
     await expect(serviceCatalogPortfolioHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("throws noDataError when no products in portfolio", async () => {
     const ctx = makeCtx();
-    ctx.aws.servicecatalog.send.mockResolvedValueOnce({ ProductViewDetails: [] });
+    ctx.provider.servicecatalog.send.mockResolvedValueOnce({ ProductViewDetails: [] });
 
     await expect(serviceCatalogPortfolioHandler({ portfolio_id: "port-empty" }, ctx)).rejects.toThrow("No data found");
   });

@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-cloudformation", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       cloudformation: { send: vi.fn() },
       servicecatalog: { send: vi.fn() },
       support: { send: vi.fn() },
@@ -23,7 +23,7 @@ describe("changesetReviewHandler", () => {
 
   it("lists changesets for a stack", async () => {
     const ctx = makeCtx();
-    ctx.aws.cloudformation.send.mockResolvedValueOnce({
+    ctx.provider.cloudformation.send.mockResolvedValueOnce({
       Summaries: [
         { ChangeSetName: "deploy-v2", Status: "CREATE_COMPLETE", ExecutionStatus: "AVAILABLE", CreationTime: new Date("2026-01-10"), Description: "Version 2 deploy" },
         { ChangeSetName: "rollback-v1", Status: "CREATE_COMPLETE", ExecutionStatus: "AVAILABLE", CreationTime: new Date("2026-01-08"), Description: "Rollback to v1" },
@@ -39,7 +39,7 @@ describe("changesetReviewHandler", () => {
 
   it("describes a specific changeset with changes", async () => {
     const ctx = makeCtx();
-    ctx.aws.cloudformation.send.mockResolvedValueOnce({
+    ctx.provider.cloudformation.send.mockResolvedValueOnce({
       ChangeSetName: "deploy-v2",
       Status: "CREATE_COMPLETE",
       ExecutionStatus: "AVAILABLE",
@@ -60,7 +60,7 @@ describe("changesetReviewHandler", () => {
 
   it("throws noDataError when no changesets found", async () => {
     const ctx = makeCtx();
-    ctx.aws.cloudformation.send.mockResolvedValueOnce({ Summaries: [] });
+    ctx.provider.cloudformation.send.mockResolvedValueOnce({ Summaries: [] });
 
     await expect(changesetReviewHandler({ stack_name: "my-stack" }, ctx)).rejects.toThrow("No data found");
   });

@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsManagementProvider } from "../../adapter/client.js";
 import type { ServiceCatalogPortfolioParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,13 +9,13 @@ import {
   SearchProductsAsAdminCommand,
 } from "@aws-sdk/client-service-catalog";
 
-export const serviceCatalogPortfolioHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ServiceCatalogPortfolioParams;
+export const serviceCatalogPortfolioHandler = async (rawParams: ServiceCatalogPortfolioParams, ctx: ToolContext<AwsManagementProvider>): Promise<ToolResult> => {
+  const params = rawParams;
   const sections: string[] = [];
 
   if (params.portfolio_id) {
     // List products in a specific portfolio
-    const productsResp = await ctx.aws.servicecatalog.send(
+    const productsResp = await ctx.provider.servicecatalog.send(
       new SearchProductsAsAdminCommand({
         PortfolioId: params.portfolio_id,
         PageSize: params.limit ?? 20,
@@ -57,7 +58,7 @@ export const serviceCatalogPortfolioHandler: ToolHandler = async (rawParams, ctx
     sections.push(formatCSV(headers, rows));
   } else {
     // List all portfolios
-    const listResp = await ctx.aws.servicecatalog.send(
+    const listResp = await ctx.provider.servicecatalog.send(
       new ListPortfoliosCommand({ PageSize: params.limit ?? 20 }),
     );
 

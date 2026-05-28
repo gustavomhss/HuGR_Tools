@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-support", () => ({
 
 function makeCtx() {
   return {
-    aws: {
+    provider: {
       cloudformation: { send: vi.fn() },
       servicecatalog: { send: vi.fn() },
       support: { send: vi.fn() },
@@ -23,7 +23,7 @@ describe("trustedAdvisorChecksHandler", () => {
 
   it("returns checks overview with category and status distribution", async () => {
     const ctx = makeCtx();
-    ctx.aws.support.send
+    ctx.provider.support.send
       // DescribeTrustedAdvisorChecks
       .mockResolvedValueOnce({
         checks: [
@@ -52,7 +52,7 @@ describe("trustedAdvisorChecksHandler", () => {
 
   it("shows cost savings information", async () => {
     const ctx = makeCtx();
-    ctx.aws.support.send
+    ctx.provider.support.send
       .mockResolvedValueOnce({
         checks: [
           { id: "chk-cost", name: "Idle RDS Instances", category: "cost_optimizing" },
@@ -70,7 +70,7 @@ describe("trustedAdvisorChecksHandler", () => {
 
   it("throws noDataError when no checks available", async () => {
     const ctx = makeCtx();
-    ctx.aws.support.send.mockResolvedValueOnce({ checks: [] });
+    ctx.provider.support.send.mockResolvedValueOnce({ checks: [] });
 
     await expect(trustedAdvisorChecksHandler({}, ctx)).rejects.toThrow("No data found");
   });
