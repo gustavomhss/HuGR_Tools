@@ -10,7 +10,7 @@ vi.mock("@aws-sdk/client-dynamodb", () => ({
 
 function makeCtx() {
   return {
-    aws: { send: vi.fn() },
+    provider: { send: vi.fn() },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -20,7 +20,7 @@ describe("ttlConfigurationAuditHandler", () => {
 
   it("audits TTL for a specific table", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ Table: { TableName: "users", ItemCount: 500 } })
       .mockResolvedValueOnce({ TimeToLiveDescription: { TimeToLiveStatus: "ENABLED", AttributeName: "ttl" } });
 
@@ -32,7 +32,7 @@ describe("ttlConfigurationAuditHandler", () => {
 
   it("audits all tables when no table_name provided", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ TableNames: ["t1"] })
       .mockResolvedValueOnce({ Table: { TableName: "t1", ItemCount: 100 } })
       .mockResolvedValueOnce({ TimeToLiveDescription: { TimeToLiveStatus: "DISABLED" } });

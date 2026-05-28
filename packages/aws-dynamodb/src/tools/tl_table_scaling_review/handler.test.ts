@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-dynamodb", () => ({
 
 function makeCtx() {
   return {
-    aws: { send: vi.fn() },
+    provider: { send: vi.fn() },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -18,7 +18,7 @@ describe("tableScalingReviewHandler", () => {
 
   it("reviews on-demand table scaling", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       Table: {
         TableName: "users", BillingModeSummary: { BillingMode: "PAY_PER_REQUEST" },
         ProvisionedThroughput: { ReadCapacityUnits: 0, WriteCapacityUnits: 0 },
@@ -34,7 +34,7 @@ describe("tableScalingReviewHandler", () => {
 
   it("reviews provisioned table scaling", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       Table: {
         TableName: "orders", BillingModeSummary: { BillingMode: "PROVISIONED" },
         ProvisionedThroughput: { ReadCapacityUnits: 100, WriteCapacityUnits: 50 },

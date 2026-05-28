@@ -1,5 +1,5 @@
-// AWS DynamoDB SDK client factory
-// Auth: AWS default credential chain (env vars, IAM role, SSO, etc.)
+// AWS DynamoDB adapter — factory function wrapping the AWS SDK DynamoDBClient.
+// Auth: AWS default credential chain (env vars, IAM role, SSO, etc.).
 // SDK handles retry, backoff, and credential rotation automatically.
 
 import { DynamoDBClient, type DynamoDBClientConfig } from "@aws-sdk/client-dynamodb";
@@ -34,7 +34,7 @@ export interface AwsClientConfig {
  *    - SSO credentials
  */
 export function createAwsClient(config?: AwsClientConfig): DynamoDBClient {
-  const region = config?.region ?? process.env.AWS_REGION ?? AWS_DEFAULT_REGION;
+  const region = config?.region ?? AWS_DEFAULT_REGION;
 
   const clientConfig: DynamoDBClientConfig = { region };
 

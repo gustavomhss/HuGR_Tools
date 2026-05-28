@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DynamoDBClient } from "../../adapter/client.js";
 import type { TtlConfigurationAuditParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -9,14 +10,17 @@ import {
   DescribeTimeToLiveCommand,
 } from "@aws-sdk/client-dynamodb";
 
-export const ttlConfigurationAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const ttlConfigurationAuditHandler = async (
+  rawParams: TtlConfigurationAuditParams,
+  ctx: ToolContext<DynamoDBClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as TtlConfigurationAuditParams;
 
   let tableNames: string[];
   if (params.table_name) {
     tableNames = [params.table_name];
   } else {
-    const listResp = await ctx.aws.send(new ListTablesCommand({ Limit: 100 }));
+    const listResp = await ctx.provider.send(new ListTablesCommand({ Limit: 100 }));
     tableNames = listResp.TableNames ?? [];
   }
 
@@ -27,8 +31,8 @@ export const ttlConfigurationAuditHandler: ToolHandler = async (rawParams, ctx) 
   const results = await Promise.allSettled(
     tableNames.map(async (name) => {
       const [tbl, ttl] = await Promise.all([
-        ctx.aws.send(new DescribeTableCommand({ TableName: name })),
-        ctx.aws.send(new DescribeTimeToLiveCommand({ TableName: name })),
+        ctx.provider.send(new DescribeTableCommand({ TableName: name })),
+        ctx.provider.send(new DescribeTimeToLiveCommand({ TableName: name })),
       ]);
       return { name, table: tbl.Table, ttl: ttl.TimeToLiveDescription };
     }),

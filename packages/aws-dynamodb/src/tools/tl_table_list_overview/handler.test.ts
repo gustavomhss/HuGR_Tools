@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-dynamodb", () => ({
 
 function makeCtx() {
   return {
-    aws: { send: vi.fn() },
+    provider: { send: vi.fn() },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("tableListOverviewHandler", () => {
 
   it("returns formatted table list for happy path", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ TableNames: ["users", "orders"] })
       .mockResolvedValueOnce({
         Table: {
@@ -47,7 +47,7 @@ describe("tableListOverviewHandler", () => {
 
   it("throws noDataError when no tables exist", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ TableNames: [] });
+    ctx.provider.send.mockResolvedValueOnce({ TableNames: [] });
 
     await expect(tableListOverviewHandler({}, ctx)).rejects.toThrow("No data found");
   });

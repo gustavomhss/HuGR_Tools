@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DynamoDBClient } from "../../adapter/client.js";
 import type { TableListOverviewParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,11 +9,14 @@ import {
   DescribeTableCommand,
 } from "@aws-sdk/client-dynamodb";
 
-export const tableListOverviewHandler: ToolHandler = async (rawParams, ctx) => {
+export const tableListOverviewHandler = async (
+  rawParams: TableListOverviewParams,
+  ctx: ToolContext<DynamoDBClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as TableListOverviewParams;
   const maxResults = params.limit ?? getMaxResults("detailed");
 
-  const listResp = await ctx.aws.send(new ListTablesCommand({ Limit: Math.min(maxResults, 100) }));
+  const listResp = await ctx.provider.send(new ListTablesCommand({ Limit: Math.min(maxResults, 100) }));
   const tableNames = listResp.TableNames ?? [];
 
   if (tableNames.length === 0) {
@@ -20,7 +24,7 @@ export const tableListOverviewHandler: ToolHandler = async (rawParams, ctx) => {
   }
 
   const describes = await Promise.allSettled(
-    tableNames.map((name) => ctx.aws.send(new DescribeTableCommand({ TableName: name }))),
+    tableNames.map((name) => ctx.provider.send(new DescribeTableCommand({ TableName: name }))),
   );
 
   const headers = ["Table", "Status", "Items", "Size", "BillingMode", "Class"];

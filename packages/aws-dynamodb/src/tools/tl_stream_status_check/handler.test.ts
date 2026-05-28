@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-dynamodb", () => ({
 
 function makeCtx() {
   return {
-    aws: { send: vi.fn() },
+    provider: { send: vi.fn() },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("streamStatusCheckHandler", () => {
 
   it("checks stream status for a specific table", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       Table: {
         TableName: "orders",
         StreamSpecification: { StreamEnabled: true, StreamViewType: "NEW_AND_OLD_IMAGES" },
@@ -36,7 +36,7 @@ describe("streamStatusCheckHandler", () => {
 
   it("lists all tables stream status", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ TableNames: ["t1"] })
       .mockResolvedValueOnce({
         Table: { TableName: "t1", StreamSpecification: { StreamEnabled: false } },

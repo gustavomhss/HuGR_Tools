@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DynamoDBClient } from "../../adapter/client.js";
 import type { TableHealthSnapshotParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -10,7 +11,10 @@ import {
   ListTagsOfResourceCommand,
 } from "@aws-sdk/client-dynamodb";
 
-export const tableHealthSnapshotHandler: ToolHandler = async (rawParams, ctx) => {
+export const tableHealthSnapshotHandler = async (
+  rawParams: TableHealthSnapshotParams,
+  ctx: ToolContext<DynamoDBClient>,
+): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "table_name");
   const params = rawParams as unknown as TableHealthSnapshotParams;
@@ -18,10 +22,10 @@ export const tableHealthSnapshotHandler: ToolHandler = async (rawParams, ctx) =>
   const tableName = params.table_name;
 
   const [rTable, rTtl, rBackup, rTags] = await Promise.allSettled([
-    ctx.aws.send(new DescribeTableCommand({ TableName: tableName })),
-    ctx.aws.send(new DescribeTimeToLiveCommand({ TableName: tableName })),
-    ctx.aws.send(new DescribeContinuousBackupsCommand({ TableName: tableName })),
-    ctx.aws.send(new ListTagsOfResourceCommand({ ResourceArn: tableName })),
+    ctx.provider.send(new DescribeTableCommand({ TableName: tableName })),
+    ctx.provider.send(new DescribeTimeToLiveCommand({ TableName: tableName })),
+    ctx.provider.send(new DescribeContinuousBackupsCommand({ TableName: tableName })),
+    ctx.provider.send(new ListTagsOfResourceCommand({ ResourceArn: tableName })),
   ]);
 
   if (rTable.status === "rejected") {

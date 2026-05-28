@@ -11,7 +11,7 @@ vi.mock("@aws-sdk/client-dynamodb", () => ({
 
 function makeCtx() {
   return {
-    aws: { send: vi.fn() },
+    provider: { send: vi.fn() },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -21,7 +21,7 @@ describe("tableHealthSnapshotHandler", () => {
 
   it("returns formatted health snapshot for happy path", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         Table: {
           TableName: "users", TableStatus: "ACTIVE", ItemCount: 1000,
@@ -53,7 +53,7 @@ describe("tableHealthSnapshotHandler", () => {
     const ctx = makeCtx();
     const err = new Error("Table not found");
     err.name = "ResourceNotFoundException";
-    ctx.aws.send.mockRejectedValueOnce(err);
+    ctx.provider.send.mockRejectedValueOnce(err);
 
     await expect(tableHealthSnapshotHandler({ table_name: "no-such" }, ctx))
       .rejects.toThrow("No data found");

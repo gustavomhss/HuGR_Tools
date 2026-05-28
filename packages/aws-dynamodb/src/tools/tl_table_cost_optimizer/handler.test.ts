@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-dynamodb", () => ({
 
 function makeCtx() {
   return {
-    aws: { send: vi.fn() },
+    provider: { send: vi.fn() },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("tableCostOptimizerHandler", () => {
 
   it("returns cost recommendations for provisioned table", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({
         Table: {
           TableName: "users", BillingModeSummary: { BillingMode: "PROVISIONED" },

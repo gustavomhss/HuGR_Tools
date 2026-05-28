@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-dynamodb", () => ({
 
 function makeCtx() {
   return {
-    aws: { send: vi.fn() },
+    provider: { send: vi.fn() },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("kinesisDestinationCheckHandler", () => {
 
   it("shows Kinesis destinations when configured", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ Table: { TableName: "events" } })
       .mockResolvedValueOnce({
         KinesisDataStreamDestinations: [{
@@ -36,7 +36,7 @@ describe("kinesisDestinationCheckHandler", () => {
 
   it("reports when no destinations configured", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ Table: { TableName: "users" } })
       .mockResolvedValueOnce({ KinesisDataStreamDestinations: [] });
 

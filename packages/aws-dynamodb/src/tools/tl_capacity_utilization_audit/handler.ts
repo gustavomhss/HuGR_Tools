@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DynamoDBClient } from "../../adapter/client.js";
 import type { CapacityUtilizationAuditParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,14 +9,17 @@ import {
   DescribeTableCommand,
 } from "@aws-sdk/client-dynamodb";
 
-export const capacityUtilizationAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const capacityUtilizationAuditHandler = async (
+  rawParams: CapacityUtilizationAuditParams,
+  ctx: ToolContext<DynamoDBClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as CapacityUtilizationAuditParams;
 
   let tableNames: string[];
   if (params.table_name) {
     tableNames = [params.table_name];
   } else {
-    const listResp = await ctx.aws.send(new ListTablesCommand({ Limit: 100 }));
+    const listResp = await ctx.provider.send(new ListTablesCommand({ Limit: 100 }));
     tableNames = listResp.TableNames ?? [];
   }
 
@@ -24,7 +28,7 @@ export const capacityUtilizationAuditHandler: ToolHandler = async (rawParams, ct
   }
 
   const describes = await Promise.allSettled(
-    tableNames.map((name) => ctx.aws.send(new DescribeTableCommand({ TableName: name }))),
+    tableNames.map((name) => ctx.provider.send(new DescribeTableCommand({ TableName: name }))),
   );
 
   const headers = ["Table", "BillingMode", "ReadCU", "WriteCU", "GSIs", "GSI_ReadCU", "GSI_WriteCU", "Recommendation"];

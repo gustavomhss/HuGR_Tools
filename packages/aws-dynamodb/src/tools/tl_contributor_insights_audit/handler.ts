@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DynamoDBClient } from "../../adapter/client.js";
 import type { ContributorInsightsAuditParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,12 +9,15 @@ import {
   DescribeContributorInsightsCommand,
 } from "@aws-sdk/client-dynamodb";
 
-export const contributorInsightsAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const contributorInsightsAuditHandler = async (
+  rawParams: ContributorInsightsAuditParams,
+  ctx: ToolContext<DynamoDBClient>,
+): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "table_name");
   const params = rawParams as unknown as ContributorInsightsAuditParams;
 
-  const tableResp = await ctx.aws.send(new DescribeTableCommand({ TableName: params.table_name })).catch((err: Error) => {
+  const tableResp = await ctx.provider.send(new DescribeTableCommand({ TableName: params.table_name })).catch((err: Error) => {
     if (err.name === "ResourceNotFoundException") throw noDataError(params.table_name, "DynamoDB tables");
     throw err;
   });
@@ -29,7 +33,7 @@ export const contributorInsightsAuditHandler: ToolHandler = async (rawParams, ct
 
   const results = await Promise.allSettled(
     targets.map((t) =>
-      ctx.aws.send(new DescribeContributorInsightsCommand({
+      ctx.provider.send(new DescribeContributorInsightsCommand({
         TableName: t.tableName,
         IndexName: t.indexName,
       })),

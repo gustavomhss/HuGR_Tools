@@ -10,7 +10,7 @@ vi.mock("@aws-sdk/client-dynamodb", () => ({
 
 function makeCtx() {
   return {
-    aws: { send: vi.fn() },
+    provider: { send: vi.fn() },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -20,7 +20,7 @@ describe("tagComplianceCheckHandler", () => {
 
   it("checks tag compliance for a specific table", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ Table: { TableName: "users", TableArn: "arn:aws:dynamodb:us-east-1:123:table/users" } })
       .mockResolvedValueOnce({ Tags: [{ Key: "env", Value: "prod" }, { Key: "team", Value: "backend" }] });
 
@@ -32,7 +32,7 @@ describe("tagComplianceCheckHandler", () => {
 
   it("detects missing required tags", async () => {
     const ctx = makeCtx();
-    ctx.aws.send
+    ctx.provider.send
       .mockResolvedValueOnce({ Table: { TableName: "logs", TableArn: "arn:aws:dynamodb:us-east-1:123:table/logs" } })
       .mockResolvedValueOnce({ Tags: [] });
 

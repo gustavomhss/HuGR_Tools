@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DynamoDBClient } from "../../adapter/client.js";
 import type { GlobalTableTopologyParams } from "./schema.js";
 import { noDataError, validateRequiredString } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,11 +9,14 @@ import {
   DescribeGlobalTableCommand,
 } from "@aws-sdk/client-dynamodb";
 
-export const globalTableTopologyHandler: ToolHandler = async (rawParams, ctx) => {
+export const globalTableTopologyHandler = async (
+  rawParams: GlobalTableTopologyParams,
+  ctx: ToolContext<DynamoDBClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as GlobalTableTopologyParams;
 
   if (params.table_name) {
-    const resp = await ctx.aws.send(new DescribeGlobalTableCommand({ GlobalTableName: params.table_name })).catch((err: Error) => {
+    const resp = await ctx.provider.send(new DescribeGlobalTableCommand({ GlobalTableName: params.table_name })).catch((err: Error) => {
       if (err.name === "GlobalTableNotFoundException" || err.name === "ResourceNotFoundException") {
         throw noDataError(params.table_name!, "DynamoDB global tables");
       }
@@ -44,7 +48,7 @@ export const globalTableTopologyHandler: ToolHandler = async (rawParams, ctx) =>
     };
   }
 
-  const listResp = await ctx.aws.send(new ListGlobalTablesCommand({}));
+  const listResp = await ctx.provider.send(new ListGlobalTablesCommand({}));
   const globalTables = listResp.GlobalTables ?? [];
 
   if (globalTables.length === 0) {

@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-dynamodb", () => ({
 
 function makeCtx() {
   return {
-    aws: { send: vi.fn() },
+    provider: { send: vi.fn() },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("globalTableTopologyHandler", () => {
 
   it("returns topology for a specific global table", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       GlobalTableDescription: {
         GlobalTableName: "my-global",
         GlobalTableStatus: "ACTIVE",
@@ -39,7 +39,7 @@ describe("globalTableTopologyHandler", () => {
 
   it("lists all global tables when no name provided", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({
+    ctx.provider.send.mockResolvedValueOnce({
       GlobalTables: [
         { GlobalTableName: "gt1", ReplicationGroup: [{ RegionName: "us-east-1" }] },
       ],
@@ -52,7 +52,7 @@ describe("globalTableTopologyHandler", () => {
 
   it("throws noDataError when no global tables exist", async () => {
     const ctx = makeCtx();
-    ctx.aws.send.mockResolvedValueOnce({ GlobalTables: [] });
+    ctx.provider.send.mockResolvedValueOnce({ GlobalTables: [] });
 
     await expect(globalTableTopologyHandler({}, ctx)).rejects.toThrow("No data found");
   });
