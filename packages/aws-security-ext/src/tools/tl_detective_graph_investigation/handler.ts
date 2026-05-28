@@ -1,15 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityExtProvider } from "../../adapter/client.js";
 import type { DetectiveGraphInvestigationParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListGraphsCommand, ListMembersCommand } from "@aws-sdk/client-detective";
 
-export const detectiveGraphInvestigationHandler: ToolHandler = async (rawParams, ctx) => {
+export const detectiveGraphInvestigationHandler = async (rawParams: DetectiveGraphInvestigationParams, ctx: ToolContext<AwsSecurityExtProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as DetectiveGraphInvestigationParams;
 
   // List all behavior graphs
-  const graphsResp = await ctx.detective.send(new ListGraphsCommand({}));
+  const graphsResp = await ctx.provider.detective.send(new ListGraphsCommand({}));
   const graphs = graphsResp.GraphList ?? [];
   if (graphs.length === 0) throw noDataError("behavior graphs", "Detective");
 
@@ -24,7 +25,7 @@ export const detectiveGraphInvestigationHandler: ToolHandler = async (rawParams,
   // If a specific graph ARN is provided (or only one graph exists), list its members
   const targetArn = params.graph_arn ?? (graphs.length === 1 ? graphs[0]?.Arn : undefined);
   if (targetArn) {
-    const membersResp = await ctx.detective.send(new ListMembersCommand({ GraphArn: targetArn }));
+    const membersResp = await ctx.provider.detective.send(new ListMembersCommand({ GraphArn: targetArn }));
     const members = membersResp.MemberDetails ?? [];
 
     if (members.length > 0) {

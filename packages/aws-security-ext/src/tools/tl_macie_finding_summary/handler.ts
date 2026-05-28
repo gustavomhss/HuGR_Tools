@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityExtProvider } from "../../adapter/client.js";
 import type { MacieFindingSummaryParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -7,13 +8,13 @@ import { ListFindingsCommand, GetFindingStatisticsCommand } from "@aws-sdk/clien
 
 const SEVERITY_MAP: Record<string, string> = { low: "Low", medium: "Medium", high: "High" };
 
-export const macieFindingSummaryHandler: ToolHandler = async (rawParams, ctx) => {
+export const macieFindingSummaryHandler = async (rawParams: MacieFindingSummaryParams, ctx: ToolContext<AwsSecurityExtProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as MacieFindingSummaryParams;
   const sevFilter = SEVERITY_MAP[params.severity ?? "medium"] ?? "Medium";
   const limit = params.limit ?? 25;
 
   // Get finding statistics for overview
-  const statsResp = await ctx.macie.send(new GetFindingStatisticsCommand({
+  const statsResp = await ctx.provider.macie.send(new GetFindingStatisticsCommand({
     groupBy: "severity.description",
   }));
   const countsBySev = statsResp.countsByGroup ?? [];
@@ -25,7 +26,7 @@ export const macieFindingSummaryHandler: ToolHandler = async (rawParams, ctx) =>
     criterionValue["severity.description"] = { eq: sevValues };
   }
 
-  const listResp = await ctx.macie.send(new ListFindingsCommand({
+  const listResp = await ctx.provider.macie.send(new ListFindingsCommand({
     findingCriteria: { criterion: criterionValue },
     maxResults: limit,
     sortCriteria: { attributeName: "severity.description", orderBy: "DESC" },

@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { detectiveFindingGroupsHandler } from "./handler.js";
 vi.mock("@aws-sdk/client-detective", () => ({ DetectiveClient: vi.fn(function () {}), ListIndicatorsCommand: vi.fn(function () {}) }));
-function makeCtx() { return { macie: { send: vi.fn() }, detective: { send: vi.fn() }, sso: { send: vi.fn() }, fms: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any; }
+function makeCtx() { return { provider: { detective: { send: vi.fn() }, fms: { send: vi.fn() }, macie: { send: vi.fn() }, sso: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any; }
 describe("detectiveFindingGroupsHandler", () => {
   afterEach(() => { vi.restoreAllMocks(); });
   it("returns indicators for an entity", async () => {
     const ctx = makeCtx();
-    ctx.detective.send.mockResolvedValueOnce({ Indicators: [
+    ctx.provider.detective.send.mockResolvedValueOnce({ Indicators: [
       { IndicatorType: "TTP_OBSERVED", IndicatorDetail: { TTPsObservedDetail: { Tactic: "InitialAccess", Technique: "ConsoleLogin" } } },
       { IndicatorType: "IMPOSSIBLE_TRAVEL", IndicatorDetail: { ImpossibleTravelDetail: { StartingIpAddress: "1.2.3.4" } } },
     ] });
@@ -25,7 +25,7 @@ describe("detectiveFindingGroupsHandler", () => {
   });
   it("throws noDataError when no indicators", async () => {
     const ctx = makeCtx();
-    ctx.detective.send.mockResolvedValueOnce({ Indicators: [] });
+    ctx.provider.detective.send.mockResolvedValueOnce({ Indicators: [] });
     await expect(detectiveFindingGroupsHandler({ graph_arn: "arn:test", entity_arn: "arn:entity" }, ctx)).rejects.toThrow("No data found");
   });
 });

@@ -1,16 +1,17 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityExtProvider } from "../../adapter/client.js";
 import type { MacieBucketInventoryParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { DescribeBucketsCommand } from "@aws-sdk/client-macie2";
 
-export const macieBucketInventoryHandler: ToolHandler = async (rawParams, ctx) => {
+export const macieBucketInventoryHandler = async (rawParams: MacieBucketInventoryParams, ctx: ToolContext<AwsSecurityExtProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as MacieBucketInventoryParams;
   const limit = params.limit ?? 50;
   const sortBy = params.sort_by ?? "bucketName";
 
-  const resp = await ctx.macie.send(new DescribeBucketsCommand({
+  const resp = await ctx.provider.macie.send(new DescribeBucketsCommand({
     maxResults: limit,
     sortCriteria: { attributeName: sortBy, orderBy: "ASC" },
   }));
