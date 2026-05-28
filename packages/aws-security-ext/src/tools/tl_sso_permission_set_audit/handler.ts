@@ -1,25 +1,26 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityExtProvider } from "../../adapter/client.js";
 import type { SSOPermissionSetAuditParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListInstancesCommand, ListPermissionSetsCommand, DescribePermissionSetCommand } from "@aws-sdk/client-sso-admin";
 
-export const ssoPermissionSetAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const ssoPermissionSetAuditHandler = async (rawParams: SSOPermissionSetAuditParams, ctx: ToolContext<AwsSecurityExtProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as SSOPermissionSetAuditParams;
   const limit = params.limit ?? 50;
 
   // Resolve SSO instance ARN
   let instanceArn = params.instance_arn;
   if (!instanceArn) {
-    const instancesResp = await ctx.sso.send(new ListInstancesCommand({}));
+    const instancesResp = await ctx.provider.sso.send(new ListInstancesCommand({}));
     const instances = instancesResp.Instances ?? [];
     if (instances.length === 0) throw noDataError("SSO instances", "IAM Identity Center");
     instanceArn = instances[0]!.InstanceArn!;
   }
 
   // List permission sets
-  const psResp = await ctx.sso.send(new ListPermissionSetsCommand({
+  const psResp = await ctx.provider.sso.send(new ListPermissionSetsCommand({
     InstanceArn: instanceArn,
     MaxResults: limit,
   }));
@@ -29,7 +30,7 @@ export const ssoPermissionSetAuditHandler: ToolHandler = async (rawParams, ctx) 
   // Describe each permission set
   const details = await Promise.allSettled(
     permissionSetArns.map(arn =>
-      ctx.sso.send(new DescribePermissionSetCommand({
+      ctx.provider.sso.send(new DescribePermissionSetCommand({
         InstanceArn: instanceArn,
         PermissionSetArn: arn,
       }))

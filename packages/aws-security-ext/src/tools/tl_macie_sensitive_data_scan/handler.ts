@@ -1,11 +1,12 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityExtProvider } from "../../adapter/client.js";
 import type { MacieSensitiveDataScanParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListClassificationJobsCommand } from "@aws-sdk/client-macie2";
 
-export const macieSensitiveDataScanHandler: ToolHandler = async (rawParams, ctx) => {
+export const macieSensitiveDataScanHandler = async (rawParams: MacieSensitiveDataScanParams, ctx: ToolContext<AwsSecurityExtProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as MacieSensitiveDataScanParams;
   const limit = params.limit ?? 20;
 
@@ -15,7 +16,7 @@ export const macieSensitiveDataScanHandler: ToolHandler = async (rawParams, ctx)
     filterCriteria.jobStatus = [{ comparator: "EQ", value: params.job_status.toUpperCase() }];
   }
 
-  const listResp = await ctx.macie.send(new ListClassificationJobsCommand({
+  const listResp = await ctx.provider.macie.send(new ListClassificationJobsCommand({
     filterCriteria: Object.keys(filterCriteria).length > 0 ? filterCriteria : undefined,
     maxResults: limit,
     sortCriteria: { attributeName: "createdAt", orderBy: "DESC" },

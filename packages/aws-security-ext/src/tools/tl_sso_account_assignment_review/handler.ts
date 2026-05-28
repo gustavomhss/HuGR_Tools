@@ -1,11 +1,12 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityExtProvider } from "../../adapter/client.js";
 import type { SSOAccountAssignmentReviewParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListAccountAssignmentsCommand } from "@aws-sdk/client-sso-admin";
 
-export const ssoAccountAssignmentReviewHandler: ToolHandler = async (rawParams, ctx) => {
+export const ssoAccountAssignmentReviewHandler = async (rawParams: SSOAccountAssignmentReviewParams, ctx: ToolContext<AwsSecurityExtProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "instance_arn");
   validateRequiredString(p, "permission_set_arn");
@@ -17,7 +18,7 @@ export const ssoAccountAssignmentReviewHandler: ToolHandler = async (rawParams, 
   let nextToken: string | undefined;
 
   do {
-    const resp = await ctx.sso.send(new ListAccountAssignmentsCommand({
+    const resp = await ctx.provider.sso.send(new ListAccountAssignmentsCommand({
       InstanceArn: params.instance_arn,
       PermissionSetArn: params.permission_set_arn,
       AccountId: params.account_id,

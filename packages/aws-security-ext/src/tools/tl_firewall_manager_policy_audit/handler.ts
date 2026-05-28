@@ -1,16 +1,17 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityExtProvider } from "../../adapter/client.js";
 import type { FirewallManagerPolicyAuditParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListPoliciesCommand, GetPolicyCommand, ListComplianceStatusCommand } from "@aws-sdk/client-fms";
 
-export const firewallManagerPolicyAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const firewallManagerPolicyAuditHandler = async (rawParams: FirewallManagerPolicyAuditParams, ctx: ToolContext<AwsSecurityExtProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as FirewallManagerPolicyAuditParams;
   const limit = params.limit ?? 25;
 
   // List all FMS policies
-  const listResp = await ctx.fms.send(new ListPoliciesCommand({ MaxResults: limit }));
+  const listResp = await ctx.provider.fms.send(new ListPoliciesCommand({ MaxResults: limit }));
   const policyList = listResp.PolicyList ?? [];
   if (policyList.length === 0) throw noDataError("Firewall Manager policies", "FMS");
 
@@ -34,7 +35,7 @@ export const firewallManagerPolicyAuditHandler: ToolHandler = async (rawParams, 
   const targetPolicyId = params.policy_id ?? (policyList.length === 1 ? policyList[0]?.PolicyId : undefined);
   if (targetPolicyId) {
     // Get policy detail
-    const policyResp = await ctx.fms.send(new GetPolicyCommand({ PolicyId: targetPolicyId }));
+    const policyResp = await ctx.provider.fms.send(new GetPolicyCommand({ PolicyId: targetPolicyId }));
     const policy = policyResp.Policy;
     if (policy) {
       content += `\n\n### Policy Detail: ${sanitizeForOutput(policy.PolicyName ?? "")}\n`;
@@ -44,7 +45,7 @@ export const firewallManagerPolicyAuditHandler: ToolHandler = async (rawParams, 
     }
 
     // Get compliance status for this policy
-    const compResp = await ctx.fms.send(new ListComplianceStatusCommand({ PolicyId: targetPolicyId, MaxResults: 50 }));
+    const compResp = await ctx.provider.fms.send(new ListComplianceStatusCommand({ PolicyId: targetPolicyId, MaxResults: 50 }));
     const compMembers = compResp.PolicyComplianceStatusList ?? [];
     if (compMembers.length > 0) {
       const compHeaders = ["AccountId", "Status", "Violators"];

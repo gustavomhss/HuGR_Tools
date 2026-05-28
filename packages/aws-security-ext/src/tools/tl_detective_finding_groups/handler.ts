@@ -1,18 +1,19 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsSecurityExtProvider } from "../../adapter/client.js";
 import type { DetectiveFindingGroupsParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListIndicatorsCommand } from "@aws-sdk/client-detective";
 
-export const detectiveFindingGroupsHandler: ToolHandler = async (rawParams, ctx) => {
+export const detectiveFindingGroupsHandler = async (rawParams: DetectiveFindingGroupsParams, ctx: ToolContext<AwsSecurityExtProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "graph_arn");
   validateRequiredString(p, "entity_arn");
   const params = rawParams as unknown as DetectiveFindingGroupsParams;
   const limit = params.limit ?? 30;
 
-  const resp = await ctx.detective.send(new ListIndicatorsCommand({
+  const resp = await ctx.provider.detective.send(new ListIndicatorsCommand({
     GraphArn: params.graph_arn,
     InvestigationId: params.entity_arn,
     MaxResults: limit,
