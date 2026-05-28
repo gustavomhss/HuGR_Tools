@@ -9,10 +9,13 @@ vi.mock("@aws-sdk/client-fsx", () => ({
 
 function makeCtx() {
   return {
-    backup: { send: vi.fn() },
-    glacier: { send: vi.fn() },
-    fsx: { send: vi.fn() },
+    provider: {
+      backup: { send: vi.fn() },
+      glacier: { send: vi.fn() },
+      fsx: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
+    clock: { now: () => new Date() },
   } as any;
 }
 
@@ -21,7 +24,7 @@ describe("fsxFilesystemHealthHandler", () => {
 
   it("returns file system list with distributions", async () => {
     const ctx = makeCtx();
-    ctx.fsx.send
+    ctx.provider.fsx.send
       .mockResolvedValueOnce({
         FileSystems: [
           { FileSystemId: "fs-001", FileSystemType: "LUSTRE", Lifecycle: "AVAILABLE", StorageCapacity: 1200, StorageType: "SSD", CreationTime: new Date("2026-01-01") },
@@ -40,7 +43,7 @@ describe("fsxFilesystemHealthHandler", () => {
 
   it("returns detailed info for a specific filesystem", async () => {
     const ctx = makeCtx();
-    ctx.fsx.send
+    ctx.provider.fsx.send
       .mockResolvedValueOnce({
         FileSystems: [{
           FileSystemId: "fs-123",
@@ -76,7 +79,7 @@ describe("fsxFilesystemHealthHandler", () => {
 
   it("throws noDataError when no file systems found", async () => {
     const ctx = makeCtx();
-    ctx.fsx.send
+    ctx.provider.fsx.send
       .mockResolvedValueOnce({ FileSystems: [] })
       .mockResolvedValueOnce({ Backups: [] });
 
@@ -85,7 +88,7 @@ describe("fsxFilesystemHealthHandler", () => {
 
   it("detects unhealthy filesystem with no backups", async () => {
     const ctx = makeCtx();
-    ctx.fsx.send
+    ctx.provider.fsx.send
       .mockResolvedValueOnce({
         FileSystems: [{
           FileSystemId: "fs-bad",
@@ -107,7 +110,7 @@ describe("fsxFilesystemHealthHandler", () => {
 
   it("handles backup API failure gracefully", async () => {
     const ctx = makeCtx();
-    ctx.fsx.send
+    ctx.provider.fsx.send
       .mockResolvedValueOnce({
         FileSystems: [
           { FileSystemId: "fs-ok", FileSystemType: "LUSTRE", Lifecycle: "AVAILABLE", StorageCapacity: 500, StorageType: "SSD", CreationTime: new Date("2026-01-01") },

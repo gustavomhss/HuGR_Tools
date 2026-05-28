@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsBackupProvider } from "../../adapter/client.js";
 import type { RecoveryPointAuditParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -7,12 +8,12 @@ import {
   ListRecoveryPointsByBackupVaultCommand,
 } from "@aws-sdk/client-backup";
 
-export const recoveryPointAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const recoveryPointAuditHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "vault_name");
   const params = rawParams as unknown as RecoveryPointAuditParams;
 
-  const response = await ctx.backup.send(
+  const response = await ctx.provider.backup.send(
     new ListRecoveryPointsByBackupVaultCommand({
       BackupVaultName: params.vault_name,
       MaxResults: params.limit ?? 20,

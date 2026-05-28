@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsBackupProvider } from "../../adapter/client.js";
 import type { GlacierVaultInventoryParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,13 +9,13 @@ import {
   DescribeVaultCommand,
 } from "@aws-sdk/client-glacier";
 
-export const glacierVaultInventoryHandler: ToolHandler = async (rawParams, ctx) => {
+export const glacierVaultInventoryHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as GlacierVaultInventoryParams;
   const accountId = params.account_id ?? "-";
 
   // Single vault deep-dive
   if (params.vault_name) {
-    const detail = await ctx.glacier.send(
+    const detail = await ctx.provider.glacier.send(
       new DescribeVaultCommand({
         accountId,
         vaultName: params.vault_name,
@@ -73,7 +74,7 @@ export const glacierVaultInventoryHandler: ToolHandler = async (rawParams, ctx) 
   }
 
   // List all vaults
-  const response = await ctx.glacier.send(
+  const response = await ctx.provider.glacier.send(
     new ListVaultsCommand({ accountId }),
   );
   const vaults = response.VaultList ?? [];

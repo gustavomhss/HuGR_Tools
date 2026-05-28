@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsBackupProvider } from "../../adapter/client.js";
 import type { BackupVaultInventoryParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,12 +9,12 @@ import {
   DescribeBackupVaultCommand,
 } from "@aws-sdk/client-backup";
 
-export const backupVaultInventoryHandler: ToolHandler = async (rawParams, ctx) => {
+export const backupVaultInventoryHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as BackupVaultInventoryParams;
 
   // Single vault deep-dive
   if (params.vault_name) {
-    const detail = await ctx.backup.send(
+    const detail = await ctx.provider.backup.send(
       new DescribeBackupVaultCommand({ BackupVaultName: params.vault_name }),
     );
 
@@ -76,7 +77,7 @@ export const backupVaultInventoryHandler: ToolHandler = async (rawParams, ctx) =
   }
 
   // List all vaults
-  const response = await ctx.backup.send(
+  const response = await ctx.provider.backup.send(
     new ListBackupVaultsCommand({ MaxResults: params.limit ?? 20 }),
   );
   const vaults = response.BackupVaultList ?? [];

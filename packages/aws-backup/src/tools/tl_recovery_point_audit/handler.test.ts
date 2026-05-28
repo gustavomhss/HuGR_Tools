@@ -8,10 +8,13 @@ vi.mock("@aws-sdk/client-backup", () => ({
 
 function makeCtx() {
   return {
-    backup: { send: vi.fn() },
-    glacier: { send: vi.fn() },
-    fsx: { send: vi.fn() },
+    provider: {
+      backup: { send: vi.fn() },
+      glacier: { send: vi.fn() },
+      fsx: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
+    clock: { now: () => new Date() },
   } as any;
 }
 
@@ -24,7 +27,7 @@ describe("recoveryPointAuditHandler", () => {
     const in3Days = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
     const in30Days = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 
-    ctx.backup.send.mockResolvedValueOnce({
+    ctx.provider.backup.send.mockResolvedValueOnce({
       RecoveryPoints: [
         {
           RecoveryPointArn: "arn:aws:backup:us-east-1:123:recovery-point/rp-1",
@@ -55,7 +58,7 @@ describe("recoveryPointAuditHandler", () => {
 
   it("throws noDataError when no recovery points found", async () => {
     const ctx = makeCtx();
-    ctx.backup.send.mockResolvedValueOnce({ RecoveryPoints: [] });
+    ctx.provider.backup.send.mockResolvedValueOnce({ RecoveryPoints: [] });
 
     await expect(recoveryPointAuditHandler({ vault_name: "empty-vault" }, ctx)).rejects.toThrow("No data found");
   });
@@ -64,7 +67,7 @@ describe("recoveryPointAuditHandler", () => {
     const ctx = makeCtx();
     const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
-    ctx.backup.send.mockResolvedValueOnce({
+    ctx.provider.backup.send.mockResolvedValueOnce({
       RecoveryPoints: [
         {
           RecoveryPointArn: "arn:aws:backup:us-east-1:123:recovery-point/rp-old",
@@ -82,7 +85,7 @@ describe("recoveryPointAuditHandler", () => {
 
   it("shows all clear when no expiry issues", async () => {
     const ctx = makeCtx();
-    ctx.backup.send.mockResolvedValueOnce({
+    ctx.provider.backup.send.mockResolvedValueOnce({
       RecoveryPoints: [
         {
           RecoveryPointArn: "arn:aws:backup:us-east-1:123:recovery-point/rp-safe",

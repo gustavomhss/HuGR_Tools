@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsBackupProvider } from "../../adapter/client.js";
 import type { BackupPlanComplianceParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,12 +9,12 @@ import {
   GetBackupPlanCommand,
 } from "@aws-sdk/client-backup";
 
-export const backupPlanComplianceHandler: ToolHandler = async (rawParams, ctx) => {
+export const backupPlanComplianceHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as BackupPlanComplianceParams;
 
   // Single plan deep-dive
   if (params.plan_id) {
-    const detail = await ctx.backup.send(
+    const detail = await ctx.provider.backup.send(
       new GetBackupPlanCommand({ BackupPlanId: params.plan_id }),
     );
 
@@ -95,7 +96,7 @@ export const backupPlanComplianceHandler: ToolHandler = async (rawParams, ctx) =
   }
 
   // List all plans
-  const response = await ctx.backup.send(
+  const response = await ctx.provider.backup.send(
     new ListBackupPlansCommand({ MaxResults: params.limit ?? 20 }),
   );
   const plans = response.BackupPlansList ?? [];

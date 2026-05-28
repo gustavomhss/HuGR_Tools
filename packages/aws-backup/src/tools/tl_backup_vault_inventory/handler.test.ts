@@ -9,10 +9,13 @@ vi.mock("@aws-sdk/client-backup", () => ({
 
 function makeCtx() {
   return {
-    backup: { send: vi.fn() },
-    glacier: { send: vi.fn() },
-    fsx: { send: vi.fn() },
+    provider: {
+      backup: { send: vi.fn() },
+      glacier: { send: vi.fn() },
+      fsx: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
+    clock: { now: () => new Date() },
   } as any;
 }
 
@@ -21,7 +24,7 @@ describe("backupVaultInventoryHandler", () => {
 
   it("returns vault list with summary stats", async () => {
     const ctx = makeCtx();
-    ctx.backup.send.mockResolvedValueOnce({
+    ctx.provider.backup.send.mockResolvedValueOnce({
       BackupVaultList: [
         { BackupVaultName: "vault-1", NumberOfRecoveryPoints: 50, Locked: true, EncryptionKeyArn: "arn:aws:kms:key", CreationDate: new Date("2026-01-01") },
         { BackupVaultName: "vault-2", NumberOfRecoveryPoints: 30, Locked: false, CreationDate: new Date("2026-02-01") },
@@ -37,7 +40,7 @@ describe("backupVaultInventoryHandler", () => {
 
   it("returns detailed info for a specific vault", async () => {
     const ctx = makeCtx();
-    ctx.backup.send.mockResolvedValueOnce({
+    ctx.provider.backup.send.mockResolvedValueOnce({
       BackupVaultName: "my-vault",
       BackupVaultArn: "arn:aws:backup:us-east-1:123:backup-vault:my-vault",
       CreationDate: new Date("2026-01-01"),
@@ -58,14 +61,14 @@ describe("backupVaultInventoryHandler", () => {
 
   it("throws noDataError when no vaults found", async () => {
     const ctx = makeCtx();
-    ctx.backup.send.mockResolvedValueOnce({ BackupVaultList: [] });
+    ctx.provider.backup.send.mockResolvedValueOnce({ BackupVaultList: [] });
 
     await expect(backupVaultInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("flags security issues for unlocked vault without KMS", async () => {
     const ctx = makeCtx();
-    ctx.backup.send.mockResolvedValueOnce({
+    ctx.provider.backup.send.mockResolvedValueOnce({
       BackupVaultName: "insecure-vault",
       BackupVaultArn: "arn:aws:backup:us-east-1:123:backup-vault:insecure-vault",
       CreationDate: new Date("2026-01-01"),
