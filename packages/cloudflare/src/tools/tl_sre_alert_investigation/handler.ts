@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import type {
   SreAlertInvestigationParams,
   NotificationPolicy,
@@ -35,53 +36,53 @@ interface SummaryData {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchNotificationPolicy(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: SreAlertInvestigationParams,
 ): Promise<PolicyResponse> {
-  return (await ctx.cloudflare.get<PolicyResponse["result"]>(
+  return (await ctx.provider.get<PolicyResponse["result"]>(
     `/accounts/${params.account_id}/alerting/v3/policies/${params.policy_id}`,
     {},
   )) as unknown as PolicyResponse;
 }
 
 async function fetchAlertHistory(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: SreAlertInvestigationParams,
 ): Promise<HistoryResponse> {
   const query: Record<string, string> = {};
   if (params.history_since) query.since = params.history_since;
   if (params.history_before) query.before = params.history_before;
-  return (await ctx.cloudflare.get<HistoryResponse["result"]>(
+  return (await ctx.provider.get<HistoryResponse["result"]>(
     `/accounts/${params.account_id}/alerting/v3/history`,
     query,
   )) as unknown as HistoryResponse;
 }
 
 async function fetchZone(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<ZoneResponse> {
-  return (await ctx.cloudflare.get<ZoneResponse["result"]>(
+  return (await ctx.provider.get<ZoneResponse["result"]>(
     `/zones/${zoneId}`,
     {},
   )) as unknown as ZoneResponse;
 }
 
 async function fetchLogpushJobs(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<LogpushResponse> {
-  return (await ctx.cloudflare.get<LogpushResponse["result"]>(
+  return (await ctx.provider.get<LogpushResponse["result"]>(
     `/zones/${zoneId}/logpush/jobs`,
     {},
   )) as unknown as LogpushResponse;
 }
 
 async function fetchSilences(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: SreAlertInvestigationParams,
 ): Promise<SilencesResponse> {
-  return (await ctx.cloudflare.get<SilencesResponse["result"]>(
+  return (await ctx.provider.get<SilencesResponse["result"]>(
     `/accounts/${params.account_id}/alerting/v3/silences`,
     {},
   )) as unknown as SilencesResponse;
@@ -295,8 +296,10 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const sreAlertInvestigationHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as SreAlertInvestigationParams;
+export const sreAlertInvestigationHandler = async (
+  params: SreAlertInvestigationParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // Step 1: critical fetch — halt on failure
   const policyResp = await fetchNotificationPolicy(ctx, params);

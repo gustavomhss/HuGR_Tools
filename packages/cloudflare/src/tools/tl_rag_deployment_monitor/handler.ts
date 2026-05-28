@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 import { RagDeploymentMonitorInput } from "./schema.js";
 import type {
   RagDeploymentMonitorParams,
@@ -17,72 +18,71 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError, sanitizeForError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 void RagDeploymentMonitorInput;
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchInstances(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<AiSearchInstance[]>> {
-  return ctx.cloudflare.get<AiSearchInstance[]>(
+  return ctx.provider.get<AiSearchInstance[]>(
     `/accounts/${accountId}/ai-search/instances`,
   );
 }
 
 async function fetchInstanceDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   instanceId: string,
 ): Promise<CloudflareResponse<AiSearchInstanceDetailResponse["result"]>> {
-  return ctx.cloudflare.get<AiSearchInstanceDetailResponse["result"]>(
+  return ctx.provider.get<AiSearchInstanceDetailResponse["result"]>(
     `/accounts/${accountId}/ai-search/instances/${instanceId}`,
   );
 }
 
 async function fetchInstanceJobs(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   instanceId: string,
   perPage: number,
 ): Promise<CloudflareResponse<AiSearchJobsResponse["result"]>> {
-  return ctx.cloudflare.get<AiSearchJobsResponse["result"]>(
+  return ctx.provider.get<AiSearchJobsResponse["result"]>(
     `/accounts/${accountId}/ai-search/instances/${instanceId}/jobs`,
     { per_page: String(perPage) },
   );
 }
 
 async function fetchInstanceStats(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   instanceId: string,
 ): Promise<CloudflareResponse<AiSearchStatsResponse["result"]>> {
-  return ctx.cloudflare.get<AiSearchStatsResponse["result"]>(
+  return ctx.provider.get<AiSearchStatsResponse["result"]>(
     `/accounts/${accountId}/ai-search/instances/${instanceId}/stats`,
   );
 }
 
 async function fetchSearchResults(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   instanceId: string,
   query: string,
 ): Promise<CloudflareResponse<AiSearchSearchResponse["result"]>> {
-  return ctx.cloudflare.post<AiSearchSearchResponse["result"]>(
+  return ctx.provider.post<AiSearchSearchResponse["result"]>(
     `/accounts/${accountId}/ai-search/instances/${instanceId}/search`,
     { query },
   );
 }
 
 async function fetchChatCompletion(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   instanceId: string,
   query: string,
 ): Promise<CloudflareResponse<AiSearchChatResponse["result"]>> {
-  return ctx.cloudflare.post<AiSearchChatResponse["result"]>(
+  return ctx.provider.post<AiSearchChatResponse["result"]>(
     `/accounts/${accountId}/ai-search/instances/${instanceId}/chat/completions`,
     { messages: [{ role: "user", content: query }] },
   );
@@ -282,8 +282,10 @@ function buildOutputSections(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const ragDeploymentMonitorHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as RagDeploymentMonitorParams;
+export const ragDeploymentMonitorHandler = async (
+  params: RagDeploymentMonitorParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // ── Step 1: c1 — list instances (CRITICAL) ──────────────────
   const instancesResp = await fetchInstances(ctx, params.account_id);

@@ -1,6 +1,7 @@
 // ─── Imports ─────────────────────────────────────────────────────
 
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 import { ResourceSharingAuditInput } from "./schema.js";
 import type { ResourceSharingAuditParams } from "./types.js";
 import type {
@@ -15,45 +16,44 @@ import type {
 } from "./types.js";
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 void ResourceSharingAuditInput;
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchOrgAccounts(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   organizationId: string,
 ): Promise<CloudflareResponse<OrgAccountEntry[]>> {
-  return ctx.cloudflare.get<OrgAccountEntry[]>(
+  return ctx.provider.get<OrgAccountEntry[]>(
     `/organizations/${organizationId}/accounts`,
   );
 }
 
 async function fetchAccount(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<AccountResult>> {
-  return ctx.cloudflare.get<AccountResult>(
+  return ctx.provider.get<AccountResult>(
     `/accounts/${accountId}`,
   );
 }
 
 async function fetchShares(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<ShareEntry[]>> {
-  return ctx.cloudflare.get<ShareEntry[]>(
+  return ctx.provider.get<ShareEntry[]>(
     `/accounts/${accountId}/shares`,
   );
 }
 
 async function fetchRecipients(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   shareId: string,
 ): Promise<CloudflareResponse<RecipientEntry[]>> {
-  return ctx.cloudflare.get<RecipientEntry[]>(
+  return ctx.provider.get<RecipientEntry[]>(
     `/accounts/${accountId}/shares/${shareId}/recipients`,
   );
 }
@@ -200,8 +200,10 @@ function buildContentSections(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const resourceSharingAuditHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ResourceSharingAuditParams;
+export const resourceSharingAuditHandler = async (
+  params: ResourceSharingAuditParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // Step 1: Fetch c1 + c2 in parallel (both CRITICAL, no dependencies)
   const [r1, r2] = await Promise.allSettled([

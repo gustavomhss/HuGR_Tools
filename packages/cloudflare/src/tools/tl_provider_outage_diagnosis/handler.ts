@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 import { ProviderOutageDiagnosisInput } from "./schema.js";
 import type { ProviderOutageDiagnosisParams } from "./types.js";
 import type {
@@ -16,23 +17,22 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 void ProviderOutageDiagnosisInput;
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchGateways(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<AiGateway[]>> {
-  return ctx.cloudflare.get<AiGateway[]>(
+  return ctx.provider.get<AiGateway[]>(
     `/accounts/${accountId}/ai-gateway/gateways`,
   );
 }
 
 async function fetchErrorLogs(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   gatewayId: string,
   outageStart: string,
@@ -43,39 +43,39 @@ async function fetchErrorLogs(
     success: "false",
   };
   if (outageEnd) query.to = outageEnd;
-  return ctx.cloudflare.get<LogEntry[]>(
+  return ctx.provider.get<LogEntry[]>(
     `/accounts/${accountId}/ai-gateway/gateways/${gatewayId}/logs`,
     query,
   );
 }
 
 async function fetchRoutes(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   gatewayId: string,
 ): Promise<CloudflareResponse<RoutesResponse["result"]>> {
-  return ctx.cloudflare.get<RoutesResponse["result"]>(
+  return ctx.provider.get<RoutesResponse["result"]>(
     `/accounts/${accountId}/ai-gateway/gateways/${gatewayId}/routes`,
   );
 }
 
 async function fetchProviderConfigs(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   gatewayId: string,
 ): Promise<CloudflareResponse<ProviderConfigsResponse["result"]>> {
-  return ctx.cloudflare.get<ProviderConfigsResponse["result"]>(
+  return ctx.provider.get<ProviderConfigsResponse["result"]>(
     `/accounts/${accountId}/ai-gateway/gateways/${gatewayId}/provider_configs`,
   );
 }
 
 async function fetchRecoveryLogs(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   gatewayId: string,
   recoveryWindowStart: string,
 ): Promise<CloudflareResponse<LogEntry[]>> {
-  return ctx.cloudflare.get<LogEntry[]>(
+  return ctx.provider.get<LogEntry[]>(
     `/accounts/${accountId}/ai-gateway/gateways/${gatewayId}/logs`,
     { from: recoveryWindowStart },
   );
@@ -199,9 +199,10 @@ function computeRecoveryVerdict(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const providerOutageDiagnosisHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ProviderOutageDiagnosisParams;
-
+export const providerOutageDiagnosisHandler = async (
+  params: ProviderOutageDiagnosisParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   // ── Step 1: Fetch gateways (CRITICAL) ──────────────────────
   const gatewaysResp = await fetchGateways(ctx, params.account_id);
 

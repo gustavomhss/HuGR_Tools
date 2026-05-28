@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 import { SiteOnboardingAssessmentInput } from "./schema.js";
 import type { SiteOnboardingAssessmentParams } from "./types.js";
 import type {
@@ -12,28 +13,27 @@ import type {
 } from "./types.js";
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────
 
-async function fetchSites(ctx: ToolContext, accountId: string): Promise<CloudflareResponse<SiteApiItem[]>> {
-  return ctx.cloudflare.get<SiteApiItem[]>(`/accounts/${accountId}/magic/sites`);
+async function fetchSites(ctx: ToolContext<CloudflareClient>, accountId: string): Promise<CloudflareResponse<SiteApiItem[]>> {
+  return ctx.provider.get<SiteApiItem[]>(`/accounts/${accountId}/magic/sites`);
 }
 
-async function fetchConnectors(ctx: ToolContext, accountId: string): Promise<CloudflareResponse<ConnectorApiItem[]>> {
-  return ctx.cloudflare.get<ConnectorApiItem[]>(`/accounts/${accountId}/magic/connectors`);
+async function fetchConnectors(ctx: ToolContext<CloudflareClient>, accountId: string): Promise<CloudflareResponse<ConnectorApiItem[]>> {
+  return ctx.provider.get<ConnectorApiItem[]>(`/accounts/${accountId}/magic/connectors`);
 }
 
-async function fetchRoutes(ctx: ToolContext, accountId: string): Promise<CloudflareResponse<RouteApiItem[]>> {
-  return ctx.cloudflare.get<RouteApiItem[]>(`/accounts/${accountId}/magic/routes`);
+async function fetchRoutes(ctx: ToolContext<CloudflareClient>, accountId: string): Promise<CloudflareResponse<RouteApiItem[]>> {
+  return ctx.provider.get<RouteApiItem[]>(`/accounts/${accountId}/magic/routes`);
 }
 
-async function fetchInterconnects(ctx: ToolContext, accountId: string): Promise<CloudflareResponse<InterconnectApiItem[]>> {
-  return ctx.cloudflare.get<InterconnectApiItem[]>(`/accounts/${accountId}/cni/interconnects`);
+async function fetchInterconnects(ctx: ToolContext<CloudflareClient>, accountId: string): Promise<CloudflareResponse<InterconnectApiItem[]>> {
+  return ctx.provider.get<InterconnectApiItem[]>(`/accounts/${accountId}/cni/interconnects`);
 }
 
-async function fetchPrefixes(ctx: ToolContext, accountId: string): Promise<CloudflareResponse<PrefixApiItem[]>> {
-  return ctx.cloudflare.get<PrefixApiItem[]>(`/accounts/${accountId}/addressing/prefixes`);
+async function fetchPrefixes(ctx: ToolContext<CloudflareClient>, accountId: string): Promise<CloudflareResponse<PrefixApiItem[]>> {
+  return ctx.provider.get<PrefixApiItem[]>(`/accounts/${accountId}/addressing/prefixes`);
 }
 
 interface AccountResult {
@@ -42,8 +42,8 @@ interface AccountResult {
   settings: Record<string, unknown>;
 }
 
-async function fetchAccount(ctx: ToolContext, accountId: string): Promise<CloudflareResponse<AccountResult | null>> {
-  return ctx.cloudflare.get<AccountResult | null>(`/accounts/${accountId}`);
+async function fetchAccount(ctx: ToolContext<CloudflareClient>, accountId: string): Promise<CloudflareResponse<AccountResult | null>> {
+  return ctx.provider.get<AccountResult | null>(`/accounts/${accountId}`);
 }
 
 // ─── Filter helpers ───────────────────────────────────────────
@@ -195,9 +195,11 @@ function buildHints(baseline: SiteDesignBaseline, degraded: string[]): string[] 
 
 // ─── Handler ─────────────────────────────────────────────────
 
-export const siteOnboardingAssessmentHandler: ToolHandler = async (rawParams, ctx) => {
+export const siteOnboardingAssessmentHandler = async (
+  params: SiteOnboardingAssessmentParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   void SiteOnboardingAssessmentInput;
-  const params = rawParams as unknown as SiteOnboardingAssessmentParams;
 
   // Step 1: Fetch all 6 APIs in parallel (Tier C — always Promise.allSettled)
   const [r1, r2, r3, r4, r5, r6] = await Promise.allSettled([
