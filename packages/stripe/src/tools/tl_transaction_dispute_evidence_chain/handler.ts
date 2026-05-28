@@ -15,6 +15,34 @@ import type {
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError, isFeatureNotActivatedError, featureNotActivatedResult } from "../../formatter/errors.js";
 
+// ─── Local 404 guard ─────────────────────────────────────────────
+// The StripeClient adapter (client.ts) throws ToolExecutionError from
+// @hugr/kernel/formatter, which is a different class than the local
+// ToolExecutionError in ../../formatter/errors.ts. isFeatureNotActivatedError
+// uses instanceof against the local class and therefore misses adapter-thrown
+// errors. This duck-type helper covers that gap for Issuing 404s only.
+
+function isIssuingFeatureError(err: unknown): string | null {
+  if (
+    err !== null &&
+    typeof err === "object" &&
+    "code" in err &&
+    "message" in err
+  ) {
+    const code = (err as { code: unknown }).code;
+    const msg = (err as { message: unknown }).message;
+    if (
+      (typeof code === "string" && code.startsWith("api_error_404")) ||
+      (typeof msg === "string" &&
+        (msg.includes("No such issuing") ||
+          msg.includes("not set up to use Issuing")))
+    ) {
+      return "Stripe Issuing is not activated or the requested Issuing resource does not exist. Enable Issuing at https://dashboard.stripe.com/issuing/overview";
+    }
+  }
+  return null;
+}
+
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchDisputeById(
@@ -291,7 +319,7 @@ export const transactionDisputeEvidenceChainHandler: ToolHandler = async (
     try {
       disputeRecord = await fetchDisputeById(ctx, disputeId!);
     } catch (err) {
-      const activationMsg = isFeatureNotActivatedError(err);
+      const activationMsg = isFeatureNotActivatedError(err) ?? isIssuingFeatureError(err);
       if (activationMsg) return featureNotActivatedResult("Transaction Dispute Evidence Chain", activationMsg);
       throw err;
     }
@@ -304,7 +332,7 @@ export const transactionDisputeEvidenceChainHandler: ToolHandler = async (
     try {
       transactionRecord = await fetchTransaction(ctx, transactionId!);
     } catch (err) {
-      const activationMsg = isFeatureNotActivatedError(err);
+      const activationMsg = isFeatureNotActivatedError(err) ?? isIssuingFeatureError(err);
       if (activationMsg) return featureNotActivatedResult("Transaction Dispute Evidence Chain", activationMsg);
       throw err;
     }
