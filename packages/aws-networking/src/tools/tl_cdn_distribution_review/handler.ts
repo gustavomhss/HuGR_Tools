@@ -1,13 +1,13 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsNetworkingProvider } from "../../adapter/client.js";
 import type { CdnDistributionReviewParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { ListDistributionsCommand } from "@aws-sdk/client-cloudfront";
 
-export const cdnDistributionReviewHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as CdnDistributionReviewParams;
-  const resp = await ctx.cloudfront.send(new ListDistributionsCommand({ MaxItems: params.max_items ?? 50 }));
+export const cdnDistributionReviewHandler = async (params: CdnDistributionReviewParams, ctx: ToolContext<AwsNetworkingProvider>): Promise<ToolResult> => {
+  const resp = await ctx.provider.cloudfront.send(new ListDistributionsCommand({ MaxItems: params.max_items ?? 50 }));
   const dists = resp.DistributionList?.Items ?? [];
   if (dists.length === 0) throw noDataError("CloudFront distributions", "this account/region");
 

@@ -8,10 +8,12 @@ vi.mock("@aws-sdk/client-route-53", () => ({
 
 function makeCtx() {
   return {
-    elb: { send: vi.fn() },
-    route53: { send: vi.fn() },
-    cloudfront: { send: vi.fn() },
-    apigateway: { send: vi.fn() },
+    provider: {
+      elb: { send: vi.fn() },
+      route53: { send: vi.fn() },
+      cloudfront: { send: vi.fn() },
+      apigateway: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -21,7 +23,7 @@ describe("dnsFailoverReadinessHandler", () => {
 
   it("returns failover records", async () => {
     const ctx = makeCtx();
-    ctx.route53.send.mockResolvedValueOnce({
+    ctx.provider.route53.send.mockResolvedValueOnce({
       ResourceRecordSets: [
         { Name: "api.example.com.", Type: "A", Failover: "PRIMARY", SetIdentifier: "primary" },
         { Name: "api.example.com.", Type: "A", Failover: "SECONDARY", SetIdentifier: "secondary" },

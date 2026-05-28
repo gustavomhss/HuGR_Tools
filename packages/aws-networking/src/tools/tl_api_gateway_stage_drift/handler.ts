@@ -1,18 +1,17 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsNetworkingProvider } from "../../adapter/client.js";
 import type { ApiGatewayStageDriftParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import { GetRestApisCommand, GetStagesCommand } from "@aws-sdk/client-api-gateway";
 
-export const apiGatewayStageDriftHandler: ToolHandler = async (rawParams, ctx) => {
-  const p = rawParams as Record<string, unknown> | null | undefined;
-  validateRequiredString(p, "rest_api_id");
-  const params = rawParams as unknown as ApiGatewayStageDriftParams;
+export const apiGatewayStageDriftHandler = async (params: ApiGatewayStageDriftParams, ctx: ToolContext<AwsNetworkingProvider>): Promise<ToolResult> => {
+  validateRequiredString(params as Record<string, unknown>, "rest_api_id");
 
   const [rApis, rStages] = await Promise.allSettled([
-    ctx.apigateway.send(new GetRestApisCommand({})),
-    ctx.apigateway.send(new GetStagesCommand({ restApiId: params.rest_api_id })),
+    ctx.provider.apigateway.send(new GetRestApisCommand({})),
+    ctx.provider.apigateway.send(new GetStagesCommand({ restApiId: params.rest_api_id })),
   ]);
 
   const apis = rApis.status === "fulfilled" ? rApis.value.items ?? [] : [];

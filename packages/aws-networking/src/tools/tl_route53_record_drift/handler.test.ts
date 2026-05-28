@@ -5,13 +5,13 @@ vi.mock("@aws-sdk/client-route-53", () => ({
   ListResourceRecordSetsCommand: vi.fn(function() {}),
 }));
 function makeCtx() {
-  return { elb: { send: vi.fn() }, route53: { send: vi.fn() }, cloudfront: { send: vi.fn() }, apigateway: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { elb: { send: vi.fn() }, route53: { send: vi.fn() }, cloudfront: { send: vi.fn() }, apigateway: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 describe("route53RecordDriftHandler", () => {
   afterEach(() => { vi.restoreAllMocks(); });
   it("returns record drift", async () => {
     const ctx = makeCtx();
-    ctx.route53.send.mockResolvedValueOnce({
+    ctx.provider.route53.send.mockResolvedValueOnce({
       ResourceRecordSets: [
         { Name: "app.example.com.", Type: "A", TTL: 300, ResourceRecords: [{ Value: "1.2.3.4" }] },
         { Name: "old.example.com.", Type: "CNAME", TTL: 86400, ResourceRecords: [{ Value: "stale.target.com" }] },

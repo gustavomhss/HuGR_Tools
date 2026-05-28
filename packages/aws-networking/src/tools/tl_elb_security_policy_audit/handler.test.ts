@@ -9,10 +9,12 @@ vi.mock("@aws-sdk/client-elastic-load-balancing-v2", () => ({
 
 function makeCtx() {
   return {
-    elb: { send: vi.fn() },
-    route53: { send: vi.fn() },
-    cloudfront: { send: vi.fn() },
-    apigateway: { send: vi.fn() },
+    provider: {
+      elb: { send: vi.fn() },
+      route53: { send: vi.fn() },
+      cloudfront: { send: vi.fn() },
+      apigateway: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -22,7 +24,7 @@ describe("elbSecurityPolicyAuditHandler", () => {
 
   it("returns TLS policy details", async () => {
     const ctx = makeCtx();
-    ctx.elb.send
+    ctx.provider.elb.send
       .mockResolvedValueOnce({
         Listeners: [{ ListenerArn: "arn:l/1", Port: 443, Protocol: "HTTPS", SslPolicy: "ELBSecurityPolicy-TLS13-1-2-2021-06" }],
       })

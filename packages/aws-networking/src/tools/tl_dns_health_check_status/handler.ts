@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsNetworkingProvider } from "../../adapter/client.js";
 import type { DnsHealthCheckStatusParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,10 +9,8 @@ import {
   GetHealthCheckStatusCommand,
 } from "@aws-sdk/client-route-53";
 
-export const dnsHealthCheckStatusHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as DnsHealthCheckStatusParams;
-
-  const checksResp = await ctx.route53.send(new ListHealthChecksCommand({ MaxItems: params.max_checks ?? 50 }));
+export const dnsHealthCheckStatusHandler = async (params: DnsHealthCheckStatusParams, ctx: ToolContext<AwsNetworkingProvider>): Promise<ToolResult> => {
+  const checksResp = await ctx.provider.route53.send(new ListHealthChecksCommand({ MaxItems: params.max_checks ?? 50 }));
   const checks = checksResp.HealthChecks ?? [];
   if (checks.length === 0) throw noDataError("health checks", "this account/region");
 
@@ -26,7 +25,7 @@ export const dnsHealthCheckStatusHandler: ToolHandler = async (rawParams, ctx) =
     const port = cfg?.Port ?? 0;
     const path = sanitizeForOutput(cfg?.ResourcePath ?? "/");
 
-    const statusResp = await ctx.route53.send(new GetHealthCheckStatusCommand({ HealthCheckId: id }));
+    const statusResp = await ctx.provider.route53.send(new GetHealthCheckStatusCommand({ HealthCheckId: id }));
     const observations = statusResp.HealthCheckObservations ?? [];
     const latest = observations[0];
     const status = sanitizeForOutput(latest?.StatusReport?.Status ?? "unknown");

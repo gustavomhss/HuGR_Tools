@@ -9,10 +9,12 @@ vi.mock("@aws-sdk/client-api-gateway", () => ({
 
 function makeCtx() {
   return {
-    elb: { send: vi.fn() },
-    route53: { send: vi.fn() },
-    cloudfront: { send: vi.fn() },
-    apigateway: { send: vi.fn() },
+    provider: {
+      elb: { send: vi.fn() },
+      route53: { send: vi.fn() },
+      cloudfront: { send: vi.fn() },
+      apigateway: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -22,7 +24,7 @@ describe("apiGatewayStageDriftHandler", () => {
 
   it("returns stage drift info", async () => {
     const ctx = makeCtx();
-    ctx.apigateway.send
+    ctx.provider.apigateway.send
       .mockResolvedValueOnce({ items: [{ id: "abc123", name: "my-api" }] })
       .mockResolvedValueOnce({
         item: [

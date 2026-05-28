@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsNetworkingProvider } from "../../adapter/client.js";
 import type { DnsFailoverReadinessParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -7,12 +8,10 @@ import {
   ListResourceRecordSetsCommand,
 } from "@aws-sdk/client-route-53";
 
-export const dnsFailoverReadinessHandler: ToolHandler = async (rawParams, ctx) => {
-  const p = rawParams as Record<string, unknown> | null | undefined;
-  validateRequiredString(p, "hosted_zone_id");
-  const params = rawParams as unknown as DnsFailoverReadinessParams;
+export const dnsFailoverReadinessHandler = async (params: DnsFailoverReadinessParams, ctx: ToolContext<AwsNetworkingProvider>): Promise<ToolResult> => {
+  validateRequiredString(params as Record<string, unknown>, "hosted_zone_id");
 
-  const recordsResp = await ctx.route53.send(
+  const recordsResp = await ctx.provider.route53.send(
     new ListResourceRecordSetsCommand({ HostedZoneId: params.hosted_zone_id }),
   );
   const records = recordsResp.ResourceRecordSets ?? [];

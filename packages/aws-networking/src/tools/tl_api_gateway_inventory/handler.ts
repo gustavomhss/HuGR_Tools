@@ -1,13 +1,13 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsNetworkingProvider } from "../../adapter/client.js";
 import type { ApiGatewayInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
 import { GetRestApisCommand } from "@aws-sdk/client-api-gateway";
 
-export const apiGatewayInventoryHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ApiGatewayInventoryParams;
-  const resp = await ctx.apigateway.send(new GetRestApisCommand({}));
+export const apiGatewayInventoryHandler = async (params: ApiGatewayInventoryParams, ctx: ToolContext<AwsNetworkingProvider>): Promise<ToolResult> => {
+  const resp = await ctx.provider.apigateway.send(new GetRestApisCommand({}));
   const apis = resp.items ?? [];
   if (apis.length === 0) throw noDataError("REST APIs", "this account/region");
 
