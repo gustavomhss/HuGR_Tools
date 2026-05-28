@@ -2,7 +2,8 @@
 // Lists configured APM retention filters via listRetentionFilters
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { ApmRetentionFiltersParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -14,12 +15,15 @@ interface RetentionFilterRow {
   enabled: string;
 }
 
-export const apmRetentionFiltersHandler: ToolHandler = async (rawParams, ctx) => {
+export const apmRetentionFiltersHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ApmRetentionFiltersParams;
   const detail = (params.detail ?? "concise") as DetailLevel;
 
   // Fetch all retention filters
-  const raw = (await ctx.datadog.listRetentionFilters()) as {
+  const raw = (await ctx.provider.listRetentionFilters()) as {
     data?: Array<{
       attributes?: {
         name?: string;

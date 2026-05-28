@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("slow_db_queries", () => {
   it("returns CSV with slow DB queries sorted by duration", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -41,7 +41,7 @@ describe("slow_db_queries", () => {
 
   it("throws noDataError when no DB spans", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     await expect(
       slowDbQueriesHandler({ service: "web", timeframe: "1h", environment: "production" }, ctx),
@@ -50,7 +50,7 @@ describe("slow_db_queries", () => {
 
   it("reports slowest query and db type breakdown in hints", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { trace_id: "d1", resource_name: "SELECT 1", duration: 800_000_000, meta: { "db.type": "mysql" } } },
         { attributes: { trace_id: "d2", resource_name: "SELECT 2", duration: 100_000_000, meta: { "db.type": "redis" } } },

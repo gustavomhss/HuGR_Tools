@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("apm_retention_filters", () => {
   it("returns CSV with retention filters", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.listRetentionFilters as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.listRetentionFilters as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { name: "Keep errors", filter: { query: "status:error" }, rate: 1.0, enabled: true } },
         { attributes: { name: "Sample web", filter: { query: "service:web" }, rate: 0.1, enabled: true } },
@@ -25,7 +25,7 @@ describe("apm_retention_filters", () => {
 
   it("throws noDataError when no filters", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.listRetentionFilters as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.listRetentionFilters as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     await expect(
       apmRetentionFiltersHandler({ detail: "concise" }, ctx),

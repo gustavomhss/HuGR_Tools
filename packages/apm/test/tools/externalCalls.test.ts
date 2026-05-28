@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("external_calls", () => {
   it("returns CSV with external hosts sorted by request count", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateSpans as ReturnType<typeof vi.fn>)
+    (ctx.provider.aggregateSpans as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({
         data: {
           buckets: [
@@ -39,7 +39,7 @@ describe("external_calls", () => {
 
   it("throws noDataError when no buckets", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateSpans as ReturnType<typeof vi.fn>)
+    (ctx.provider.aggregateSpans as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({ data: { buckets: [] } })
       .mockResolvedValueOnce({ data: { buckets: [] } });
 
@@ -50,7 +50,7 @@ describe("external_calls", () => {
 
   it("reports slowest host in hints", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateSpans as ReturnType<typeof vi.fn>)
+    (ctx.provider.aggregateSpans as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({
         data: {
           buckets: [

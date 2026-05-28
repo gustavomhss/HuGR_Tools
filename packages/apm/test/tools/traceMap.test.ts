@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("trace_map", () => {
   it("returns YAML with nodes, edges, and critical path", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { span_id: "s1", service: "web", resource_name: "GET /", duration: 200_000_000 } },
         { attributes: { span_id: "s2", parent_id: "s1", service: "auth", resource_name: "verify", duration: 50_000_000 } },
@@ -27,7 +27,7 @@ describe("trace_map", () => {
 
   it("throws noDataError when no spans found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     await expect(
       traceMapHandler({ trace_id: "missing-trace" }, ctx),
@@ -36,7 +36,7 @@ describe("trace_map", () => {
 
   it("builds edges from parent-child relationships", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { span_id: "root", service: "gateway", resource_name: "route", duration: 300_000_000 } },
         { attributes: { span_id: "c1", parent_id: "root", service: "svc-a", resource_name: "handle", duration: 100_000_000 } },

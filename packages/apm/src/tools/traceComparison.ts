@@ -2,7 +2,8 @@
 // Compares two traces side-by-side via searchSpansAdvanced
 // YAML output, factual hints only (INV-S008)
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { TraceComparisonParams } from "../schemas/index.js";
 import { formatYAML, enforceTokenBudget, getTokenBudget, noDataError } from "@hugr-datadog/shared";
 import { escapeQueryValue } from "./queryHelpers.js";
@@ -14,7 +15,10 @@ interface TraceSummary {
   services: string[];
 }
 
-export const traceComparisonHandler: ToolHandler = async (rawParams, ctx) => {
+export const traceComparisonHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as TraceComparisonParams;
   const traceIdA = params.trace_id_a;
   const traceIdB = params.trace_id_b;
@@ -139,12 +143,12 @@ export const traceComparisonHandler: ToolHandler = async (rawParams, ctx) => {
 // --- Data fetchers ---
 
 async function fetchTrace(
-  ctx: ToolContext,
+  ctx: ToolContext<DatadogClient>,
   traceId: string,
   from: string,
   to: string,
 ): Promise<SpanRecord[]> {
-  const raw = (await ctx.datadog.searchSpansAdvanced({
+  const raw = (await ctx.provider.searchSpansAdvanced({
     filter: {
       query: `trace_id:${escapeQueryValue(traceId)}`,
       from,

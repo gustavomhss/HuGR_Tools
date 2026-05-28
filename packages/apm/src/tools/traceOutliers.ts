@@ -2,7 +2,8 @@
 // Finds traces exceeding N standard deviations from the mean duration
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { TraceOutliersParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -29,7 +30,10 @@ interface AggregateBucket {
   computes?: Record<string, number>;
 }
 
-export const traceOutliersHandler: ToolHandler = async (rawParams, ctx) => {
+export const traceOutliersHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as TraceOutliersParams;
   const now = Date.now();
   const windowMs = TIMEFRAME_MS[params.timeframe] ?? 3_600_000;
@@ -47,7 +51,7 @@ export const traceOutliersHandler: ToolHandler = async (rawParams, ctx) => {
   // Step 1: Aggregate to get avg and approximate stddev (using p99 - p50 as proxy)
   // Spec specifies avg + pc99. We add pc50 and count to approximate stddev
   // via IQR method: stddev ≈ (p99 - p50) / 2.33. This avoids a second API call.
-  const aggRaw = (await ctx.datadog.aggregateSpans({
+  const aggRaw = (await ctx.provider.aggregateSpans({
     filter: {
       query: baseQuery,
       from: fromISO,
@@ -93,7 +97,7 @@ export const traceOutliersHandler: ToolHandler = async (rawParams, ctx) => {
   // Step 2: Search for spans above the threshold
   const outlierQuery = `${baseQuery} @duration:>${Math.round(thresholdNs)}`;
 
-  const searchRaw = (await ctx.datadog.searchSpansAdvanced({
+  const searchRaw = (await ctx.provider.searchSpansAdvanced({
     filter: {
       query: outlierQuery,
       from: fromISO,

@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("p99_deep_dive", () => {
   it("returns CSV with p99/p50 breakdown", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         buckets: [
           { by: { resource_name: "GET /users" }, computes: { c0: 500_000_000, c1: 50_000_000 } },
@@ -27,7 +27,7 @@ describe("p99_deep_dive", () => {
 
   it("throws noDataError when no buckets", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { buckets: [] },
     });
 
@@ -38,7 +38,7 @@ describe("p99_deep_dive", () => {
 
   it("flags high p99/p50 ratios in hints", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         buckets: [
           // p99 = 1000ms, p50 = 10ms → ratio = 100x (way over 5x)

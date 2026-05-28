@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("latency_breakdown", () => {
   it("returns YAML with span type breakdown", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         buckets: [
           { by: { "@span.type": "web" }, computes: { c0: 500_000_000, c1: 100 } },
@@ -29,7 +29,7 @@ describe("latency_breakdown", () => {
 
   it("throws noDataError when no buckets", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { buckets: [] },
     });
 
@@ -40,7 +40,7 @@ describe("latency_breakdown", () => {
 
   it("sorts by total_ms descending", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         buckets: [
           { by: { "@span.type": "small" }, computes: { c0: 100_000_000, c1: 10 } },

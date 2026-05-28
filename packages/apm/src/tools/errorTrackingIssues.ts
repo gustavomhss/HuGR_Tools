@@ -2,7 +2,8 @@
 // Groups error spans by error.message to surface unique error types
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { ErrorTrackingIssuesParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -35,7 +36,10 @@ interface ErrorGroup {
   services: Set<string>;
 }
 
-export const errorTrackingIssuesHandler: ToolHandler = async (rawParams, ctx) => {
+export const errorTrackingIssuesHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ErrorTrackingIssuesParams;
   const now = Date.now();
   const windowMs = TIMEFRAME_MS[params.timeframe] ?? 3_600_000;
@@ -50,7 +54,7 @@ export const errorTrackingIssuesHandler: ToolHandler = async (rawParams, ctx) =>
   const query = queryParts.join(" ");
 
   // Fetch error spans
-  const raw = (await ctx.datadog.searchSpansAdvanced({
+  const raw = (await ctx.provider.searchSpansAdvanced({
     filter: {
       query,
       from,

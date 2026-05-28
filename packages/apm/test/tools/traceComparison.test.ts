@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("trace_comparison", () => {
   it("returns YAML comparison of two traces", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSpansAdvanced as ReturnType<typeof vi.fn>)
+    (ctx.provider.searchSpansAdvanced as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({
         data: [
           { attributes: { service: "web", resource_name: "GET /", duration: 100_000_000, parent_id: undefined } },
@@ -34,7 +34,7 @@ describe("trace_comparison", () => {
 
   it("throws when both traces have no data", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSpansAdvanced as ReturnType<typeof vi.fn>)
+    (ctx.provider.searchSpansAdvanced as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({ data: [] })
       .mockResolvedValueOnce({ data: [] });
 
@@ -45,7 +45,7 @@ describe("trace_comparison", () => {
 
   it("reports extra services in delta", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSpansAdvanced as ReturnType<typeof vi.fn>)
+    (ctx.provider.searchSpansAdvanced as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({
         data: [{ attributes: { service: "web", resource_name: "GET /", duration: 100_000_000 } }],
       })

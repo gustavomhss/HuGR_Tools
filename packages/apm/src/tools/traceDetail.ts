@@ -2,7 +2,8 @@
 // Fetches full span tree for a trace_id via searchSpansAdvanced POST API
 // YAML output, factual hints only (INV-S008)
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { TraceDetailParams } from "../schemas/index.js";
 import { formatYAML, enforceTokenBudget, getTokenBudget } from "@hugr-datadog/shared";
 import { ToolExecutionError } from "@hugr-datadog/shared";
@@ -16,7 +17,10 @@ interface SpanNode {
   meta: Record<string, unknown>;
 }
 
-export const traceDetailHandler: ToolHandler = async (rawParams, ctx) => {
+export const traceDetailHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as TraceDetailParams;
   const traceId = params.trace_id;
 
@@ -26,7 +30,7 @@ export const traceDetailHandler: ToolHandler = async (rawParams, ctx) => {
   const to = new Date(now).toISOString();
 
   // Fetch all spans for this trace_id
-  const raw = (await ctx.datadog.searchSpansAdvanced({
+  const raw = (await ctx.provider.searchSpansAdvanced({
     filter: {
       query: `trace_id:${escapeQueryValue(traceId)}`,
       from,

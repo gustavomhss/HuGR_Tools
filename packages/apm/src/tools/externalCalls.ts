@@ -2,7 +2,8 @@
 // Aggregates external HTTP calls by host via aggregateSpans
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { ExternalCallsParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -29,7 +30,10 @@ interface Bucket {
   computes?: Record<string, number>;
 }
 
-export const externalCallsHandler: ToolHandler = async (rawParams, ctx) => {
+export const externalCallsHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ExternalCallsParams;
   const now = Date.now();
   const windowMs = TIMEFRAME_MS[params.timeframe] ?? 3_600_000;
@@ -43,7 +47,7 @@ export const externalCallsHandler: ToolHandler = async (rawParams, ctx) => {
 
   // Aggregate external HTTP calls grouped by host (total + error in parallel)
   const [raw, errorRaw] = (await Promise.all([
-    ctx.datadog.aggregateSpans({
+    ctx.provider.aggregateSpans({
       filter: { query, from, to },
       group_by: [{ facet: "@http.url_details.host" }],
       compute: [
@@ -51,7 +55,7 @@ export const externalCallsHandler: ToolHandler = async (rawParams, ctx) => {
         { aggregation: "avg", metric: "@duration" },
       ],
     }),
-    ctx.datadog.aggregateSpans({
+    ctx.provider.aggregateSpans({
       filter: { query: `${query} status:error`, from, to },
       group_by: [{ facet: "@http.url_details.host" }],
       compute: [{ aggregation: "count" }],
