@@ -2,7 +2,8 @@
 // Searches error traces for a service, optionally filtered by resource.
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { TraceErrorsParams } from "../schemas/index.js";
 import {
   formatCSV,
@@ -51,7 +52,10 @@ interface SpanEntry {
   attributes?: SpanAttributes;
 }
 
-export const traceErrorsHandler: ToolHandler = async (rawParams, ctx) => {
+export const traceErrorsHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as TraceErrorsParams;
   const now = Date.now();
   const windowMs = TIMEFRAME_MS[params.timeframe] ?? 3_600_000;
@@ -67,7 +71,7 @@ export const traceErrorsHandler: ToolHandler = async (rawParams, ctx) => {
     query += ` resource_name:${escapeQueryValue(params.resource)}`;
   }
 
-  const raw = (await ctx.datadog.searchSpansAdvanced({
+  const raw = (await ctx.provider.searchSpansAdvanced({
     filter: { query, from, to },
     page: { limit: 100 },
   })) as { data?: SpanEntry[]; meta?: unknown };

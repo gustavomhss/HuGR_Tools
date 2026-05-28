@@ -2,7 +2,8 @@
 // Lists all APM-instrumented services via getApmServices API
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { ApmServiceListParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "@hugr-datadog/shared";
 import { ToolExecutionError } from "@hugr-datadog/shared";
@@ -14,12 +15,15 @@ interface ServiceRow {
   framework: string;
 }
 
-export const apmServiceListHandler: ToolHandler = async (rawParams, ctx) => {
+export const apmServiceListHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ApmServiceListParams;
   const env = params.environment ?? "production";
 
   // Fetch APM services for the environment
-  const raw = (await ctx.datadog.getApmServices(env)) as {
+  const raw = (await ctx.provider.getApmServices(env)) as {
     data?: Array<{
       id?: string;
       attributes?: {

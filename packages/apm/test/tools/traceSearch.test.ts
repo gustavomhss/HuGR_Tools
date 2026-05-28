@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("trace_search", () => {
   it("returns CSV with matching traces", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -46,7 +46,7 @@ describe("trace_search", () => {
 
   it("throws noDataError when no traces found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     await expect(
       traceSearchHandler({ service: "web-service", timeframe: "1h", environment: "production", limit: 10 }, ctx),
@@ -55,7 +55,7 @@ describe("trace_search", () => {
 
   it("builds correct query with all filters", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ attributes: { trace_id: "t1", service: "svc", resource_name: "r1", status: "error", duration: 100_000_000 } }],
     });
 
@@ -64,7 +64,7 @@ describe("trace_search", () => {
       ctx,
     );
 
-    const call = (ctx.datadog.searchSpansAdvanced as ReturnType<typeof vi.fn>).mock.calls[0]![0];
+    const call = (ctx.provider.searchSpansAdvanced as ReturnType<typeof vi.fn>).mock.calls[0]![0];
     expect(call.filter.query).toContain("service:web");
     expect(call.filter.query).toContain("env:staging");
     expect(call.filter.query).toContain('resource:"GET /health"');
@@ -75,7 +75,7 @@ describe("trace_search", () => {
 
   it("converts duration from nanoseconds to milliseconds", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ attributes: { trace_id: "t1", service: "svc", resource_name: "r1", duration: 250_000_000 } }],
     });
 

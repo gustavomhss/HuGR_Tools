@@ -2,7 +2,8 @@
 // Searches distributed traces via searchSpansAdvanced POST API
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { TraceSearchParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "@hugr-datadog/shared";
 import { noDataError } from "@hugr-datadog/shared";
@@ -26,7 +27,10 @@ interface TraceRow {
   timestamp: string;
 }
 
-export const traceSearchHandler: ToolHandler = async (rawParams, ctx) => {
+export const traceSearchHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as TraceSearchParams;
   const now = Date.now();
   const windowMs = TIMEFRAME_MS[params.timeframe] ?? 3_600_000;
@@ -44,7 +48,7 @@ export const traceSearchHandler: ToolHandler = async (rawParams, ctx) => {
   const query = queryParts.join(" ");
 
   // Call searchSpansAdvanced (POST)
-  const raw = (await ctx.datadog.searchSpansAdvanced({
+  const raw = (await ctx.provider.searchSpansAdvanced({
     filter: {
       query,
       from: new Date(from).toISOString(),

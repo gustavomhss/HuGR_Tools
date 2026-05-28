@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("span_analysis", () => {
   it("returns CSV with span type breakdown", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         buckets: [
           { by: { "@span.type": "web" }, computes: { c0: 100, c1: 50_000_000 } },
@@ -28,7 +28,7 @@ describe("span_analysis", () => {
 
   it("throws noDataError when no buckets", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { buckets: [] } });
+    (ctx.provider.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { buckets: [] } });
 
     await expect(
       spanAnalysisHandler({ service: "svc", timeframe: "1h", environment: "production", detail: "concise" }, ctx),
@@ -37,7 +37,7 @@ describe("span_analysis", () => {
 
   it("sorts by count descending", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         buckets: [
           { by: { "@span.type": "http" }, computes: { c0: 10, c1: 50_000_000 } },

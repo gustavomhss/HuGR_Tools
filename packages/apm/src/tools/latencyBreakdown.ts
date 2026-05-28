@@ -2,7 +2,8 @@
 // Breaks down latency by span type for a service, computing total, avg, count, and pct.
 // YAML output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { LatencyBreakdownParams } from "../schemas/index.js";
 import {
   formatYAML,
@@ -35,7 +36,10 @@ interface Bucket {
   computes: Record<string, number>;
 }
 
-export const latencyBreakdownHandler: ToolHandler = async (rawParams, ctx) => {
+export const latencyBreakdownHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as LatencyBreakdownParams;
   const now = Date.now();
   const windowMs = TIMEFRAME_MS[params.timeframe] ?? 3_600_000;
@@ -51,7 +55,7 @@ export const latencyBreakdownHandler: ToolHandler = async (rawParams, ctx) => {
     query += ` resource_name:${escapeQueryValue(params.resource)}`;
   }
 
-  const raw = (await ctx.datadog.aggregateSpans({
+  const raw = (await ctx.provider.aggregateSpans({
     filter: { query, from, to },
     group_by: [{ facet: "@span.type" }],
     compute: [

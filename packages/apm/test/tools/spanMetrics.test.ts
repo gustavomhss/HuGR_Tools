@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("span_metrics", () => {
   it("returns CSV with configured span metrics", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.listSpansMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.listSpansMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           id: "trace.web.hits",
@@ -36,7 +36,7 @@ describe("span_metrics", () => {
 
   it("throws noDataError when no metrics configured", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.listSpansMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.listSpansMetrics as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     await expect(
       spanMetricsHandler({ detail: "concise" }, ctx),

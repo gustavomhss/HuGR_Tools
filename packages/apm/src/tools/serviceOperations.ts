@@ -2,7 +2,8 @@
 // Aggregates by resource_name for a service, computing requests, p99, throughput, error rate.
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { ServiceOperationsParams } from "../schemas/index.js";
 import {
   formatCSV,
@@ -35,7 +36,10 @@ interface Bucket {
   computes: Record<string, number>;
 }
 
-export const serviceOperationsHandler: ToolHandler = async (rawParams, ctx) => {
+export const serviceOperationsHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as ServiceOperationsParams;
   const now = Date.now();
   const windowMs = TIMEFRAME_MS[params.timeframe] ?? 3_600_000;
@@ -49,7 +53,7 @@ export const serviceOperationsHandler: ToolHandler = async (rawParams, ctx) => {
   const query = `service:${escapeQueryValue(service)} env:${escapeQueryValue(env)}`;
 
   const [raw, errorRaw] = (await Promise.all([
-    ctx.datadog.aggregateSpans({
+    ctx.provider.aggregateSpans({
       filter: { query, from, to },
       group_by: [{ facet: "resource_name" }],
       compute: [
@@ -58,7 +62,7 @@ export const serviceOperationsHandler: ToolHandler = async (rawParams, ctx) => {
         { aggregation: "sum", metric: "@duration" },
       ],
     }),
-    ctx.datadog.aggregateSpans({
+    ctx.provider.aggregateSpans({
       filter: { query: `${query} status:error`, from, to },
       group_by: [{ facet: "resource_name" }],
       compute: [{ aggregation: "count" }],

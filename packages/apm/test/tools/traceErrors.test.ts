@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("trace_errors", () => {
   it("returns CSV with error traces", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         {
           attributes: {
@@ -42,7 +42,7 @@ describe("trace_errors", () => {
 
   it("throws noDataError when no errors found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     await expect(
       traceErrorsHandler({ service: "web", timeframe: "1h", environment: "production" }, ctx),
@@ -51,7 +51,7 @@ describe("trace_errors", () => {
 
   it("reports top error type in hints", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.searchSpansAdvanced as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { attributes: { trace_id: "e1", resource_name: "r1", duration: 100_000_000, error: { type: "NullPointerException", message: "NPE" } } },
         { attributes: { trace_id: "e2", resource_name: "r2", duration: 100_000_000, error: { type: "NullPointerException", message: "NPE" } } },

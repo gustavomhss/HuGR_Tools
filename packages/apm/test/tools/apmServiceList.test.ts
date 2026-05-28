@@ -5,7 +5,7 @@ import { createMockContext } from "./testHelpers.js";
 describe("apm_service_list", () => {
   it("returns CSV with services", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getApmServices as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getApmServices as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { id: "web-api", attributes: { name: "web-api", type: "web", language: "go", framework: "gin" } },
         { id: "auth-svc", attributes: { name: "auth-svc", type: "web", language: "python", framework: "flask" } },
@@ -24,7 +24,7 @@ describe("apm_service_list", () => {
 
   it("throws when no services found", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getApmServices as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+    (ctx.provider.getApmServices as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     await expect(
       apmServiceListHandler({ environment: "staging" }, ctx),
@@ -33,18 +33,18 @@ describe("apm_service_list", () => {
 
   it("passes environment to API call", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getApmServices as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getApmServices as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [{ id: "svc", attributes: { name: "svc", type: "web", language: "go", framework: "gin" } }],
     });
 
     await apmServiceListHandler({ environment: "staging" }, ctx);
 
-    expect(ctx.datadog.getApmServices).toHaveBeenCalledWith("staging");
+    expect(ctx.provider.getApmServices).toHaveBeenCalledWith("staging");
   });
 
   it("sorts services alphabetically", async () => {
     const ctx = createMockContext();
-    (ctx.datadog.getApmServices as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (ctx.provider.getApmServices as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: [
         { id: "zebra", attributes: { name: "zebra", type: "web" } },
         { id: "alpha", attributes: { name: "alpha", type: "web" } },

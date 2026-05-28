@@ -2,7 +2,8 @@
 // Aggregates spans by resource to compute p99/p50 breakdown
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { P99DeepDiveParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -30,7 +31,10 @@ interface Bucket {
   computes?: Record<string, number>;
 }
 
-export const p99DeepDiveHandler: ToolHandler = async (rawParams, ctx) => {
+export const p99DeepDiveHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as P99DeepDiveParams;
   const now = Date.now();
   const windowMs = TIMEFRAME_MS[params.timeframe] ?? 3_600_000;
@@ -50,7 +54,7 @@ export const p99DeepDiveHandler: ToolHandler = async (rawParams, ctx) => {
   // with lower API cost. contribution_pct is computed as ratio to max p99.
 
   // Aggregate spans: group by resource_name, compute pc99 and pc50 on @duration
-  const raw = (await ctx.datadog.aggregateSpans({
+  const raw = (await ctx.provider.aggregateSpans({
     filter: {
       query,
       from: new Date(from).toISOString(),

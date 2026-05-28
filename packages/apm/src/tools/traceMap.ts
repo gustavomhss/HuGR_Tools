@@ -2,7 +2,8 @@
 // Builds a service graph from a single trace via searchSpansAdvanced
 // YAML output, factual hints only (INV-S008)
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { TraceMapParams } from "../schemas/index.js";
 import { formatYAML, enforceTokenBudget, getTokenBudget, noDataError } from "@hugr-datadog/shared";
 import { escapeQueryValue } from "./queryHelpers.js";
@@ -28,7 +29,10 @@ interface EdgeEntry {
   call_count: number;
 }
 
-export const traceMapHandler: ToolHandler = async (rawParams, ctx) => {
+export const traceMapHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as TraceMapParams;
   const traceId = params.trace_id;
 
@@ -38,7 +42,7 @@ export const traceMapHandler: ToolHandler = async (rawParams, ctx) => {
   const to = new Date(now).toISOString();
 
   // Fetch all spans for this trace
-  const raw = (await ctx.datadog.searchSpansAdvanced({
+  const raw = (await ctx.provider.searchSpansAdvanced({
     filter: {
       query: `trace_id:${escapeQueryValue(traceId)}`,
       from,

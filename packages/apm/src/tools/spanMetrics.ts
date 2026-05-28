@@ -2,7 +2,8 @@
 // Lists configured span-based metrics via listSpansMetrics
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolHandler, ToolContext } from "../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { DatadogClient } from "../adapter/client.js";
 import type { SpanMetricsParams } from "../schemas/index.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
@@ -14,12 +15,15 @@ interface SpanMetricRow {
   compute_type: string;
 }
 
-export const spanMetricsHandler: ToolHandler = async (rawParams, ctx) => {
+export const spanMetricsHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<DatadogClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as SpanMetricsParams;
   const detail = (params.detail ?? "concise") as DetailLevel;
 
   // Fetch all span-based metrics
-  const raw = (await ctx.datadog.listSpansMetrics()) as {
+  const raw = (await ctx.provider.listSpansMetrics()) as {
     data?: Array<{
       id?: string;
       attributes?: {
