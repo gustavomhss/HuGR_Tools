@@ -19,5 +19,8 @@ coverage/
 .stryker-tmp/
 *.log
 
+# Forge generated parser caches (regeneratable from OpenAPI specs)
+parser-meta.json
+
 # OS
 .DS_Store
