@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import { ExtractionMethodEvaluationInput } from "./schema.js";
 void ExtractionMethodEvaluationInput;
 import type {
@@ -17,13 +18,13 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchContent(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: ExtractionMethodEvaluationParams,
 ): Promise<BrowserRenderingTextResponse> {
   const body: Record<string, unknown> = { url: params.sample_url };
   if (params.wait_for_selector) body.waitForSelector = params.wait_for_selector;
   body.cacheTTL = String(params.cache_ttl ?? 0);
-  const resp = await ctx.cloudflare.post<BrowserRenderingTextResponse>(
+  const resp = await ctx.provider.post<BrowserRenderingTextResponse>(
     `/accounts/${params.account_id}/browser-rendering/content`,
     body,
   );
@@ -31,13 +32,13 @@ async function fetchContent(
 }
 
 async function fetchMarkdown(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: ExtractionMethodEvaluationParams,
 ): Promise<BrowserRenderingTextResponse> {
   const body: Record<string, unknown> = { url: params.sample_url };
   if (params.wait_for_selector) body.waitForSelector = params.wait_for_selector;
   body.cacheTTL = String(params.cache_ttl ?? 0);
-  const resp = await ctx.cloudflare.post<BrowserRenderingTextResponse>(
+  const resp = await ctx.provider.post<BrowserRenderingTextResponse>(
     `/accounts/${params.account_id}/browser-rendering/markdown`,
     body,
   );
@@ -45,14 +46,14 @@ async function fetchMarkdown(
 }
 
 async function fetchJson(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: ExtractionMethodEvaluationParams,
 ): Promise<BrowserRenderingJsonResponse> {
   const body: Record<string, unknown> = { url: params.sample_url };
   if (params.wait_for_selector) body.waitForSelector = params.wait_for_selector;
   if (params.json_prompt) body.prompt = params.json_prompt;
   body.cacheTTL = String(params.cache_ttl ?? 0);
-  const resp = await ctx.cloudflare.post<BrowserRenderingJsonResponse>(
+  const resp = await ctx.provider.post<BrowserRenderingJsonResponse>(
     `/accounts/${params.account_id}/browser-rendering/json`,
     body,
   );
@@ -60,10 +61,10 @@ async function fetchJson(
 }
 
 async function fetchUsage(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: ExtractionMethodEvaluationParams,
 ): Promise<UsageResponse> {
-  const resp = await ctx.cloudflare.get<UsageResponse>(
+  const resp = await ctx.provider.get<UsageResponse>(
     `/accounts/${params.account_id}/billing/usage/paygo`,
   );
   return resp.result;
@@ -150,8 +151,10 @@ function buildRecommendation(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const extractionMethodEvaluationHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ExtractionMethodEvaluationParams;
+export const extractionMethodEvaluationHandler = async (
+  params: ExtractionMethodEvaluationParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // Step 1: Fetch all in parallel
   const [r1, r2, r3, r4] = await Promise.allSettled([

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 import { DomainPortfolioAuditInput } from "./schema.js";
 import type {
   DomainPortfolioAuditParams,
@@ -12,30 +13,29 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError, sanitizeForError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 void DomainPortfolioAuditInput; // imported for module consistency
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchRegistrarDomains(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<RegistrarDomainResult[]> {
-  const response = await ctx.cloudflare.get<RegistrarDomainResult[]>(
+  const response = await ctx.provider.get<RegistrarDomainResult[]>(
     `/accounts/${accountId}/registrar/domains`,
   );
   return response.result ?? [];
 }
 
 async function fetchAllZones(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<ZoneResult[]> {
   const allZones: ZoneResult[] = [];
   let page = 1;
   while (true) {
-    const response = await ctx.cloudflare.get<ZoneResult[]>("/zones", {
+    const response = await ctx.provider.get<ZoneResult[]>("/zones", {
       "account.id": accountId,
       page: String(page),
       per_page: "100",
@@ -50,12 +50,12 @@ async function fetchAllZones(
 }
 
 async function fetchDomainDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   domainName: string,
 ): Promise<RegistrarDomainResult | null> {
   try {
-    const response = await ctx.cloudflare.get<RegistrarDomainResult>(
+    const response = await ctx.provider.get<RegistrarDomainResult>(
       `/accounts/${accountId}/registrar/domains/${domainName}`,
     );
     return response.result ?? null;
@@ -65,7 +65,7 @@ async function fetchDomainDetail(
 }
 
 async function fetchDomainDetailsInBatches(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   domains: RegistrarDomainResult[],
 ): Promise<Map<string, RegistrarDomainResult>> {
@@ -340,8 +340,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const domainPortfolioAuditHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as DomainPortfolioAuditParams;
+export const domainPortfolioAuditHandler = async (
+  params: DomainPortfolioAuditParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   if (params.audit_mode !== "transfer" && params.audit_mode !== "renewal") {
     throw new Error(`Invalid audit_mode '${sanitizeForError(String(params.audit_mode))}'. Must be 'transfer' or 'renewal'.`);

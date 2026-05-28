@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 import { EmergencyNetworkTriageInput } from "./schema.js";
 import type {
   EmergencyNetworkTriageParams,
@@ -13,7 +14,6 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
 
 // ─── Raw API response interfaces ─────────────────────────────────
 
@@ -68,47 +68,47 @@ interface AddressMapRaw {
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchIpsecTunnels(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: EmergencyNetworkTriageParams,
 ): Promise<CloudflareResponse<{ ipsec_tunnels?: IpsecTunnelRaw[] }>> {
-  return ctx.cloudflare.get<{ ipsec_tunnels?: IpsecTunnelRaw[] }>(`/accounts/${params.account_id}/magic/ipsec_tunnels`);
+  return ctx.provider.get<{ ipsec_tunnels?: IpsecTunnelRaw[] }>(`/accounts/${params.account_id}/magic/ipsec_tunnels`);
 }
 
 async function fetchGreTunnels(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: EmergencyNetworkTriageParams,
 ): Promise<CloudflareResponse<{ gre_tunnels?: GreTunnelRaw[] }>> {
-  return ctx.cloudflare.get<{ gre_tunnels?: GreTunnelRaw[] }>(`/accounts/${params.account_id}/magic/gre_tunnels`);
+  return ctx.provider.get<{ gre_tunnels?: GreTunnelRaw[] }>(`/accounts/${params.account_id}/magic/gre_tunnels`);
 }
 
 async function fetchRoutes(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: EmergencyNetworkTriageParams,
 ): Promise<CloudflareResponse<{ routes?: RouteRaw[] }>> {
-  return ctx.cloudflare.get<{ routes?: RouteRaw[] }>(`/accounts/${params.account_id}/magic/routes`);
+  return ctx.provider.get<{ routes?: RouteRaw[] }>(`/accounts/${params.account_id}/magic/routes`);
 }
 
 async function fetchDnsRules(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: EmergencyNetworkTriageParams,
 ): Promise<CloudflareResponse<unknown>> {
-  return ctx.cloudflare.get<unknown>(
+  return ctx.provider.get<unknown>(
     `/accounts/${params.account_id}/magic/advanced_dns_protection/configs/dns_protection/rules`,
   );
 }
 
 async function fetchPrefixes(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: EmergencyNetworkTriageParams,
 ): Promise<CloudflareResponse<PrefixRaw[]>> {
-  return ctx.cloudflare.get<PrefixRaw[]>(`/accounts/${params.account_id}/addressing/prefixes`);
+  return ctx.provider.get<PrefixRaw[]>(`/accounts/${params.account_id}/addressing/prefixes`);
 }
 
 async function fetchAddressMaps(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: EmergencyNetworkTriageParams,
 ): Promise<CloudflareResponse<AddressMapRaw[]>> {
-  return ctx.cloudflare.get<AddressMapRaw[]>(`/accounts/${params.account_id}/addressing/address_maps`);
+  return ctx.provider.get<AddressMapRaw[]>(`/accounts/${params.account_id}/addressing/address_maps`);
 }
 
 // ─── Transform helpers ────────────────────────────────────────────
@@ -443,8 +443,10 @@ function buildHints(
 
 void EmergencyNetworkTriageInput;
 
-export const emergencyNetworkTriageHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as EmergencyNetworkTriageParams;
+export const emergencyNetworkTriageHandler = async (
+  params: EmergencyNetworkTriageParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // Step 1: Fetch all data in parallel
   const [r1, r2, r3, r4, r5, r6] = await Promise.allSettled([

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import { FirewallEffectivenessAuditInput } from "./schema.js";
 import type { FirewallEffectivenessAuditParams } from "./types.js";
 import type {
@@ -17,27 +18,27 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchDnsFirewallList(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: FirewallEffectivenessAuditParams,
 ): Promise<DnsFirewallCluster[]> {
-  const resp = await ctx.cloudflare.get<DnsFirewallCluster[]>(
+  const resp = await ctx.provider.get<DnsFirewallCluster[]>(
     `/accounts/${params.account_id}/dns_firewall`,
   );
   return resp.result ?? [];
 }
 
 async function fetchDnsFirewallDetails(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: FirewallEffectivenessAuditParams,
 ): Promise<DnsFirewallConfig> {
-  const resp = await ctx.cloudflare.get<DnsFirewallConfig>(
+  const resp = await ctx.provider.get<DnsFirewallConfig>(
     `/accounts/${params.account_id}/dns_firewall/${params.dns_firewall_id}`,
   );
   return resp.result;
 }
 
 async function fetchDnsAnalytics(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: FirewallEffectivenessAuditParams,
 ): Promise<AnalyticsResult> {
   const queryParams: Record<string, string> = {
@@ -45,7 +46,7 @@ async function fetchDnsAnalytics(
   };
   if (params.since) queryParams.since = params.since;
   if (params.until) queryParams.until = params.until;
-  const resp = await ctx.cloudflare.get<AnalyticsResult>(
+  const resp = await ctx.provider.get<AnalyticsResult>(
     `/accounts/${params.account_id}/dns_firewall/${params.dns_firewall_id}/dns_analytics/report`,
     queryParams,
   );
@@ -53,10 +54,10 @@ async function fetchDnsAnalytics(
 }
 
 async function fetchZones(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: FirewallEffectivenessAuditParams,
 ): Promise<ZoneRecord[]> {
-  const resp = await ctx.cloudflare.get<ZoneRecord[]>("/zones", {
+  const resp = await ctx.provider.get<ZoneRecord[]>("/zones", {
     "account.id": params.account_id,
     per_page: "50",
   });
@@ -78,8 +79,10 @@ function computeAnalyticsData(totals: AnalyticsTotals, query: AnalyticsQuery): A
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const firewallEffectivenessAuditHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as FirewallEffectivenessAuditParams;
+export const firewallEffectivenessAuditHandler = async (
+  params: FirewallEffectivenessAuditParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
 
   // Step 1a: Parallel fetch — c1 (list, CRITICAL) and c4 (zones, ENRICHMENT)
   const [r1, r4] = await Promise.allSettled([
