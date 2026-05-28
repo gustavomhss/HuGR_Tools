@@ -1,15 +1,16 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsAuditProvider } from "../../adapter/client.js";
 import type { TrailListOverviewParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { DescribeTrailsCommand } from "@aws-sdk/client-cloudtrail";
 
-export const trailListOverviewHandler: ToolHandler = async (rawParams, ctx) => {
+export const trailListOverviewHandler = async (rawParams: TrailListOverviewParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as TrailListOverviewParams;
   const includeShadow = params.include_shadow_trails ?? false;
 
-  const resp = await ctx.cloudtrail.send(new DescribeTrailsCommand({ includeShadowTrails: includeShadow }));
+  const resp = await ctx.provider.cloudtrail.send(new DescribeTrailsCommand({ includeShadowTrails: includeShadow }));
   const trails = resp.trailList ?? [];
 
   if (trails.length === 0) {

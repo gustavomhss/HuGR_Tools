@@ -1,14 +1,15 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsAuditProvider } from "../../adapter/client.js";
 import type { ConfigDriftDetectorParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetDiscoveredResourceCountsCommand, DescribeComplianceByResourceCommand } from "@aws-sdk/client-config-service";
 
-export const configDriftDetectorHandler: ToolHandler = async (rawParams, ctx) => {
+export const configDriftDetectorHandler = async (rawParams: ConfigDriftDetectorParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as ConfigDriftDetectorParams;
 
-  const resp = await ctx.config.send(new DescribeComplianceByResourceCommand({
+  const resp = await ctx.provider.config.send(new DescribeComplianceByResourceCommand({
     ComplianceTypes: ["NON_COMPLIANT"],
     ResourceType: params.resource_type,
     Limit: 50,

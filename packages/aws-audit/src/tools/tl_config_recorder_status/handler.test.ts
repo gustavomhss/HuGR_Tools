@@ -7,14 +7,14 @@ vi.mock("@aws-sdk/client-config-service", () => ({
   DescribeConfigurationRecorderStatusCommand: vi.fn(function () {}),
 }));
 
-function makeCtx() { return { cloudtrail: { send: vi.fn() }, config: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any; }
+function makeCtx() { return { provider: { cloudtrail: { send: vi.fn() }, config: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any; }
 
 describe("configRecorderStatusHandler", () => {
   afterEach(() => { vi.restoreAllMocks(); });
 
   it("returns recorder status", async () => {
     const ctx = makeCtx();
-    ctx.config.send
+    ctx.provider.config.send
       .mockResolvedValueOnce({ ConfigurationRecorders: [{ name: "default", recordingGroup: { allSupported: true, includeGlobalResourceTypes: true } }] })
       .mockResolvedValueOnce({ ConfigurationRecordersStatus: [{ name: "default", recording: true, lastStatus: "SUCCESS" }] });
     const result = await configRecorderStatusHandler({}, ctx);

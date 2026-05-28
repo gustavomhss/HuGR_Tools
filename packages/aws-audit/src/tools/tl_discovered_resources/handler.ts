@@ -1,14 +1,15 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsAuditProvider } from "../../adapter/client.js";
 import type { DiscoveredResourcesParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetDiscoveredResourceCountsCommand } from "@aws-sdk/client-config-service";
 
-export const discoveredResourcesHandler: ToolHandler = async (rawParams, ctx) => {
+export const discoveredResourcesHandler = async (rawParams: DiscoveredResourcesParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as DiscoveredResourcesParams;
 
-  const resp = await ctx.config.send(new GetDiscoveredResourceCountsCommand({ resourceTypes: params.resource_type ? [params.resource_type] : undefined, limit: params.limit ?? 50 }));
+  const resp = await ctx.provider.config.send(new GetDiscoveredResourceCountsCommand({ resourceTypes: params.resource_type ? [params.resource_type] : undefined, limit: params.limit ?? 50 }));
   const counts = resp.resourceCounts ?? [];
   if (counts.length === 0) throw noDataError("discovered resources", "AWS Config");
 

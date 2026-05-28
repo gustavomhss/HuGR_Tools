@@ -27,14 +27,15 @@ export type {
   DetailLevel,
 } from "./types/index.js";
 
-// AWS clients
+// AWS adapter
 export {
   createCloudTrailClient,
-  createConfigClient,
+  createConfigServiceClient,
+  createAwsAuditProvider,
   CloudTrailClient,
   ConfigServiceClient,
-} from "./aws/client.js";
-export type { AwsClientConfig, CloudTrailClientConfig, ConfigServiceClientConfig } from "./aws/client.js";
+} from "./adapter/client.js";
+export type { AwsClientConfig, AwsAuditProvider } from "./adapter/client.js";
 
 // Formatter
 export {
@@ -61,11 +62,6 @@ export {
 
 // Server
 export {
-  registerTool,
   handleRequest,
-} from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
+  listTools,
 } from "./server.js";

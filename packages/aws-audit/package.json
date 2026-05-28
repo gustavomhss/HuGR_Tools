@@ -13,6 +13,7 @@
   "dependencies": {
     "@aws-sdk/client-cloudtrail": "^3.800.0",
     "@aws-sdk/client-config-service": "^3.800.0",
+    "@hugr/kernel": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.27.1",
     "zod": "^4.3.6"
   },

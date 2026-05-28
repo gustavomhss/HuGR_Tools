@@ -1,16 +1,17 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsAuditProvider } from "../../adapter/client.js";
 import type { ConfigRuleRemediationParams } from "./schema.js";
 import { validateRequiredString } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { DescribeRemediationConfigurationsCommand } from "@aws-sdk/client-config-service";
 
-export const configRuleRemediationHandler: ToolHandler = async (rawParams, ctx) => {
+export const configRuleRemediationHandler = async (rawParams: ConfigRuleRemediationParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "rule_name");
   const params = rawParams as unknown as ConfigRuleRemediationParams;
 
-  const resp = await ctx.config.send(new DescribeRemediationConfigurationsCommand({ ConfigRuleNames: [params.rule_name] }));
+  const resp = await ctx.provider.config.send(new DescribeRemediationConfigurationsCommand({ ConfigRuleNames: [params.rule_name] }));
   const configs = resp.RemediationConfigurations ?? [];
 
   const sections: string[] = [];

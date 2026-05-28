@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-cloudtrail", () => ({
 }));
 
 function makeCtx() {
-  return { cloudtrail: { send: vi.fn() }, config: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { cloudtrail: { send: vi.fn() }, config: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("securityEventInvestigationHandler", () => {
@@ -15,7 +15,7 @@ describe("securityEventInvestigationHandler", () => {
 
   it("returns events for investigation", async () => {
     const ctx = makeCtx();
-    ctx.cloudtrail.send.mockResolvedValueOnce({
+    ctx.provider.cloudtrail.send.mockResolvedValueOnce({
       Events: [{
         EventTime: new Date("2026-01-01"), EventName: "ConsoleLogin", Username: "admin",
         CloudTrailEvent: JSON.stringify({ sourceIPAddress: "1.2.3.4", errorCode: "" }),
@@ -28,7 +28,7 @@ describe("securityEventInvestigationHandler", () => {
 
   it("throws when no events found", async () => {
     const ctx = makeCtx();
-    ctx.cloudtrail.send.mockResolvedValueOnce({ Events: [] });
+    ctx.provider.cloudtrail.send.mockResolvedValueOnce({ Events: [] });
     await expect(securityEventInvestigationHandler({ event_name: "DeleteTrail" }, ctx)).rejects.toThrow("No data found");
   });
 });

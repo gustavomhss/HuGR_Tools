@@ -6,14 +6,14 @@ vi.mock("@aws-sdk/client-config-service", () => ({
   DescribeComplianceByConfigRuleCommand: vi.fn(function () {}),
 }));
 
-function makeCtx() { return { cloudtrail: { send: vi.fn() }, config: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any; }
+function makeCtx() { return { provider: { cloudtrail: { send: vi.fn() }, config: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any; }
 
 describe("complianceDashboardHandler", () => {
   afterEach(() => { vi.restoreAllMocks(); });
 
   it("returns compliance dashboard", async () => {
     const ctx = makeCtx();
-    ctx.config.send.mockResolvedValueOnce({
+    ctx.provider.config.send.mockResolvedValueOnce({
       ComplianceByConfigRules: [
         { ConfigRuleName: "s3-encryption", Compliance: { ComplianceType: "COMPLIANT", ComplianceContributorCount: { CappedCount: 0 } } },
         { ConfigRuleName: "ec2-imdsv2", Compliance: { ComplianceType: "NON_COMPLIANT", ComplianceContributorCount: { CappedCount: 3 } } },

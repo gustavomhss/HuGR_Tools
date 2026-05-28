@@ -1,11 +1,12 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsAuditProvider } from "../../adapter/client.js";
 import type { SecurityEventInvestigationParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { LookupEventsCommand, type LookupAttribute, type LookupAttributeKey } from "@aws-sdk/client-cloudtrail";
 
-export const securityEventInvestigationHandler: ToolHandler = async (rawParams, ctx) => {
+export const securityEventInvestigationHandler = async (rawParams: SecurityEventInvestigationParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as SecurityEventInvestigationParams;
   const hours = Math.min(params.hours ?? 24, 168);
   const startTime = new Date(Date.now() - hours * 60 * 60 * 1000);
@@ -14,7 +15,7 @@ export const securityEventInvestigationHandler: ToolHandler = async (rawParams, 
   if (params.event_name) lookupAttrs.push({ AttributeKey: "EventName" as LookupAttributeKey, AttributeValue: params.event_name });
   if (params.username) lookupAttrs.push({ AttributeKey: "Username" as LookupAttributeKey, AttributeValue: params.username });
 
-  const resp = await ctx.cloudtrail.send(new LookupEventsCommand({
+  const resp = await ctx.provider.cloudtrail.send(new LookupEventsCommand({
     LookupAttributes: lookupAttrs.length > 0 ? lookupAttrs : undefined,
     StartTime: startTime,
     MaxResults: 50,
