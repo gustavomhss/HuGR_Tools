@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsCicdExtProvider } from "../../adapter/client.js";
 import type { ProtonEnvironmentStatusParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,11 +9,11 @@ import {
   GetEnvironmentCommand,
 } from "@aws-sdk/client-proton";
 
-export const protonEnvironmentStatusHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as ProtonEnvironmentStatusParams;
+export const protonEnvironmentStatusHandler = async (rawParams: ProtonEnvironmentStatusParams, ctx: ToolContext<AwsCicdExtProvider>): Promise<ToolResult> => {
+  const params = rawParams;
 
   if (params.environment_name) {
-    const envResp = await ctx.proton.send(
+    const envResp = await ctx.provider.proton.send(
       new GetEnvironmentCommand({ name: params.environment_name }),
     );
     const env = envResp.environment;
@@ -46,7 +47,7 @@ export const protonEnvironmentStatusHandler: ToolHandler = async (rawParams, ctx
   }
 
   // List all environments
-  const listResp = await ctx.proton.send(new ListEnvironmentsCommand({}));
+  const listResp = await ctx.provider.proton.send(new ListEnvironmentsCommand({}));
   const environments = listResp.environments ?? [];
   if (environments.length === 0) throw noDataError("Proton environments", "this account/region");
 

@@ -9,11 +9,14 @@ vi.mock("@aws-sdk/client-codedeploy", () => ({
 
 function makeCtx() {
   return {
-    codedeploy: { send: vi.fn() },
-    codecommit: { send: vi.fn() },
-    codeartifact: { send: vi.fn() },
-    proton: { send: vi.fn() },
+    provider: {
+      codedeploy: { send: vi.fn() },
+      codecommit: { send: vi.fn() },
+      codeartifact: { send: vi.fn() },
+      proton: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
+    clock: { now: () => new Date() },
   } as any;
 }
 
@@ -22,7 +25,7 @@ describe("deploymentGroupAuditHandler", () => {
 
   it("returns formatted deployment group audit", async () => {
     const ctx = makeCtx();
-    ctx.codedeploy.send
+    ctx.provider.codedeploy.send
       .mockResolvedValueOnce({
         deploymentGroups: ["prod-group"],
       })
@@ -50,7 +53,7 @@ describe("deploymentGroupAuditHandler", () => {
 
   it("fetches specific group when name provided", async () => {
     const ctx = makeCtx();
-    ctx.codedeploy.send.mockResolvedValueOnce({
+    ctx.provider.codedeploy.send.mockResolvedValueOnce({
       deploymentGroupInfo: {
         deploymentGroupName: "staging-group",
         computePlatform: "ECS",
@@ -70,7 +73,7 @@ describe("deploymentGroupAuditHandler", () => {
 
   it("throws noDataError when no groups", async () => {
     const ctx = makeCtx();
-    ctx.codedeploy.send.mockResolvedValueOnce({ deploymentGroups: [] });
+    ctx.provider.codedeploy.send.mockResolvedValueOnce({ deploymentGroups: [] });
     await expect(deploymentGroupAuditHandler({ application_name: "empty" }, ctx)).rejects.toThrow("No data found");
   });
 });

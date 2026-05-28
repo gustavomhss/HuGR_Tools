@@ -9,11 +9,14 @@ vi.mock("@aws-sdk/client-proton", () => ({
 
 function makeCtx() {
   return {
-    codedeploy: { send: vi.fn() },
-    codecommit: { send: vi.fn() },
-    codeartifact: { send: vi.fn() },
-    proton: { send: vi.fn() },
+    provider: {
+      codedeploy: { send: vi.fn() },
+      codecommit: { send: vi.fn() },
+      codeartifact: { send: vi.fn() },
+      proton: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
+    clock: { now: () => new Date() },
   } as any;
 }
 
@@ -22,7 +25,7 @@ describe("protonEnvironmentStatusHandler", () => {
 
   it("lists all environments", async () => {
     const ctx = makeCtx();
-    ctx.proton.send.mockResolvedValueOnce({
+    ctx.provider.proton.send.mockResolvedValueOnce({
       environments: [
         {
           name: "prod",
@@ -52,7 +55,7 @@ describe("protonEnvironmentStatusHandler", () => {
 
   it("returns detailed info for specific environment", async () => {
     const ctx = makeCtx();
-    ctx.proton.send.mockResolvedValueOnce({
+    ctx.provider.proton.send.mockResolvedValueOnce({
       environment: {
         name: "prod",
         deploymentStatus: "SUCCEEDED",
@@ -75,13 +78,13 @@ describe("protonEnvironmentStatusHandler", () => {
 
   it("throws noDataError when no environments", async () => {
     const ctx = makeCtx();
-    ctx.proton.send.mockResolvedValueOnce({ environments: [] });
+    ctx.provider.proton.send.mockResolvedValueOnce({ environments: [] });
     await expect(protonEnvironmentStatusHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("throws noDataError when specific environment not found", async () => {
     const ctx = makeCtx();
-    ctx.proton.send.mockResolvedValueOnce({ environment: undefined });
+    ctx.provider.proton.send.mockResolvedValueOnce({ environment: undefined });
     await expect(protonEnvironmentStatusHandler({ environment_name: "missing" }, ctx)).rejects.toThrow("No data found");
   });
 });

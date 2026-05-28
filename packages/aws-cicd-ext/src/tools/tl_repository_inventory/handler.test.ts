@@ -9,11 +9,14 @@ vi.mock("@aws-sdk/client-codecommit", () => ({
 
 function makeCtx() {
   return {
-    codedeploy: { send: vi.fn() },
-    codecommit: { send: vi.fn() },
-    codeartifact: { send: vi.fn() },
-    proton: { send: vi.fn() },
+    provider: {
+      codedeploy: { send: vi.fn() },
+      codecommit: { send: vi.fn() },
+      codeartifact: { send: vi.fn() },
+      proton: { send: vi.fn() },
+    },
     user: { id: "test", tier: "enterprise" },
+    clock: { now: () => new Date() },
   } as any;
 }
 
@@ -22,7 +25,7 @@ describe("repositoryInventoryHandler", () => {
 
   it("lists all repositories", async () => {
     const ctx = makeCtx();
-    ctx.codecommit.send.mockResolvedValueOnce({
+    ctx.provider.codecommit.send.mockResolvedValueOnce({
       repositories: [
         { repositoryName: "api-service", repositoryId: "repo-001" },
         { repositoryName: "web-frontend", repositoryId: "repo-002" },
@@ -39,7 +42,7 @@ describe("repositoryInventoryHandler", () => {
 
   it("returns detailed info for specific repository", async () => {
     const ctx = makeCtx();
-    ctx.codecommit.send.mockResolvedValueOnce({
+    ctx.provider.codecommit.send.mockResolvedValueOnce({
       repositoryMetadata: {
         repositoryName: "api-service",
         Arn: "arn:aws:codecommit:us-east-1:123:api-service",
@@ -60,13 +63,13 @@ describe("repositoryInventoryHandler", () => {
 
   it("throws noDataError when no repositories", async () => {
     const ctx = makeCtx();
-    ctx.codecommit.send.mockResolvedValueOnce({ repositories: [] });
+    ctx.provider.codecommit.send.mockResolvedValueOnce({ repositories: [] });
     await expect(repositoryInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("throws noDataError when specific repo not found", async () => {
     const ctx = makeCtx();
-    ctx.codecommit.send.mockResolvedValueOnce({ repositoryMetadata: undefined });
+    ctx.provider.codecommit.send.mockResolvedValueOnce({ repositoryMetadata: undefined });
     await expect(repositoryInventoryHandler({ repository_name: "missing" }, ctx)).rejects.toThrow("No data found");
   });
 });
