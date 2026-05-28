@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-glue", () => ({
 
 function makeCtx() {
   return {
-    aws: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
+    provider: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("glueCatalogAuditHandler", () => {
 
   it("lists databases when no database_name provided", async () => {
     const ctx = makeCtx();
-    ctx.aws.glue.send
+    ctx.provider.glue.send
       .mockResolvedValueOnce({
         DatabaseList: [
           { Name: "raw_db", LocationUri: "s3://my-bucket/raw/", CreateTime: new Date("2025-01-01"), Description: "Raw data" },
@@ -38,7 +38,7 @@ describe("glueCatalogAuditHandler", () => {
 
   it("lists tables when database_name provided", async () => {
     const ctx = makeCtx();
-    ctx.aws.glue.send.mockResolvedValueOnce({
+    ctx.provider.glue.send.mockResolvedValueOnce({
       TableList: [
         { Name: "events", TableType: "EXTERNAL_TABLE", StorageDescriptor: { Columns: [{ Name: "id" }, { Name: "ts" }], InputFormat: "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat", Location: "s3://bucket/events/" }, PartitionKeys: [{ Name: "dt" }] },
         { Name: "users", TableType: "EXTERNAL_TABLE", StorageDescriptor: { Columns: [{ Name: "uid" }], InputFormat: "org.apache.hadoop.mapred.TextInputFormat", Location: "s3://bucket/users/" } },
@@ -54,14 +54,14 @@ describe("glueCatalogAuditHandler", () => {
 
   it("throws noDataError when no databases", async () => {
     const ctx = makeCtx();
-    ctx.aws.glue.send.mockResolvedValueOnce({ DatabaseList: [] });
+    ctx.provider.glue.send.mockResolvedValueOnce({ DatabaseList: [] });
 
     await expect(glueCatalogAuditHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("throws noDataError when database has no tables", async () => {
     const ctx = makeCtx();
-    ctx.aws.glue.send.mockResolvedValueOnce({ TableList: [] });
+    ctx.provider.glue.send.mockResolvedValueOnce({ TableList: [] });
 
     await expect(glueCatalogAuditHandler({ database_name: "empty_db" }, ctx)).rejects.toThrow("No data found");
   });

@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsDataProvider } from "../../adapter/client.js";
 import type { EmrClusterHealthParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -9,11 +10,11 @@ import {
   type ClusterState,
 } from "@aws-sdk/client-emr";
 
-export const emrClusterHealthHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as EmrClusterHealthParams;
+export const emrClusterHealthHandler = async (rawParams: EmrClusterHealthParams, ctx: ToolContext<AwsDataProvider>): Promise<ToolResult> => {
+  const params = rawParams;
   const clusterStates = (params.cluster_states ?? ["STARTING", "BOOTSTRAPPING", "RUNNING", "WAITING", "TERMINATING"]) as ClusterState[];
 
-  const listResp = await ctx.aws.emr.send(
+  const listResp = await ctx.provider.emr.send(
     new ListClustersCommand({ ClusterStates: clusterStates }),
   );
   let clusters = listResp.Clusters ?? [];
@@ -27,7 +28,7 @@ export const emrClusterHealthHandler: ToolHandler = async (rawParams, ctx) => {
 
   // Fetch details per cluster (best-effort, parallel)
   const detailPromises = clusters.map(c =>
-    ctx.aws.emr.send(new DescribeClusterCommand({ ClusterId: c.Id! }))
+    ctx.provider.emr.send(new DescribeClusterCommand({ ClusterId: c.Id! }))
       .then(r => r.Cluster ?? null)
       .catch(() => null),
   );

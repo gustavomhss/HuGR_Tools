@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-athena", () => ({
 
 function makeCtx() {
   return {
-    aws: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
+    provider: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("athenaWorkgroupUsageHandler", () => {
 
   it("returns formatted workgroup usage with cost warnings", async () => {
     const ctx = makeCtx();
-    ctx.aws.athena.send
+    ctx.provider.athena.send
       .mockResolvedValueOnce({
         WorkGroups: [
           { Name: "primary", State: "ENABLED", EngineVersion: { EffectiveEngineVersion: "Athena engine version 3" } },
@@ -42,14 +42,14 @@ describe("athenaWorkgroupUsageHandler", () => {
 
   it("throws noDataError when no workgroups", async () => {
     const ctx = makeCtx();
-    ctx.aws.athena.send.mockResolvedValueOnce({ WorkGroups: [] });
+    ctx.provider.athena.send.mockResolvedValueOnce({ WorkGroups: [] });
 
     await expect(athenaWorkgroupUsageHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("handles detail fetch failures gracefully", async () => {
     const ctx = makeCtx();
-    ctx.aws.athena.send
+    ctx.provider.athena.send
       .mockResolvedValueOnce({
         WorkGroups: [{ Name: "primary", State: "ENABLED", EngineVersion: { EffectiveEngineVersion: "Athena engine version 3" } }],
       })

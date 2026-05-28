@@ -14,8 +14,8 @@
  *   5. Content contains expected keywords where applicable
  */
 import { describe, it, expect, afterAll } from "vitest";
-import type { ToolContext } from "../../server.js";
-import { createAwsClient } from "../../aws/client.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+import { createAwsDataProvider, type AwsDataProvider } from "../../adapter/client.js";
 import { ToolExecutionError } from "../../formatter/errors.js";
 
 // --- Handler imports (all 10 tools) ---
@@ -36,9 +36,9 @@ const AWS_SECRET = process.env.AWS_SECRET_ACCESS_KEY ?? "";
 const HAS_CREDS = AWS_KEY.length > 5 && AWS_SECRET.length > 5;
 
 // --- Context factory ---
-function makeCtx(): ToolContext {
+function makeCtx(): ToolContext<AwsDataProvider> {
   return {
-    aws: createAwsClient({
+    provider: createAwsDataProvider({
       accessKeyId: AWS_KEY,
       secretAccessKey: AWS_SECRET,
       region: process.env.AWS_REGION ?? "us-east-1",
@@ -74,7 +74,7 @@ const reports: ToolReport[] = [];
 // --- Tool registry ---
 interface ToolSpec {
   name: string;
-  handler: typeof glueJobInventoryHandler;
+  handler: (params: any, ctx: ToolContext<AwsDataProvider>) => Promise<any>;
   params: Record<string, unknown>;
   requiresJobName?: boolean;
   requiresClusterId?: boolean;
@@ -101,7 +101,7 @@ const RESOURCE_LEVEL_TOOLS: ToolSpec[] = [
 ];
 
 // --- Helper to run a tool and classify ---
-async function runTool(spec: ToolSpec, ctx: ToolContext): Promise<ToolReport> {
+async function runTool(spec: ToolSpec, ctx: ToolContext<AwsDataProvider>): Promise<ToolReport> {
   const start = Date.now();
   const params = { ...spec.params };
   if (spec.requiresJobName) {
@@ -227,7 +227,7 @@ describe.skipIf(!HAS_CREDS)("Integration: All 10 AWS Data/Analytics Tools", () =
     const ctx = makeCtx();
     try {
       const { GetJobsCommand } = await import("@aws-sdk/client-glue");
-      const resp = await ctx.aws.glue.send(new GetJobsCommand({ MaxResults: 1 }));
+      const resp = await ctx.provider.glue.send(new GetJobsCommand({ MaxResults: 1 }));
       const jobs = resp.Jobs ?? [];
       if (jobs.length > 0 && jobs[0]!.Name) {
         REAL_JOB_NAME = jobs[0]!.Name;
@@ -236,7 +236,7 @@ describe.skipIf(!HAS_CREDS)("Integration: All 10 AWS Data/Analytics Tools", () =
 
     try {
       const { ListClustersCommand } = await import("@aws-sdk/client-emr");
-      const resp = await ctx.aws.emr.send(new ListClustersCommand({ ClusterStates: ["RUNNING", "WAITING"] }));
+      const resp = await ctx.provider.emr.send(new ListClustersCommand({ ClusterStates: ["RUNNING", "WAITING"] }));
       const clusters = resp.Clusters ?? [];
       if (clusters.length > 0 && clusters[0]!.Id) {
         REAL_CLUSTER_ID = clusters[0]!.Id;

@@ -11,6 +11,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@hugr/kernel": "workspace:*",
     "@aws-sdk/client-glue": "^3.800.0",
     "@aws-sdk/client-athena": "^3.800.0",
     "@aws-sdk/client-emr": "^3.800.0",

@@ -1,4 +1,5 @@
-import type { ToolHandler } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { AwsDataProvider } from "../../adapter/client.js";
 import type { GlueCatalogAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -8,15 +9,15 @@ import {
   GetTablesCommand,
 } from "@aws-sdk/client-glue";
 
-export const glueCatalogAuditHandler: ToolHandler = async (rawParams, ctx) => {
-  const params = rawParams as unknown as GlueCatalogAuditParams;
+export const glueCatalogAuditHandler = async (rawParams: GlueCatalogAuditParams, ctx: ToolContext<AwsDataProvider>): Promise<ToolResult> => {
+  const params = rawParams;
   const maxItems = params.limit ?? 50;
 
   const sections: string[] = [];
 
   if (params.database_name) {
     // Show tables in a specific database
-    const tablesResp = await ctx.aws.glue.send(
+    const tablesResp = await ctx.provider.glue.send(
       new GetTablesCommand({ DatabaseName: params.database_name, MaxResults: Math.min(maxItems, 100) }),
     );
     const tables = tablesResp.TableList ?? [];
@@ -80,7 +81,7 @@ export const glueCatalogAuditHandler: ToolHandler = async (rawParams, ctx) => {
   }
 
   // List all databases
-  const dbResp = await ctx.aws.glue.send(new GetDatabasesCommand({ MaxResults: Math.min(maxItems, 100) }));
+  const dbResp = await ctx.provider.glue.send(new GetDatabasesCommand({ MaxResults: Math.min(maxItems, 100) }));
   const databases = dbResp.DatabaseList ?? [];
 
   if (databases.length === 0) {
@@ -89,7 +90,7 @@ export const glueCatalogAuditHandler: ToolHandler = async (rawParams, ctx) => {
 
   // Fetch table counts per database (best-effort, parallel)
   const tableCountPromises = databases.map(db =>
-    ctx.aws.glue.send(new GetTablesCommand({ DatabaseName: db.Name!, MaxResults: 1 }))
+    ctx.provider.glue.send(new GetTablesCommand({ DatabaseName: db.Name!, MaxResults: 1 }))
       .then(r => (r.TableList ?? []).length > 0 ? "has_tables" : "empty")
       .catch(() => "unknown"),
   );

@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-emr", () => ({
 
 function makeCtx() {
   return {
-    aws: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
+    provider: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("emrClusterHealthHandler", () => {
 
   it("returns formatted cluster health with warnings", async () => {
     const ctx = makeCtx();
-    ctx.aws.emr.send
+    ctx.provider.emr.send
       .mockResolvedValueOnce({
         Clusters: [
           { Id: "j-ABC123", Name: "spark-prod", Status: { State: "RUNNING", Timeline: { CreationDateTime: new Date("2026-01-01") } } },
@@ -43,14 +43,14 @@ describe("emrClusterHealthHandler", () => {
 
   it("throws noDataError when no clusters", async () => {
     const ctx = makeCtx();
-    ctx.aws.emr.send.mockResolvedValueOnce({ Clusters: [] });
+    ctx.provider.emr.send.mockResolvedValueOnce({ Clusters: [] });
 
     await expect(emrClusterHealthHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("filters by cluster states", async () => {
     const ctx = makeCtx();
-    ctx.aws.emr.send
+    ctx.provider.emr.send
       .mockResolvedValueOnce({
         Clusters: [{ Id: "j-123", Name: "running-cluster", Status: { State: "RUNNING" } }],
       })
@@ -64,7 +64,7 @@ describe("emrClusterHealthHandler", () => {
 
   it("handles detail fetch failures gracefully", async () => {
     const ctx = makeCtx();
-    ctx.aws.emr.send
+    ctx.provider.emr.send
       .mockResolvedValueOnce({
         Clusters: [{ Id: "j-123", Name: "test-cluster", Status: { State: "RUNNING" } }],
       })

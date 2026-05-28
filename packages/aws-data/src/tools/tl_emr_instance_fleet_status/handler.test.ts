@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-emr", () => ({
 
 function makeCtx() {
   return {
-    aws: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
+    provider: { glue: { send: vi.fn() }, athena: { send: vi.fn() }, emr: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("emrInstanceFleetStatusHandler", () => {
 
   it("returns formatted fleet status with capacity info", async () => {
     const ctx = makeCtx();
-    ctx.aws.emr.send
+    ctx.provider.emr.send
       .mockResolvedValueOnce({
         Cluster: { Name: "spark-prod", ReleaseLabel: "emr-7.0.0", Status: { State: "RUNNING" }, InstanceCollectionType: "INSTANCE_FLEET" },
       })
@@ -47,7 +47,7 @@ describe("emrInstanceFleetStatusHandler", () => {
     const ctx = makeCtx();
     const err = new Error("Cluster uses instance groups, not instance fleets");
     err.name = "InvalidRequestException";
-    ctx.aws.emr.send
+    ctx.provider.emr.send
       .mockResolvedValueOnce({ Cluster: { Name: "ig-cluster", Status: { State: "RUNNING" } } })
       .mockRejectedValueOnce(err);
 
@@ -57,7 +57,7 @@ describe("emrInstanceFleetStatusHandler", () => {
 
   it("throws noDataError when no fleets returned", async () => {
     const ctx = makeCtx();
-    ctx.aws.emr.send
+    ctx.provider.emr.send
       .mockResolvedValueOnce({ Cluster: { Name: "empty" } })
       .mockResolvedValueOnce({ InstanceFleets: [] });
 
