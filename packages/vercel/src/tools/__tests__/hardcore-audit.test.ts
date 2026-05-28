@@ -82,7 +82,7 @@ const USER_ID = "E19Jotw1aGI553e0Kpqvvj2M";
 let ctx: ToolContext;
 
 beforeAll(() => {
-  if (!VERCEL_TOKEN) throw new Error("VERCEL_TOKEN env var is required");
+  if (!VERCEL_TOKEN) return; // describes are skipped when token absent
 
   ctx = {
     provider: new VercelClient({ apiToken: VERCEL_TOKEN }),
@@ -379,7 +379,7 @@ const EXACT_TOKEN = VERCEL_TOKEN;
 //  SECTION 1: ALL 40 TOOLS — INTEGRATION + SECRET LEAK SCAN
 // =====================================================================
 
-describe("SECTION 1: ALL 40 TOOLS — INTEGRATION + SECRET LEAK SCAN", { timeout: 120_000 }, () => {
+describe.skipIf(!process.env.VERCEL_TOKEN)("SECTION 1: ALL 40 TOOLS — INTEGRATION + SECRET LEAK SCAN", { timeout: 120_000 }, () => {
   // ─── 1.1: Per-tool integration tests ──────────────────────────
 
   describe("tl_project_bootstrap_verify — cross-reference with project env vars", () => {
@@ -1014,7 +1014,7 @@ describe("SECTION 1: ALL 40 TOOLS — INTEGRATION + SECRET LEAK SCAN", { timeout
 //  SECTION 2: SECURITY PENETRATION (all 40 tools)
 // =====================================================================
 
-describe("SECTION 2: SECURITY PENETRATION", { timeout: 120_000 }, () => {
+describe.skipIf(!process.env.VERCEL_TOKEN)("SECTION 2: SECURITY PENETRATION", { timeout: 120_000 }, () => {
   // ─── 2.0: Cache successful results for leak scanning ──────────
 
   let cachedResults: Map<string, InvokeResult>;
@@ -1249,7 +1249,7 @@ describe("SECTION 2: SECURITY PENETRATION", { timeout: 120_000 }, () => {
 //  SECTION 3: CHAOS — EDGE CASES
 // =====================================================================
 
-describe("SECTION 3: CHAOS — EDGE CASES", { timeout: 120_000 }, () => {
+describe.skipIf(!process.env.VERCEL_TOKEN)("SECTION 3: CHAOS — EDGE CASES", { timeout: 120_000 }, () => {
   // Pick 5 representative tools covering different param shapes
   const chaosTargets: ToolSpec[] = [
     ALL_TOOLS.find((t) => t.name === "tl_access_permissions_audit")!,
@@ -1396,7 +1396,7 @@ describe("SECTION 3: CHAOS — EDGE CASES", { timeout: 120_000 }, () => {
 //  SECTION 4: IDEMPOTENCY + TOKEN BUDGET
 // =====================================================================
 
-describe("SECTION 4: IDEMPOTENCY + TOKEN BUDGET", { timeout: 120_000 }, () => {
+describe.skipIf(!process.env.VERCEL_TOKEN)("SECTION 4: IDEMPOTENCY + TOKEN BUDGET", { timeout: 120_000 }, () => {
   const MAX_TOKENS = 5_000;
   const CHARS_PER_TOKEN = 4;
 
@@ -1543,7 +1543,7 @@ describe("SECTION 4: IDEMPOTENCY + TOKEN BUDGET", { timeout: 120_000 }, () => {
 //  SECTION 5: PROPERTY-BASED (fast-check)
 // =====================================================================
 
-describe("SECTION 5: PROPERTY-BASED (fast-check)", { timeout: 180_000 }, () => {
+describe.skipIf(!process.env.VERCEL_TOKEN)("SECTION 5: PROPERTY-BASED (fast-check)", { timeout: 180_000 }, () => {
   // 5 representative tools across different parameter shapes
   const propertyTargets = [
     ALL_TOOLS.find((t) => t.name === "tl_access_permissions_audit")!,

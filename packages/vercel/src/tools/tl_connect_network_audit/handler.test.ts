@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { connectNetworkAuditHandler } from "./handler.js";
 import { VercelClient } from "../../adapter/client.js";
 import type { ToolContext } from "@hugr/kernel/tool";
@@ -37,6 +37,18 @@ function makeCtx(): ToolContext<VercelClient> {
 }
 
 describe("connectNetworkAuditHandler", () => {
+  // Anchor "now" to 2026-05-01 so the existing mock createdAt values
+  // remain within the relevant time windows.
+  const TEST_NOW = new Date("2026-05-01T00:00:00.000Z").getTime();
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(TEST_NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("returns full classified compliance report for mixed network fleet", async () => {
     // c1 list, then c2 x4 details, then c3 x4 projects
     globalThis.fetch = mockSequential([

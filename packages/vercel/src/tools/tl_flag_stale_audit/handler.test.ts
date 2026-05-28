@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { flagStaleAuditHandler } from "./handler.js";
 import { VercelClient } from "../../adapter/client.js";
 import type { ToolContext } from "@hugr/kernel/tool";
@@ -80,6 +80,18 @@ const c4ProjDef = {
 // ─── Tests ────────────────────────────────────────────────────────
 
 describe("flagStaleAuditHandler", () => {
+  // Anchor "now" to 2026-05-01 so the existing mock createdAt values
+  // remain within the relevant time windows.
+  const TEST_NOW = new Date("2026-05-01T00:00:00.000Z").getTime();
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(TEST_NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("returns stale flags sorted by age across multiple projects", async () => {
     globalThis.fetch = mockFetch([
       ["feature-flags/flags/flag_1", () => jsonResp(c3Flag1)],

@@ -100,9 +100,7 @@ function checkNoSecretLeak(content: string, toolName: string): void {
 let ctx: ToolContext;
 
 beforeAll(() => {
-  if (!VERCEL_TOKEN) {
-    throw new Error("VERCEL_TOKEN environment variable is required");
-  }
+  if (!VERCEL_TOKEN) return; // describe is skipped when token absent
   ctx = {
     provider: new VercelClient({ apiToken: VERCEL_TOKEN }),
     user: { id: "test", plan: "enterprise" as const, scopes: [] },
@@ -166,7 +164,7 @@ async function runTool(
 
 // ─── Tests ──────────────────────────────────────────────────────
 
-describe("Vercel Integration Tests — All 40 Tools", { timeout: 120_000 }, () => {
+describe.skipIf(!process.env.VERCEL_TOKEN)("Vercel Integration Tests — All 40 Tools", { timeout: 120_000 }, () => {
   // ─── Group 1: Project-based tools (data exists) ─────────────
 
   it("tl_project_bootstrap_verify — hugr-web with env vars", async () => {
