@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import type {
   PcapTrafficInvestigationParams,
   GRETunnel,
@@ -14,42 +15,42 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchGRETunnels(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<{ gre_tunnels: GRETunnel[] }> {
-  return (await ctx.cloudflare.get<{ gre_tunnels: GRETunnel[] }>(`/accounts/${accountId}/magic/gre_tunnels`)).result;
+  return (await ctx.provider.get<{ gre_tunnels: GRETunnel[] }>(`/accounts/${accountId}/magic/gre_tunnels`)).result;
 }
 
 async function fetchSites(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<{ sites: Site[] }> {
-  return (await ctx.cloudflare.get<{ sites: Site[] }>(`/accounts/${accountId}/magic/sites`)).result;
+  return (await ctx.provider.get<{ sites: Site[] }>(`/accounts/${accountId}/magic/sites`)).result;
 }
 
 async function fetchACLs(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   siteId: string,
 ): Promise<{ acls: ACL[] }> {
-  return (await ctx.cloudflare.get<{ acls: ACL[] }>(`/accounts/${accountId}/magic/sites/${siteId}/acls`)).result;
+  return (await ctx.provider.get<{ acls: ACL[] }>(`/accounts/${accountId}/magic/sites/${siteId}/acls`)).result;
 }
 
 async function fetchPCAPs(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<PcapEntry[]> {
-  return (await ctx.cloudflare.get<PcapEntry[]>(`/accounts/${accountId}/pcaps`)).result;
+  return (await ctx.provider.get<PcapEntry[]>(`/accounts/${accountId}/pcaps`)).result;
 }
 
 async function fetchPCAPDetailSafe(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   pcapId: string | undefined | null,
 ): Promise<PcapDetail | null> {
   if (!pcapId) return null;
   try {
-    const resp = await ctx.cloudflare.get<PcapDetail>(`/accounts/${accountId}/pcaps/${pcapId}`);
+    const resp = await ctx.provider.get<PcapDetail>(`/accounts/${accountId}/pcaps/${pcapId}`);
     return resp.result ?? null;
   } catch {
     return null;
@@ -265,7 +266,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const pcapTrafficInvestigationHandler: ToolHandler = async (rawParams, ctx) => {
+export const pcapTrafficInvestigationHandler = async (
+  rawParams: PcapTrafficInvestigationParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as PcapTrafficInvestigationParams;
 
   // Step 1: Parallel fetch c1 (GRE tunnels) + c2 (sites)

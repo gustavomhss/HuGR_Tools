@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { PrefixOnboardingReadinessInput } from "./schema.js";
 import type {
   PrefixOnboardingReadinessParams,
@@ -12,7 +12,7 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 void PrefixOnboardingReadinessInput; // imported for schema registration
 
@@ -133,45 +133,48 @@ function buildKvSection(title: string, pairs: Record<string, string>): string {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchPrefixes(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<ExistingPrefix[]>> {
-  return ctx.cloudflare.get<ExistingPrefix[]>(
+  return ctx.provider.get<ExistingPrefix[]>(
     `/accounts/${accountId}/addressing/prefixes`,
   );
 }
 
 async function fetchServices(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<Array<{ id: string; name: string; type: string }>>> {
-  return ctx.cloudflare.get<Array<{ id: string; name: string; type: string }>>(
+  return ctx.provider.get<Array<{ id: string; name: string; type: string }>>(
     `/accounts/${accountId}/addressing/services`,
   );
 }
 
 async function fetchBgpPrefixes(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   prefixId: string,
 ): Promise<CloudflareResponse<BgpPrefix[]>> {
-  return ctx.cloudflare.get<BgpPrefix[]>(
+  return ctx.provider.get<BgpPrefix[]>(
     `/accounts/${accountId}/addressing/prefixes/${prefixId}/bgp/prefixes`,
   );
 }
 
 async function fetchAccount(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<AccountResult>> {
-  return ctx.cloudflare.get<AccountResult>(
+  return ctx.provider.get<AccountResult>(
     `/accounts/${accountId}`,
   );
 }
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const prefixOnboardingReadinessHandler: ToolHandler = async (rawParams, ctx) => {
+export const prefixOnboardingReadinessHandler = async (
+  rawParams: PrefixOnboardingReadinessParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as PrefixOnboardingReadinessParams;
   const targetService: string | null = params.target_service ?? null;
 

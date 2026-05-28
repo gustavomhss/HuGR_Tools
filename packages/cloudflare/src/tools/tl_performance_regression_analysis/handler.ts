@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { CloudflareClient } from "../../adapter/client";
 import type {
   PerformanceRegressionAnalysisParams,
   ZoneResponse,
@@ -20,54 +21,54 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchZone(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   zoneId: string,
 ): Promise<ZoneResponse> {
-  return await ctx.cloudflare.get<ZoneResponse["result"]>(`/zones/${zoneId}`, {}) as unknown as ZoneResponse;
+  return await ctx.provider.get<ZoneResponse["result"]>(`/zones/${zoneId}`, {}) as unknown as ZoneResponse;
 }
 
 async function fetchRumSiteList(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<RumSiteListResponse> {
-  return await ctx.cloudflare.get<RumSiteListResponse["result"]>(
+  return await ctx.provider.get<RumSiteListResponse["result"]>(
     `/accounts/${accountId}/rum/site_info/list`,
     {},
   ) as unknown as RumSiteListResponse;
 }
 
 async function fetchRumSiteDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   siteId: string,
 ): Promise<RumSiteResponse> {
-  return await ctx.cloudflare.get<RumSiteResponse["result"]>(
+  return await ctx.provider.get<RumSiteResponse["result"]>(
     `/accounts/${accountId}/rum/site_info/${siteId}`,
     {},
   ) as unknown as RumSiteResponse;
 }
 
 async function fetchSpeedTests(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: PerformanceRegressionAnalysisParams,
 ): Promise<SpeedTestsResponse> {
   const encodedUrl = encodeURIComponent(params.page_url);
   const queryParams: Record<string, string> = {};
   if (params.region) queryParams.region = params.region;
-  return await ctx.cloudflare.get<SpeedTestsResponse["result"]>(
+  return await ctx.provider.get<SpeedTestsResponse["result"]>(
     `/zones/${params.zone_id}/speed_api/pages/${encodedUrl}/tests`,
     queryParams,
   ) as unknown as SpeedTestsResponse;
 }
 
 async function fetchSpeedTrend(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   params: PerformanceRegressionAnalysisParams,
 ): Promise<SpeedTrendResponse> {
   const encodedUrl = encodeURIComponent(params.page_url);
   const queryParams: Record<string, string> = {};
   if (params.region) queryParams.region = params.region;
-  return await ctx.cloudflare.get<SpeedTrendResponse["result"]>(
+  return await ctx.provider.get<SpeedTrendResponse["result"]>(
     `/zones/${params.zone_id}/speed_api/pages/${encodedUrl}/trend`,
     queryParams,
   ) as unknown as SpeedTrendResponse;
@@ -169,7 +170,10 @@ function buildTrendRows(trendPoints: TrendDataPoint[]): Record<string, string>[]
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const performanceRegressionAnalysisHandler: ToolHandler = async (rawParams, ctx) => {
+export const performanceRegressionAnalysisHandler = async (
+  rawParams: PerformanceRegressionAnalysisParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as PerformanceRegressionAnalysisParams;
 
   // ── Step 1: Fetch c1, c4, c5 in parallel ───────────────────

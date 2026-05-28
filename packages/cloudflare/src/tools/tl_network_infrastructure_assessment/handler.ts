@@ -1,4 +1,4 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import { NetworkInfrastructureAssessmentInput } from "./schema.js";
 import type {
   NetworkInfrastructureAssessmentParams,
@@ -14,7 +14,7 @@ import type {
 import { formatCSV } from "../../formatter/output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import type { CloudflareResponse } from "../../cloudflare/client.js";
+import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 void NetworkInfrastructureAssessmentInput;
 
@@ -30,22 +30,22 @@ const STATUS_PRIORITY: Record<string, number> = {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchTunnels(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<TunnelRecord[]>> {
-  return ctx.cloudflare.get<TunnelRecord[]>(`/accounts/${accountId}/cfd_tunnel`, {});
+  return ctx.provider.get<TunnelRecord[]>(`/accounts/${accountId}/cfd_tunnel`, {});
 }
 
 async function fetchTunnelDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
   tunnelId: string,
 ): Promise<CloudflareResponse<TunnelRecord | null>> {
-  return ctx.cloudflare.get<TunnelRecord | null>(`/accounts/${accountId}/cfd_tunnel/${tunnelId}`, {});
+  return ctx.provider.get<TunnelRecord | null>(`/accounts/${accountId}/cfd_tunnel/${tunnelId}`, {});
 }
 
 async function fetchGatewayRules(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<Array<{
   id: string;
@@ -56,11 +56,11 @@ async function fetchGatewayRules(
   precedence: number;
   description: string;
 }>>> {
-  return ctx.cloudflare.get(`/accounts/${accountId}/gateway/rules`, {});
+  return ctx.provider.get(`/accounts/${accountId}/gateway/rules`, {});
 }
 
 async function fetchDevicePolicies(
-  ctx: ToolContext,
+  ctx: ToolContext<CloudflareClient>,
   accountId: string,
 ): Promise<CloudflareResponse<Array<{
   policy_id: string;
@@ -74,7 +74,7 @@ async function fetchDevicePolicies(
   include?: Record<string, unknown>[];
   exclude?: Record<string, unknown>[];
 }>>> {
-  return ctx.cloudflare.get(`/accounts/${accountId}/devices/policies`, {});
+  return ctx.provider.get(`/accounts/${accountId}/devices/policies`, {});
 }
 
 // ─── Extraction helpers ──────────────────────────────────────────
@@ -319,7 +319,10 @@ function buildHints(report: AssessmentReport, gatewayData: GatewayRulesData, deg
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const networkInfrastructureAssessmentHandler: ToolHandler = async (rawParams, ctx) => {
+export const networkInfrastructureAssessmentHandler = async (
+  rawParams: NetworkInfrastructureAssessmentParams,
+  ctx: ToolContext<CloudflareClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as NetworkInfrastructureAssessmentParams;
 
   // Step 1: Parallel fetch of c1, c3, c4
