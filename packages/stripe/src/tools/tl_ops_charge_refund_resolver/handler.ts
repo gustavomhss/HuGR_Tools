@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { OpsChargeRefundResolverInput } from "./schema.js";
 import type {
   OpsChargeRefundResolverParams,
@@ -21,7 +22,7 @@ import { noDataError, validateRequiredString} from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchCharges(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: OpsChargeRefundResolverParams,
 ): Promise<ChargeListResponse> {
   const qp: Record<string, string> = {
@@ -30,15 +31,15 @@ async function fetchCharges(
   };
   if (params.created_after != null) qp["created[gte]"] = String(params.created_after);
   if (params.created_before != null) qp["created[lte]"] = String(params.created_before);
-  return ctx.stripe.get<ChargeListResponse>("/v1/charges", qp);
+  return ctx.provider.get<ChargeListResponse>("/v1/charges", qp);
 }
 
-async function fetchCharge(ctx: ToolContext, chargeId: string): Promise<ChargeDetail> {
-  return ctx.stripe.get<ChargeDetail>(`/v1/charges/${chargeId}`, {});
+async function fetchCharge(ctx: ToolContext<StripeClient>, chargeId: string): Promise<ChargeDetail> {
+  return ctx.provider.get<ChargeDetail>(`/v1/charges/${chargeId}`, {});
 }
 
-async function fetchRefunds(ctx: ToolContext, chargeId: string): Promise<RefundListResponse> {
-  return ctx.stripe.get<RefundListResponse>("/v1/refunds", { charge: chargeId, limit: "100" });
+async function fetchRefunds(ctx: ToolContext<StripeClient>, chargeId: string): Promise<RefundListResponse> {
+  return ctx.provider.get<RefundListResponse>("/v1/refunds", { charge: chargeId, limit: "100" });
 }
 
 // ─── Extract / Compute helpers ────────────────────────────────────
@@ -297,7 +298,7 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const opsChargeRefundResolverHandler: ToolHandler = async (rawParams, ctx) => {
+export const opsChargeRefundResolverHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "customer_id");
   const params = rawParams as unknown as OpsChargeRefundResolverParams;

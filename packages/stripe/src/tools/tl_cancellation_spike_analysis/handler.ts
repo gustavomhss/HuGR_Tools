@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { CancellationSpikeAnalysisInput } from "./schema.js";
 import type {
   CancellationSpikeAnalysisParams,
@@ -25,7 +26,7 @@ interface CustomerListResponse {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchSubscriptions(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: CancellationSpikeAnalysisParams,
 ): Promise<SubscriptionListResponse> {
   const qp: Record<string, string> = {
@@ -35,11 +36,11 @@ async function fetchSubscriptions(
     limit: String(params.limit ?? 100),
   };
   if (params.plan_id) qp["price"] = params.plan_id;
-  return ctx.stripe.get<SubscriptionListResponse>("/v1/subscriptions", qp);
+  return ctx.provider.get<SubscriptionListResponse>("/v1/subscriptions", qp);
 }
 
-async function fetchCustomers(ctx: ToolContext): Promise<CustomerListResponse> {
-  return ctx.stripe.get<CustomerListResponse>("/v1/customers", { limit: "100" });
+async function fetchCustomers(ctx: ToolContext<StripeClient>): Promise<CustomerListResponse> {
+  return ctx.provider.get<CustomerListResponse>("/v1/customers", { limit: "100" });
 }
 
 // ─── Compute / Derive helpers ────────────────────────────────────
@@ -170,7 +171,7 @@ function buildHints(summary: MrrSummary, limit: number, degraded: string[]): str
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const cancellationSpikeAnalysisHandler: ToolHandler = async (rawParams, ctx) => {
+export const cancellationSpikeAnalysisHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as CancellationSpikeAnalysisParams;
 
   // Step 1: Fetch

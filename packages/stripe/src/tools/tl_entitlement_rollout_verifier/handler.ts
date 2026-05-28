@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { EntitlementRolloutVerifierInput } from "./schema.js";
 import type { EntitlementRolloutVerifierParams } from "./types.js";
 import type {
@@ -15,37 +16,37 @@ import { noDataError, validateRequiredString} from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchProducts(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: { limit: number },
 ): Promise<{ data: ProductData[]; has_more: boolean }> {
-  return ctx.stripe.get<{ data: ProductData[]; has_more: boolean }>("/v1/products", {
+  return ctx.provider.get<{ data: ProductData[]; has_more: boolean }>("/v1/products", {
     active: "true",
     limit: String(params.limit ?? 100),
   });
 }
 
 async function fetchFeature(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: { feature_id: string },
 ): Promise<FeatureMeta> {
-  return ctx.stripe.get<FeatureMeta>(`/v1/entitlements/features/${params.feature_id}`, {});
+  return ctx.provider.get<FeatureMeta>(`/v1/entitlements/features/${params.feature_id}`, {});
 }
 
 async function fetchSubscriptions(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: { subscription_status: string; limit: number },
 ): Promise<{ data: SubscriptionData[]; has_more: boolean }> {
-  return ctx.stripe.get<{ data: SubscriptionData[]; has_more: boolean }>("/v1/subscriptions", {
+  return ctx.provider.get<{ data: SubscriptionData[]; has_more: boolean }>("/v1/subscriptions", {
     status: params.subscription_status ?? "active",
     limit: String(params.limit ?? 100),
   });
 }
 
 async function fetchActiveEntitlements(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: { limit: number },
 ): Promise<{ data: ActiveEntitlementData[]; has_more: boolean }> {
-  return ctx.stripe.get<{ data: ActiveEntitlementData[]; has_more: boolean }>(
+  return ctx.provider.get<{ data: ActiveEntitlementData[]; has_more: boolean }>(
     "/v1/entitlements/active_entitlements",
     { limit: String(params.limit ?? 100) },
   );
@@ -195,7 +196,7 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const entitlementRolloutVerifierHandler: ToolHandler = async (rawParams, ctx) => {
+export const entitlementRolloutVerifierHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "product_id");
   validateRequiredString(p, "feature_id");
@@ -225,7 +226,7 @@ export const entitlementRolloutVerifierHandler: ToolHandler = async (rawParams, 
 
   const entitlementResults = await Promise.allSettled(
     uniqueCustomerIds.map((customerId) =>
-      ctx.stripe.get<{ data: ActiveEntitlementData[]; has_more: boolean }>(
+      ctx.provider.get<{ data: ActiveEntitlementData[]; has_more: boolean }>(
         "/v1/entitlements/active_entitlements",
         { customer: customerId, limit: String(params.limit ?? 100) },
       ),

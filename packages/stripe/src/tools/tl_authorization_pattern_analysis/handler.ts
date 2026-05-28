@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { AuthorizationPatternAnalysisInput } from "./schema.js";
 import type {
   AuthorizationPatternAnalysisParams,
@@ -18,7 +19,7 @@ import { noDataError, validateRequiredString, isFeatureNotActivatedError, featur
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchAuthorizations(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: AuthorizationPatternAnalysisParams,
 ): Promise<StripeListResponse<IssuingAuthorization>> {
   const qp: Record<string, string> = {
@@ -29,20 +30,20 @@ async function fetchAuthorizations(
   if (params.card_id != null) qp["card"] = params.card_id;
   if (params.cardholder_id != null) qp["cardholder"] = params.cardholder_id;
   if (params.status != null) qp["status"] = params.status;
-  return ctx.stripe.get<StripeListResponse<IssuingAuthorization>>("/v1/issuing/authorizations", qp);
+  return ctx.provider.get<StripeListResponse<IssuingAuthorization>>("/v1/issuing/authorizations", qp);
 }
 
 async function fetchCards(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: AuthorizationPatternAnalysisParams,
 ): Promise<StripeListResponse<IssuingCard>> {
   const qp: Record<string, string> = { limit: "100" };
   if (params.cardholder_id != null) qp["cardholder"] = params.cardholder_id;
-  return ctx.stripe.get<StripeListResponse<IssuingCard>>("/v1/issuing/cards", qp);
+  return ctx.provider.get<StripeListResponse<IssuingCard>>("/v1/issuing/cards", qp);
 }
 
-async function fetchTopCard(ctx: ToolContext, cardId: string): Promise<IssuingCard> {
-  return ctx.stripe.get<IssuingCard>(`/v1/issuing/cards/${cardId}`, {});
+async function fetchTopCard(ctx: ToolContext<StripeClient>, cardId: string): Promise<IssuingCard> {
+  return ctx.provider.get<IssuingCard>(`/v1/issuing/cards/${cardId}`, {});
 }
 
 // ─── Compute / Derive helpers ────────────────────────────────────
@@ -236,7 +237,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const authorizationPatternAnalysisHandler: ToolHandler = async (rawParams, ctx) => {
+export const authorizationPatternAnalysisHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "analysis_mode");
   const params = rawParams as unknown as AuthorizationPatternAnalysisParams;

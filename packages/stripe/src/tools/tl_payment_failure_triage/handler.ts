@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { PaymentFailureTriageInput } from "./schema.js";
 import type {
   PaymentFailureTriageParams,
@@ -27,7 +28,7 @@ const STUCK_STATUSES = new Set([
 ]);
 
 async function fetchCharges(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PaymentFailureTriageParams,
 ): Promise<StripeListResponse<ChargeItem>> {
   const qp: Record<string, string> = {
@@ -36,11 +37,11 @@ async function fetchCharges(
   };
   if (params.created_lte != null) qp["created[lte]"] = String(params.created_lte);
   if (params.currency != null) qp["currency"] = params.currency;
-  return ctx.stripe.get<StripeListResponse<ChargeItem>>("/v1/charges", qp);
+  return ctx.provider.get<StripeListResponse<ChargeItem>>("/v1/charges", qp);
 }
 
 async function fetchPaymentIntents(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: PaymentFailureTriageParams,
 ): Promise<StripeListResponse<PaymentIntentItem>> {
   const qp: Record<string, string> = {
@@ -49,21 +50,21 @@ async function fetchPaymentIntents(
   };
   if (params.created_lte != null) qp["created[lte]"] = String(params.created_lte);
   if (params.currency != null) qp["currency"] = params.currency;
-  return ctx.stripe.get<StripeListResponse<PaymentIntentItem>>("/v1/payment_intents", qp);
+  return ctx.provider.get<StripeListResponse<PaymentIntentItem>>("/v1/payment_intents", qp);
 }
 
 async function fetchPaymentIntentDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   intentId: string,
 ): Promise<PaymentIntentDetail> {
-  return ctx.stripe.get<PaymentIntentDetail>(`/v1/payment_intents/${intentId}`, {});
+  return ctx.provider.get<PaymentIntentDetail>(`/v1/payment_intents/${intentId}`, {});
 }
 
 async function fetchPaymentMethod(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   paymentMethodId: string,
 ): Promise<PaymentMethodResponse> {
-  return ctx.stripe.get<PaymentMethodResponse>(`/v1/payment_methods/${paymentMethodId}`, {});
+  return ctx.provider.get<PaymentMethodResponse>(`/v1/payment_methods/${paymentMethodId}`, {});
 }
 
 // ─── Compute helpers ─────────────────────────────────────────────
@@ -266,7 +267,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const paymentFailureTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const paymentFailureTriageHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as PaymentFailureTriageParams;
 
   // Step 1: Fetch c1 and c2 in parallel (both CRITICAL)

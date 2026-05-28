@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { PaymentCardAttributionInput } from "./schema.js";
 import type { PaymentCardAttributionParams } from "./types.js";
 import type {
@@ -16,37 +17,37 @@ import { noDataError, validateRequiredString} from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────
 
 async function fetchChargeList(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: { customer_id: string; limit: number },
 ): Promise<ChargeListResponse> {
-  return ctx.stripe.get<ChargeListResponse>("/v1/charges", {
+  return ctx.provider.get<ChargeListResponse>("/v1/charges", {
     customer: params.customer_id,
     limit: String(params.limit ?? 100),
   });
 }
 
 async function fetchChargeDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: { charge_id: string },
 ): Promise<ChargeDetailResponse> {
-  return ctx.stripe.get<ChargeDetailResponse>(`/v1/charges/${params.charge_id}`);
+  return ctx.provider.get<ChargeDetailResponse>(`/v1/charges/${params.charge_id}`);
 }
 
 async function fetchCustomerPaymentMethods(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: { customer_id: string },
 ): Promise<PaymentMethodListResponse> {
-  return ctx.stripe.get<PaymentMethodListResponse>(
+  return ctx.provider.get<PaymentMethodListResponse>(
     `/v1/customers/${params.customer_id}/payment_methods`,
     { type: "card" },
   );
 }
 
 async function fetchPaymentMethodDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   paymentMethodId: string,
 ): Promise<PaymentMethodItem> {
-  return ctx.stripe.get<PaymentMethodItem>(`/v1/payment_methods/${paymentMethodId}`);
+  return ctx.provider.get<PaymentMethodItem>(`/v1/payment_methods/${paymentMethodId}`);
 }
 
 // ─── Compute helpers ──────────────────────────────────────────
@@ -176,7 +177,7 @@ function buildHints(verdict: TimelineVerdict, degraded: string[]): string[] {
 
 // ─── Handler ─────────────────────────────────────────────────
 
-export const paymentCardAttributionHandler: ToolHandler = async (rawParams, ctx) => {
+export const paymentCardAttributionHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "customer_id");
   validateRequiredString(p, "charge_id");

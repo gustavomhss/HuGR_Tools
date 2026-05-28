@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { CardProvisioningAuditInput } from "./schema.js";
 import type {
   CardProvisioningAuditParams,
@@ -17,39 +18,39 @@ import { validateRequiredString, isFeatureNotActivatedError, featureNotActivated
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchAccount(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   accountId: string,
 ): Promise<AccountResponse> {
-  return ctx.stripe.get<AccountResponse>(`/v1/accounts/${accountId}`, {});
+  return ctx.provider.get<AccountResponse>(`/v1/accounts/${accountId}`, {});
 }
 
 async function fetchCardsForCardholder(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   cardholderId: string,
   limit: number,
 ): Promise<CardListResponse> {
-  return ctx.stripe.get<CardListResponse>("/v1/issuing/cards", {
+  return ctx.provider.get<CardListResponse>("/v1/issuing/cards", {
     cardholder: cardholderId,
     limit: String(limit),
   });
 }
 
 async function fetchCardsSinceTimestamp(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   provisioningAfter: number,
   limit: number,
 ): Promise<CardListResponse> {
-  return ctx.stripe.get<CardListResponse>("/v1/issuing/cards", {
+  return ctx.provider.get<CardListResponse>("/v1/issuing/cards", {
     "created[gte]": String(provisioningAfter),
     limit: String(limit),
   });
 }
 
 async function fetchCardDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   cardId: string,
 ): Promise<IssuingCardDetail> {
-  return ctx.stripe.get<IssuingCardDetail>(`/v1/issuing/cards/${cardId}`, {});
+  return ctx.provider.get<IssuingCardDetail>(`/v1/issuing/cards/${cardId}`, {});
 }
 
 // ─── Compute helpers ──────────────────────────────────────────────
@@ -188,7 +189,7 @@ function buildHints(summary: AuditSummary, capacity: AccountCapacity, expectedSt
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const cardProvisioningAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const cardProvisioningAuditHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "account_id");
   const params = rawParams as unknown as CardProvisioningAuditParams;

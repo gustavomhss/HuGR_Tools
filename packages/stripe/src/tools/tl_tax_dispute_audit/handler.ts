@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { TaxDisputeAuditInput } from "./schema.js";
 import type {
   TaxDisputeAuditParams,
@@ -15,36 +16,36 @@ import { noDataError, validateRequiredString, isFeatureNotActivatedError, featur
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchInvoice(ctx: ToolContext, invoiceId: string): Promise<InvoiceResponse> {
-  return ctx.stripe.get<InvoiceResponse>(`/v1/invoices/${invoiceId}`);
+async function fetchInvoice(ctx: ToolContext<StripeClient>, invoiceId: string): Promise<InvoiceResponse> {
+  return ctx.provider.get<InvoiceResponse>(`/v1/invoices/${invoiceId}`);
 }
 
 async function fetchTaxTransaction(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   transactionId: string,
 ): Promise<TaxTransactionResponse> {
-  return ctx.stripe.get<TaxTransactionResponse>(`/v1/tax/transactions/${transactionId}`);
+  return ctx.provider.get<TaxTransactionResponse>(`/v1/tax/transactions/${transactionId}`);
 }
 
 async function fetchTaxLineItems(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   transactionId: string,
 ): Promise<{ data: TaxLineItem[]; has_more: boolean }> {
-  return ctx.stripe.get<{ data: TaxLineItem[]; has_more: boolean }>(
+  return ctx.provider.get<{ data: TaxLineItem[]; has_more: boolean }>(
     `/v1/tax/transactions/${transactionId}/line_items`,
     { limit: "50" },
   );
 }
 
-async function fetchCustomer(ctx: ToolContext, customerId: string): Promise<CustomerResponse> {
-  return ctx.stripe.get<CustomerResponse>(`/v1/customers/${customerId}`);
+async function fetchCustomer(ctx: ToolContext<StripeClient>, customerId: string): Promise<CustomerResponse> {
+  return ctx.provider.get<CustomerResponse>(`/v1/customers/${customerId}`);
 }
 
 async function fetchCustomerTaxIds(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   customerId: string,
 ): Promise<{ data: TaxId[]; has_more: boolean }> {
-  return ctx.stripe.get<{ data: TaxId[]; has_more: boolean }>(
+  return ctx.provider.get<{ data: TaxId[]; has_more: boolean }>(
     `/v1/customers/${customerId}/tax_ids`,
     { limit: "50" },
   );
@@ -224,7 +225,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const taxDisputeAuditHandler: ToolHandler = async (rawParams, ctx) => {
+export const taxDisputeAuditHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "invoice_id");
   validateRequiredString(p, "tax_transaction_id");

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { TreasuryOutboundFailureAnalysisInput } from "./schema.js";
 import type {
   TreasuryOutboundFailureAnalysisParams,
@@ -30,7 +31,7 @@ function formatTs(ts: number | null | undefined): string {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchOutboundPayments(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: TreasuryOutboundFailureAnalysisParams,
 ): Promise<OutboundPaymentListResponse> {
   const q: Record<string, string> = {
@@ -40,29 +41,29 @@ async function fetchOutboundPayments(
   };
   if (params.created_gte != null) q["created[gte]"] = String(params.created_gte);
   if (params.created_lte != null) q["created[lte]"] = String(params.created_lte);
-  return ctx.stripe.get<OutboundPaymentListResponse>("/v1/treasury/outbound_payments", q);
+  return ctx.provider.get<OutboundPaymentListResponse>("/v1/treasury/outbound_payments", q);
 }
 
 async function fetchFinancialAccount(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: TreasuryOutboundFailureAnalysisParams,
 ): Promise<FinancialAccount> {
-  return ctx.stripe.get<FinancialAccount>(
+  return ctx.provider.get<FinancialAccount>(
     `/v1/treasury/financial_accounts/${params.financial_account_id}`,
     {},
   );
 }
 
 async function fetchOutboundPaymentDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   id: string | undefined,
 ): Promise<OutboundPaymentDetail | null> {
   if (!id) return null;
-  return ctx.stripe.get<OutboundPaymentDetail>(`/v1/treasury/outbound_payments/${id}`, {});
+  return ctx.provider.get<OutboundPaymentDetail>(`/v1/treasury/outbound_payments/${id}`, {});
 }
 
 async function fetchTransactionEntries(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: TreasuryOutboundFailureAnalysisParams,
 ): Promise<TransactionEntriesListResponse> {
   const q: Record<string, string> = {
@@ -71,7 +72,7 @@ async function fetchTransactionEntries(
   };
   if (params.created_gte != null) q["created[gte]"] = String(params.created_gte);
   if (params.created_lte != null) q["created[lte]"] = String(params.created_lte);
-  return ctx.stripe.get<TransactionEntriesListResponse>("/v1/treasury/transaction_entries", q);
+  return ctx.provider.get<TransactionEntriesListResponse>("/v1/treasury/transaction_entries", q);
 }
 
 // ─── Transform helpers ───────────────────────────────────────────
@@ -301,7 +302,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const treasuryOutboundFailureAnalysisHandler: ToolHandler = async (rawParams, ctx) => {
+export const treasuryOutboundFailureAnalysisHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "financial_account_id");
   const params = rawParams as unknown as TreasuryOutboundFailureAnalysisParams;

@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { SepaFlowValidatorInput } from "./schema.js";
 import type {
   SepaFlowValidatorParams,
@@ -30,34 +31,34 @@ interface PaymentIntentList {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchSetupIntents(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: { customer_id: string; limit: number },
 ): Promise<SetupIntentList> {
-  return ctx.stripe.get<SetupIntentList>("/v1/setup_intents", {
+  return ctx.provider.get<SetupIntentList>("/v1/setup_intents", {
     customer: params.customer_id,
     limit: String(params.limit ?? 100),
   });
 }
 
 async function fetchSetupIntentDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   intentId: string,
 ): Promise<SetupIntentDetail> {
-  return ctx.stripe.get<SetupIntentDetail>(`/v1/setup_intents/${intentId}`, {});
+  return ctx.provider.get<SetupIntentDetail>(`/v1/setup_intents/${intentId}`, {});
 }
 
 async function fetchPaymentMethod(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   pmId: string,
 ): Promise<PaymentMethodDetail> {
-  return ctx.stripe.get<PaymentMethodDetail>(`/v1/payment_methods/${pmId}`, {});
+  return ctx.provider.get<PaymentMethodDetail>(`/v1/payment_methods/${pmId}`, {});
 }
 
 async function fetchPaymentIntents(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: { customer_id: string; limit: number },
 ): Promise<PaymentIntentItem[]> {
-  const resp = await ctx.stripe.get<PaymentIntentList>("/v1/payment_intents", {
+  const resp = await ctx.provider.get<PaymentIntentList>("/v1/payment_intents", {
     customer: params.customer_id,
     limit: String(params.limit ?? 100),
   });
@@ -185,7 +186,7 @@ function buildHints(vr: ValidationResult, detail: SetupIntentDetail, degraded: s
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const sepaFlowValidatorHandler: ToolHandler = async (rawParams, ctx) => {
+export const sepaFlowValidatorHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "customer_id");
   const params = rawParams as unknown as SepaFlowValidatorParams;

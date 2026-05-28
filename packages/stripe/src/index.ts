@@ -9,8 +9,6 @@ export {
   TOKEN_BUDGET_DETAILED,
   TOKEN_BUDGET_HARD_LIMIT,
   API_CALL_TIMEOUT_MS,
-  CIRCUIT_BREAKER_THRESHOLD,
-  CIRCUIT_BREAKER_RESET_MS,
   MAX_RESULTS_DEFAULT,
   MAX_RESULTS_DETAILED,
   CSV_DELIMITER,
@@ -29,16 +27,9 @@ export type {
   DetailLevel,
 } from "./types/index.js";
 
-// Stripe client
-export {
-  StripeClient,
-} from "./stripe/client.js";
-export type { StripeClientConfig } from "./stripe/client.js";
-
-// Stripe resilience
-export { withRetry } from "./stripe/retry.js";
-export type { RetryOptions } from "./stripe/retry.js";
-export { CircuitBreaker } from "./stripe/circuitBreaker.js";
+// Stripe client (new adapter)
+export { StripeClient } from "./adapter/client.js";
+export type { StripeClientConfig } from "./adapter/client.js";
 
 // Formatter
 export {
@@ -63,12 +54,4 @@ export {
 } from "./formatter/sanitize.js";
 
 // Server
-export {
-  registerTool,
-  handleRequest,
-} from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
-} from "./server.js";
+export { handleRequest, listTools } from "./server.js";

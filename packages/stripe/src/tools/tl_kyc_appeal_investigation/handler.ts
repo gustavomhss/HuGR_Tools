@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { KycAppealInvestigationInput } from "./schema.js";
 import type {
   KycAppealInvestigationParams,
@@ -19,7 +20,7 @@ import { noDataError, validateRequiredString} from "../../formatter/errors.js";
 // ─── Fetch helpers ────────────────────────────────────────────────
 
 async function fetchVerificationSessions(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: KycAppealInvestigationParams,
 ): Promise<{ data: RawVerificationSessionItem[]; has_more: boolean }> {
   // Note: /v1/identity/verification_sessions does NOT support 'customer' as a
@@ -30,13 +31,13 @@ async function fetchVerificationSessions(
     limit: String(params.history_limit ?? 10),
     client_reference_id: params.customer_id,
   };
-  const resp = await ctx.stripe.get<{ data: RawVerificationSessionItem[]; has_more: boolean }>(
+  const resp = await ctx.provider.get<{ data: RawVerificationSessionItem[]; has_more: boolean }>(
     `/v1/identity/verification_sessions`,
     qp,
   );
   // If client_reference_id yielded no results, retry without it and return all
   if (resp.data.length === 0) {
-    return ctx.stripe.get<{ data: RawVerificationSessionItem[]; has_more: boolean }>(
+    return ctx.provider.get<{ data: RawVerificationSessionItem[]; has_more: boolean }>(
       `/v1/identity/verification_sessions`,
       { limit: String(params.history_limit ?? 10) },
     );
@@ -45,40 +46,40 @@ async function fetchVerificationSessions(
 }
 
 async function fetchVerificationSession(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   sessionId: string,
 ): Promise<RawVerificationSession> {
-  return ctx.stripe.get<RawVerificationSession>(
+  return ctx.provider.get<RawVerificationSession>(
     `/v1/identity/verification_sessions/${sessionId}`,
     {},
   );
 }
 
 async function fetchVerificationReports(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   sessionId: string,
 ): Promise<{ data: RawVerificationReportItem[]; has_more: boolean }> {
-  return ctx.stripe.get<{ data: RawVerificationReportItem[]; has_more: boolean }>(
+  return ctx.provider.get<{ data: RawVerificationReportItem[]; has_more: boolean }>(
     `/v1/identity/verification_reports`,
     { verification_session: sessionId, limit: "10" },
   );
 }
 
 async function fetchVerificationReportDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   reportId: string,
 ): Promise<RawVerificationReportDetail> {
-  return ctx.stripe.get<RawVerificationReportDetail>(
+  return ctx.provider.get<RawVerificationReportDetail>(
     `/v1/identity/verification_reports/${reportId}`,
     {},
   );
 }
 
 async function fetchCustomer(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   customerId: string,
 ): Promise<RawCustomer> {
-  return ctx.stripe.get<RawCustomer>(`/v1/customers/${customerId}`, {});
+  return ctx.provider.get<RawCustomer>(`/v1/customers/${customerId}`, {});
 }
 
 // ─── Transform helpers ────────────────────────────────────────────
@@ -273,7 +274,7 @@ function buildOutputContent(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const kycAppealInvestigationHandler: ToolHandler = async (rawParams, ctx) => {
+export const kycAppealInvestigationHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "customer_id");
   validateRequiredString(p, "session_id");

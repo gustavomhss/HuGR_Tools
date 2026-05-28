@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { FraudCoverageGapAnalysisInput } from "./schema.js";
 import type {
   FraudCoverageGapAnalysisParams,
@@ -22,7 +23,7 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchCharges(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: FraudCoverageGapAnalysisParams,
 ): Promise<ChargeResponse> {
   const qp: Record<string, string> = {
@@ -31,11 +32,11 @@ async function fetchCharges(
     "limit": String(params.limit ?? 100),
   };
   if (params.currency != null) qp["currency"] = params.currency;
-  return ctx.stripe.get<ChargeResponse>("/v1/charges", qp);
+  return ctx.provider.get<ChargeResponse>("/v1/charges", qp);
 }
 
 async function fetchEarlyFraudWarnings(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: FraudCoverageGapAnalysisParams,
 ): Promise<EfwResponse> {
   const qp: Record<string, string> = {
@@ -43,11 +44,11 @@ async function fetchEarlyFraudWarnings(
     "created[lte]": String(params.created_lte),
     "limit": String(params.limit ?? 100),
   };
-  return ctx.stripe.get<EfwResponse>("/v1/radar/early_fraud_warnings", qp);
+  return ctx.provider.get<EfwResponse>("/v1/radar/early_fraud_warnings", qp);
 }
 
 async function fetchDisputes(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: FraudCoverageGapAnalysisParams,
 ): Promise<DisputeResponse> {
   const qp: Record<string, string> = {
@@ -55,7 +56,7 @@ async function fetchDisputes(
     "created[lte]": String(params.created_lte),
     "limit": String(params.limit ?? 100),
   };
-  return ctx.stripe.get<DisputeResponse>("/v1/disputes", qp);
+  return ctx.provider.get<DisputeResponse>("/v1/disputes", qp);
 }
 
 // ─── Compute helpers ─────────────────────────────────────────────
@@ -280,7 +281,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const fraudCoverageGapAnalysisHandler: ToolHandler = async (rawParams, ctx) => {
+export const fraudCoverageGapAnalysisHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as FraudCoverageGapAnalysisParams;
   const mode = params.mode ?? "both";
   const emptyEfw: EfwResponse = { data: [], has_more: false };

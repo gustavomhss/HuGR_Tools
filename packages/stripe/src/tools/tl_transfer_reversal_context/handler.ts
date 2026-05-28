@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { TransferReversalContextInput } from "./schema.js";
 import type {
   TransferReversalContextParams,
@@ -27,31 +28,31 @@ const STATIC_HINTS: string[] = [
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchTransfer(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: TransferReversalContextParams,
 ): Promise<TransferResponse> {
-  return ctx.stripe.get<TransferResponse>(`/v1/transfers/${params.transfer_id}`);
+  return ctx.provider.get<TransferResponse>(`/v1/transfers/${params.transfer_id}`);
 }
 
 async function fetchReversals(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: TransferReversalContextParams,
 ): Promise<ReversalsListResponse> {
   const queryParams: Record<string, string> = {
     limit: String(params.reversal_limit ?? 10),
   };
-  return ctx.stripe.get<ReversalsListResponse>(
+  return ctx.provider.get<ReversalsListResponse>(
     `/v1/transfers/${params.transfer_id}/reversals`,
     queryParams,
   );
 }
 
-async function fetchBalance(ctx: ToolContext): Promise<BalanceResponse> {
-  return ctx.stripe.get<BalanceResponse>(`/v1/balance`);
+async function fetchBalance(ctx: ToolContext<StripeClient>): Promise<BalanceResponse> {
+  return ctx.provider.get<BalanceResponse>(`/v1/balance`);
 }
 
-async function fetchAccount(ctx: ToolContext, accountId: string): Promise<AccountResponse> {
-  return ctx.stripe.get<AccountResponse>(`/v1/accounts/${accountId}`);
+async function fetchAccount(ctx: ToolContext<StripeClient>, accountId: string): Promise<AccountResponse> {
+  return ctx.provider.get<AccountResponse>(`/v1/accounts/${accountId}`);
 }
 
 // ─── Extract helpers ─────────────────────────────────────────────
@@ -229,7 +230,7 @@ function buildContent(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const transferReversalContextHandler: ToolHandler = async (rawParams, ctx) => {
+export const transferReversalContextHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "transfer_id");
   const params = rawParams as unknown as TransferReversalContextParams;

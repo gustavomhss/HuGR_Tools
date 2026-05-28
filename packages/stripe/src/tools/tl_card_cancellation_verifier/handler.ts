@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { CardCancellationVerifierInput } from "./schema.js";
 import type {
   CardCancellationVerifierParams,
@@ -15,27 +16,27 @@ import { noDataError, validateRequiredString, isFeatureNotActivatedError, featur
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchCardholderCards(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: CardCancellationVerifierParams,
 ): Promise<IssuingCardListResponse> {
-  return ctx.stripe.get<IssuingCardListResponse>("/v1/issuing/cards", {
+  return ctx.provider.get<IssuingCardListResponse>("/v1/issuing/cards", {
     cardholder: params.cardholder_id,
     limit: "100",
   });
 }
 
 async function fetchCardDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: CardCancellationVerifierParams,
 ): Promise<IssuingCardDetail> {
-  return ctx.stripe.get<IssuingCardDetail>(`/v1/issuing/cards/${params.card_id}`);
+  return ctx.provider.get<IssuingCardDetail>(`/v1/issuing/cards/${params.card_id}`);
 }
 
 async function fetchPendingAuths(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: CardCancellationVerifierParams,
 ): Promise<IssuingAuthListResponse> {
-  return ctx.stripe.get<IssuingAuthListResponse>("/v1/issuing/authorizations", {
+  return ctx.provider.get<IssuingAuthListResponse>("/v1/issuing/authorizations", {
     card: params.card_id,
     status: "pending",
     limit: "100",
@@ -43,10 +44,10 @@ async function fetchPendingAuths(
 }
 
 async function fetchRecentAuths(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: CardCancellationVerifierParams,
 ): Promise<IssuingAuthListResponse> {
-  return ctx.stripe.get<IssuingAuthListResponse>("/v1/issuing/authorizations", {
+  return ctx.provider.get<IssuingAuthListResponse>("/v1/issuing/authorizations", {
     card: params.card_id,
     limit: String(params.recent_auth_limit ?? 10),
   });
@@ -189,7 +190,7 @@ function buildHints(summary: SummaryMetrics, cardStatus: string, degraded: strin
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const cardCancellationVerifierHandler: ToolHandler = async (rawParams, ctx) => {
+export const cardCancellationVerifierHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "cardholder_id");
   validateRequiredString(p, "card_id");

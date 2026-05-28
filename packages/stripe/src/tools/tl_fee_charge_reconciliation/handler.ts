@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { FeeChargeReconciliationInput } from "./schema.js";
 import type {
   FeeChargeReconciliationParams,
@@ -28,7 +29,7 @@ const STATIC_HINTS: string[] = [
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchApplicationFees(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: FeeChargeReconciliationParams,
 ): Promise<StripeListResponse<ApplicationFee>> {
   const qp: Record<string, string> = {
@@ -38,11 +39,11 @@ async function fetchApplicationFees(
   };
   if (params.account_id != null) qp["account"] = params.account_id;
   if (params.currency != null) qp["currency"] = params.currency;
-  return ctx.stripe.get<StripeListResponse<ApplicationFee>>("/v1/application_fees", qp);
+  return ctx.provider.get<StripeListResponse<ApplicationFee>>("/v1/application_fees", qp);
 }
 
 async function fetchCharges(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: FeeChargeReconciliationParams,
 ): Promise<StripeListResponse<ChargeData>> {
   const qp: Record<string, string> = {
@@ -50,28 +51,28 @@ async function fetchCharges(
     "created[lte]": String(params.date_to),
     "limit": String(params.limit ?? 100),
   };
-  return ctx.stripe.get<StripeListResponse<ChargeData>>("/v1/charges", qp);
+  return ctx.provider.get<StripeListResponse<ChargeData>>("/v1/charges", qp);
 }
 
 async function fetchAccount(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   accountId: string,
 ): Promise<AccountData> {
-  return ctx.stripe.get<AccountData>(`/v1/accounts/${accountId}`, {});
+  return ctx.provider.get<AccountData>(`/v1/accounts/${accountId}`, {});
 }
 
 async function fetchFeeRefunds(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   feeId: string,
 ): Promise<StripeListResponse<FeeRefund>> {
-  return ctx.stripe.get<StripeListResponse<FeeRefund>>(
+  return ctx.provider.get<StripeListResponse<FeeRefund>>(
     `/v1/application_fees/${feeId}/refunds`,
     { limit: "10" },
   );
 }
 
 async function fetchGapFeeRefundMap(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   gapFees: EnrichedFee[],
 ): Promise<Map<string, FeeRefund[]>> {
   const capped = gapFees.slice(0, 20);
@@ -271,7 +272,7 @@ function buildFinanceContent(
 }
 
 async function buildMainContent(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   mode: string,
   gapFees: EnrichedFee[],
   matchedFees: EnrichedFee[],
@@ -320,7 +321,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const feeChargeReconciliationHandler: ToolHandler = async (rawParams, ctx) => {
+export const feeChargeReconciliationHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as FeeChargeReconciliationParams;
   const mode = params.mode ?? "engineering";
 

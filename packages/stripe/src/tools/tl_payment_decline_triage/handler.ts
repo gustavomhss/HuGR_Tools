@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { PaymentDeclineTriageInput } from "./schema.js";
 import type { PaymentDeclineTriageParams } from "./types.js";
 import type {
@@ -20,19 +21,19 @@ import { noDataError, validateRequiredString} from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchCustomer(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   email: string,
 ): Promise<CustomerListResponse> {
-  return ctx.stripe.get<CustomerListResponse>("/v1/customers", { email, limit: "1" });
+  return ctx.provider.get<CustomerListResponse>("/v1/customers", { email, limit: "1" });
 }
 
 async function fetchCheckoutSessions(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   customerId: string,
   lookbackDays: number,
 ): Promise<CheckoutSessionListResponse> {
   const createdGte = Math.floor(Date.now() / 1000) - lookbackDays * 86400;
-  return ctx.stripe.get<CheckoutSessionListResponse>("/v1/checkout/sessions", {
+  return ctx.provider.get<CheckoutSessionListResponse>("/v1/checkout/sessions", {
     customer: customerId,
     limit: "10",
     "created[gte]": String(createdGte),
@@ -40,17 +41,17 @@ async function fetchCheckoutSessions(
 }
 
 async function fetchCheckoutSession(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   sessionId: string,
 ): Promise<CheckoutSessionData> {
-  return ctx.stripe.get<CheckoutSessionData>(`/v1/checkout/sessions/${sessionId}`, {});
+  return ctx.provider.get<CheckoutSessionData>(`/v1/checkout/sessions/${sessionId}`, {});
 }
 
 async function fetchPaymentIntent(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   intentId: string,
 ): Promise<PaymentIntentData> {
-  return ctx.stripe.get<PaymentIntentData>(`/v1/payment_intents/${intentId}`, {});
+  return ctx.provider.get<PaymentIntentData>(`/v1/payment_intents/${intentId}`, {});
 }
 
 // ─── Compute / Derive helpers ────────────────────────────────────
@@ -91,7 +92,7 @@ function buildDeclineSection(d: DeclineSummary): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const paymentDeclineTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const paymentDeclineTriageHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "customer_email");
   const params = rawParams as unknown as PaymentDeclineTriageParams;

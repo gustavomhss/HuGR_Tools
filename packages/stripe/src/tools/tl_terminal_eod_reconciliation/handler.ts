@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { TerminalEodReconciliationInput } from "./schema.js";
 import type {
   TerminalEodReconciliationParams,
@@ -25,10 +26,10 @@ function toEndOfDayUnix(date: string): number {
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchTerminalReaders(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: TerminalEodReconciliationParams,
 ): Promise<TerminalReader[]> {
-  const resp = await ctx.stripe.get<StripeListResponse<TerminalReader>>(
+  const resp = await ctx.provider.get<StripeListResponse<TerminalReader>>(
     "/v1/terminal/readers",
     { location: params.location_id, limit: String(params.limit ?? 100) },
   );
@@ -36,10 +37,10 @@ async function fetchTerminalReaders(
 }
 
 async function fetchPaymentIntents(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: TerminalEodReconciliationParams,
 ): Promise<PaymentIntentRecord[]> {
-  const resp = await ctx.stripe.get<StripeListResponse<PaymentIntentRecord>>(
+  const resp = await ctx.provider.get<StripeListResponse<PaymentIntentRecord>>(
     "/v1/payment_intents",
     {
       "created[gte]": String(toStartOfDayUnix(params.date)),
@@ -51,10 +52,10 @@ async function fetchPaymentIntents(
 }
 
 async function fetchCharges(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: TerminalEodReconciliationParams,
 ): Promise<ChargeRecord[]> {
-  const resp = await ctx.stripe.get<StripeListResponse<ChargeRecord>>(
+  const resp = await ctx.provider.get<StripeListResponse<ChargeRecord>>(
     "/v1/charges",
     {
       "created[gte]": String(toStartOfDayUnix(params.date)),
@@ -183,7 +184,7 @@ function formatPIsSection(pis: PaymentIntentRecord[]): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const terminalEodReconciliationHandler: ToolHandler = async (rawParams, ctx) => {
+export const terminalEodReconciliationHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "location_id");
   validateRequiredString(p, "date");

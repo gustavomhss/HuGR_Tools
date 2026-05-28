@@ -21,9 +21,9 @@
 
 import { describe, it, expect, beforeAll } from "vitest";
 import * as fc from "fast-check";
-import { StripeClient } from "../../stripe/client.js";
-import type { ToolContext } from "../../server.js";
+import { StripeClient } from "../../adapter/client.js";
 import { ToolExecutionError } from "../../formatter/errors.js";
+import type { ToolContext } from "@hugr/kernel/tool";
 
 // ─── Handler imports (all 50 tools) ──────────────────────────────
 
@@ -95,7 +95,7 @@ let ctx: ToolContext;
 
 beforeAll(() => {
   if (!STRIPE_KEY) throw new Error("STRIPE_API_KEY env var is required");
-  ctx = { stripe: new StripeClient({ apiToken: STRIPE_KEY }) };
+  ctx = { provider: new StripeClient({ apiToken: STRIPE_KEY }) };
 });
 
 // ─── Tool registry for iteration ─────────────────────────────────

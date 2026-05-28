@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { TaxRateReadinessCheckInput } from "./schema.js";
 import type {
   TaxRateReadinessCheckParams,
@@ -16,26 +17,26 @@ import { validateRequiredString, isFeatureNotActivatedError, featureNotActivated
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-async function fetchTaxRates(ctx: ToolContext, limit: number): Promise<TaxRateList> {
-  return ctx.stripe.get<TaxRateList>("/v1/tax_rates", {
+async function fetchTaxRates(ctx: ToolContext<StripeClient>, limit: number): Promise<TaxRateList> {
+  return ctx.provider.get<TaxRateList>("/v1/tax_rates", {
     active: "true",
     limit: String(limit),
   });
 }
 
-async function fetchTaxRate(ctx: ToolContext, taxRateId: string): Promise<TaxRateDetail> {
-  return ctx.stripe.get<TaxRateDetail>(`/v1/tax_rates/${taxRateId}`);
+async function fetchTaxRate(ctx: ToolContext<StripeClient>, taxRateId: string): Promise<TaxRateDetail> {
+  return ctx.provider.get<TaxRateDetail>(`/v1/tax_rates/${taxRateId}`);
 }
 
-async function fetchRegistrations(ctx: ToolContext): Promise<TaxRegistrationList> {
-  return ctx.stripe.get<TaxRegistrationList>("/v1/tax/registrations", {
+async function fetchRegistrations(ctx: ToolContext<StripeClient>): Promise<TaxRegistrationList> {
+  return ctx.provider.get<TaxRegistrationList>("/v1/tax/registrations", {
     status: "all",
     limit: "100",
   });
 }
 
-async function fetchCountrySpec(ctx: ToolContext, country: string): Promise<CountrySpec> {
-  return ctx.stripe.get<CountrySpec>(`/v1/country_specs/${country}`);
+async function fetchCountrySpec(ctx: ToolContext<StripeClient>, country: string): Promise<CountrySpec> {
+  return ctx.provider.get<CountrySpec>(`/v1/country_specs/${country}`);
 }
 
 // ─── Transform helpers ────────────────────────────────────────────
@@ -86,7 +87,7 @@ function deriveTemplateFromRate(rate: TaxRateItem): RateTemplate {
 }
 
 async function resolveRateTemplate(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   taxRateId: string | undefined,
   countryRates: TaxRateItem[],
 ): Promise<RateTemplate | null> {
@@ -245,7 +246,7 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const taxRateReadinessCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const taxRateReadinessCheckHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "country");
   const params = rawParams as unknown as TaxRateReadinessCheckParams;

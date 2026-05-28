@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { TreasuryProvisioningCheckInput } from "./schema.js";
 import type {
   TreasuryProvisioningCheckParams,
@@ -18,46 +19,46 @@ import { noDataError, validateRequiredString, isFeatureNotActivatedError, featur
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchAccount(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: TreasuryProvisioningCheckParams,
 ): Promise<AccountResponse> {
-  return ctx.stripe.get<AccountResponse>(`/v1/accounts/${params.account_id}`, {});
+  return ctx.provider.get<AccountResponse>(`/v1/accounts/${params.account_id}`, {});
 }
 
 async function fetchCapabilities(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: TreasuryProvisioningCheckParams,
 ): Promise<StripeListResponse<CapabilityItem>> {
-  return ctx.stripe.get<StripeListResponse<CapabilityItem>>(
+  return ctx.provider.get<StripeListResponse<CapabilityItem>>(
     `/v1/accounts/${params.account_id}/capabilities`,
     {},
   );
 }
 
 async function fetchFinancialConnections(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: TreasuryProvisioningCheckParams,
 ): Promise<StripeListResponse<FcAccount>> {
   const qp: Record<string, string> = {
     "account_holder[account]": params.account_id,
     "account_holder[type]": "account",
   };
-  return ctx.stripe.get<StripeListResponse<FcAccount>>("/v1/financial_connections/accounts", qp);
+  return ctx.provider.get<StripeListResponse<FcAccount>>("/v1/financial_connections/accounts", qp);
 }
 
 async function fetchTreasuryFinancialAccounts(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   _params: TreasuryProvisioningCheckParams,
 ): Promise<StripeListResponse<FaListItem>> {
-  return ctx.stripe.get<StripeListResponse<FaListItem>>("/v1/treasury/financial_accounts", {});
+  return ctx.provider.get<StripeListResponse<FaListItem>>("/v1/treasury/financial_accounts", {});
 }
 
 async function fetchTreasuryFinancialAccountDetail(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   faId: string,
   _params: TreasuryProvisioningCheckParams,
 ): Promise<RawFaDetail> {
-  return ctx.stripe.get<RawFaDetail>(`/v1/treasury/financial_accounts/${faId}`, {});
+  return ctx.provider.get<RawFaDetail>(`/v1/treasury/financial_accounts/${faId}`, {});
 }
 
 // ─── Derive helpers ──────────────────────────────────────────────
@@ -219,7 +220,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const treasuryProvisioningCheckHandler: ToolHandler = async (rawParams, ctx) => {
+export const treasuryProvisioningCheckHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "account_id");
   const params = rawParams as unknown as TreasuryProvisioningCheckParams;

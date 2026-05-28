@@ -7,9 +7,9 @@
  * This file is EXCLUDED from the default `vitest run` via vitest.config.ts.
  */
 import { describe, it, expect } from "vitest";
-import { StripeClient } from "../../stripe/client.js";
-import type { ToolContext } from "../../server.js";
-import type { ToolHandler } from "../../server.js";
+import { StripeClient } from "../../adapter/client.js";
+import type { ToolContext } from "@hugr/kernel/tool";
+type ToolHandler = (params: Record<string, unknown>, ctx: ToolContext<StripeClient>) => Promise<{ content: string; hints?: string[] }>;
 
 // ─── Test data IDs (populated by setup script) ───────────────────
 const IDS = {
@@ -84,7 +84,7 @@ const SK = process.env.STRIPE_API_KEY ?? "";
 
 function makeCtx(): ToolContext {
   if (!SK) throw new Error("STRIPE_API_KEY env var required");
-  return { stripe: new StripeClient({ apiToken: SK }) };
+  return { provider: new StripeClient({ apiToken: SK }) };
 }
 
 // ─── Secret leak check ──────────────────────────────────────────

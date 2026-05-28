@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { SubscriptionPauseVerifierInput } from "./schema.js";
 import type {
   SubscriptionPauseVerifierParams,
@@ -13,17 +14,17 @@ import { noDataError, validateRequiredString} from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchSubscription(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   subscriptionId: string,
 ): Promise<SubscriptionResponse> {
-  return ctx.stripe.get<SubscriptionResponse>(`/v1/subscriptions/${subscriptionId}`);
+  return ctx.provider.get<SubscriptionResponse>(`/v1/subscriptions/${subscriptionId}`);
 }
 
 async function fetchCustomer(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   customerId: string,
 ): Promise<CustomerIdentity> {
-  return ctx.stripe.get<CustomerIdentity>(`/v1/customers/${customerId}`);
+  return ctx.provider.get<CustomerIdentity>(`/v1/customers/${customerId}`);
 }
 
 // ─── Compute / Derive helpers ────────────────────────────────────
@@ -117,7 +118,7 @@ function buildContent(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const subscriptionPauseVerifierHandler: ToolHandler = async (rawParams, ctx) => {
+export const subscriptionPauseVerifierHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "subscription_id");
   const params = rawParams as unknown as SubscriptionPauseVerifierParams;

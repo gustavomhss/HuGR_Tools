@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { JurisdictionComplianceAssessmentInput } from "./schema.js";
 import type {
   JurisdictionComplianceAssessmentParams,
@@ -19,30 +20,30 @@ import { noDataError, validateRequiredString, isFeatureNotActivatedError, featur
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
-async function fetchTaxRegistrations(ctx: ToolContext): Promise<RegistrationsResponse> {
-  return ctx.stripe.get<RegistrationsResponse>("/v1/tax/registrations", {});
+async function fetchTaxRegistrations(ctx: ToolContext<StripeClient>): Promise<RegistrationsResponse> {
+  return ctx.provider.get<RegistrationsResponse>("/v1/tax/registrations", {});
 }
 
-async function fetchCountrySpec(ctx: ToolContext, country: string): Promise<CountrySpec> {
-  return ctx.stripe.get<CountrySpec>(`/v1/country_specs/${country}`, {});
+async function fetchCountrySpec(ctx: ToolContext<StripeClient>, country: string): Promise<CountrySpec> {
+  return ctx.provider.get<CountrySpec>(`/v1/country_specs/${country}`, {});
 }
 
-async function fetchTaxRates(ctx: ToolContext): Promise<TaxRatesResponse> {
-  return ctx.stripe.get<TaxRatesResponse>("/v1/tax_rates", { limit: "100" });
+async function fetchTaxRates(ctx: ToolContext<StripeClient>): Promise<TaxRatesResponse> {
+  return ctx.provider.get<TaxRatesResponse>("/v1/tax_rates", { limit: "100" });
 }
 
 async function fetchCustomers(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: { country: string; customer_limit: number },
 ): Promise<CustomersResponse> {
-  return ctx.stripe.get<CustomersResponse>("/v1/customers/search", {
+  return ctx.provider.get<CustomersResponse>("/v1/customers/search", {
     query: `address["country"]:"${params.country}"`,
     limit: String(params.customer_limit),
   });
 }
 
-async function fetchTaxIds(ctx: ToolContext): Promise<TaxIdsResponse> {
-  return ctx.stripe.get<TaxIdsResponse>("/v1/tax_ids", { limit: "100" });
+async function fetchTaxIds(ctx: ToolContext<StripeClient>): Promise<TaxIdsResponse> {
+  return ctx.provider.get<TaxIdsResponse>("/v1/tax_ids", { limit: "100" });
 }
 
 // ─── Compute helpers ─────────────────────────────────────────────
@@ -170,7 +171,7 @@ function buildReadinessFlags(flags: string[]): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const jurisdictionComplianceAssessmentHandler: ToolHandler = async (rawParams, ctx) => {
+export const jurisdictionComplianceAssessmentHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "country");
   const params = rawParams as unknown as JurisdictionComplianceAssessmentParams;

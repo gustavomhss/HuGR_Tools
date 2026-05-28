@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { OverdueInvoiceTriageInput } from "./schema.js";
 import type {
   OverdueInvoiceTriageParams,
@@ -20,7 +21,7 @@ import { noDataError } from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchInvoices(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: OverdueInvoiceTriageParams,
 ): Promise<{ data: InvoiceRaw[]; has_more: boolean }> {
   const qp: Record<string, string> = {
@@ -29,26 +30,26 @@ async function fetchInvoices(
   };
   if (params.due_date_before != null) qp["due_date[lte]"] = String(params.due_date_before);
   if (params.customer_id != null) qp["customer"] = params.customer_id;
-  return ctx.stripe.get<{ data: InvoiceRaw[]; has_more: boolean }>("/v1/invoices", qp);
+  return ctx.provider.get<{ data: InvoiceRaw[]; has_more: boolean }>("/v1/invoices", qp);
 }
 
 async function fetchSubscription(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   subscriptionId: string,
 ): Promise<SubscriptionData | null> {
   try {
-    return await ctx.stripe.get<SubscriptionData>(`/v1/subscriptions/${subscriptionId}`, {});
+    return await ctx.provider.get<SubscriptionData>(`/v1/subscriptions/${subscriptionId}`, {});
   } catch {
     return null;
   }
 }
 
 async function fetchCustomer(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   customerId: string,
 ): Promise<CustomerData | null> {
   try {
-    return await ctx.stripe.get<CustomerData>(`/v1/customers/${customerId}`, {});
+    return await ctx.provider.get<CustomerData>(`/v1/customers/${customerId}`, {});
   } catch {
     return null;
   }
@@ -57,7 +58,7 @@ async function fetchCustomer(
 // ─── Enrich helpers ──────────────────────────────────────────────
 
 async function enrichInvoices(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   invoices: InvoiceRaw[],
 ): Promise<EnrichedInvoice[]> {
   const tasks = invoices.map(async (invoice): Promise<EnrichedInvoice> => {
@@ -224,7 +225,7 @@ function buildBucketTable(title: string, invoices: ScoredInvoice[]): string {
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const overdueInvoiceTriageHandler: ToolHandler = async (rawParams, ctx) => {
+export const overdueInvoiceTriageHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const params = rawParams as unknown as OverdueInvoiceTriageParams;
 
   // Step 1: Fetch invoices (CRITICAL — c1)

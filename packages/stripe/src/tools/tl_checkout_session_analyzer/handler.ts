@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { CheckoutSessionAnalyzerInput } from "./schema.js";
 import type {
   CheckoutSessionAnalyzerParams,
@@ -16,7 +17,7 @@ import { noDataError, validateRequiredString} from "../../formatter/errors.js";
 // ─── Fetch helpers ───────────────────────────────────────────────
 
 async function fetchCheckoutSessions(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: CheckoutSessionAnalyzerParams,
 ): Promise<StripeListResponse<CheckoutSession>> {
   const qp: Record<string, string> = {
@@ -25,11 +26,11 @@ async function fetchCheckoutSessions(
     "limit": String(params.limit ?? 100),
   };
   if (params.mode === "spike") qp["status"] = "expired";
-  return ctx.stripe.get<StripeListResponse<CheckoutSession>>("/v1/checkout/sessions", qp);
+  return ctx.provider.get<StripeListResponse<CheckoutSession>>("/v1/checkout/sessions", qp);
 }
 
 async function fetchCustomers(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: CheckoutSessionAnalyzerParams,
 ): Promise<StripeListResponse<Customer>> {
   const qp: Record<string, string> = {
@@ -37,11 +38,11 @@ async function fetchCustomers(
     "created[lte]": params.time_to,
     "limit": String(params.limit ?? 100),
   };
-  return ctx.stripe.get<StripeListResponse<Customer>>("/v1/customers", qp);
+  return ctx.provider.get<StripeListResponse<Customer>>("/v1/customers", qp);
 }
 
 async function fetchCompletedSessions(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   params: CheckoutSessionAnalyzerParams,
 ): Promise<StripeListResponse<CheckoutSession>> {
   const qp: Record<string, string> = {
@@ -50,7 +51,7 @@ async function fetchCompletedSessions(
     "status": "complete",
     "limit": String(params.limit ?? 100),
   };
-  return ctx.stripe.get<StripeListResponse<CheckoutSession>>("/v1/checkout/sessions", qp);
+  return ctx.provider.get<StripeListResponse<CheckoutSession>>("/v1/checkout/sessions", qp);
 }
 
 // ─── Compute helpers ─────────────────────────────────────────────
@@ -254,7 +255,7 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const checkoutSessionAnalyzerHandler: ToolHandler = async (rawParams, ctx) => {
+export const checkoutSessionAnalyzerHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "mode");
   validateRequiredString(p, "time_from");

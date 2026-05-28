@@ -1,4 +1,5 @@
-import type { ToolHandler, ToolContext } from "../../server.js";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import type { StripeClient } from "../../adapter/client.js";
 import { FailedPaymentRecoveryInput } from "./schema.js";
 import type {
   FailedPaymentRecoveryParams,
@@ -95,28 +96,28 @@ interface RawCreditTransactionsResponse {
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-async function fetchInvoice(ctx: ToolContext, invoiceId: string): Promise<RawInvoice> {
-  return ctx.stripe.get<RawInvoice>(`/v1/invoices/${invoiceId}`, {});
+async function fetchInvoice(ctx: ToolContext<StripeClient>, invoiceId: string): Promise<RawInvoice> {
+  return ctx.provider.get<RawInvoice>(`/v1/invoices/${invoiceId}`, {});
 }
 
-async function fetchSubscription(ctx: ToolContext, subscriptionId: string): Promise<RawSubscription> {
-  return ctx.stripe.get<RawSubscription>(`/v1/subscriptions/${subscriptionId}`, {});
+async function fetchSubscription(ctx: ToolContext<StripeClient>, subscriptionId: string): Promise<RawSubscription> {
+  return ctx.provider.get<RawSubscription>(`/v1/subscriptions/${subscriptionId}`, {});
 }
 
-async function fetchPaymentMethod(ctx: ToolContext, paymentMethodId: string): Promise<RawPaymentMethod> {
-  return ctx.stripe.get<RawPaymentMethod>(`/v1/payment_methods/${paymentMethodId}`, {});
+async function fetchPaymentMethod(ctx: ToolContext<StripeClient>, paymentMethodId: string): Promise<RawPaymentMethod> {
+  return ctx.provider.get<RawPaymentMethod>(`/v1/payment_methods/${paymentMethodId}`, {});
 }
 
-async function fetchCreditBalanceSummary(ctx: ToolContext, customerId: string): Promise<RawCreditBalanceSummary> {
-  return ctx.stripe.get<RawCreditBalanceSummary>("/v1/billing/credit_balance_summary", { customer: customerId });
+async function fetchCreditBalanceSummary(ctx: ToolContext<StripeClient>, customerId: string): Promise<RawCreditBalanceSummary> {
+  return ctx.provider.get<RawCreditBalanceSummary>("/v1/billing/credit_balance_summary", { customer: customerId });
 }
 
 async function fetchCreditTransactions(
-  ctx: ToolContext,
+  ctx: ToolContext<StripeClient>,
   customerId: string,
   limit: number,
 ): Promise<RawCreditTransactionsResponse> {
-  return ctx.stripe.get<RawCreditTransactionsResponse>("/v1/billing/credit_balance_transactions", {
+  return ctx.provider.get<RawCreditTransactionsResponse>("/v1/billing/credit_balance_transactions", {
     customer: customerId,
     limit: String(limit),
   });
@@ -401,7 +402,7 @@ function buildHints(
 
 // ─── Handler ──────────────────────────────────────────────────────
 
-export const failedPaymentRecoveryHandler: ToolHandler = async (rawParams, ctx) => {
+export const failedPaymentRecoveryHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<StripeClient>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown>;
   validateRequiredString(p, "invoice_id");
   const params = rawParams as unknown as FailedPaymentRecoveryParams;
