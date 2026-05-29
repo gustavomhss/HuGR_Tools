@@ -89,7 +89,7 @@ function computeCatalogSummary(apps: ApplicationClassified[]): CatalogSummary {
 }
 
 function deriveAccountInfo(response: CloudflareResponse<AccountResponse["result"]> | null, accountId: string): AccountInfo {
-  if (!response || !response.success) {
+  if (!response) {
     return { id: accountId, name: "Unknown", status: "unverified" };
   }
   return { id: response.result.id, name: response.result.name, status: "active" };

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const SandboxIncidentInspectorInput = z.object({
-  mode: z.string().describe(
+  mode: z.enum(["incident", "orphan_cleanup", "quota_diagnosis"]).describe(
     "Inspection mode: 'incident' for hanging command triage, 'orphan_cleanup' for orphaned sandbox detection, 'quota_diagnosis' for quota exhaustion analysis",
   ),
   sandbox_id: z.string().optional().describe(

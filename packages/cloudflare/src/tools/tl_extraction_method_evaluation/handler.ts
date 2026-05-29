@@ -80,7 +80,7 @@ function computeCapacity(
   usageResult: UsageResponse | null,
   estimatedMonthlyRequests: number,
 ): CapacityAssessment {
-  if (!usageResult || usageResult.success !== true) {
+  if (!usageResult) {
     return {
       status: "UNKNOWN",
       reason: "Billing API unavailable or not a PayGo account",
