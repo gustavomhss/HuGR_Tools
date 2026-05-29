@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { formatCSV, getTokenBudget, getMaxResults, enforceTokenBudget } from "./stripe-output.js";
 
 describe("formatCSV", () => {
@@ -27,12 +27,22 @@ describe("formatCSV", () => {
 });
 
 describe("getTokenBudget", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("returns concise budget for concise", () => {
     expect(getTokenBudget("concise")).toBe(2_000);
   });
 
   it("returns detailed budget for detailed", () => {
     expect(getTokenBudget("detailed")).toBe(5_000);
+  });
+
+  it("HUGR_TOKEN_BUDGET env overrides default budget", () => {
+    vi.stubEnv("HUGR_TOKEN_BUDGET", "100");
+    expect(getTokenBudget("concise")).toBe(100);
+    expect(getTokenBudget("detailed")).toBe(100);
   });
 });
 
