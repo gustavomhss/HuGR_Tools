@@ -1,0 +1,10 @@
+name = "hugr-aws-rds"
+main = "src/server.ts"
+compatibility_date = "2026-05-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Public, non-secret defaults go here
+
+# Secrets go via: wrangler secret put <KEY>
+# Required secrets are listed in scripts/secrets/list-required.sh
