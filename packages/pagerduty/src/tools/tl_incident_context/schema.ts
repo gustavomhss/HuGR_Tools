@@ -23,6 +23,6 @@ export const IncidentContextInput = z.object({
     .optional()
     .default(10)
     .describe("Maximum number of related change events to include in the context output"),
-});
+}).strict();
 
 export type IncidentContextParams = z.infer<typeof IncidentContextInput>;

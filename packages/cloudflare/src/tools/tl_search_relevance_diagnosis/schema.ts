@@ -22,6 +22,6 @@ export const SearchRelevanceDiagnosisInput = z.object({
   return_metadata: z.boolean().optional().default(true).describe(
     "Whether to include vector metadata in VectorizeIndex similarity query results"
   ),
-});
+}).strict();
 
 export type SearchRelevanceDiagnosisParams = z.infer<typeof SearchRelevanceDiagnosisInput>;

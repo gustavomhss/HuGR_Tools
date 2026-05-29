@@ -23,7 +23,7 @@ export const AccessGroupRestructureAuditInput = z.object({
     .describe(
       "Maximum number of access groups to retrieve in the initial inventory listing call",
     ),
-});
+}).strict();
 
 export type AccessGroupRestructureAuditParams = z.infer<
   typeof AccessGroupRestructureAuditInput

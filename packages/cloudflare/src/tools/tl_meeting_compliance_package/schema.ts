@@ -10,6 +10,6 @@ export const MeetingCompliancePackageInput = z.object({
   session_id: z.string().describe(
     "Session identifier for the meeting to assemble the compliance package for, from the event calendar or scheduling system",
   ),
-});
+}).strict();
 
 export type MeetingCompliancePackageParams = z.infer<typeof MeetingCompliancePackageInput>;

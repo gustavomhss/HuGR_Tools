@@ -11,7 +11,7 @@ import type {
   SummaryStats,
 } from "./types.js";
 import { formatCSV } from "../../adapter/stripe-output.js";
-import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/stripe-output.js";
+import { enforceTokenBudget, getTokenBudget, getMaxResults, livemodeMixWarning } from "../../adapter/stripe-output.js";
 import { noDataError } from "../../adapter/stripe-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
@@ -25,6 +25,8 @@ async function fetchAccounts(
   if (params.created_after != null) {
     queryParams["created[gte]"] = String(params.created_after);
   }
+  if (params.starting_after) queryParams["starting_after"] = params.starting_after;
+  if (params.ending_before) queryParams["ending_before"] = params.ending_before;
   return ctx.provider.get<AccountListResponse>("/v1/accounts", queryParams);
 }
 
@@ -131,6 +133,9 @@ export const accountCapabilityAuditHandler = async (rawParams: Record<string, un
 
   // ── Step 1: Fetch accounts (CRITICAL) ──────────────────────────
   const listResponse = await fetchAccounts(ctx, params);
+  if (!listResponse?.data) {
+    throw noDataError("Account", "connected accounts list — Stripe returned no data array");
+  }
   const allAccounts = listResponse.data;
   const isTruncated = listResponse.has_more;
   const totalScanned = allAccounts.length;
@@ -244,10 +249,13 @@ export const accountCapabilityAuditHandler = async (rawParams: Record<string, un
     );
   }
   if (isTruncated) {
+    const lastId = allAccounts[allAccounts.length - 1]?.id ?? "";
     hints.push(
-      `Scan was limited to ${params.limit ?? 100} accounts. Increase limit or use pagination (starting_after cursor) to cover all connected accounts.`,
+      `Scan was limited to ${params.limit ?? 100} accounts. Pass starting_after=${lastId} to retrieve the next page of connected accounts.`,
     );
   }
+  const livemodeWarn = livemodeMixWarning(allAccounts as unknown[]);
+  if (livemodeWarn) hints.push(livemodeWarn);
 
   return { content: trimmed, hints, pagination };
 };

@@ -10,6 +10,6 @@ export const CredentialRotationAuditInput = z.object({
   include_pages: z.boolean().optional().default(true).describe(
     "Whether to include Pages projects in the dependency scan. Set to false to limit the scan to build tokens and secrets stores only."
   ),
-});
+}).strict();
 
 export type CredentialRotationAuditParams = z.infer<typeof CredentialRotationAuditInput>;

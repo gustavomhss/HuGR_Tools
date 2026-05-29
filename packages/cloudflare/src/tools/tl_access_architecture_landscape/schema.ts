@@ -13,6 +13,6 @@ export const AccessArchitectureLandscapeInput = z.object({
   include_zones: z.boolean().optional().default(true).describe(
     "Whether to fetch zone data to enrich zone-scoped applications with zone names — adds one extra API call"
   ),
-});
+}).strict();
 
 export type AccessArchitectureLandscapeParams = z.infer<typeof AccessArchitectureLandscapeInput>;

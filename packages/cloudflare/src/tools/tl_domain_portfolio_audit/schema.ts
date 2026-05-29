@@ -13,6 +13,6 @@ export const DomainPortfolioAuditInput = z.object({
   expiration_threshold_days: z.number().optional().default(30).describe(
     "Number of days before expiry to flag a domain as at-risk in renewal mode. Domains expiring within this window receive a risk flag in the report.",
   ),
-});
+}).strict();
 
 export type DomainPortfolioAuditParams = z.infer<typeof DomainPortfolioAuditInput>;

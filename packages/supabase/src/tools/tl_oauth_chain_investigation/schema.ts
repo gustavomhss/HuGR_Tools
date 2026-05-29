@@ -16,6 +16,6 @@ export const OauthChainInvestigationInput = z.object({
   per_page: z.number().optional().default(50).describe(
     "Number of results per page for admin user list endpoint queries",
   ),
-});
+}).strict();
 
 export type OauthChainInvestigationParams = z.infer<typeof OauthChainInvestigationInput>;

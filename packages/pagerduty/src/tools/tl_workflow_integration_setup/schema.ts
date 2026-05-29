@@ -18,6 +18,6 @@ export const WorkflowIntegrationSetupInput = z.object({
     .describe(
       "When true, match workflow_name exactly (case-insensitive); when false, use substring match",
     ),
-});
+}).strict();
 
 export type WorkflowIntegrationSetupParams = z.infer<typeof WorkflowIntegrationSetupInput>;

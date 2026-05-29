@@ -23,6 +23,6 @@ export const ExtensionSetupTemplateInput = z.object({
     .describe(
       "Maximum number of extensions to retrieve from the reference service when listing extensions.",
     ),
-});
+}).strict();
 
 export type ExtensionSetupTemplateParams = z.infer<typeof ExtensionSetupTemplateInput>;

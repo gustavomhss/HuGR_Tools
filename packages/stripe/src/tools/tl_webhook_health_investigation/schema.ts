@@ -26,6 +26,6 @@ export const WebhookHealthInvestigationInput = z.object({
     .describe(
       "Maximum number of recent events to retrieve from the Events LIST call for delivery status inspection. Capped at Stripe API maximum of 100.",
     ),
-});
+}).strict();
 
 export type WebhookHealthInvestigationParams = z.infer<typeof WebhookHealthInvestigationInput>;

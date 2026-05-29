@@ -7,6 +7,6 @@ export const UserMfaProfileInput = z.object({
   email: z.string().optional().describe("Email address to search for the target user; used in INDIVIDUAL mode when user_id is absent"),
   page: z.number().optional().default(1).describe("Page number for paginated user listing in AUDIT mode"),
   per_page: z.number().optional().default(50).describe("Number of users to return per page in AUDIT mode"),
-});
+}).strict();
 
 export type UserMfaProfileParams = z.infer<typeof UserMfaProfileInput>;

@@ -16,6 +16,6 @@ export const CardProvisioningAuditInput = z.object({
   card_limit: z.number().default(100).describe(
     "Maximum number of cards to retrieve per list API call; increase for large card programs",
   ),
-});
+}).strict();
 
 export type CardProvisioningAuditParams = z.infer<typeof CardProvisioningAuditInput>;

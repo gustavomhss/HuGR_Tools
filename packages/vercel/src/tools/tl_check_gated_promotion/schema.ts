@@ -34,6 +34,6 @@ export const CheckGatedPromotionInput = z.object({
     .describe(
       "Vercel team ID to scope all API calls to a specific team account; omit to use the personal account",
     ),
-});
+}).strict();
 
 export type CheckGatedPromotionParams = z.infer<typeof CheckGatedPromotionInput>;

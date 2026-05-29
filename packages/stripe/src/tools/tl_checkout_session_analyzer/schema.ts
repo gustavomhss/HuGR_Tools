@@ -16,6 +16,6 @@ export const CheckoutSessionAnalyzerInput = z.object({
   complaint_customer_ids: z.array(z.string()).optional().describe(
     "Spike mode only — customer IDs from complaint tickets to correlate against expired sessions",
   ),
-});
+}).strict();
 
 export type CheckoutSessionAnalyzerParams = z.infer<typeof CheckoutSessionAnalyzerInput>;

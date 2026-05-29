@@ -10,6 +10,6 @@ export const TpaDecommissionSafetyCheckInput = z.object({
     .describe(
       "The unique identifier (UUID) of the Third-Party Auth integration to be decommissioned. Used to retrieve the specific integration record and to filter it out of the project's full TPA list when computing the remaining integration count.",
     ),
-});
+}).strict();
 
 export type TpaDecommissionSafetyCheckParams = z.infer<typeof TpaDecommissionSafetyCheckInput>;

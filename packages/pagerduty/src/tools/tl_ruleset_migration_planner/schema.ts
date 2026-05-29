@@ -12,6 +12,6 @@ export const RulesetMigrationPlannerInput = z.object({
     .describe(
       "Specific ruleset ID to analyze. If omitted, all rulesets are listed and scanned to find those that route events to the target service.",
     ),
-});
+}).strict();
 
 export type RulesetMigrationPlannerParams = z.infer<typeof RulesetMigrationPlannerInput>;

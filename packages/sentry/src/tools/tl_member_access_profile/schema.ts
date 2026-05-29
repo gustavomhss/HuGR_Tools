@@ -7,6 +7,6 @@ export const MemberAccessProfileInput = z.object({
   member_email: z
     .string()
     .describe("Email address of the member to build the access profile for"),
-});
+}).strict();
 
 export type MemberAccessProfileParams = z.infer<typeof MemberAccessProfileInput>;

@@ -13,6 +13,6 @@ export const DomainRegistrarOpsInput = z.object({
   limit: z.number().optional().default(50).describe(
     "Maximum number of registrar portfolio domains to return in the portfolio listing section.",
   ),
-});
+}).strict();
 
 export type DomainRegistrarOpsParams = z.infer<typeof DomainRegistrarOpsInput>;

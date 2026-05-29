@@ -10,6 +10,6 @@ export const PrefixOnboardingReadinessInput = z.object({
   target_service: z.string().nullable().optional().default(null).describe(
     "Intended service name for binding the new prefix (e.g., 'magic_transit'). Used to highlight the target service in the available services list.",
   ),
-});
+}).strict();
 
 export type PrefixOnboardingReadinessParams = z.infer<typeof PrefixOnboardingReadinessInput>;

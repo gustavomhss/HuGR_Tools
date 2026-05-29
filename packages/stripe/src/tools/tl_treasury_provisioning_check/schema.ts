@@ -6,6 +6,6 @@ export const TreasuryProvisioningCheckInput = z.object({
     .describe(
       "The Stripe connected account ID to validate for Treasury FinancialAccount provisioning readiness",
     ),
-});
+}).strict();
 
 export type TreasuryProvisioningCheckParams = z.infer<typeof TreasuryProvisioningCheckInput>;

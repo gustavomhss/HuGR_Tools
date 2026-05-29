@@ -16,6 +16,6 @@ export const RfiScopingInput = z.object({
   page_size: z.number().optional().default(25).describe(
     "Maximum number of results to retrieve per API call for events and open requests"
   ),
-});
+}).strict();
 
 export type RfiScopingParams = z.infer<typeof RfiScopingInput>;

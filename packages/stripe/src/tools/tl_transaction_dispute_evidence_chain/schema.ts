@@ -13,7 +13,7 @@ export const TransactionDisputeEvidenceChainInput = z.object({
     .describe(
       "The Issuing transaction ID (ipi_xxx) used as the primary entry point in transaction-first mode. Required if dispute_id is not provided.",
     ),
-});
+}).strict();
 
 export type TransactionDisputeEvidenceChainParams = z.infer<
   typeof TransactionDisputeEvidenceChainInput

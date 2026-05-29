@@ -14,6 +14,6 @@ export const IncidentTriageInput = z.object({
   function_slug: z.string().optional().describe(
     "Edge function slug to restrict investigation to in edge_function mode; if omitted all functions are analyzed",
   ),
-});
+}).strict();
 
 export type IncidentTriageParams = z.infer<typeof IncidentTriageInput>;

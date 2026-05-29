@@ -18,6 +18,6 @@ export const CardCancellationVerifierInput = z.object({
     .describe(
       "Number of recent authorizations to include in the audit history context section (max 100)",
     ),
-});
+}).strict();
 
 export type CardCancellationVerifierParams = z.infer<typeof CardCancellationVerifierInput>;

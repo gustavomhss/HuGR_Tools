@@ -13,8 +13,8 @@ import type {
   NetRevenueEntry,
   GapRecord,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/stripe-output.js";
-import { validateRequiredString } from "../../adapter/stripe-errors.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, livemodeMixWarning } from "../../adapter/stripe-output.js";
+import { validateRequiredString, noDataError } from "../../adapter/stripe-errors.js";
 
 // ─── Date / format helpers ────────────────────────────────────────
 
@@ -46,6 +46,8 @@ async function fetchCharges(
     "limit": String(params.limit ?? 100),
   };
   if (params.currency) q["currency"] = params.currency;
+  if (params.starting_after) q["starting_after"] = params.starting_after;
+  if (params.ending_before) q["ending_before"] = params.ending_before;
   return ctx.provider.get<StripeListResponse<StripeCharge>>("/v1/charges", q);
 }
 
@@ -215,6 +217,7 @@ function buildHints(
   refundsHasMore: boolean,
   netRevenue: NetRevenueEntry[],
   paymentDegraded: boolean,
+  lastChargeId?: string,
 ): string[] {
   const hints: string[] = [
     "Stripe amounts are in the smallest currency unit (e.g., cents for USD). Divide by 100 for display.",
@@ -227,7 +230,8 @@ function buildHints(
     hints.push(`${gapCount} off-Stripe payment attempt records found with no matching Stripe charge. Use tl_payment_record_inspector to drill into specific gap record IDs.`);
   }
   if (chargesHasMore || refundsHasMore) {
-    hints.push("API response was truncated (has_more: true). Results may be incomplete. Consider reducing the date range or implementing cursor-based pagination with starting_after.");
+    const cursorHint = chargesHasMore && lastChargeId ? ` Pass starting_after=${lastChargeId} to fetch the next page of charges.` : " Consider reducing the date range or implementing cursor-based pagination with starting_after.";
+    hints.push(`API response was truncated (has_more: true). Results may be incomplete.${cursorHint}`);
   }
   if (netRevenue.some(e => e.net_revenue < 0)) {
     hints.push("Net revenue is negative for one or more currencies, indicating refunds exceeded charges for the period. Verify the date range and check for bulk refund events.");
@@ -262,8 +266,12 @@ export const dailyRevenueReconciliationHandler = async (rawParams: Record<string
 
   const chargesResp = chargesR.value;
   const refundsResp = refundsR.value;
+  if (!chargesResp?.data) {
+    throw noDataError("Charge", "daily reconciliation — Stripe returned no data array");
+  }
   const paymentDegraded = paymentR.status === "rejected";
   const paymentResp = paymentR.status === "fulfilled" ? paymentR.value : emptyList;
+  const lastChargeId = chargesResp.data[chargesResp.data.length - 1]?.id ?? "";
 
   // Step 2: Transform (t1–t8)
   const charges = filterSucceededCharges(chargesResp.data);
@@ -288,7 +296,9 @@ export const dailyRevenueReconciliationHandler = async (rawParams: Record<string
   );
 
   // Step 4: Hints
-  const hints = buildHints(gaps.length, sorted.length, chargesResp.has_more, refundsResp.has_more, netRevenue, paymentDegraded);
+  const baseHints = buildHints(gaps.length, sorted.length, chargesResp.has_more, refundsResp.has_more, netRevenue, paymentDegraded, lastChargeId);
+  const livemodeWarn = livemodeMixWarning(chargesResp.data as unknown[]);
+  const hints = livemodeWarn ? [...baseHints, livemodeWarn] : baseHints;
 
   return { content: trimmed, hints, pagination };
 };

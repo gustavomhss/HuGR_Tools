@@ -12,7 +12,7 @@ import type {
   StripeListResponse,
 } from "./types.js";
 import { formatCSV } from "../../adapter/stripe-output.js";
-import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/stripe-output.js";
+import { enforceTokenBudget, getTokenBudget, getMaxResults, livemodeMixWarning } from "../../adapter/stripe-output.js";
 import { noDataError, isFeatureNotActivatedError, featureNotActivatedResult } from "../../adapter/stripe-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
@@ -279,7 +279,9 @@ export const disputePortfolioReviewHandler = async (rawParams: Record<string, un
   );
 
   // Step 5: Hints
-  const hints = buildHints(portfolioMetrics, degraded);
+  const baseHints = buildHints(portfolioMetrics, degraded);
+  const livemodeWarn = livemodeMixWarning(disputes as unknown[]);
+  const hints = livemodeWarn ? [...baseHints, livemodeWarn] : baseHints;
 
   return { content: trimmed, hints, pagination };
 };

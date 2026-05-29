@@ -25,6 +25,6 @@ export const TaxRateReadinessCheckInput = z.object({
     .describe(
       "Maximum number of active tax rates to retrieve from the list endpoint (1–100). Increase if the account manages many rates across multiple jurisdictions.",
     ),
-});
+}).strict();
 
 export type TaxRateReadinessCheckParams = z.infer<typeof TaxRateReadinessCheckInput>;

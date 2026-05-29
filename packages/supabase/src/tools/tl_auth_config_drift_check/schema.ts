@@ -14,6 +14,6 @@ export const AuthConfigDriftCheckInput = z.object({
   per_page: z.number().optional().default(50).describe(
     "Maximum number of audit log entries to retrieve from the admin audit endpoint in one call. Increase for high-traffic projects or long deploy windows to ensure full event coverage within the window.",
   ),
-});
+}).strict();
 
 export type AuthConfigDriftCheckParams = z.infer<typeof AuthConfigDriftCheckInput>;

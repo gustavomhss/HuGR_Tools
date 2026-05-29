@@ -24,6 +24,6 @@ export const DiscoverQueryValidatorInput = z.object({
     .describe(
       "Specific project slugs to scope query selection. If provided, only saved queries that reference at least one of these projects are validated. If omitted, all matching queries are included.",
     ),
-});
+}).strict();
 
 export type DiscoverQueryValidatorParams = z.infer<typeof DiscoverQueryValidatorInput>;

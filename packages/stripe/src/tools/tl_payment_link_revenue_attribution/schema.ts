@@ -16,6 +16,6 @@ export const PaymentLinkRevenueAttributionInput = z.object({
   limit: z.number().optional().default(100).describe(
     "Maximum number of records per API page (1-100). Use 100 for high-volume accounts to minimize pagination rounds.",
   ),
-});
+}).strict();
 
 export type PaymentLinkRevenueAttributionParams = z.infer<typeof PaymentLinkRevenueAttributionInput>;

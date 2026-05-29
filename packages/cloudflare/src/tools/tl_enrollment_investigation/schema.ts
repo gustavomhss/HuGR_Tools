@@ -16,6 +16,6 @@ export const EnrollmentInvestigationInput = z.object({
   source_ip: z.string().optional().describe(
     "Source IP address or CIDR prefix used to filter audit log entries by actor IP for enrollment tracing",
   ),
-});
+}).strict();
 
 export type EnrollmentInvestigationParams = z.infer<typeof EnrollmentInvestigationInput>;

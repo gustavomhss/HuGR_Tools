@@ -18,7 +18,7 @@ export const ProjectBootstrapVerifyInput = z.object({
     .describe(
       "List of environment variable key names that must be present in all three target environments (development, preview, production) — used to highlight mandatory vars missing from the matrix",
     ),
-});
+}).strict();
 
 export type ProjectBootstrapVerifyParams = z.infer<
   typeof ProjectBootstrapVerifyInput

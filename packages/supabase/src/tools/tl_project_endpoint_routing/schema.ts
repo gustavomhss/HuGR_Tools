@@ -12,6 +12,6 @@ export const ProjectEndpointRoutingInput = z.object({
     .describe(
       "Execution mode: 'investigation' for single-project routing deep-dive, or 'audit' for fleet-wide endpoint routing scan across all accessible projects",
     ),
-});
+}).strict();
 
 export type ProjectEndpointRoutingParams = z.infer<typeof ProjectEndpointRoutingInput>;

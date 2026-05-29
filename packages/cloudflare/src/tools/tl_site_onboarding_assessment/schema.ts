@@ -10,6 +10,6 @@ export const SiteOnboardingAssessmentInput = z.object({
   site_name_filter: z.string().optional().describe(
     "Optional substring to filter existing sites by name for narrower template selection (case-insensitive match applied in transformation)",
   ),
-});
+}).strict();
 
 export type SiteOnboardingAssessmentParams = z.infer<typeof SiteOnboardingAssessmentInput>;

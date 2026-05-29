@@ -14,6 +14,6 @@ export const FleetDbAuditInput = z.object({
     .describe(
       "Organization ID used to filter projects. If omitted, projects across all organizations are included in the audit.",
     ),
-});
+}).strict();
 
 export type FleetDbAuditParams = z.infer<typeof FleetDbAuditInput>;

@@ -20,6 +20,6 @@ export const OverdueInvoiceTriageInput = z.object({
     .describe(
       "Stripe customer ID (cus_xxx). When provided, restricts the triage to open invoices belonging to this specific customer only.",
     ),
-});
+}).strict();
 
 export type OverdueInvoiceTriageParams = z.infer<typeof OverdueInvoiceTriageInput>;

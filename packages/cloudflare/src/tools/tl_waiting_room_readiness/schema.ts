@@ -16,6 +16,6 @@ export const WaitingRoomReadinessInput = z.object({
   event_end_time: z.string().optional().describe(
     "Planned event end time in ISO 8601 format for scheduling conflict detection (e.g., 2024-09-28T22:00:00Z)",
   ),
-});
+}).strict();
 
 export type WaitingRoomReadinessParams = z.infer<typeof WaitingRoomReadinessInput>;

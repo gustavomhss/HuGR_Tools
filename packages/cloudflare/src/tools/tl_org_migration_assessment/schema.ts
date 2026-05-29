@@ -16,6 +16,6 @@ export const OrgMigrationAssessmentInput = z.object({
   assessment_mode: z.enum(["pre", "post", "full"]).optional().default("pre").describe(
     "Phase of assessment to execute: 'pre' runs baseline capture only (c1-c4), 'post' runs verification calls only (c5-c7), 'full' runs all 7 calls for both phases"
   ),
-});
+}).strict();
 
 export type OrgMigrationAssessmentParams = z.infer<typeof OrgMigrationAssessmentInput>;

@@ -22,6 +22,6 @@ export const SslValidationDiagnosisInput = z.object({
     .describe(
       "Number of custom hostnames to retrieve per page when listing all hostnames in the zone",
     ),
-});
+}).strict();
 
 export type SslValidationDiagnosisParams = z.infer<typeof SslValidationDiagnosisInput>;

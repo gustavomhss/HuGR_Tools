@@ -20,6 +20,6 @@ export const BusinessServiceWeeklyBriefingInput = z.object({
     .describe(
       "Incident statuses to include in the briefing. Valid values: triggered, acknowledged, resolved.",
     ),
-});
+}).strict();
 
 export type BusinessServiceWeeklyBriefingParams = z.infer<typeof BusinessServiceWeeklyBriefingInput>;

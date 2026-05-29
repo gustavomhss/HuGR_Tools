@@ -17,6 +17,6 @@ export const ArtifactStorageAuditInput = z.object({
     .describe(
       "Team slug as an alternative identifier to team_id for team resolution and scoping",
     ),
-});
+}).strict();
 
 export type ArtifactStorageAuditParams = z.infer<typeof ArtifactStorageAuditInput>;

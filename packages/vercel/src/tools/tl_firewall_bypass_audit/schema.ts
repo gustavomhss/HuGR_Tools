@@ -24,6 +24,6 @@ export const FirewallBypassAuditInput = z.object({
     .describe(
       "Filter active blocking rules by action type when cross-referencing bypass entries (e.g., 'block', 'deny'). Defaults to all blocking-type actions.",
     ),
-});
+}).strict();
 
 export type FirewallBypassAuditParams = z.infer<typeof FirewallBypassAuditInput>;

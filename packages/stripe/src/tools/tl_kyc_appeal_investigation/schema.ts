@@ -14,6 +14,6 @@ export const KycAppealInvestigationInput = z.object({
     .describe(
       "Maximum number of prior VerificationSessions to include in the history reconstruction timeline",
     ),
-});
+}).strict();
 
 export type KycAppealInvestigationParams = z.infer<typeof KycAppealInvestigationInput>;

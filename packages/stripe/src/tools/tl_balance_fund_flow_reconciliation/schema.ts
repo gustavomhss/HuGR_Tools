@@ -13,6 +13,6 @@ export const BalanceFundFlowReconciliationInput = z.object({
   limit: z.number().optional().default(100).describe(
     "Maximum number of records to retrieve per entity list call (1-100). Applies to balance transactions, transfers, and payouts.",
   ),
-});
+}).strict();
 
 export type BalanceFundFlowReconciliationParams = z.infer<typeof BalanceFundFlowReconciliationInput>;

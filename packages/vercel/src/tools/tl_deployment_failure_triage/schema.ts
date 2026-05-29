@@ -13,6 +13,6 @@ export const DeploymentFailureTriageInput = z.object({
     .optional()
     .default(5)
     .describe("Maximum number of recent ERROR-state deployments to retrieve from the list"),
-});
+}).strict();
 
 export type DeploymentFailureTriageParams = z.infer<typeof DeploymentFailureTriageInput>;

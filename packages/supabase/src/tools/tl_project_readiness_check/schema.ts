@@ -23,6 +23,6 @@ export const ProjectReadinessCheckInput = z.object({
   expected_migrations: z.array(z.string()).optional().describe(
     "List of expected migration name strings from the PR description to validate against the branch schema diff. Required when mode is branch_setup.",
   ),
-});
+}).strict();
 
 export type ProjectReadinessCheckParams = z.infer<typeof ProjectReadinessCheckInput>;

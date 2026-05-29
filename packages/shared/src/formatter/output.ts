@@ -84,8 +84,23 @@ export function estimateTokens(text: string): number {
   return Math.ceil(text.length / CHARS_PER_TOKEN);
 }
 
-export function getTokenBudget(detail: DetailLevel): number {
-  return detail === "detailed" ? TOKEN_BUDGET_DETAILED : TOKEN_BUDGET_CONCISE;
+export function getTokenBudget(detail: DetailLevel, envObj?: Record<string, unknown>): number {
+  // 1. Explicit env object — CF Workers pass wrangler [vars] via this path.
+  const cfVal = envObj?.["HUGR_TOKEN_BUDGET"];
+  if (typeof cfVal === "string") {
+    const n = Number(cfVal);
+    if (Number.isFinite(n) && n > 0) return n;
+  }
+  // 2. process.env fallback — Node local CLI / smoke runs.
+  const nodeVal =
+    typeof process !== "undefined" && process.env?.HUGR_TOKEN_BUDGET;
+  if (nodeVal) {
+    const n = Number(nodeVal);
+    if (Number.isFinite(n) && n > 0) return n;
+  }
+  if (detail === "detailed") return TOKEN_BUDGET_DETAILED;
+  if (detail === "concise") return TOKEN_BUDGET_CONCISE;
+  throw new Error(`Invalid detail level: ${JSON.stringify(detail)}`);
 }
 
 export function getMaxResults(detail: DetailLevel): number {

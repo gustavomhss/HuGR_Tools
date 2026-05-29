@@ -12,6 +12,6 @@ export const InstallationProvisionCheckInput = z.object({
     .describe(
       "Vercel team ID to scope the installation lookup to a specific team account",
     ),
-});
+}).strict();
 
 export type InstallationProvisionCheckParams = z.infer<typeof InstallationProvisionCheckInput>;

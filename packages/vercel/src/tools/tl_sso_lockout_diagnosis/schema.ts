@@ -14,6 +14,6 @@ export const SsoLockoutDiagnosisInput = z.object({
     .describe(
       "Maximum number of team members to retrieve per page when searching for the locked-out user",
     ),
-});
+}).strict();
 
 export type SsoLockoutDiagnosisParams = z.infer<typeof SsoLockoutDiagnosisInput>;

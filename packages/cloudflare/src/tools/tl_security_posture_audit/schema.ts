@@ -16,6 +16,6 @@ export const SecurityPostureAuditInput = z.object({
   per_page: z.number().optional().default(50).describe(
     "Number of zones to retrieve per pagination page when listing account zones"
   ),
-});
+}).strict();
 
 export type SecurityPostureAuditParams = z.infer<typeof SecurityPostureAuditInput>;

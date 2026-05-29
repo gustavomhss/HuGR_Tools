@@ -22,6 +22,6 @@ export const DeploymentReadinessCheckInput = z.object({
     .describe(
       "Pre-deployment configuration snapshot from a prior run of this tool; if provided, generates a diff report comparing before and after deployment state",
     ),
-});
+}).strict();
 
 export type DeploymentReadinessCheckParams = z.infer<typeof DeploymentReadinessCheckInput>;

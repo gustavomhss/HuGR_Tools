@@ -21,6 +21,6 @@ export const BillingAnalysisInput = z.object({
     .optional()
     .default(50)
     .describe("Maximum number of billing charges to retrieve in a single request page"),
-});
+}).strict();
 
 export type BillingAnalysisParams = z.infer<typeof BillingAnalysisInput>;

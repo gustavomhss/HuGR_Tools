@@ -32,6 +32,6 @@ export const DisputePortfolioReviewInput = z.object({
     .describe(
       "Unix timestamp. Return only disputes created on or before this date to scope the review window.",
     ),
-});
+}).strict();
 
 export type DisputePortfolioReviewParams = z.infer<typeof DisputePortfolioReviewInput>;

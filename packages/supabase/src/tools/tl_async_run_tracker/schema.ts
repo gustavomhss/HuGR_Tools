@@ -18,6 +18,6 @@ export const AsyncRunTrackerInput = z.object({
     .describe(
       "Branch ID or branch ref to fetch branch health for merge run correlation. Omit for restore or Postgres upgrade scenarios.",
     ),
-});
+}).strict();
 
 export type AsyncRunTrackerParams = z.infer<typeof AsyncRunTrackerInput>;

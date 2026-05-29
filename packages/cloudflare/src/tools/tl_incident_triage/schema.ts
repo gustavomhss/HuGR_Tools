@@ -13,6 +13,6 @@ export const IncidentTriageInput = z.object({
   service_name: z.string().optional().describe(
     "Optional service or application name for additional context in the triage summary header",
   ),
-});
+}).strict();
 
 export type IncidentTriageParams = z.infer<typeof IncidentTriageInput>;

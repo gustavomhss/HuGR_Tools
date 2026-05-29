@@ -19,6 +19,6 @@ export const AutomationCoverageAuditInput = z.object({
     .describe(
       "Maximum number of services to return per page when listing services. Applies to the /services API call.",
     ),
-});
+}).strict();
 
 export type AutomationCoverageAuditParams = z.infer<typeof AutomationCoverageAuditInput>;

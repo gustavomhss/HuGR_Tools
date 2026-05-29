@@ -17,6 +17,6 @@ export const SsoProviderStatusInput = z.object({
   failure_onset_time: z.string().nullable().optional().describe(
     "ISO 8601 timestamp of the approximate SSO login failure onset (e.g., '2026-03-18T09:00:00Z'). Used in triage mode to scope the audit log query window. Defaults to 24 hours before invocation time if omitted.",
   ),
-});
+}).strict();
 
 export type SsoProviderStatusParams = z.infer<typeof SsoProviderStatusInput>;

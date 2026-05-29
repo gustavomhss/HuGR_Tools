@@ -10,6 +10,6 @@ export const PhishingTakedownInput = z.object({
   scan_result_limit: z.number().optional().default(5).describe(
     "Maximum number of URL scan history results to retrieve when searching for prior scans of the flagged domain"
   ),
-});
+}).strict();
 
 export type PhishingTakedownParams = z.infer<typeof PhishingTakedownInput>;

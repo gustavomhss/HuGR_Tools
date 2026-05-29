@@ -22,7 +22,7 @@ export const EmailForwardingVerificationInput = z.object({
     .describe(
       "Whether to include disabled routing rules in the output alongside enabled ones",
     ),
-});
+}).strict();
 
 export type EmailForwardingVerificationParams = z.infer<
   typeof EmailForwardingVerificationInput

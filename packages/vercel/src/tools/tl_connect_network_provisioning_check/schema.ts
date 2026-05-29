@@ -24,7 +24,7 @@ export const ConnectNetworkProvisioningCheckInput = z.object({
     .describe(
       "Array of project IDs expected to be linked to this network post-provisioning. Used to verify project scoping completeness. If omitted, scoping verification is skipped.",
     ),
-});
+}).strict();
 
 export type ConnectNetworkProvisioningCheckParams = z.infer<
   typeof ConnectNetworkProvisioningCheckInput

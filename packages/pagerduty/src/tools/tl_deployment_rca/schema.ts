@@ -23,6 +23,6 @@ export const DeploymentRcaInput = z.object({
     .describe(
       "Number of days to use when computing the MTTR baseline for the affected service",
     ),
-});
+}).strict();
 
 export type DeploymentRcaParams = z.infer<typeof DeploymentRcaInput>;

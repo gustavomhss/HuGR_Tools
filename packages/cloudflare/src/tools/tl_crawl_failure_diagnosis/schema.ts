@@ -13,6 +13,6 @@ export const CrawlFailureDiagnosisInput = z.object({
   baseline_failure_rate: z.string().optional().describe(
     "Baseline failure rate percentage from external monitoring for comparison context (e.g. '2%')"
   ),
-});
+}).strict();
 
 export type CrawlFailureDiagnosisParams = z.infer<typeof CrawlFailureDiagnosisInput>;

@@ -19,6 +19,6 @@ export const OpsChargeRefundResolverInput = z.object({
   limit: z.number().optional().default(25).describe(
     "Maximum number of charges to retrieve in the initial list (1-100), used to control scan depth for duplicate detection",
   ),
-});
+}).strict();
 
 export type OpsChargeRefundResolverParams = z.infer<typeof OpsChargeRefundResolverInput>;

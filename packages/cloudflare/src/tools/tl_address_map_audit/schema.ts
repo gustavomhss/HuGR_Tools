@@ -10,6 +10,6 @@ export const AddressMapAuditInput = z.object({
   prefix_filter: z.string().nullable().optional().default(null).describe(
     "CIDR prefix range to restrict the prefix inventory reconciliation (e.g., 192.0.2.0/24); omit to reconcile all prefixes",
   ),
-});
+}).strict();
 
 export type AddressMapAuditParams = z.infer<typeof AddressMapAuditInput>;

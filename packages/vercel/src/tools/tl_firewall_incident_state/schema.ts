@@ -18,6 +18,6 @@ export const FirewallIncidentStateInput = z.object({
     .describe(
       "Operational mode: 'incident' for DDoS attack activation check, 'normalization' for post-attack cleanup review. If omitted, mode is auto-detected from the current attack mode status (enabled=true → incident, enabled=false → normalization).",
     ),
-});
+}).strict();
 
 export type FirewallIncidentStateParams = z.infer<typeof FirewallIncidentStateInput>;

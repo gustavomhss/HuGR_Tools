@@ -10,6 +10,6 @@ export const TeamRosterSyncCheckInput = z.object({
     .describe(
       "Specific schedule ID to inspect for ghost layer entries. When omitted, the first schedule associated with the team is inspected automatically.",
     ),
-});
+}).strict();
 
 export type TeamRosterSyncCheckParams = z.infer<typeof TeamRosterSyncCheckInput>;

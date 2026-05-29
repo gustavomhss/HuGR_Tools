@@ -19,6 +19,6 @@ export const GatewayOperationsAuditInput = z.object({
   log_limit: z.number().default(100).describe(
     "Maximum number of gateway log entries to retrieve per gateway for cost analysis",
   ),
-});
+}).strict();
 
 export type GatewayOperationsAuditParams = z.infer<typeof GatewayOperationsAuditInput>;

@@ -10,6 +10,6 @@ export const ServiceOnboardingReadinessInput = z.object({
   policy_query: z.string().optional().describe(
     "Search string to narrow the list of escalation policies by name, reducing noise when many policies exist for the team."
   ),
-});
+}).strict();
 
 export type ServiceOnboardingReadinessParams = z.infer<typeof ServiceOnboardingReadinessInput>;

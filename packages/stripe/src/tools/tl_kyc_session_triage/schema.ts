@@ -7,6 +7,6 @@ export const KycSessionTriageInput = z.object({
   limit: z.number().optional().default(5).describe(
     "Maximum number of prior verification sessions to retrieve for the same customer when building history context.",
   ),
-});
+}).strict();
 
 export type KycSessionTriageParams = z.infer<typeof KycSessionTriageInput>;

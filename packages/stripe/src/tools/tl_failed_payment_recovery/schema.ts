@@ -13,6 +13,6 @@ export const FailedPaymentRecoveryInput = z.object({
     .describe(
       "Maximum number of recent credit balance transactions to return for recovery context",
     ),
-});
+}).strict();
 
 export type FailedPaymentRecoveryParams = z.infer<typeof FailedPaymentRecoveryInput>;

@@ -10,6 +10,6 @@ export const BotDefenseTuningInput = z.object({
   sitekey: z.string().optional().describe(
     "Specific Turnstile widget sitekey for detailed configuration retrieval; if omitted, the first widget returned from the list is used",
   ),
-});
+}).strict();
 
 export type BotDefenseTuningParams = z.infer<typeof BotDefenseTuningInput>;

@@ -12,6 +12,6 @@ export const AlertGroupingDiagnosisInput = z.object({
     .describe(
       "Exact PagerDuty service ID; if provided, the service name search (c1) is bypassed and this ID is used directly for the GET_ONE call",
     ),
-});
+}).strict();
 
 export type AlertGroupingDiagnosisParams = z.infer<typeof AlertGroupingDiagnosisInput>;

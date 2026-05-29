@@ -19,6 +19,6 @@ export const EdgeConfigInvestigationInput = z.object({
     .describe(
       "Vercel team ID to scope all API requests to the correct team; required when the Edge Config is owned by a team account",
     ),
-});
+}).strict();
 
 export type EdgeConfigInvestigationParams = z.infer<typeof EdgeConfigInvestigationInput>;

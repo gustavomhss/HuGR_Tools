@@ -23,6 +23,6 @@ export const LatencySpikeInvestigationInput = z.object({
     .describe(
       "Deployment environment name such as production or staging used to contextualize the spike investigation scope",
     ),
-});
+}).strict();
 
 export type LatencySpikeInvestigationParams = z.infer<typeof LatencySpikeInvestigationInput>;

@@ -30,6 +30,6 @@ export const TerminalEodReconciliationInput = z.object({
     .describe(
       "Maximum number of records to retrieve per entity list call (1–100). Applies to Terminal readers, PaymentIntents, and Charges list calls.",
     ),
-});
+}).strict();
 
 export type TerminalEodReconciliationParams = z.infer<typeof TerminalEodReconciliationInput>;

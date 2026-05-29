@@ -18,6 +18,6 @@ export const CronCheckinDiagnosisInput = z.object({
     .optional()
     .default(10)
     .describe("Maximum number of recent check-in records to retrieve for status pattern analysis"),
-});
+}).strict();
 
 export type CronCheckinDiagnosisParams = z.infer<typeof CronCheckinDiagnosisInput>;

@@ -37,6 +37,6 @@ export const RotationSetupValidatorInput = z.object({
     .describe(
       "ISO 8601 end datetime for the override coverage window check. Used in OVERRIDE_VALIDATION mode. Defaults to current datetime plus 14 days if omitted.",
     ),
-});
+}).strict();
 
 export type RotationSetupValidatorParams = z.infer<typeof RotationSetupValidatorInput>;

@@ -7,6 +7,6 @@ export const WafIncidentTriageInput = z.object({
   incident_context: z.string().optional().describe(
     "Description of the active incident — attacking IP ranges, targeted endpoint paths, or attack pattern for context-aware output annotation",
   ),
-});
+}).strict();
 
 export type WafIncidentTriageParams = z.infer<typeof WafIncidentTriageInput>;

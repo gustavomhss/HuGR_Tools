@@ -22,6 +22,6 @@ export const PreDeployBaselineSnapshotInput = z.object({
     .describe(
       "Sentry search syntax query string to filter issues included in the baseline capture",
     ),
-});
+}).strict();
 
 export type PreDeployBaselineSnapshotParams = z.infer<typeof PreDeployBaselineSnapshotInput>;

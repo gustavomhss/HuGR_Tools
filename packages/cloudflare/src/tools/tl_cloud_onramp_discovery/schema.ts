@@ -21,6 +21,6 @@ export const CloudOnrampDiscoveryInput = z.object({
     .describe(
       "Specific provider ID for setup requirements lookup; auto-resolved from providers list if omitted",
     ),
-});
+}).strict();
 
 export type CloudOnrampDiscoveryParams = z.infer<typeof CloudOnrampDiscoveryInput>;

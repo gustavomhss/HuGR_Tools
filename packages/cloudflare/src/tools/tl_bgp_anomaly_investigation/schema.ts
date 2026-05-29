@@ -10,6 +10,6 @@ export const BgpAnomalyInvestigationInput = z.object({
   org_prefixes: z.array(z.string()).optional().describe(
     "List of the organization's own IP prefixes in CIDR notation (e.g. ['203.0.113.0/24']) for direct address space impact assessment",
   ),
-});
+}).strict();
 
 export type BgpAnomalyInvestigationParams = z.infer<typeof BgpAnomalyInvestigationInput>;

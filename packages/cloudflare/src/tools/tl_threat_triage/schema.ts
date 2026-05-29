@@ -10,6 +10,6 @@ export const ThreatTriageInput = z.object({
   domain: z.string().optional().describe(
     "Sender domain to enrich with WHOIS intelligence; if omitted, extracted from the from address in the email message"
   ),
-});
+}).strict();
 
 export type ThreatTriageParams = z.infer<typeof ThreatTriageInput>;

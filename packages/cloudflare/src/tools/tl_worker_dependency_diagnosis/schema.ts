@@ -7,6 +7,6 @@ export const WorkerDependencyDiagnosisInput = z.object({
   timeframe: z.string().optional().default("1h").describe(
     "Time window for correlating errors with recent deployments (e.g. '1h', '6h', '24h'). Used to determine whether the latest deployment falls within the error onset window."
   ),
-});
+}).strict();
 
 export type WorkerDependencyDiagnosisParams = z.infer<typeof WorkerDependencyDiagnosisInput>;

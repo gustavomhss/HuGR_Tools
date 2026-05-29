@@ -13,7 +13,7 @@ import type {
   StripeListResponse,
 } from "./types.js";
 import { formatCSV } from "../../adapter/stripe-output.js";
-import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/stripe-output.js";
+import { enforceTokenBudget, getTokenBudget, getMaxResults, livemodeMixWarning } from "../../adapter/stripe-output.js";
 import { noDataError, validateRequiredString, isFeatureNotActivatedError, featureNotActivatedResult } from "../../adapter/stripe-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
@@ -30,6 +30,8 @@ async function fetchAuthorizations(
   if (params.card_id != null) qp["card"] = params.card_id;
   if (params.cardholder_id != null) qp["cardholder"] = params.cardholder_id;
   if (params.status != null) qp["status"] = params.status;
+  if (params.starting_after != null) qp["starting_after"] = params.starting_after;
+  if (params.ending_before != null) qp["ending_before"] = params.ending_before;
   return ctx.provider.get<StripeListResponse<IssuingAuthorization>>("/v1/issuing/authorizations", qp);
 }
 
@@ -208,6 +210,7 @@ function buildHints(
   declineGroups: DeclineGroup[],
   hasMore: boolean,
   degraded: string[],
+  lastAuthId?: string,
 ): string[] {
   const hints: string[] = [
     "Authorization amounts are in the smallest currency unit (e.g., cents for USD). Divide by 100 for display in major currency units.",
@@ -224,7 +227,8 @@ function buildHints(
     hints.push(`Top MCC '${metrics.top_mcc ?? "N/A"}' accounts for over $1,000 in spend. Verify this aligns with expected cardholder activity and spending control limits.`);
   }
   if (hasMore) {
-    hints.push("Results are paginated — not all authorizations in the window are shown. Narrow the time window or use starting_after for complete data.");
+    const cursorHint = lastAuthId ? ` Pass starting_after=${lastAuthId} to fetch the next page.` : " Narrow the time window or use starting_after for complete data.";
+    hints.push(`Results are paginated — not all authorizations in the window are shown.${cursorHint}`);
   }
   if (mode === "decline_rate" && declineGroups.length > 0 && declineGroups[0]?.reason_code === "card_velocity_exceeded") {
     hints.push("Top decline reason is 'card_velocity_exceeded'. Review spending_controls.spending_limits on affected cards — the velocity interval may be misconfigured.");
@@ -259,6 +263,7 @@ export const authorizationPatternAnalysisHandler = async (rawParams: Record<stri
   }
 
   const { data: rawAuths, has_more: hasMore } = r1.value;
+  const lastAuthId = rawAuths[rawAuths.length - 1]?.id ?? "";
   const degraded: string[] = [];
   const cards = r2.status === "fulfilled" ? r2.value.data : [];
   if (r2.status === "rejected") degraded.push("IssuingCard");
@@ -328,9 +333,13 @@ export const authorizationPatternAnalysisHandler = async (rawParams: Record<stri
     content, budget, enriched.length, sortedGroups.length, 0,
   );
 
+  const baseHints = buildHints(metrics, params.analysis_mode, spendGroups, declineGroups, hasMore, degraded, lastAuthId);
+  const livemodeWarn = livemodeMixWarning(rawAuths as unknown[]);
+  const hints = livemodeWarn ? [...baseHints, livemodeWarn] : baseHints;
+
   return {
     content: trimmed,
-    hints: buildHints(metrics, params.analysis_mode, spendGroups, declineGroups, hasMore, degraded),
+    hints,
     pagination,
   };
 };

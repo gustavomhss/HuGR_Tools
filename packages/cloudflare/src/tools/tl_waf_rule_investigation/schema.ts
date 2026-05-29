@@ -7,6 +7,6 @@ export const WafRuleInvestigationInput = z.object({
   package_id: z.string().optional().describe(
     "WAF package ID to focus rule group investigation; auto-selected from first listed package when omitted"
   ),
-});
+}).strict();
 
 export type WafRuleInvestigationParams = z.infer<typeof WafRuleInvestigationInput>;

@@ -10,6 +10,6 @@ export const LogDestinationReadinessInput = z.object({
   destination_type: z.string().optional().describe(
     "Destination type prefix for conflict checking (e.g., 's3', 'r2', 'gcs', 'azure', 'splunk', 'datadog')",
   ),
-});
+}).strict();
 
 export type LogDestinationReadinessParams = z.infer<typeof LogDestinationReadinessInput>;

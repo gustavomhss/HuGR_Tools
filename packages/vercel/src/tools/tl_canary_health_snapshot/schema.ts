@@ -19,6 +19,6 @@ export const CanaryHealthSnapshotInput = z.object({
     .describe(
       "Maximum number of recent production deployments to retrieve when listing project deployments.",
     ),
-});
+}).strict();
 
 export type CanaryHealthSnapshotParams = z.infer<typeof CanaryHealthSnapshotInput>;

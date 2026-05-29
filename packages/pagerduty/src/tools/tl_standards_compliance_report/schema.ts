@@ -13,6 +13,6 @@ export const StandardsComplianceReportInput = z.object({
   min_score_pct: z.number().optional().default(80).describe(
     "Minimum compliance percentage (0–100) below which a service is flagged as non-compliant. Applied during THRESHOLD_REPORT and REMEDIATION mode filtering.",
   ),
-});
+}).strict();
 
 export type StandardsComplianceReportParams = z.infer<typeof StandardsComplianceReportInput>;

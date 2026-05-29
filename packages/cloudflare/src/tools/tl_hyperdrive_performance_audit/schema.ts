@@ -10,6 +10,6 @@ export const HyperdrivePerformanceAuditInput = z.object({
   d1_database_id: z.string().optional().describe(
     "D1 database UUID to use as latency baseline for similar query patterns comparison"
   ),
-});
+}).strict();
 
 export type HyperdrivePerformanceAuditParams = z.infer<typeof HyperdrivePerformanceAuditInput>;

@@ -16,6 +16,6 @@ export const OauthProviderSetupInput = z.object({
   pre_enabled_providers: z.array(z.string()).optional().describe(
     "List of provider name strings that were enabled in the pre-change AuthConfig snapshot (e.g., ['google', 'facebook']). Pass the provider names from a prior snapshot phase call to enable regression detection in verify phase — confirms none of these providers were inadvertently disabled by the change.",
   ),
-});
+}).strict();
 
 export type OauthProviderSetupParams = z.infer<typeof OauthProviderSetupInput>;

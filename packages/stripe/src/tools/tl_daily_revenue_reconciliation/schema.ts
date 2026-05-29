@@ -13,6 +13,12 @@ export const DailyRevenueReconciliationInput = z.object({
   include_payment_records: z.boolean().optional().default(true).describe(
     "When true, fetches off-Stripe payment attempt records from /v1/payment_attempt_records for gap identification. Set to false to skip if no third-party processor data is expected.",
   ),
-});
+  starting_after: z.string().optional().describe(
+    "Stripe pagination cursor — the ID of the last charge from the previous page. Pass to continue past a truncation hint.",
+  ),
+  ending_before: z.string().optional().describe(
+    "Stripe pagination cursor — the ID of the first charge of the next page, for reverse pagination.",
+  ),
+}).strict();
 
 export type DailyRevenueReconciliationParams = z.infer<typeof DailyRevenueReconciliationInput>;

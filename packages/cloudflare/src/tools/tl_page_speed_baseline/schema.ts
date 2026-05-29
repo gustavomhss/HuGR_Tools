@@ -13,6 +13,6 @@ export const PageSpeedBaselineInput = z.object({
   regions: z.array(z.string()).optional().describe(
     "Desired test region codes for baseline speed measurements (e.g. us-central1, europe-west1). Defaults to first 3 available regions for the zone plan if not provided.",
   ),
-});
+}).strict();
 
 export type PageSpeedBaselineParams = z.infer<typeof PageSpeedBaselineInput>;

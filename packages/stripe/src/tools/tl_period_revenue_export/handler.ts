@@ -15,7 +15,7 @@ import type {
   LedgerRow,
 } from "./types.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/stripe-output.js";
-import { validateRequiredString, validationError } from "../../adapter/stripe-errors.js";
+import { validateRequiredString, validationError, noDataError } from "../../adapter/stripe-errors.js";
 import { sanitizeForOutput } from "../../adapter/stripe-errors.js";
 
 const VALID_MODES = ["reconciliation", "tax_audit"] as const;
@@ -33,6 +33,8 @@ async function fetchInvoices(
     "limit": String(params.limit ?? 100),
   };
   if (params.currency) q["currency"] = params.currency;
+  if (params.starting_after) q["starting_after"] = params.starting_after;
+  if (params.ending_before) q["ending_before"] = params.ending_before;
   return ctx.provider.get<StripeListResponse<InvoiceRecord>>("/v1/invoices", q);
 }
 
@@ -339,6 +341,9 @@ export const periodRevenueExportHandler = async (rawParams: Record<string, unkno
 
   if (r1.status !== "fulfilled") throw r1.reason as Error;
   const invoiceResp = r1.value;
+  if (!invoiceResp?.data) {
+    throw noDataError("Invoice", "period revenue export — Stripe returned no data array");
+  }
   const invoices = invoiceResp.data;
   const invoicesHasMore = invoiceResp.has_more;
 

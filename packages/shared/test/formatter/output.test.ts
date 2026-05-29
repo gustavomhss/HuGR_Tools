@@ -158,3 +158,26 @@ describe("enforceTokenBudget", () => {
     expect(result.pagination).toBeUndefined();
   });
 });
+
+// W5-SAAS-SCHEMAS: shared/formatter getTokenBudget envObj alignment
+describe("getTokenBudget envObj (W5)", () => {
+  it("returns envObj HUGR_TOKEN_BUDGET when valid positive number string", () => {
+    const result = getTokenBudget("concise", { HUGR_TOKEN_BUDGET: "2500" });
+    expect(result).toBe(2500);
+  });
+
+  it("falls through to constant when envObj HUGR_TOKEN_BUDGET is not a number", () => {
+    const result = getTokenBudget("detailed", { HUGR_TOKEN_BUDGET: "not-a-number" });
+    expect(result).toBe(TOKEN_BUDGET_DETAILED);
+  });
+
+  it("falls through to constant when envObj is absent", () => {
+    expect(getTokenBudget("concise")).toBe(TOKEN_BUDGET_CONCISE);
+    expect(getTokenBudget("detailed")).toBe(TOKEN_BUDGET_DETAILED);
+  });
+
+  it("throws for unknown detail level", () => {
+    // @ts-expect-error intentional invalid input
+    expect(() => getTokenBudget("invalid" as never)).toThrow();
+  });
+});

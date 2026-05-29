@@ -18,6 +18,6 @@ export const IncidentHealthSnapshotInput = z.object({
     .describe(
       "Maximum number of service impact records to retrieve from the status dashboard service_impacts endpoint",
     ),
-});
+}).strict();
 
 export type IncidentHealthSnapshotParams = z.infer<typeof IncidentHealthSnapshotInput>;

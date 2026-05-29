@@ -31,6 +31,6 @@ export const FraudCoverageGapAnalysisInput = z.object({
     .describe(
       "Maximum number of records to retrieve per entity per page (charges, EFWs, disputes). Stripe maximum is 100.",
     ),
-});
+}).strict();
 
 export type FraudCoverageGapAnalysisParams = z.infer<typeof FraudCoverageGapAnalysisInput>;

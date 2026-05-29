@@ -13,6 +13,6 @@ export const TerminalReaderStatusInput = z.object({
   limit: z.number().optional().default(100).describe(
     "Maximum number of readers to return in the location context list (1-100). Defaults to 100 to show all readers at the location.",
   ),
-});
+}).strict();
 
 export type TerminalReaderStatusParams = z.infer<typeof TerminalReaderStatusInput>;

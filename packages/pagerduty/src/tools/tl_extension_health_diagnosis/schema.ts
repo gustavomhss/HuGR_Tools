@@ -12,6 +12,6 @@ export const ExtensionHealthDiagnosisInput = z.object({
     .describe(
       "Name fragment to narrow down which extension to diagnose (e.g. 'Slack', 'Jira'). Case-insensitive substring match.",
     ),
-});
+}).strict();
 
 export type ExtensionHealthDiagnosisParams = z.infer<typeof ExtensionHealthDiagnosisInput>;

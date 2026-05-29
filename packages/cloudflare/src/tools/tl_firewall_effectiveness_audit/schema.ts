@@ -13,6 +13,6 @@ export const FirewallEffectivenessAuditInput = z.object({
   until: z.string().optional().describe(
     "End of analytics time window in ISO 8601 format (e.g. 2024-01-02T00:00:00Z). Defaults to current time if omitted.",
   ),
-});
+}).strict();
 
 export type FirewallEffectivenessAuditParams = z.infer<typeof FirewallEffectivenessAuditInput>;

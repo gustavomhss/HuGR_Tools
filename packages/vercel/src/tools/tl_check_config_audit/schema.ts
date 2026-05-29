@@ -17,6 +17,6 @@ export const CheckConfigAuditInput = z.object({
     .describe(
       "Vercel team ID to scope all API requests to a specific team instead of the personal account",
     ),
-});
+}).strict();
 
 export type CheckConfigAuditParams = z.infer<typeof CheckConfigAuditInput>;

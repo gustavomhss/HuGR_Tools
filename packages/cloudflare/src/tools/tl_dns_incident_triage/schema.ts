@@ -13,6 +13,6 @@ export const DnsIncidentTriageInput = z.object({
   record_types: z.array(z.string()).optional().default(["A", "AAAA", "MX"]).describe(
     'DNS record types to verify during record integrity check (e.g., ["A","AAAA","MX"]); empty array checks all types',
   ),
-});
+}).strict();
 
 export type DnsIncidentTriageParams = z.infer<typeof DnsIncidentTriageInput>;

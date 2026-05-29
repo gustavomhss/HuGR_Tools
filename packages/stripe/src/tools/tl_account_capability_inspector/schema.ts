@@ -28,6 +28,6 @@ export const AccountCapabilityInspectorInput = z.object({
     .describe(
       "Unix timestamp to filter charges created after this time; defaults to 7 days ago when not provided (engineering mode only)",
     ),
-});
+}).strict();
 
 export type AccountCapabilityInspectorParams = z.infer<typeof AccountCapabilityInspectorInput>;

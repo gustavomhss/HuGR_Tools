@@ -7,6 +7,6 @@ export const BroadcastDiagnosisInput = z.object({
   live_input_identifier: z.string().describe(
     "Unique identifier of the live input to diagnose, obtained from a webhook alert or broadcast monitoring system"
   ),
-});
+}).strict();
 
 export type BroadcastDiagnosisParams = z.infer<typeof BroadcastDiagnosisInput>;

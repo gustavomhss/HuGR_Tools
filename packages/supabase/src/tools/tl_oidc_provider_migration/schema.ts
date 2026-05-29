@@ -14,6 +14,6 @@ export const OidcProviderMigrationInput = z.object({
   new_sso_provider_id: z.string().nullable().default(null).describe(
     "UUID of the newly created native SsoProvider to verify after the human creation step. When provided, triggers c4 (SsoProvider GET_ONE) to confirm all OIDC settings match the original CustomOAuthProvider blueprint. Omit during pre-migration assessment.",
   ),
-});
+}).strict();
 
 export type OidcProviderMigrationParams = z.infer<typeof OidcProviderMigrationInput>;

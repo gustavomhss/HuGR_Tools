@@ -22,6 +22,6 @@ export const ErrorBacklogOverviewInput = z.object({
     .optional()
     .default(7)
     .describe("Number of days since lastSeen after which an issue is flagged as stale; used in client-side computation"),
-});
+}).strict();
 
 export type ErrorBacklogOverviewParams = z.infer<typeof ErrorBacklogOverviewInput>;

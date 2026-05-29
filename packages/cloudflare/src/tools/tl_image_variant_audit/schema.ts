@@ -22,6 +22,6 @@ export const ImageVariantAuditInput = z.object({
     .describe(
       "Array of dimension specification objects for each proposed variant, each with fields: name (string), width (number), height (number), fit (string: scale-down|contain|cover|crop|pad)"
     ),
-});
+}).strict();
 
 export type ImageVariantAuditParams = z.infer<typeof ImageVariantAuditInput>;

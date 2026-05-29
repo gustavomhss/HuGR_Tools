@@ -13,6 +13,6 @@ export const EmergencyNetworkTriageInput = z.object({
   prefix_cidr: z.string().optional().describe(
     "Affected IP prefix or CIDR range from a DDoS or BGP abuse alert, e.g. 192.0.2.0/24",
   ),
-});
+}).strict();
 
 export type EmergencyNetworkTriageParams = z.infer<typeof EmergencyNetworkTriageInput>;

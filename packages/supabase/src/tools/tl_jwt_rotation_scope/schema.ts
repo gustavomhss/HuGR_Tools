@@ -12,6 +12,6 @@ export const JwtRotationScopeInput = z.object({
     .describe(
       "Case-insensitive substring used to filter which secret names are flagged as JWT-related in the blast radius report",
     ),
-});
+}).strict();
 
 export type JwtRotationScopeParams = z.infer<typeof JwtRotationScopeInput>;

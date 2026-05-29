@@ -25,6 +25,6 @@ export const AiGovernanceAuditInput = z.object({
   audit_mode: z.boolean().optional().default(false).describe(
     "When true, fetches account audit logs to trace unauthorized MCP configuration changes and produce an attribution timeline.",
   ),
-});
+}).strict();
 
 export type AiGovernanceAuditParams = z.infer<typeof AiGovernanceAuditInput>;

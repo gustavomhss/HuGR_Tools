@@ -9,6 +9,6 @@ export const SnapshotRestoreValidatorInput = z.object({
     .describe(
       "Team ID to scope the request to a specific Vercel team; omit to use the personal account",
     ),
-});
+}).strict();
 
 export type SnapshotRestoreValidatorParams = z.infer<typeof SnapshotRestoreValidatorInput>;

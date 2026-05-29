@@ -44,6 +44,6 @@ export const ReplayEvidenceHarvestInput = z.object({
     .describe(
       "Maximum number of replays to return from the search list before selecting the target replay",
     ),
-});
+}).strict();
 
 export type ReplayEvidenceHarvestParams = z.infer<typeof ReplayEvidenceHarvestInput>;

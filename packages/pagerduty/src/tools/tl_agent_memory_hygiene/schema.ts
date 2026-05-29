@@ -32,6 +32,6 @@ export const AgentMemoryHygieneInput = z.object({
     .describe(
       "Maximum number of SRE agent memory entries to retrieve per request (1-100); use 100 to maximize corpus coverage in a single page",
     ),
-});
+}).strict();
 
 export type AgentMemoryHygieneParams = z.infer<typeof AgentMemoryHygieneInput>;

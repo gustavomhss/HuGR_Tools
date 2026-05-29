@@ -10,6 +10,6 @@ export const BillingCostAnalysisInput = z.object({
   billing_period_end: z.string().optional().describe(
     "End date for pay-as-you-go usage period in ISO 8601 format (e.g. 2024-01-31)"
   ),
-});
+}).strict();
 
 export type BillingCostAnalysisParams = z.infer<typeof BillingCostAnalysisInput>;

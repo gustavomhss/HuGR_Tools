@@ -38,6 +38,6 @@ export const IssueTriageAndForensicsInput = z.object({
     .describe(
       "Maximum number of issues to return from the initial list call; used in triage mode when issue_id is not provided",
     ),
-});
+}).strict();
 
 export type IssueTriageAndForensicsParams = z.infer<typeof IssueTriageAndForensicsInput>;

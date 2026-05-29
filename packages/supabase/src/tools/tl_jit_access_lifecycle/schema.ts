@@ -20,6 +20,6 @@ export const JitAccessLifecycleInput = z.object({
     .describe(
       "Direct Auth user UUID for targeted lookup. Bypasses email-based search when provided; also used in revoke mode to target a specific grant.",
     ),
-});
+}).strict();
 
 export type JitAccessLifecycleParams = z.infer<typeof JitAccessLifecycleInput>;

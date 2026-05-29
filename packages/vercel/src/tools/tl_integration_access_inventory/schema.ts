@@ -13,6 +13,6 @@ export const IntegrationAccessInventoryInput = z.object({
     .describe(
       "Maximum number of records to retrieve per API call for pagination. Increase if the team has more than 100 integrations or installations.",
     ),
-});
+}).strict();
 
 export type IntegrationAccessInventoryParams = z.infer<typeof IntegrationAccessInventoryInput>;

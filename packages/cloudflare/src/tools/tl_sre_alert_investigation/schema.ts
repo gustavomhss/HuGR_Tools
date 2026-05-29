@@ -16,6 +16,6 @@ export const SreAlertInvestigationInput = z.object({
   history_before: z.string().nullable().optional().describe(
     "ISO 8601 datetime string specifying the end of the alert history query window. Defaults to current time when not provided.",
   ),
-});
+}).strict();
 
 export type SreAlertInvestigationParams = z.infer<typeof SreAlertInvestigationInput>;

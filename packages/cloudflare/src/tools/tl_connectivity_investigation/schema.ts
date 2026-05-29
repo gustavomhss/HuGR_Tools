@@ -22,6 +22,6 @@ export const ConnectivityInvestigationInput = z.object({
   tunnel_id: z.string().optional().describe(
     "Specific Cloudflare Tunnel ID to narrow tunnel health analysis to a single tunnel",
   ),
-});
+}).strict();
 
 export type ConnectivityInvestigationParams = z.infer<typeof ConnectivityInvestigationInput>;

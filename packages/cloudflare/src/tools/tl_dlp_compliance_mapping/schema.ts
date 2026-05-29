@@ -13,6 +13,6 @@ export const DlpComplianceMappingInput = z.object({
   compliance_deadline: z.string().optional().describe(
     "Compliance deadline date in ISO 8601 format (e.g. '2025-06-30') — surfaced in the output context line for planning purposes only, not sent to any API"
   ),
-});
+}).strict();
 
 export type DlpComplianceMappingParams = z.infer<typeof DlpComplianceMappingInput>;

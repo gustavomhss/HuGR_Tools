@@ -12,6 +12,6 @@ export const VendorOffboardPrecheckInput = z.object({
     .describe(
       "Vercel team ID to scope the offboarding check to a specific team; defaults to personal account if omitted",
     ),
-});
+}).strict();
 
 export type VendorOffboardPrecheckParams = z.infer<typeof VendorOffboardPrecheckInput>;
