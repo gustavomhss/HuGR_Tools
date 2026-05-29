@@ -32,7 +32,8 @@ export {
   MCP_SERVER_VERSION,
 } from "./constants.js";
 
-// Datadog client
+// Datadog client (methods.ts side-effect import registers all API methods on DatadogClient.prototype)
+import "./datadog/methods.js";
 export { DatadogClient } from "./datadog/client.js";
 export type { DatadogClientConfig } from "./datadog/client.js";
 
