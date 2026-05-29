@@ -22,21 +22,31 @@ export const imageCatalogHandler = async (
   const params = rawParams;
 
   const images: Image[] = [];
-  let nextToken: string | undefined = params.cursor;
-  const MAX_PAGES = resolveMaxPages(ctx.env);
   let truncated = false;
-  for (let page = 0; page < MAX_PAGES; page++) {
+  let nextToken: string | undefined;
+
+  if (params.image_ids && params.image_ids.length > 0) {
+    // Single-call mode: ImageIds and MaxResults/NextToken are mutually exclusive on AWS API
     const resp = await ctx.provider.ec2.send(new DescribeImagesCommand({
       ImageIds: params.image_ids,
-      Owners: [params.owner ?? "self"],
-      MaxResults: 100,
-      NextToken: nextToken,
     }));
     images.push(...(resp.Images ?? []));
-    nextToken = resp.NextToken;
-    if (!nextToken) break;
+  } else {
+    // Discovery mode: paginated
+    const MAX_PAGES = resolveMaxPages(ctx.env);
+    nextToken = params.cursor;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const resp = await ctx.provider.ec2.send(new DescribeImagesCommand({
+        Owners: [params.owner ?? "self"],
+        MaxResults: 100,
+        NextToken: nextToken,
+      }));
+      images.push(...(resp.Images ?? []));
+      nextToken = resp.NextToken;
+      if (!nextToken) break;
+    }
+    if (nextToken) truncated = true;
   }
-  if (nextToken) truncated = true;
 
   if (images.length === 0) {
     throw noDataError("AMIs", `owner=${params.owner ?? "self"}`);
