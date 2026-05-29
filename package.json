@@ -6,6 +6,9 @@
   "workspaces": [
     "packages/*"
   ],
+  "engines": {
+    "node": ">=18.17.0"
+  },
   "scripts": {
     "dev": "npm run dev -w @hugr-datadog/core",
     "dev:core": "npm run dev -w @hugr-datadog/core",
@@ -16,7 +19,8 @@
     "smoke": "tsx scripts/smoke/runner.ts",
     "build:manifests": "tsx scripts/build-manifests.ts",
     "bridge:smoke": "tsx scripts/bridge-reference/smoke.ts",
-    "validate:wrangler": "tsx scripts/validate-wrangler.ts"
+    "validate:wrangler": "tsx scripts/validate-wrangler.ts",
+    "check:node18": "tsx scripts/node18-compat-check.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.27.1",
