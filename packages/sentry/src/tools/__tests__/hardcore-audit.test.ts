@@ -325,8 +325,8 @@ describe.skipIf(!SENTRY_TOKEN)("SECTION 1: ALL 24 TOOLS — INTEGRATION + CROSS-
     });
   });
 
-  describe("tl_autofix_status_check — requires real issue with autofix", () => {
-    it.skip("requires a real issue ID with autofix enabled", async () => {
+  describe.skipIf(!process.env.SENTRY_AUTH_TOKEN || !process.env.SENTRY_AUTOFIX_ISSUE_ID)("autofix integration", () => {
+    it("requires a real issue ID with autofix enabled", async () => {
       // Would need: issue_id from a project with autofix integration enabled
     });
   });

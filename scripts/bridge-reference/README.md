@@ -8,6 +8,8 @@ The production bridge lives in: `your-host/mcp_tools/http_proxy.py`
 
 ## What this is
 
+**Cache note:** `callBridgedTool` keeps a process-lifetime in-memory cache of loaded manifests. Production Python port should mirror this and invalidate when bundles redeploy with new manifests.
+
 `proxy.ts` exports `callBridgedTool(opts)` — the single function the the host port mirrors 1:1 in Python. It:
 
 1. Loads a `manifest.json` (file or HTTP URL) and caches it for the process lifetime.

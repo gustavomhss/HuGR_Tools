@@ -1,4 +1,4 @@
-// hugr-datadog-toolkit — Cloudflare Workers entry point
+// hugr-toolkits — Cloudflare Workers entry point
 // Middleware chain: auth → payment → rate limit → route → execute → format
 
 import { handleRequest } from "./server.js";
