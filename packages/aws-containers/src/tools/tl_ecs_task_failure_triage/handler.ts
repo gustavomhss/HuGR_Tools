@@ -10,12 +10,11 @@ import {
 } from "@aws-sdk/client-ecs";
 
 export const ecsTaskFailureTriageHandler = async (
-  rawParams: Record<string, unknown>,
+  rawParams: EcsTaskFailureTriageParams,
   ctx: ToolContext<AwsContainersProvider>,
 ): Promise<ToolResult> => {
-  const p = rawParams as Record<string, unknown> | null | undefined;
-  validateRequiredString(p, "cluster");
-  const params = rawParams as unknown as EcsTaskFailureTriageParams;
+  validateRequiredString(rawParams as Record<string, unknown>, "cluster");
+  const params = rawParams;
   const cluster = params.cluster;
   const limit = params.limit ?? 20;
 

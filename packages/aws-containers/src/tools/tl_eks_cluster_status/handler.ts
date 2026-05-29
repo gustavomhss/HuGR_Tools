@@ -14,12 +14,11 @@ import {
 } from "@aws-sdk/client-eks";
 
 export const eksClusterStatusHandler = async (
-  rawParams: Record<string, unknown>,
+  rawParams: EksClusterStatusParams,
   ctx: ToolContext<AwsContainersProvider>,
 ): Promise<ToolResult> => {
-  const p = rawParams as Record<string, unknown> | null | undefined;
-  validateRequiredString(p, "cluster");
-  const params = rawParams as unknown as EksClusterStatusParams;
+  validateRequiredString(rawParams as Record<string, unknown>, "cluster");
+  const params = rawParams;
   const cluster = params.cluster;
 
   // Fetch cluster + nodegroups + addons + updates in parallel

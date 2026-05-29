@@ -1,10 +1,11 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { AwsAiProvider } from "../../adapter/client.js";
+import type { ModelInvocationLoggingParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetModelInvocationLoggingConfigurationCommand } from "@aws-sdk/client-bedrock";
 
-export const modelInvocationLoggingHandler = async (_rawParams: Record<string, unknown>, ctx: ToolContext<AwsAiProvider>): Promise<ToolResult> => {
+export const modelInvocationLoggingHandler = async (_rawParams: ModelInvocationLoggingParams, ctx: ToolContext<AwsAiProvider>): Promise<ToolResult> => {
   const response = await ctx.provider.bedrock.send(new GetModelInvocationLoggingConfigurationCommand({}));
   const config = response.loggingConfig;
 

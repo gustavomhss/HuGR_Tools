@@ -10,14 +10,14 @@ import {
 } from "@aws-sdk/client-ecs";
 
 export const ecsTaskDefinitionInventoryHandler = async (
-  rawParams: Record<string, unknown>,
+  rawParams: EcsTaskDefinitionInventoryParams,
   ctx: ToolContext<AwsContainersProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as EcsTaskDefinitionInventoryParams;
+  const params = rawParams;
 
   // Paginate ListTaskDefinitions
   const tdArns: string[] = [];
-  let nextToken: string | undefined;
+  let nextToken: string | undefined = params.cursor;
   const MAX_PAGES = 10;
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
@@ -102,9 +102,9 @@ export const ecsTaskDefinitionInventoryHandler = async (
     "Use tl_ecs_service_health to see which services use these task definitions",
   ];
   const hints = truncated
-    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    ? [...baseHints, `Output truncated — ${tdArns.length} task definitions processed. Pass cursor="${nextToken}" to continue from this point.`]
     : baseHints;
 
-  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  const finalPagination = truncated ? { ...pagination, hasMore: true, nextCursor: nextToken } : pagination;
   return { content: trimmed, hints, pagination: finalPagination };
 };

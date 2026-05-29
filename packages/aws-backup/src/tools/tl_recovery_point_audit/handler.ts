@@ -9,10 +9,9 @@ import {
   type RecoveryPointByBackupVault,
 } from "@aws-sdk/client-backup";
 
-export const recoveryPointAuditHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
-  const p = rawParams as Record<string, unknown> | null | undefined;
-  validateRequiredString(p, "vault_name");
-  const params = rawParams as unknown as RecoveryPointAuditParams;
+export const recoveryPointAuditHandler = async (rawParams: RecoveryPointAuditParams, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
+  validateRequiredString(rawParams as Record<string, unknown>, "vault_name");
+  const params = rawParams;
 
   const points: RecoveryPointByBackupVault[] = [];
   let nextToken: string | undefined;

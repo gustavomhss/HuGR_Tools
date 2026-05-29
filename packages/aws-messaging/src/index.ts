@@ -27,24 +27,19 @@ export type {
   DetailLevel,
 } from "./types/index.js";
 
-// AWS clients
+// AWS adapter
 export {
-  createSnsClient,
-  createSqsClient,
   createEventBridgeClient,
   createSfnClient,
-  SNSClient,
-  SQSClient,
+  createSnsClient,
+  createSqsClient,
+  createAwsMessagingProvider,
   EventBridgeClient,
   SFNClient,
-} from "./aws/client.js";
-export type {
-  AwsClientConfig,
-  SNSClientConfig,
-  SQSClientConfig,
-  EventBridgeClientConfig,
-  SFNClientConfig,
-} from "./aws/client.js";
+  SNSClient,
+  SQSClient,
+} from "./adapter/client.js";
+export type { AwsClientConfig, AwsMessagingProvider } from "./adapter/client.js";
 
 // Formatter
 export {
@@ -71,11 +66,7 @@ export {
 
 // Server
 export {
-  registerTool,
+  server,
   handleRequest,
-} from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
+  listTools,
 } from "./server.js";

@@ -13,7 +13,7 @@ export const iamGroupListHandler = async (
   const params = rawParams as unknown as IamGroupListParams;
 
   const groups: Group[] = [];
-  let marker: string | undefined;
+  let marker: string | undefined = params.cursor;
   const MAX_PAGES = 10;
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
@@ -59,9 +59,9 @@ export const iamGroupListHandler = async (
     "Groups simplify policy management — users inherit group policies",
   ];
   const hints = truncated
-    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    ? [...baseHints, `Output truncated — ${groups.length} groups processed. Pass cursor="${marker}" to continue from this point.`]
     : baseHints;
 
-  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  const finalPagination = truncated ? { ...pagination, hasMore: true, nextCursor: marker } : pagination;
   return { content: trimmed, hints, pagination: finalPagination };
 };

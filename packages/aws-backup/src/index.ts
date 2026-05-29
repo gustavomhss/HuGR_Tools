@@ -27,16 +27,17 @@ export type {
   DetailLevel,
 } from "./types/index.js";
 
-// AWS clients
+// AWS adapter
 export {
   createBackupClient,
   createGlacierClient,
-  createFsxClient,
+  createFSxClient,
+  createAwsBackupProvider,
   BackupClient,
   GlacierClient,
   FSxClient,
-} from "./aws/client.js";
-export type { AwsClientConfig, BackupClientConfig, GlacierClientConfig, FSxClientConfig } from "./aws/client.js";
+} from "./adapter/client.js";
+export type { AwsClientConfig, AwsBackupProvider } from "./adapter/client.js";
 
 // Formatter
 export {
@@ -63,11 +64,7 @@ export {
 
 // Server
 export {
-  registerTool,
+  server,
   handleRequest,
-} from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
+  listTools,
 } from "./server.js";

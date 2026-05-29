@@ -11,13 +11,18 @@ export type { Tier } from "./constants.js";
 
 export type { ToolResult, PaginationInfo, ToolError, DetailLevel } from "./types/index.js";
 
-export { createAwsClients, ElastiCacheClient, RedshiftClient } from "./aws/client.js";
-export type { AwsClientConfig, ElastiCacheClientConfig, RedshiftClientConfig } from "./aws/client.js";
+export {
+  createElastiCacheClient,
+  createRedshiftClient,
+  createAwsCacheProvider,
+  ElastiCacheClient,
+  RedshiftClient,
+} from "./adapter/client.js";
+export type { AwsClientConfig, AwsCacheProvider } from "./adapter/client.js";
 
 export { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "./formatter/output.js";
 export type { EnforceBudgetResult } from "./formatter/output.js";
 export { ToolExecutionError, handleError, noDataError, validationError, validateRequiredString, validateRequiredStringArray } from "./formatter/errors.js";
 export { sanitizeForOutput, sanitizePathSegments } from "./formatter/sanitize.js";
 
-export { registerTool, handleRequest } from "./server.js";
-export type { ToolHandler, ToolContext, HugrUser } from "./server.js";
+export { server, handleRequest, listTools } from "./server.js";

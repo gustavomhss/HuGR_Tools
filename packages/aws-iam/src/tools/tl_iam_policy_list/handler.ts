@@ -13,7 +13,7 @@ export const iamPolicyListHandler = async (
   const params = rawParams as unknown as IamPolicyListParams;
 
   const policies: Policy[] = [];
-  let marker: string | undefined;
+  let marker: string | undefined = params.cursor;
   const MAX_PAGES = 10;
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
@@ -67,9 +67,9 @@ export const iamPolicyListHandler = async (
     "Use scope=AWS to see AWS-managed policies, scope=All for both",
   ];
   const hints = truncated
-    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    ? [...baseHints, `Output truncated — ${policies.length} policies processed. Pass cursor="${marker}" to continue from this point.`]
     : baseHints;
 
-  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  const finalPagination = truncated ? { ...pagination, hasMore: true, nextCursor: marker } : pagination;
   return { content: trimmed, hints, pagination: finalPagination };
 };

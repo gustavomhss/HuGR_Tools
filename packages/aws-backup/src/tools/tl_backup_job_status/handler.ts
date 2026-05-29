@@ -9,8 +9,8 @@ import {
   type BackupJobState,
 } from "@aws-sdk/client-backup";
 
-export const backupJobStatusHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as BackupJobStatusParams;
+export const backupJobStatusHandler = async (rawParams: BackupJobStatusParams, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
+  const params = rawParams;
 
   const listParams: { ByState?: BackupJobState; ByResourceType?: string; MaxResults?: number } = {
     MaxResults: params.limit ?? 20,

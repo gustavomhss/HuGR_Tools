@@ -10,12 +10,11 @@ import {
 } from "@aws-sdk/client-eks";
 
 export const eksAddonInventoryHandler = async (
-  rawParams: Record<string, unknown>,
+  rawParams: EksAddonInventoryParams,
   ctx: ToolContext<AwsContainersProvider>,
 ): Promise<ToolResult> => {
-  const p = rawParams as Record<string, unknown> | null | undefined;
-  validateRequiredString(p, "cluster");
-  const params = rawParams as unknown as EksAddonInventoryParams;
+  validateRequiredString(rawParams as Record<string, unknown>, "cluster");
+  const params = rawParams;
   const cluster = params.cluster;
 
   const listResp = await ctx.provider.eks.send(new ListAddonsCommand({ clusterName: cluster, maxResults: 50 }));

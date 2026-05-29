@@ -28,24 +28,19 @@ export type {
   DetailLevel,
 } from "./types/index.js";
 
-// AWS clients
+// AWS adapter
 export {
-  createMacieClient,
   createDetectiveClient,
-  createSSOAdminClient,
   createFMSClient,
-  Macie2Client,
+  createMacieClient,
+  createSSOAdminClient,
+  createAwsSecurityExtProvider,
   DetectiveClient,
-  SSOAdminClient,
   FMSClient,
-} from "./aws/client.js";
-export type {
-  AwsClientConfig,
-  Macie2ClientConfig,
-  DetectiveClientConfig,
-  SSOAdminClientConfig,
-  FMSClientConfig,
-} from "./aws/client.js";
+  Macie2Client,
+  SSOAdminClient,
+} from "./adapter/client.js";
+export type { AwsClientConfig, AwsSecurityExtProvider } from "./adapter/client.js";
 
 // Formatter
 export {
@@ -72,11 +67,7 @@ export {
 
 // Server
 export {
-  registerTool,
+  server,
   handleRequest,
-} from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
+  listTools,
 } from "./server.js";

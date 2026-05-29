@@ -1,10 +1,11 @@
 import type { ToolContext } from "@hugr/kernel/tool";
 import type { AwsDevopsProvider } from "../../adapter/client.js";
+import type { SsmMaintenanceWindowsParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { DescribeMaintenanceWindowsCommand } from "@aws-sdk/client-ssm";
 
-export const ssmMaintenanceWindowsHandler = async (_rawParams: Record<string, unknown>, ctx: ToolContext<AwsDevopsProvider>) => {
+export const ssmMaintenanceWindowsHandler = async (_rawParams: SsmMaintenanceWindowsParams, ctx: ToolContext<AwsDevopsProvider>) => {
   const resp = await ctx.provider.ssm.send(new DescribeMaintenanceWindowsCommand({}));
   const windows = resp.WindowIdentities ?? [];
   const sections: string[] = [];

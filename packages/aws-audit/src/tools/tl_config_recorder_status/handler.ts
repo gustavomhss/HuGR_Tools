@@ -1,11 +1,12 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { AwsAuditProvider } from "../../adapter/client.js";
+import type { ConfigRecorderStatusParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { DescribeConfigurationRecordersCommand, DescribeConfigurationRecorderStatusCommand } from "@aws-sdk/client-config-service";
 
-export const configRecorderStatusHandler = async (_rawParams: Record<string, unknown>, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
+export const configRecorderStatusHandler = async (_rawParams: ConfigRecorderStatusParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
   const [rRecorders, rStatus] = await Promise.allSettled([
     ctx.provider.config.send(new DescribeConfigurationRecordersCommand({})),
     ctx.provider.config.send(new DescribeConfigurationRecorderStatusCommand({})),
