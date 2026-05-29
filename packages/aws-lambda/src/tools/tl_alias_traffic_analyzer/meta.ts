@@ -2,6 +2,6 @@
 // One file per tool — feeds ToolModule.name + .description.
 
 export const meta = {
-  name: "lambda_alias_traffic_analyzer" as const,
+  name: "aws_lambda_alias_traffic_analyzer" as const,
   description: `Reports Lambda alias routing configurations including weighted traffic splits for canary deployments. Use during deployment reviews to verify alias weights are correctly set for blue-green or canary releases.`,
 };
