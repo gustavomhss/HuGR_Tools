@@ -14,7 +14,7 @@ import type {
   GapRecord,
 } from "./types.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, livemodeMixWarning } from "../../adapter/stripe-output.js";
-import { validateRequiredString, noDataError } from "../../adapter/stripe-errors.js";
+import { validateRequiredString, noDataError, ToolExecutionError } from "../../adapter/stripe-errors.js";
 
 // ─── Date / format helpers ────────────────────────────────────────
 
@@ -268,6 +268,13 @@ export const dailyRevenueReconciliationHandler = async (rawParams: Record<string
   const refundsResp = refundsR.value;
   if (!chargesResp?.data) {
     throw noDataError("Charge", "daily reconciliation — Stripe returned no data array");
+  }
+  if (!refundsResp?.data) {
+    throw new ToolExecutionError(
+      "no_data",
+      "Stripe returned no refund data for the requested period.",
+      "Verify the date range and that the account has refund records.",
+    );
   }
   const paymentDegraded = paymentR.status === "rejected";
   const paymentResp = paymentR.status === "fulfilled" ? paymentR.value : emptyList;

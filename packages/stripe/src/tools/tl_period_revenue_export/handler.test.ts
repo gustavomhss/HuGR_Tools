@@ -510,4 +510,29 @@ describe("periodRevenueExportHandler", () => {
     const r = await periodRevenueExportHandler({ period_start: 1735689600, period_end: 1738368000, mode: "reconciliation" }, makeCtx());
     expect(r.content).toContain("duplicate"); // cn1 has reason
   });
+
+  it("emits credit-note pagination constraint hint when starting_after cursor is used", async () => {
+    globalThis.fetch = mockByUrl({
+      invoices: { data: { object: "list", has_more: false, data: [inv1, inv2] } },
+      credit_notes: { data: { object: "list", has_more: false, data: [] } },
+    });
+    const r = await periodRevenueExportHandler(
+      { period_start: 1735689600, period_end: 1738368000, mode: "reconciliation", starting_after: "in_000" },
+      makeCtx(),
+    );
+    expect(r.hints.some((h) => h.includes("Credit-note pagination is not supported on continuation pages"))).toBe(true);
+    expect(r.hints.some((h) => h.includes("refine the date range"))).toBe(true);
+  });
+
+  it("emits credit-note truncation hint when credit notes has_more is true", async () => {
+    globalThis.fetch = mockByUrl({
+      invoices: { data: { object: "list", has_more: false, data: [inv1] } },
+      credit_notes: { data: { object: "list", has_more: true, data: [cn1] } },
+    });
+    const r = await periodRevenueExportHandler(
+      { period_start: 1735689600, period_end: 1738368000, mode: "reconciliation" },
+      makeCtx(),
+    );
+    expect(r.hints.some((h) => h.includes("Credit note list was truncated"))).toBe(true);
+  });
 });

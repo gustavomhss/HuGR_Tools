@@ -543,4 +543,26 @@ describe("opsChargeRefundResolverHandler", () => {
     // No stuck refund hint
     expect(result.hints.every((h) => !h.includes("pending for more than 5 days"))).toBe(true);
   });
+
+  it("throws ToolExecutionError with no_data when chargesResp.data is null", async () => {
+    globalThis.fetch = mockUrlResponses({
+      chargesList: { data: null, has_more: false },
+      chargeDetail: {},
+      refunds: { data: [], has_more: false },
+    });
+    await expect(
+      opsChargeRefundResolverHandler({ customer_id: "cus_null_data" }, makeCtx()),
+    ).rejects.toMatchObject({ code: "no_data", message: expect.stringContaining("Charge") });
+  });
+
+  it("throws ToolExecutionError with no_data when refundsResp.data is null", async () => {
+    globalThis.fetch = mockUrlResponses({
+      chargesList: c1Dup,
+      chargeDetail: c2Dup,
+      refunds: { data: null, has_more: false },
+    });
+    await expect(
+      opsChargeRefundResolverHandler({ customer_id: "cus_abc", mode: "duplicate_charge" }, makeCtx()),
+    ).rejects.toMatchObject({ code: "no_data", message: expect.stringContaining("refund data") });
+  });
 });

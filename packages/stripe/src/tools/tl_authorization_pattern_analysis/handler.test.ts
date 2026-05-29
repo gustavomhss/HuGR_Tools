@@ -478,4 +478,14 @@ describe("authorizationPatternAnalysisHandler", () => {
     expect(r.content).toContain("33.33%");
     expect(r.content).not.toContain("Stryker was here");
   });
+
+  it("throws ToolExecutionError with no_data when authorizations data is null", async () => {
+    globalThis.fetch = mockMultiUrl({
+      authorizations: { object: "list", data: null, has_more: false },
+      cards: { object: "list", data: [], has_more: false },
+    });
+    await expect(
+      authorizationPatternAnalysisHandler({ analysis_mode: "spend_spike", created_gte: 1710000000 }, makeCtx()),
+    ).rejects.toMatchObject({ code: "no_data", message: expect.stringContaining("IssuingAuthorization") });
+  });
 });

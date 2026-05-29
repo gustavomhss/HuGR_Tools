@@ -2,7 +2,7 @@
 // Sentry returns raw JSON directly — no response envelope.
 // Handlers call ctx.provider.get(path, params?) with optional query params.
 
-import { BaseHttpClient } from "@hugr/kernel/http";
+import { BaseHttpClient, HttpError } from "@hugr/kernel/http";
 import { ToolExecutionError, sanitizeForError } from "@hugr/kernel/formatter";
 
 const SENTRY_API_BASE = "https://sentry.io/api/0";
@@ -78,6 +78,23 @@ export class SentryClient extends BaseHttpClient {
 
   private parseSentryError(err: unknown): unknown {
     if (err instanceof ToolExecutionError) return err;
+
+    // Extract human-readable { detail } from Sentry error response body (present on 400/404/etc.)
+    let sentryDetail: string | undefined;
+    if (err instanceof HttpError) {
+      try {
+        const bodyStr = typeof err.body === "string" ? err.body : JSON.stringify(err.body);
+        if (bodyStr) {
+          const parsed = JSON.parse(bodyStr) as unknown;
+          if (parsed && typeof parsed === "object" && "detail" in parsed && typeof (parsed as Record<string, unknown>)["detail"] === "string") {
+            sentryDetail = (parsed as Record<string, unknown>)["detail"] as string;
+          }
+        }
+      } catch {
+        // body is not JSON — ignore
+      }
+    }
+
     const msg = err instanceof Error ? err.message : String(err);
     if (msg.includes("429") || msg.includes("rate limit")) {
       return new ToolExecutionError(
@@ -89,20 +106,27 @@ export class SentryClient extends BaseHttpClient {
     if (msg.includes("401") || msg.includes("Unauthorized")) {
       return new ToolExecutionError(
         "auth_failed",
-        "Sentry API authentication failed. Check your auth token.",
+        sentryDetail ? `Sentry: ${sentryDetail}` : "Sentry API authentication failed. Check your auth token.",
         "Verify SENTRY_AUTH_TOKEN is a valid auth token from your Sentry settings.",
       );
     }
     if (msg.includes("403") || msg.includes("Forbidden")) {
       return new ToolExecutionError(
         "forbidden",
-        "Access denied by Sentry API.",
+        sentryDetail ? `Sentry: ${sentryDetail}` : "Access denied by Sentry API.",
         "Your auth token may lack permissions for this endpoint. Check token scopes in Sentry settings.",
+      );
+    }
+    if (msg.includes("404") || (err instanceof HttpError && err.status === 404)) {
+      return new ToolExecutionError(
+        "not_found",
+        sentryDetail ? `Sentry: ${sentryDetail}` : `Sentry API error: ${sanitizeForError(msg)}`,
+        "Verify the resource exists and your token has access.",
       );
     }
     return new ToolExecutionError(
       "provider_error",
-      `Sentry API error: ${sanitizeForError(msg)}`,
+      sentryDetail ? `Sentry: ${sentryDetail}` : `Sentry API error: ${sanitizeForError(msg)}`,
       "This may be a temporary issue. Check https://status.sentry.io/",
     );
   }

@@ -103,7 +103,7 @@ export const apmServiceListHandler = async (
   const fullContent = header + csv + hintsSection;
 
   // Token budget enforcement (apm_service_list has no detail param — use concise)
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content, pagination } = enforceTokenBudget(
     fullContent,
     budget,

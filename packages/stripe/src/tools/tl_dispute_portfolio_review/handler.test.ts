@@ -768,4 +768,15 @@ describe("disputePortfolioReviewHandler", () => {
     expect(r.content).toContain("Item was defective upon arrival");
   });
 
+  it("throws ToolExecutionError with no_data when disputesResp.data is null", async () => {
+    globalThis.fetch = mockMultiUrl({
+      disputesList: { data: null, has_more: false },
+      transactions: { data: [], has_more: false },
+      disputeDetail: null,
+    });
+    await expect(
+      disputePortfolioReviewHandler({}, makeCtx()),
+    ).rejects.toMatchObject({ code: "no_data", message: expect.stringContaining("IssuingDispute") });
+  });
+
 });

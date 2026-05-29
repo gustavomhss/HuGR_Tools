@@ -292,6 +292,7 @@ function buildHints(
   taxBreakdownByRate: TaxBreakdownRow[],
   invoicesHasMore: boolean,
   degraded: string[],
+  creditNotesHasMore?: boolean,
 ): string[] {
   const hints: string[] = [
     "All monetary amounts are in the smallest currency unit (e.g., cents for USD). Divide by 100 to convert to decimal values.",
@@ -316,6 +317,15 @@ function buildHints(
   if (invoicesHasMore) {
     const lastId = invoices[invoices.length - 1]?.id ?? "";
     hints.push(`Invoice list was truncated at limit=${params.limit ?? 100}. Use starting_after=${lastId} to retrieve additional pages. Net revenue totals are incomplete.`);
+  }
+  if (params.starting_after || params.ending_before) {
+    hints.push(
+      "Credit-note pagination is not supported on continuation pages: credit notes are always fetched from the beginning of the period window regardless of the invoice cursor. " +
+      "If credit note coverage is incomplete, refine the date range (period_start/period_end) so all credit notes fit within the limit (default 100).",
+    );
+  }
+  if (creditNotesHasMore) {
+    hints.push(`Credit note list was truncated at limit=${params.limit ?? 100}. Some credit notes may be missing from the net revenue join. Narrow the date range so all credit notes fit within one page.`);
   }
   if (degraded.length > 0) {
     hints.push(`Partial data: ${degraded.join(", ")} API(s) unavailable`);
@@ -348,7 +358,9 @@ export const periodRevenueExportHandler = async (rawParams: Record<string, unkno
   const invoicesHasMore = invoiceResp.has_more;
 
   const degraded: string[] = [];
-  const creditNotes = r2.status === "fulfilled" ? r2.value.data : [];
+  const creditNotesResp = r2.status === "fulfilled" ? r2.value : null;
+  const creditNotes = creditNotesResp?.data ?? [];
+  const creditNotesHasMore = creditNotesResp?.has_more ?? false;
   if (r2.status === "rejected") degraded.push("CreditNote");
 
   if (invoices.length === 0) {
@@ -392,7 +404,7 @@ export const periodRevenueExportHandler = async (rawParams: Record<string, unkno
 
   const hints = buildHints(
     params, invoices, creditNotes.length, revenueAggregates,
-    taxBreakdownByRate, invoicesHasMore, degraded,
+    taxBreakdownByRate, invoicesHasMore, degraded, creditNotesHasMore,
   );
 
   return { content: trimmed, hints, pagination };
