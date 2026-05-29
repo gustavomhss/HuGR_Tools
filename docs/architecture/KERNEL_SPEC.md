@@ -280,7 +280,7 @@ Neither is accessible outside the module. Hosts that need persistent state beyon
 | `initialize` | Yes | Returns `{ protocolVersion, serverInfo, capabilities }` |
 | `tools/list` | Yes | Returns all registered tools with JSON Schema `inputSchema` |
 | `tools/call` | Yes | Full lifecycle: tier check → scope check → rate limit → validate → handler |
-| `notifications/initialized` | Yes (accepted) | Received but not actioned; the server returns a 400 for unrecognised methods, so clients must not send this as a blocking call |
+| `notifications/initialized` | Yes (handled) | The server handles this method by returning a 200 response with an empty result object. This satisfies the spec's "one-way notification" contract while still acknowledging client lifecycle handshakes. |
 
 **Not supported:** `shutdown`, `ping`, `logging/setLevel`, `resources/*`, `prompts/*`. The kernel server is a stateless HTTP request handler — it has no concept of persistent sessions.
 
@@ -295,7 +295,7 @@ Neither is accessible outside the module. Hosts that need persistent state beyon
    - apply `rateLimit` (if configured);
    - validate input with `tool.schema.parse(...)`;
    - call `buildProvider(user, env)` to get the provider client;
-   - call `tool.handler(input, { user, provider, clock, extras })`;
+   - call `tool.handler(input, { user, provider, clock, env, extras })`;
    - convert thrown errors to clean `ToolResult` (graceful degradation, mirrors current cloudflare behavior).
 5. Error envelopes use `handleError(...)` → `ToolError`.
 
