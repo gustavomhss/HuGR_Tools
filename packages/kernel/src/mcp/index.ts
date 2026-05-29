@@ -6,6 +6,7 @@ export type {
   JsonRpcSuccess,
   JsonRpcError,
   JsonRpcResponse,
+  AuditEvent,
 } from "./types.js";
 export { corsResponse, corsJsonHeaders } from "./cors.js";
 export { jsonResponse, errorStatusCode } from "./jsonrpc.js";

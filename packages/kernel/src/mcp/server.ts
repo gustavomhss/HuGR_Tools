@@ -2,7 +2,7 @@
 // Lifecycle order: CORS → authenticate → parse JSON-RPC → dispatch →
 //   validate → buildProvider → handler → format → audit.
 
-import { ZodError } from "zod";
+import { ZodError, z } from "zod";
 import type { ServerConfig, ServerInstance, AuditEvent } from "./types.js";
 import { DEFAULT_RATE_LIMIT_POLICY } from "./types.js";
 import { corsPreflightResponse, warnIfWildcardInProduction } from "./cors.js";
@@ -99,7 +99,7 @@ export function createServer<TProvider>(
     return tools.map((tool) => ({
       name: tool.name,
       description: tool.description,
-      inputSchema: tool.schema,
+      inputSchema: z.toJSONSchema(tool.schema as any),
     }));
   }
 
@@ -238,7 +238,7 @@ export function createServer<TProvider>(
         // Step 6.5: Scope check — required_scope is enforced if present on the tool.
         // Subset semantics: every entry in required_scope must appear in user.scopes.
         if (tool.required_scope && tool.required_scope.length > 0) {
-          const userScopes = new Set(user.scopes);
+          const userScopes = new Set(Array.isArray(user.scopes) ? user.scopes : []);
           const missing = tool.required_scope.filter((s) => !userScopes.has(s));
           if (missing.length > 0) {
             const toolError = handleError(
@@ -304,6 +304,8 @@ export function createServer<TProvider>(
             result: {
               content: [{ type: "text", text: result.content }],
               isError: callStatus === "error",
+              ...(result.hints && result.hints.length > 0 ? { hints: result.hints } : {}),
+              ...(result.pagination ? { pagination: result.pagination } : {}),
             },
           },
           200,

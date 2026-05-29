@@ -128,4 +128,30 @@ describe("kernel scope enforcement", () => {
     const body = await res.json() as { error: { data: { error: string } } };
     expect(body.error.data.error).toBe("forbidden");
   });
+
+  // Case 7: user.scopes === undefined → fail-closed, must return 403 not 500
+  it("user.scopes === undefined returns 403, not 500", async () => {
+    const tool = makeScopedTool(["hugr:toolkits:read"]);
+    // Coerce undefined into the User shape to simulate a misbehaving IdentityProvider
+    const user = { id: "u-undef", plan: "pro" as const, scopes: undefined as unknown as string[] };
+    const server = createServer(makeConfig(tool, user));
+
+    const res = await server.handleRequest(makeRequest("scoped_op"), {});
+    expect(res.status).toBe(403);
+    const body = await res.json() as { error: { data: { error: string } } };
+    expect(body.error.data.error).toBe("forbidden");
+  });
+
+  // Case 8: user.scopes === null → fail-closed, must return 403 not 500
+  it("user.scopes is null returns 403, not 500", async () => {
+    const tool = makeScopedTool(["hugr:toolkits:read"]);
+    // Coerce null into the User shape to simulate a misbehaving IdentityProvider
+    const user = { id: "u-null", plan: "pro" as const, scopes: null as unknown as string[] };
+    const server = createServer(makeConfig(tool, user));
+
+    const res = await server.handleRequest(makeRequest("scoped_op"), {});
+    expect(res.status).toBe(403);
+    const body = await res.json() as { error: { data: { error: string } } };
+    expect(body.error.data.error).toBe("forbidden");
+  });
 });
