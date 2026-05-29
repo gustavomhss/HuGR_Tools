@@ -61,7 +61,17 @@ export class CircuitBreaker {
   }
 
   getState(endpoint: string): CircuitState {
-    return this.getEntry(endpoint).state;
+    const entry = this.getEntry(endpoint);
+    // Lazy half_open transition: a previously-opened circuit whose reset window
+    // has elapsed reports half_open here too, matching canExecute()'s view.
+    // Without this, getState() can lie ("open") while canExecute() says probe-ok.
+    if (
+      entry.state === "open" &&
+      Date.now() - entry.lastFailure >= CIRCUIT_BREAKER_RESET_MS
+    ) {
+      entry.state = "half_open";
+    }
+    return entry.state;
   }
 
   isOpen(endpoint: string): boolean {

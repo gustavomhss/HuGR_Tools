@@ -6,9 +6,15 @@ export interface RetryOptions {
   maxRetries?: number;
   baseDelayMs?: number;
   maxDelayMs?: number;
+  /**
+   * Backoff sleep implementation. Defaults to a real setTimeout wait.
+   * Tests can inject a no-op or controllable variant to exercise retryable
+   * paths through the client without waiting on wall-clock time.
+   */
+  delay?: (ms: number) => Promise<void>;
 }
 
-const DEFAULT_OPTIONS: Required<RetryOptions> = {
+const DEFAULT_OPTIONS: Required<Omit<RetryOptions, "delay">> = {
   maxRetries: 3,
   baseDelayMs: 1_000,
   maxDelayMs: 10_000,
@@ -30,6 +36,7 @@ export async function withRetry<T>(
     ...DEFAULT_OPTIONS,
     ...opts,
   };
+  const delay = opts?.delay ?? sleep;
 
   let lastError: Error | undefined;
 
@@ -49,8 +56,8 @@ export async function withRetry<T>(
       if (attempt === maxRetries) break;
 
       // Exponential backoff with jitter
-      const delay = Math.min(baseDelayMs * Math.pow(2, attempt), maxDelayMs);
-      await sleep(jitter(delay));
+      const backoffMs = Math.min(baseDelayMs * Math.pow(2, attempt), maxDelayMs);
+      await delay(jitter(backoffMs));
     }
   }
 

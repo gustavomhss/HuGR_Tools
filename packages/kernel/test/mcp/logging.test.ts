@@ -31,7 +31,7 @@ describe("createLogger", () => {
     log(makeFields());
 
     expect(sink.write).toHaveBeenCalledOnce();
-    const entry = (sink.write as ReturnType<typeof vi.fn>).mock.calls[0][0] as ToolCallLogEntry;
+    const entry = (sink.write as ReturnType<typeof vi.fn>).mock.calls[0]![0] as ToolCallLogEntry;
     expect(entry.kind).toBe("tool_call");
     expect(entry.level).toBe("info");
     expect(entry.toolName).toBe("cf_zone_readiness_check");
@@ -46,7 +46,7 @@ describe("createLogger", () => {
     const log = createLogger(sink);
     log(makeFields({ status: "error", errorCode: "provider_error" }));
 
-    const entry = (sink.write as ReturnType<typeof vi.fn>).mock.calls[0][0] as ToolCallLogEntry;
+    const entry = (sink.write as ReturnType<typeof vi.fn>).mock.calls[0]![0] as ToolCallLogEntry;
     expect(entry.level).toBe("warn");
     expect(entry.errorCode).toBe("provider_error");
   });
@@ -59,7 +59,7 @@ describe("createLogger", () => {
     const log = createLogger(sink);
     log(makeFields());
 
-    const entry = (sink.write as ReturnType<typeof vi.fn>).mock.calls[0][0] as ToolCallLogEntry;
+    const entry = (sink.write as ReturnType<typeof vi.fn>).mock.calls[0]![0] as ToolCallLogEntry;
     expect(entry.ts).toBe("2026-05-28T12:00:00.000Z");
 
     vi.useRealTimers();
@@ -70,7 +70,7 @@ describe("createLogger", () => {
     const log = createLogger(sink);
     log(makeFields({ requestId: null }));
 
-    const entry = (sink.write as ReturnType<typeof vi.fn>).mock.calls[0][0] as ToolCallLogEntry;
+    const entry = (sink.write as ReturnType<typeof vi.fn>).mock.calls[0]![0] as ToolCallLogEntry;
     expect(entry.requestId).toBeNull();
   });
 
@@ -91,7 +91,7 @@ describe("createLogger", () => {
     log(makeFields({ toolName: "my_tool" }));
 
     expect(spy).toHaveBeenCalledOnce();
-    const raw = spy.mock.calls[0][0] as string;
+    const raw = spy.mock.calls[0]![0] as string;
     const parsed = JSON.parse(raw) as ToolCallLogEntry;
     expect(parsed.toolName).toBe("my_tool");
     expect(parsed.kind).toBe("tool_call");

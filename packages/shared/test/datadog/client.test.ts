@@ -206,4 +206,18 @@ describe("DatadogClient POST methods", () => {
     const client = new DatadogClient({ apiKey: VALID_API_KEY, appKey: VALID_APP_KEY });
     await expect(client.searchSpansAdvanced({})).rejects.toThrow("403");
   });
+
+  it("retries 429 through the client via injected zero-delay (BUG-2 fix)", async () => {
+    fetchMock
+      .mockResolvedValueOnce(makeResponse({ errors: ["rate_limited"] }, 429))
+      .mockResolvedValueOnce(makeResponse({ data: "ok" }, 200));
+    const client = new DatadogClient({
+      apiKey: VALID_API_KEY,
+      appKey: VALID_APP_KEY,
+      retry: { maxRetries: 2, baseDelayMs: 0, maxDelayMs: 0, delay: async () => {} },
+    });
+    const result = await client.searchSpansAdvanced({});
+    expect(result).toEqual({ data: "ok" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

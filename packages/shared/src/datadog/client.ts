@@ -3,7 +3,7 @@
 // POST is used only for search/aggregate (read-only operations).
 
 import { API_CALL_TIMEOUT_MS } from "../constants.js";
-import { withRetry } from "./retry.js";
+import { withRetry, type RetryOptions } from "./retry.js";
 import { CircuitBreaker } from "./circuitBreaker.js";
 
 const DD_API_BASE_DEFAULT = "https://api.datadoghq.com/api";
@@ -12,6 +12,12 @@ export interface DatadogClientConfig {
   apiKey: string;  // 32 hex
   appKey: string;  // 40 hex
   site?: string;   // e.g. "us5.datadoghq.com" — defaults to "api.datadoghq.com"
+  /**
+   * Optional retry overrides forwarded to withRetry on every _get/_post call.
+   * Primary use case: tests inject `delay: async () => {}` to skip backoff
+   * waits when exercising retryable error paths (BUG-2 fix).
+   */
+  retry?: RetryOptions;
 }
 
 // Internal interface for methods mixin to access HTTP primitives
@@ -76,7 +82,7 @@ export class DatadogClient implements DatadogClientHttp {
       } finally {
         clearTimeout(timeout);
       }
-    });
+    }, this.config.retry);
   }
 
   async _post<T>(path: string, body: Record<string, unknown>): Promise<T> {
@@ -119,7 +125,7 @@ export class DatadogClient implements DatadogClientHttp {
       } finally {
         clearTimeout(timeout);
       }
-    });
+    }, this.config.retry);
   }
 
 }

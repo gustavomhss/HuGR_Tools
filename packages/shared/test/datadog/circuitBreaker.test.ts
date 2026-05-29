@@ -37,15 +37,24 @@ describe("CircuitBreaker", () => {
     expect(cb.isOpen("/v1/monitor")).toBe(true);
   });
 
-  it("transitions to half_open after reset window", () => {
+  it("transitions to half_open after reset window via canExecute()/isOpen()", () => {
     const cb = new CircuitBreaker();
     for (let i = 0; i < CIRCUIT_BREAKER_THRESHOLD; i++) {
       cb.recordFailure("/v1/monitor");
     }
-    // Advance time past the reset window
     vi.setSystemTime(new Date(Date.now() + CIRCUIT_BREAKER_RESET_MS + 1));
-    // isOpen() triggers canExecute() which mutates state to half_open
     expect(cb.isOpen("/v1/monitor")).toBe(false);
+    expect(cb.getState("/v1/monitor")).toBe("half_open");
+  });
+
+  it("getState() alone reports half_open once reset window elapses (BUG-1 fix)", () => {
+    const cb = new CircuitBreaker();
+    for (let i = 0; i < CIRCUIT_BREAKER_THRESHOLD; i++) {
+      cb.recordFailure("/v1/monitor");
+    }
+    expect(cb.getState("/v1/monitor")).toBe("open");
+    vi.setSystemTime(new Date(Date.now() + CIRCUIT_BREAKER_RESET_MS + 1));
+    // Without calling canExecute/isOpen first — getState must transition lazily.
     expect(cb.getState("/v1/monitor")).toBe("half_open");
   });
 
