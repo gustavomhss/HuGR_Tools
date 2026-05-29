@@ -8,3 +8,12 @@ compatibility_flags = ["nodejs_compat"]
 
 # Secrets go via: wrangler secret put <KEY>
 # Required secrets are listed in scripts/secrets/list-required.sh
+
+[env.dev]
+name = "hugr-aws-messaging-dev"
+
+[env.staging]
+name = "hugr-aws-messaging-staging"
+
+[env.prod]
+name = "hugr-aws-messaging-prod"

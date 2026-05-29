@@ -8,3 +8,12 @@ compatibility_flags = ["nodejs_compat"]
 
 # Secrets go via: wrangler secret put <KEY>
 # Required secrets are listed in scripts/secrets/list-required.sh
+
+[env.dev]
+name = "hugr-datadog-monitors-dev"
+
+[env.staging]
+name = "hugr-datadog-monitors-staging"
+
+[env.prod]
+name = "hugr-datadog-monitors-prod"

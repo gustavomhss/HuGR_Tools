@@ -8,3 +8,12 @@ compatibility_flags = ["nodejs_compat"]
 
 # Secrets go via: wrangler secret put <KEY>
 # Required secrets are listed in scripts/secrets/list-required.sh
+
+[env.dev]
+name = "hugr-aws-streaming-dev"
+
+[env.staging]
+name = "hugr-aws-streaming-staging"
+
+[env.prod]
+name = "hugr-aws-streaming-prod"
