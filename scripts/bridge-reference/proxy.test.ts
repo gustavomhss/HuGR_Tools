@@ -87,7 +87,16 @@ describe("timeout", () => {
 // ---------------------------------------------------------------------------
 describe("auth_failed", () => {
   it("throws BridgeError('auth_failed') on HTTP 401", async () => {
-    await expectCode(baseOpts(mockFetch(makeManifest(), { status: 401, body: {} })), "auth_failed");
+    try {
+      await callBridgedTool(baseOpts(mockFetch(makeManifest(), { status: 401, body: {} })));
+      expect.fail("should throw");
+    } catch (err) {
+      expect(err).toBeInstanceOf(BridgeError);
+      const be = err as BridgeError;
+      expect(be.code).toBe("auth_failed");
+      expect(be.message).toBe("Auth failed (HTTP 401).");
+      expect(be.details?.["endpointUrl"]).toBe(ENDPOINT);
+    }
   });
 });
 

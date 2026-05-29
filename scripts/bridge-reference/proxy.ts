@@ -121,7 +121,7 @@ export async function callBridgedTool(opts: CallBridgedToolOpts): Promise<Bridge
     try {
       const { status, body } = await attempt(endpointUrl, bearer, payload, timeoutMs, fetchImpl);
 
-      if (status === 401) throw new BridgeError("auth_failed", `Auth failed (HTTP 401) calling ${endpointUrl}`);
+      if (status === 401) throw new BridgeError("auth_failed", "Auth failed (HTTP 401).", { endpointUrl });
       if (status >= 500) {
         if (i + 1 < maxAttempts) { lastErr = new BridgeError("remote_error", `HTTP ${status} (attempt ${i+1})`); continue; }
         throw new BridgeError("remote_error", `HTTP ${status} after ${maxAttempts} attempt(s)`, { status });
