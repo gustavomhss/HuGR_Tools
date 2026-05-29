@@ -221,6 +221,73 @@ L2 agents enforce these during migration (see playbook).
 - Persist anything. No DO, no KV, no DB. Hosts inject via `extras` if they need persistence.
 - Define rate-limit numbers. Hosts pass a `RateLimitPolicy`. Kernel only enforces.
 
+## Identity providers
+
+Two concrete `IdentityProvider` implementations ship with the kernel. Both live under `packages/kernel/src/identity/` and are re-exported from `@hugr/kernel/identity`.
+
+### `inlineJwtIdentity` (current default)
+
+Decodes a base64-encoded JSON payload carried in the Authorization (or custom) header. No network call. Suitable for dev, CI, and for packages that issue keys directly.
+
+File: `packages/kernel/src/identity/inline-jwt.ts`
+
+### `hugrAuthIdentity` (the host integration)
+
+Delegates authentication to a remote HuGR auth service by `POST`ing the bearer token to a configurable `/introspect` endpoint. Intended as the production identity provider once the host integration (Strategy B, `docs/handoff/HOST_INTEGRATION.md`) is live.
+
+File: `packages/kernel/src/identity/hugr-auth.ts`
+
+```ts
+// packages/kernel/src/identity/hugr-auth.ts
+export interface HugrAuthIdentityConfig {
+  /** Required. The the host's /introspect URL. */
+  introspectUrl: string;
+  /** Optional. Request header carrying the bearer token. Default: "Authorization". */
+  headerName?: string;
+  /** Optional. Client-side cache TTL in ms. Default: 60_000. Set 0 to disable. */
+  cacheTtlMs?: number;
+  /** Optional. Timeout for the /introspect HTTP request in ms. Default: 5_000. */
+  timeoutMs?: number;
+  /** Optional. Custom fetch — for tests / DI. Defaults to global fetch. */
+  fetch?: typeof fetch;
+}
+
+export function hugrAuthIdentity(config: HugrAuthIdentityConfig): IdentityProvider;
+```
+
+**Behaviour:**
+
+1. Reads bearer from `request.headers[headerName]` (strips `"Bearer "` prefix). Throws `auth_missing` if absent.
+2. Looks up an in-memory cache; if hit and not expired, returns cached `User`.
+3. `POST {key: bearer}` to `introspectUrl` with a timeout signal. Network error → `auth_failed`.
+4. Parses `{active, claims}`. `active:false` → `auth_invalid`. Otherwise maps:
+   `User = { id: claims.client_id, plan: claims.plan, scopes: claims.scopes, extras: claims }`.
+5. Stores in cache with TTL = `min(cacheTtlMs, claims.expires_at - now)`. Entries with past `expires_at` are not cached.
+
+**One-line swap from `inlineJwtIdentity`:**
+
+```ts
+// Before:
+import { inlineJwtIdentity } from "@hugr/kernel/identity";
+const identity = inlineJwtIdentity({ headerName: "Authorization", devModeEnvKey: "HUGR_DEV_MODE" });
+
+// After (production the host integration):
+import { hugrAuthIdentity } from "@hugr/kernel/identity";
+const identity = hugrAuthIdentity({ introspectUrl: env.HUGR_INTROSPECT_URL });
+```
+
+**Error codes thrown:**
+
+| Code | Condition |
+|---|---|
+| `auth_missing` | Authorization header absent or malformed |
+| `auth_invalid` | `active: false` from /introspect |
+| `auth_failed` | Network/transport error, or missing `client_id` in claims |
+
+**Tests:** `packages/kernel/test/identity/hugr-auth.test.ts` — 10 tests covering: happy path, missing header, transport error, `active:false`, expired claim (not cached), cache hit, custom header name, cache disabled, extras mapping, missing `client_id`.
+
+---
+
 ## Compatibility checklist (what L2 agents check after migrating one package)
 
 1. `import` of `@hugr/kernel` succeeds; no path imports of cross-package internals.

@@ -1,0 +1,134 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { hugrAuthIdentity } from "../../src/identity/hugr-auth.js";
+import { ToolExecutionError } from "../../src/formatter/errors.js";
+import type { User } from "../../src/ports/identity.js";
+
+function makeRequest(headers: Record<string, string> = {}): Request {
+  return new Request("https://example.com", { headers });
+}
+
+function mockFetch(body: unknown): typeof fetch {
+  return vi.fn().mockResolvedValue({
+    json: vi.fn().mockResolvedValue(body),
+  } as unknown as Response);
+}
+
+function introspectActive(overrides: Record<string, unknown> = {}): unknown {
+  return {
+    active: true,
+    claims: {
+      client_id: "client-abc",
+      plan: "pro",
+      scopes: ["hugr:tools"],
+      expires_at: Date.now() + 3_600_000,
+      ...overrides,
+    },
+  };
+}
+
+describe("hugrAuthIdentity", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-05-28T00:00:00Z"));
+  });
+
+  // 1. Happy path.
+  it("returns a User on active introspect response", async () => {
+    const fetchFn = mockFetch(
+      introspectActive({ client_id: "user-xyz", plan: "pro", scopes: ["hugr:tools"] }),
+    );
+    const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", fetch: fetchFn });
+    const user = (await identity.authenticate(makeRequest({ Authorization: "Bearer tok-valid" }), {})) as User;
+    expect(user.id).toBe("user-xyz");
+    expect(user.plan).toBe("pro");
+    expect(user.scopes).toContain("hugr:tools");
+    expect(fetchFn).toHaveBeenCalledOnce();
+  });
+
+  // 2. Missing header.
+  it("throws auth_missing when Authorization header is absent", async () => {
+    const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", fetch: mockFetch({}) });
+    await expect(identity.authenticate(makeRequest(), {})).rejects.toSatisfy(
+      (e: unknown) => e instanceof ToolExecutionError && e.code === "auth_missing",
+    );
+  });
+
+  // 3. Transport error.
+  it("throws auth_failed when the introspect request fails", async () => {
+    const brokenFetch = vi.fn().mockRejectedValue(new Error("ECONNREFUSED"));
+    const identity = hugrAuthIdentity({
+      introspectUrl: "https://auth.hugr.dev/introspect",
+      fetch: brokenFetch as unknown as typeof fetch,
+    });
+    await expect(identity.authenticate(makeRequest({ Authorization: "Bearer tok-broken" }), {})).rejects.toSatisfy(
+      (e: unknown) => e instanceof ToolExecutionError && e.code === "auth_failed",
+    );
+  });
+
+  // 4. active: false.
+  it("throws auth_invalid when introspect returns active:false", async () => {
+    const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", fetch: mockFetch({ active: false }) });
+    await expect(identity.authenticate(makeRequest({ Authorization: "Bearer tok-revoked" }), {})).rejects.toSatisfy(
+      (e: unknown) => e instanceof ToolExecutionError && e.code === "auth_invalid",
+    );
+  });
+
+  // 5. Expired claim — cache must not store an already-expired entry.
+  it("does not cache when claim expires_at is in the past", async () => {
+    const fetchFn = mockFetch(introspectActive({ expires_at: Date.now() - 1 }));
+    const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", cacheTtlMs: 60_000, fetch: fetchFn });
+    const req = makeRequest({ Authorization: "Bearer tok-expired" });
+    await identity.authenticate(req, {});
+    await identity.authenticate(req, {});
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  // 6. Cache hit.
+  it("returns cached User on repeated call within TTL", async () => {
+    const fetchFn = mockFetch(introspectActive());
+    const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", cacheTtlMs: 60_000, fetch: fetchFn });
+    const req = makeRequest({ Authorization: "Bearer tok-cached" });
+    const first = (await identity.authenticate(req, {})) as User;
+    const second = (await identity.authenticate(req, {})) as User;
+    expect(fetchFn).toHaveBeenCalledOnce();
+    expect(second.id).toBe(first.id);
+  });
+
+  // Extra: custom header name.
+  it("reads bearer from a custom headerName", async () => {
+    const fetchFn = mockFetch(introspectActive({ client_id: "u-custom" }));
+    const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", headerName: "X-Hugr-Token", fetch: fetchFn });
+    const user = (await identity.authenticate(makeRequest({ "X-Hugr-Token": "Bearer tok-custom" }), {})) as User;
+    expect(user.id).toBe("u-custom");
+  });
+
+  // Extra: cache disabled.
+  it("always re-fetches when cacheTtlMs is 0", async () => {
+    const fetchFn = mockFetch(introspectActive());
+    const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", cacheTtlMs: 0, fetch: fetchFn });
+    const req = makeRequest({ Authorization: "Bearer tok-nocache" });
+    await identity.authenticate(req, {});
+    await identity.authenticate(req, {});
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  // Extra: full claims in extras.
+  it("maps full claims into user.extras", async () => {
+    const fetchFn = mockFetch(introspectActive({ seat: "seat-1", jti: "jti-abc" }));
+    const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", fetch: fetchFn });
+    const user = (await identity.authenticate(makeRequest({ Authorization: "Bearer tok-extras" }), {})) as User;
+    expect((user.extras as Record<string, unknown>)?.["seat"]).toBe("seat-1");
+    expect((user.extras as Record<string, unknown>)?.["jti"]).toBe("jti-abc");
+  });
+
+  // Extra: missing client_id in active response.
+  it("throws auth_failed when claims.client_id is missing", async () => {
+    const identity = hugrAuthIdentity({
+      introspectUrl: "https://auth.hugr.dev/introspect",
+      fetch: mockFetch({ active: true, claims: { plan: "pro" } }),
+    });
+    await expect(identity.authenticate(makeRequest({ Authorization: "Bearer tok-noid" }), {})).rejects.toSatisfy(
+      (e: unknown) => e instanceof ToolExecutionError && e.code === "auth_failed",
+    );
+  });
+});
