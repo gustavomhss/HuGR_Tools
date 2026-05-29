@@ -14,8 +14,8 @@ This is the source of truth. The kernel implementation must match these signatur
 @hugr/kernel/ports           # Identity, Clock — abstract ports
 @hugr/kernel/http            # BaseHttpClient, withRetry, CircuitBreaker, HttpError
 @hugr/kernel/formatter       # output utils, errors (ToolExecutionError, handleError), sanitize
-@hugr/kernel/mcp             # createServer, types (JsonRpc envelope, etc)
-@hugr/kernel/tool            # ToolModule, ToolContext, ToolResult, ToolError
+@hugr/kernel/mcp             # createServer, ServerConfig, AuditEvent, observability (logging, metrics, health)
+@hugr/kernel/tool            # ToolModule, ToolContext, ToolResult, PaginationInfo, ToolError
 ```
 
 ## Ports
@@ -132,9 +132,24 @@ export function getMaxResults(env?: Record<string, unknown>): number;
 import type { ZodType } from "zod";
 import type { User } from "../ports";
 
+export interface PaginationInfo {
+  /** Total items available across all pages (if known). */
+  totalItems?: number;
+  /** Items included in this response. */
+  shownItems?: number;
+  /** Current offset/cursor. */
+  offset?: number | string;
+  /** Cursor / token to request the next page. */
+  nextCursor?: string;
+  /** Whether more items exist after this page. */
+  hasMore?: boolean;
+}
+
 export interface ToolResult {
   content: string;
   hints?: string[];
+  /** Optional pagination metadata for tools that page their output. */
+  pagination?: PaginationInfo;
 }
 
 export interface ToolContext<TProvider = unknown> {
@@ -156,6 +171,13 @@ export interface ToolModule<TInput = Record<string, unknown>, TProvider = unknow
   tags?: string[];
   /** If true, requires plan != "free" or scope "hugr:tools". */
   premium?: boolean;
+  /**
+   * Scopes required for Maestro to expose this tool to a caller.
+   * Populated at manifest-build time by deterministic mapping;
+   * source tool files do NOT set this field.
+   * Shape: ["hugr:toolkits:read", "hugr:toolkits:provider:<name>", ...]
+   */
+  required_scope?: string[];
   /** The handler. Pure: receives validated input + ctx. */
   handler: (input: TInput, ctx: ToolContext<TProvider>) => Promise<ToolResult>;
 }
@@ -175,10 +197,21 @@ export interface ServerConfig<TProvider> {
   tools: ToolModule<any, TProvider>[];
   /** Builds the provider client from the authenticated user + env. */
   buildProvider: (user: User, env: Record<string, unknown>) => TProvider;
-  /** Optional rate-limit policy (defaults to none). */
+  /** Optional rate-limit policy (defaults to 100 req / 60 s). */
   rateLimit?: RateLimitPolicy;
   /** CORS headers that the host accepts in addition to the defaults. */
   corsHeaders?: string[];
+  /**
+   * Allowed CORS origins. Use `"*"` (the default) for development.
+   * In production (NODE_ENV=production) a wildcard emits console.warn.
+   * Hosts must supply an explicit allow-list for production deployments.
+   */
+  corsOrigins?: string[] | "*";
+  /**
+   * Sink for post-call audit events. Default is a no-op.
+   * Each authenticated tool call emits one `AuditEvent` after the handler returns.
+   */
+  auditSink?: (event: AuditEvent) => void;
 }
 
 export interface ServerInstance {
@@ -203,6 +236,51 @@ export function createServer<TProvider>(config: ServerConfig<TProvider>): Server
    - call `tool.handler(input, { user, provider, clock, extras })`;
    - convert thrown errors to clean `ToolResult` (graceful degradation, mirrors current cloudflare behavior).
 5. Error envelopes use `handleError(...)` → `ToolError`.
+
+### Observability extensions
+
+All exports below are re-exported from `@hugr/kernel/mcp`.
+
+**Logging** (`@hugr/kernel/mcp` — `logging.ts`)
+
+- `createLogger(sink?: LogSink): (fields) => void` — factory; returns a per-call log function
+- `nullLogSink: LogSink` — no-op sink (default)
+- `consoleLogSink: LogSink` — stdout JSON sink (CF Workers + local dev)
+- `LogSink` — interface: `{ write(entry: ToolCallLogEntry): void }`
+- `ToolCallLogEntry` — interface: `{ ts, level, kind, requestId, toolName, userId, plan, durationMs, status, errorCode? }`
+
+**Metrics** (`@hugr/kernel/mcp` — `metrics.ts`)
+
+- `nullMetricsSink: MetricsSink` — no-op sink (default)
+- `recordToolMetrics(sink, toolName, plan, durationMs, status)` — emits the standard 3-event burst per tool call
+- `toolCallLabels(toolName, plan, status): MetricLabels` — builds the standard label map
+- `MetricsSink` — interface: `{ inc(metric, labels), observe(metric, value, labels) }`
+- `CounterMetric` — `"tool_calls" | "tool_errors"`
+- `HistogramMetric` — `"tool_duration_ms"`
+- `MetricLabels` — `Record<string, string>`
+
+**Health** (`@hugr/kernel/mcp` — `health.ts`)
+
+- `createHealthHandler(config, startTime?): (request) => Promise<Response>` — factory for `GET /healthz`
+- `HealthResponse` — interface: `{ status, server, version, toolCount, uptime_s, providerPing?, providerError? }`
+- `HealthHandlerConfig` — interface: `{ name, version, toolCount, pingProvider? }`
+
+**Audit** (`@hugr/kernel/mcp` — `types.ts`)
+
+- `AuditEvent` — interface emitted after each authenticated tool call:
+
+```ts
+interface AuditEvent {
+  ts: string;         // ISO-8601 timestamp
+  userId: string;     // authenticated user id
+  plan: string;       // billing plan at call time
+  toolName: string;   // tool that was invoked
+  status: "ok" | "error";
+  durationMs: number; // handler wall-clock time in ms
+}
+```
+
+Hosts inject a real sink via `ServerConfig.auditSink`. The default is a no-op.
 
 ## Navigation invariants (anti-god-file)
 
