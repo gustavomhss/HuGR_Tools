@@ -51,47 +51,39 @@ deployment is simpler, cheaper, and fully sufficient.
 packages/cloudflare/
 |
 +-- src/
-|   +-- index.ts                    # Worker entry point (fetch handler)
-|   +-- server.ts                   # MCP JSON-RPC router, tool registry, request handling
+|   +-- index.ts                    # Worker entry point — path-based router to domain servers + mega server
+|   +-- manifest.ts                 # All 84 ToolModules + toolByName lookup map
+|   +-- server.ts                   # Mega server (all 84 tools, backward-compatible root path)
 |   +-- server.test.ts              # Protocol, auth, validation, error tests (11 tests)
 |   +-- e2e.test.ts                 # Full MCP flow test with mocked CF API (4 tests)
 |   +-- constants.ts                # Budgets, timeouts, pagination, tier system, FREE_TOOLS
 |   |
-|   +-- cloudflare/
+|   +-- adapter/
 |   |   +-- client.ts               # CloudflareClient: generic HTTP methods, retry, circuit breaker
-|   |   +-- client.test.ts          # Client tests (URL construction, error handling, success:false)
-|   |   +-- retry.ts                # withRetry: exponential backoff, jitter, retryable classification
-|   |   +-- retry.test.ts           # Retry logic tests
-|   |   +-- circuitBreaker.ts       # Per-endpoint circuit breaker (closed/open/half_open)
-|   |   +-- circuitBreaker.test.ts  # State transition tests (11 tests)
+|   |   +-- cloudflare-errors.ts    # CF-specific ToolExecutionError helpers (re-exports from @hugr/kernel/formatter)
+|   |   +-- cloudflare-output.ts    # formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults
+|   |   +-- cloudflare-errors.test.ts
+|   |   +-- cloudflare-output.test.ts
 |   |
-|   +-- formatter/
-|   |   +-- errors.ts               # ToolExecutionError, handleError (classifies by pattern), noDataError
-|   |   +-- errors.test.ts          # Error classification tests (12 tests)
-|   |   +-- output.ts               # formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults
-|   |   +-- output.test.ts          # Budget enforcement edge cases (3 tests)
-|   |
-|   +-- middleware/
-|   |   +-- auth.ts                 # authenticate(): HuGR key decode, tier extraction, CF token
-|   |   +-- auth.test.ts            # Auth middleware tests
-|   |   +-- rateLimit.ts            # checkRateLimit(): per-user, 24h window, tier quotas, free gating
-|   |   +-- rateLimit.test.ts       # Rate limit tests
-|   |
-|   +-- schemas/
-|   |   +-- index.ts                # TOOL_SCHEMAS: central Zod schema registry (84 entries)
+|   +-- servers/                    # Domain sub-servers (path-routed by index.ts)
+|   |   +-- dns.ts                  # 12 tools — DNS, zones, SSL, email auth
+|   |   +-- security.ts             # 16 tools — WAF, DLP, access, bot
+|   |   +-- workers.ts              # 14 tools — Workers, Pages, D1, R2, KV, Queues
+|   |   +-- network.ts              # 14 tools — Load balancing, tunnels, BGP, anycast
+|   |   +-- intel.ts                # 13 tools — Threat intel, logs, batch enrichment
+|   |   +-- platform.ts             # 15 tools — Account, billing, audit, Zaraz, stream
 |   |
 |   +-- types/
 |   |   +-- index.ts                # ToolResult, ToolError, PaginationInfo, DetailLevel
 |   |
 |   +-- tools/
-|       +-- descriptions.ts         # TOOL_DESCRIPTIONS: 84 LLM-facing descriptions with trigger patterns
 |       +-- tl_zone_readiness_check/
 |       |   +-- handler.ts          # Handler implementation
 |       |   +-- handler.test.ts     # Smoke test
-|       |   +-- schema.ts           # Zod input schema
+|       |   +-- index.ts            # ToolModule composer (name, description, schema, handler)
 |       |   +-- types.ts            # API response + transformed data interfaces
 |       +-- tl_dns_incident_triage/
-|       |   +-- ...                 # Same 4-file structure
+|       |   +-- ...                 # Same structure
 |       +-- ... (84 tool directories total)
 |
 +-- package.json                    # Scripts: dev, deploy, typecheck, test
@@ -121,13 +113,11 @@ packages/cloudflare/
         +---> [OPTIONS?] return CORS 204
         |
         v
-  [3] middleware/auth.ts::authenticate()
+  [3] identity.authenticate() (inlineJwtIdentity / @hugr/kernel/identity)
         |  - Extract HuGR key from Authorization header
-        |  - Decode base64 payload: { sub, email, tier, trial_expires_at }
         |  - Dev mode: HUGR_DEV_MODE=true accepts any key as pro
-        |  - Check trial expiration: expired trial -> free tier
-        |  - Extract CF token from CF-API-TOKEN header (fallback: env)
-        |  - Returns: HugrUser { id, email, tier, cloudflareToken }
+        |  - Extract CF token from CF-API-TOKEN header (extras.providerToken)
+        |  - Returns: User { id, plan, scopes, extras }
         |
         v
   [4] Parse JSON-RPC body
@@ -136,20 +126,21 @@ packages/cloudflare/
         +---> [tools/list?] return 84 tool definitions (name, description, inputSchema)
         |
         v
-  [5] middleware/rateLimit.ts::checkRateLimit()
-        |  - Tier access check: free users blocked from premium tools
-        |  - Quota check: 24h sliding window per userId
-        |  - free=50, pro=1000, team=5000, enterprise=unlimited
+  [5] createServer tier + scope + rate-limit checks (@hugr/kernel/mcp)
+        |  - Tier check: free users blocked from premium tools
+        |  - Scope check: required_scope subset enforcement
+        |  - Rate limit: 100 req / 60 s per user (default policy)
         |
         v
   [6] Zod schema validation
-        |  - TOOL_SCHEMAS[toolName].parse(arguments)
+        |  - tool.schema.parse(arguments)  (schema lives on ToolModule, not a central registry)
         |  - Failure: ZodError -> 400 with field-level details
         |
         v
-  [7] Build ToolContext
-        |  - CloudflareClient(apiToken: user.cloudflareToken)
-        |  - user: HugrUser
+  [7] buildProvider(user, env) → CloudflareClient
+        |  - Extracts apiToken from user.extras.providerToken or env.CLOUDFLARE_API_TOKEN
+        |  - Throws ToolExecutionError("auth_missing") if both absent
+        |  - Returns CloudflareClient({ apiToken })
         |
         v
   [8] Tool handler execution: handler(parsedParams, ctx)
@@ -334,21 +325,25 @@ interface ToolError {
 type DetailLevel = "concise" | "detailed";
 ```
 
-### Handler signature (`src/server.ts`)
+### Handler signature (`@hugr/kernel/tool` — `ToolModule`)
 
 ```typescript
-type ToolHandler = (
-  params: Record<string, unknown>,  // rawParams, already Zod-validated
-  ctx: ToolContext,                  // cloudflare client + user info
+// @hugr/kernel/tool
+type ToolHandler<TInput, TProvider> = (
+  input: TInput,           // Zod-validated input
+  ctx: ToolContext<TProvider>,  // kernel standard context
 ) => Promise<ToolResult>;
 
-interface ToolContext {
-  cloudflare: CloudflareClient;
-  user: HugrUser;
+// For cloudflare tools, TProvider = CloudflareClient
+interface ToolContext<TProvider> {
+  user: User;              // @hugr/kernel/ports
+  provider: TProvider;     // CloudflareClient for this package
+  clock: Clock;
+  extras?: Record<string, unknown>;
 }
 ```
 
-### API client (`src/cloudflare/client.ts`)
+### API client (`src/adapter/client.ts`)
 
 ```typescript
 interface CloudflareResponse<T> {
@@ -375,15 +370,17 @@ class CloudflareClient {
 }
 ```
 
-### Auth types (`src/middleware/auth.ts`)
+### Auth types (`@hugr/kernel/ports` — `User`)
+
+The cloudflare package no longer defines its own `HugrUser` type. Identity is handled by `@hugr/kernel/identity` (`inlineJwtIdentity`) which returns the standard `User` type. The CF-API-TOKEN is carried in `user.extras.providerToken` and extracted in `buildProvider`.
 
 ```typescript
-interface HugrUser {
+// @hugr/kernel/ports
+interface User {
   id: string;
-  email: string;
-  tier: "free" | "pro" | "team" | "enterprise";
-  trialExpiresAt: number | null;  // Unix ms
-  cloudflareToken: string;
+  plan: "free" | "pro" | "team" | "enterprise";
+  scopes: string[];
+  extras?: Record<string, unknown>;  // providerToken lives here for CF package
 }
 ```
 
