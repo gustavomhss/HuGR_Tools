@@ -4,7 +4,7 @@
 
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { DatadogClient } from "../adapter/client.js";
-import type { ComparePeriodsParams } from "../schemas/index.js";
+import type { ComparePeriodsParams } from "../manifest.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "@hugr-datadog/shared";
 import { noDataError } from "@hugr-datadog/shared";
 import { validationError } from "@hugr-datadog/shared";

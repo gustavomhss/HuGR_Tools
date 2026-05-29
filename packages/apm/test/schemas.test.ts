@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { TOOL_SCHEMAS } from "../src/schemas/index.js";
-import { TOOL_DESCRIPTIONS } from "../src/tools/descriptions.js";
+import { TOOL_SCHEMAS, tools } from "../src/manifest.js";
+
+const TOOL_DESCRIPTIONS = Object.fromEntries(tools.map((t) => [t.name, t.description]));
 
 describe("APM Schemas", () => {
   const schemaNames = Object.keys(TOOL_SCHEMAS);

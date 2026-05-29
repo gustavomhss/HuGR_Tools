@@ -4,7 +4,7 @@
 
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { DatadogClient } from "../adapter/client.js";
-import type { IncidentTimelineParams } from "../schemas/index.js";
+import type { IncidentTimelineParams } from "../manifest.js";
 import { formatYAML, enforceTokenBudget, getTokenBudget } from "@hugr-datadog/shared";
 import { noDataError } from "@hugr-datadog/shared";
 import type { TimestampedEvent } from "@hugr-datadog/shared";

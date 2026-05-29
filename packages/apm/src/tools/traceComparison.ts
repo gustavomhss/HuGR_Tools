@@ -4,7 +4,7 @@
 
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { DatadogClient } from "../adapter/client.js";
-import type { TraceComparisonParams } from "../schemas/index.js";
+import type { TraceComparisonParams } from "../manifest.js";
 import { formatYAML, enforceTokenBudget, getTokenBudget, noDataError } from "@hugr-datadog/shared";
 import { escapeQueryValue } from "./queryHelpers.js";
 

@@ -4,7 +4,7 @@
 
 import type { ToolContext, ToolResult } from "/kernel/tool";
 import type { DatadogClient } from "../adapter/client.js";
-import type { DowntimeDetailParams } from "../schemas/index.js";
+import type { DowntimeDetailParams } from "../manifest.js";
 import { formatYAML, enforceTokenBudget, getTokenBudget, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
 import { formatTimestamp } from "./helpers.js";

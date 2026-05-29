@@ -5,7 +5,7 @@
 
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { DatadogClient } from "../adapter/client.js";
-import type { DetectAnomaliesParams } from "../schemas/index.js";
+import type { DetectAnomaliesParams } from "../manifest.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
 import { noDataError } from "@hugr-datadog/shared";
 import { TEMPORAL_CORRELATION_WINDOW_MS } from "@hugr-datadog/shared";
