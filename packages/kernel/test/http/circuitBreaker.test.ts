@@ -31,7 +31,7 @@ describe("CircuitBreaker", () => {
   });
 
   it("transitions to half_open after resetMs", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ["Date"] });
     cb.recordFailure("ep");
     cb.recordFailure("ep");
     cb.recordFailure("ep");
@@ -43,7 +43,7 @@ describe("CircuitBreaker", () => {
   });
 
   it("closes on success after half_open", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ["Date"] });
     cb.recordFailure("ep");
     cb.recordFailure("ep");
     cb.recordFailure("ep");

@@ -4,6 +4,7 @@ import { SupabaseManagementClient } from "../../adapter/client.js";
 import type { ToolContext } from "@hugr/kernel/tool";
 import type { SupabaseProvider } from "../../adapter/client.js";
 import { ToolExecutionError } from "../../adapter/supabase-errors.js";
+import { FleetDbAuditInput } from "./schema.js";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {
@@ -207,6 +208,27 @@ describe("fleetDbAuditHandler", () => {
     expect(result.content).toContain("0 at risk");
     expect(result.content).toContain("0 healthy");
     expect(Array.isArray(result.hints)).toBe(true);
+  });
+
+  // ─── N1: project_refs array element validation ───────────────────
+  it("N1: project_refs with invalid element (not 20 chars) is rejected by schema", () => {
+    const result = FleetDbAuditInput.safeParse({ project_refs: ["short"] });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const msg = result.error.issues[0]?.message ?? "";
+      expect(msg).toContain("20");
+    }
+  });
+
+  it("N1: project_refs with invalid element (non-alphanumeric) is rejected by schema", () => {
+    const result = FleetDbAuditInput.safeParse({ project_refs: ["ABCDEFGHIJ1234567890"] });
+    // uppercase letters fail the /^[a-z0-9]{20}$/ regex
+    expect(result.success).toBe(false);
+  });
+
+  it("N1: project_refs with valid 20-char lowercase alphanumeric element passes schema", () => {
+    const result = FleetDbAuditInput.safeParse({ project_refs: ["abcdefghij1234567890"] });
+    expect(result.success).toBe(true);
   });
 
   it("partial failure — backup fails for ghi789, disk util 404 for all — degrades gracefully", async () => {

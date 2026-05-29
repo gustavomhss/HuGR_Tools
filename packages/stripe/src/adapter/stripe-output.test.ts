@@ -51,6 +51,16 @@ describe("getTokenBudget", () => {
     expect(getTokenBudget("concise")).toBe(100);
     expect(getTokenBudget("detailed")).toBe(100);
   });
+
+  // N3.1: envObj (CF wrangler [vars]) takes precedence over process.env
+  it("N3.1: envObj wins over process.env when both present", () => {
+    vi.stubEnv("HUGR_TOKEN_BUDGET", "999");
+    expect(getTokenBudget("concise", { HUGR_TOKEN_BUDGET: "300" })).toBe(300);
+  });
+
+  it("N3.1: envObj wins over default when process.env is absent", () => {
+    expect(getTokenBudget("detailed", { HUGR_TOKEN_BUDGET: "400" })).toBe(400);
+  });
 });
 
 describe("getMaxResults", () => {

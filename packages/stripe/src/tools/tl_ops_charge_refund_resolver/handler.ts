@@ -15,9 +15,9 @@ import type {
   RawCharge,
   RawRefund,
 } from "./types.js";
-import { formatCSV } from "../../adapter/stripe-output.js";
+import { formatCSV, livemodeMixWarning } from "../../adapter/stripe-output.js";
 import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/stripe-output.js";
-import { noDataError, validateRequiredString} from "../../adapter/stripe-errors.js";
+import { noDataError, validateRequiredString, ToolExecutionError } from "../../adapter/stripe-errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
@@ -74,8 +74,9 @@ function computeDuplicateCandidates(charges: ChargeItem[]): DuplicateCandidate[]
     if (group.length < 2) continue;
     const sorted = [...group].sort((a, b) => a.created - b.created);
     for (let i = 0; i < sorted.length - 1; i++) {
-      const a = sorted[i]!;
-      const b = sorted[i + 1]!;
+      const a = sorted[i];
+      const b = sorted[i + 1];
+      if (a == null || b == null) continue;
       const delta = b.created - a.created;
       if (delta <= 300) {
         candidates.push({
@@ -102,9 +103,25 @@ function resolveTargetChargeId(
 ): string {
   if (params.charge_id) return params.charge_id;
   if (mode === "duplicate_charge" && duplicateCandidates.length > 0) {
-    return duplicateCandidates[0]!.charge_b_id;
+    const first = duplicateCandidates[0];
+    if (first == null) {
+      throw new ToolExecutionError(
+        "invalid_params",
+        "Duplicate candidate list is unexpectedly empty despite length check.",
+        "Retry the request or provide an explicit charge_id.",
+      );
+    }
+    return first.charge_b_id;
   }
-  return allCharges[0]!.id;
+  const firstCharge = allCharges[0];
+  if (firstCharge == null) {
+    throw new ToolExecutionError(
+      "invalid_params",
+      "No charges found for the given customer. Cannot resolve a target charge.",
+      "Provide an explicit charge_id or verify the customer has charges in Stripe.",
+    );
+  }
+  return firstCharge.id;
 }
 
 function extractTargetCharge(detail: ChargeDetail): TargetCharge {
@@ -354,6 +371,9 @@ export const opsChargeRefundResolverHandler = async (rawParams: Record<string, u
 
   // Step 5: Hints
   const hints = buildHints(duplicateCandidates, refundAnalysis, targetCharge, resolutionContext);
+  // N4: livemode mix warning — append if charges span live and test modes
+  const livemodeWarn = livemodeMixWarning(chargesResp.data as unknown[]);
+  if (livemodeWarn) hints.push(livemodeWarn);
 
   return { content: trimmed, hints, pagination };
 };
