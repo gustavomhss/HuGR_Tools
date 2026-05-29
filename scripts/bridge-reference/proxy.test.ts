@@ -1,0 +1,173 @@
+/**
+ * Unit tests for scripts/bridge-reference/proxy.ts — all fetch calls mocked.
+ */
+import { describe, it, expect, beforeEach } from "vitest";
+import { callBridgedTool, BridgeError, _clearManifestCache } from "./proxy.js";
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+const ENDPOINT = "https://example.workers.dev/mcp";
+const MANIFEST_URL = "https://test.local/manifest.json";
+
+function makeManifest(scope?: string[]) {
+  return JSON.stringify({
+    bundle: "cloudflare", version: "1.0.0", tool_count: 1,
+    endpoint: { url: ENDPOINT, auth: "bearer", scheme: "jsonrpc-2.0" },
+    tools: [{ name: "cf_zone_readiness_check", description: "Check zone", premium: false,
+               required_scope: scope ?? ["hugr:toolkits:read", "hugr:toolkits:provider:cloudflare"] }],
+  });
+}
+
+function rpcOk(text = "report") {
+  return { jsonrpc: "2.0", id: "x", result: { content: [{ type: "text", text }], isError: false } };
+}
+
+type FetchFn = typeof fetch;
+
+/** Build a mock fetch: manifest URL returns manifestBody; tool POST calls return toolResp */
+function mockFetch(manifestBody: string, toolResp: { status: number; body: unknown }): FetchFn {
+  return async (input, _init) => {
+    const url = typeof input === "string" ? input : (input instanceof URL ? input.href : (input as Request).url);
+    if (url === MANIFEST_URL) return new Response(manifestBody, { status: 200 });
+    return new Response(JSON.stringify(toolResp.body), { status: toolResp.status, headers: { "Content-Type": "application/json" } });
+  };
+}
+
+function baseOpts(fetch: FetchFn): Parameters<typeof callBridgedTool>[0] {
+  return { manifestUrl: MANIFEST_URL, toolName: "cf_zone_readiness_check", args: { zone_id: "abc" }, bearer: "tok", fetchImpl: fetch };
+}
+
+async function expectCode(opts: Parameters<typeof callBridgedTool>[0], code: string) {
+  try { await callBridgedTool(opts); expect.fail("should throw"); }
+  catch (err) { expect(err).toBeInstanceOf(BridgeError); expect((err as BridgeError).code).toBe(code); }
+}
+
+beforeEach(() => { _clearManifestCache(); });
+
+// ---------------------------------------------------------------------------
+// 1. Success path
+// ---------------------------------------------------------------------------
+describe("success", () => {
+  it("returns content string on 200 JSON-RPC success", async () => {
+    const result = await callBridgedTool(baseOpts(mockFetch(makeManifest(), { status: 200, body: rpcOk("Zone healthy.") })));
+    expect(result.content).toBe("Zone healthy.");
+    expect(result.hints).toBeUndefined();
+  });
+
+  it("propagates hints and pagination from result", async () => {
+    const body = { jsonrpc: "2.0", id: "x", result: { content: [{ type: "text", text: "r" }], hints: ["tip"], pagination: { hasMore: true, totalItems: 100 } } };
+    const result = await callBridgedTool(baseOpts(mockFetch(makeManifest(), { status: 200, body })));
+    expect(result.hints).toEqual(["tip"]);
+    expect(result.pagination?.totalItems).toBe(100);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 2. Timeout
+// ---------------------------------------------------------------------------
+describe("timeout", () => {
+  it("throws BridgeError('timeout') when fetch aborts", async () => {
+    const hang: FetchFn = async (input, init) => {
+      const url = typeof input === "string" ? input : (input as Request).url;
+      if (url === MANIFEST_URL) return new Response(makeManifest(), { status: 200 });
+      return new Promise<Response>((_, rej) => {
+        const sig = (init as RequestInit & { signal?: AbortSignal })?.signal;
+        const abort = () => { const e = Object.assign(new Error("abort"), { name: "AbortError" }); rej(e); };
+        if (sig?.aborted) abort(); else sig?.addEventListener("abort", abort);
+      });
+    };
+    await expectCode({ ...baseOpts(hang), timeoutMs: 50, retries: 0 }, "timeout");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 3. 401 → auth_failed
+// ---------------------------------------------------------------------------
+describe("auth_failed", () => {
+  it("throws BridgeError('auth_failed') on HTTP 401", async () => {
+    await expectCode(baseOpts(mockFetch(makeManifest(), { status: 401, body: {} })), "auth_failed");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 4. 500 → retry → remote_error
+// ---------------------------------------------------------------------------
+describe("5xx retry", () => {
+  it("retries once on 500 then throws remote_error; makes 2 tool-POST attempts", async () => {
+    let toolCalls = 0;
+    const f: FetchFn = async (input, _init) => {
+      const url = typeof input === "string" ? input : (input as Request).url;
+      if (url === MANIFEST_URL) return new Response(makeManifest(), { status: 200 });
+      toolCalls++;
+      return new Response("{}", { status: 500, headers: { "Content-Type": "application/json" } });
+    };
+    await expectCode({ ...baseOpts(f), retries: 1 }, "remote_error");
+    expect(toolCalls).toBe(2);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 5. Network error → retry → transport
+// ---------------------------------------------------------------------------
+describe("network error retry", () => {
+  it("retries once on network error then throws transport", async () => {
+    let calls = 0;
+    const f: FetchFn = async (input, _init) => {
+      const url = typeof input === "string" ? input : (input as Request).url;
+      if (url === MANIFEST_URL) return new Response(makeManifest(), { status: 200 });
+      calls++;
+      throw new Error("ECONNREFUSED");
+    };
+    await expectCode({ ...baseOpts(f), retries: 1 }, "transport");
+    expect(calls).toBe(2);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 6. scope_denied
+// ---------------------------------------------------------------------------
+describe("scope_denied", () => {
+  it("throws scope_denied when caller missing a required scope", async () => {
+    const f = mockFetch(makeManifest(["hugr:toolkits:read", "hugr:toolkits:provider:cloudflare", "hugr:toolkits:premium"]), { status: 200, body: rpcOk() });
+    try {
+      await callBridgedTool({ ...baseOpts(f), callerScopes: ["hugr:toolkits:read", "hugr:toolkits:provider:cloudflare"] });
+      expect.fail("should throw");
+    } catch (err) {
+      expect(err).toBeInstanceOf(BridgeError);
+      const be = err as BridgeError;
+      expect(be.code).toBe("scope_denied");
+      expect((be.details?.["missing"] as string[])).toContain("hugr:toolkits:premium");
+    }
+  });
+
+  it("passes when caller has all required scopes", async () => {
+    const f = mockFetch(makeManifest(), { status: 200, body: rpcOk("ok") });
+    const result = await callBridgedTool({ ...baseOpts(f), callerScopes: ["hugr:toolkits:read", "hugr:toolkits:provider:cloudflare"] });
+    expect(result.content).toBe("ok");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 7. tool_not_in_bundle
+// ---------------------------------------------------------------------------
+describe("tool_not_in_bundle", () => {
+  it("throws tool_not_in_bundle when toolName absent from manifest", async () => {
+    await expectCode({ ...baseOpts(mockFetch(makeManifest(), { status: 200, body: rpcOk() })), toolName: "no_such_tool" }, "tool_not_in_bundle");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 8. invalid_response
+// ---------------------------------------------------------------------------
+describe("invalid_response", () => {
+  it("throws invalid_response when content[0].text is missing", async () => {
+    const bad = { jsonrpc: "2.0", id: "x", result: { content: [{ type: "image", url: "x" }] } };
+    await expectCode(baseOpts(mockFetch(makeManifest(), { status: 200, body: bad })), "invalid_response");
+  });
+
+  it("throws invalid_response when result is empty", async () => {
+    await expectCode(baseOpts(mockFetch(makeManifest(), { status: 200, body: { jsonrpc: "2.0", id: "x", result: {} } })), "invalid_response");
+  });
+});
