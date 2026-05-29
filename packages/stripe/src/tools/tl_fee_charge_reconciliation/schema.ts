@@ -10,7 +10,7 @@ export const FeeChargeReconciliationInput = z.object({
   account_id: z.string().optional().describe(
     "Connected account ID to scope the fee query (e.g. acct_1234). Omit to include all connected accounts.",
   ),
-  mode: z.string().optional().default("engineering").describe(
+  mode: z.enum(["engineering", "finance"]).optional().default("engineering").describe(
     "Analysis mode: 'engineering' for charge-level gap analysis with refund inspection, 'finance' for aggregated daily revenue summary.",
   ),
   currency: z.string().optional().describe(

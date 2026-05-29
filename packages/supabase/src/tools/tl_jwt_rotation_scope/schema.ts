@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const JwtRotationScopeInput = z.object({
-  project_ref: z.string().describe(
+  project_ref: projectRefSchema.describe(
     "The Supabase project reference identifier (short alphanumeric string, e.g. abcdefghijkl) used to scope all API calls",
   ),
   secret_name_filter: z

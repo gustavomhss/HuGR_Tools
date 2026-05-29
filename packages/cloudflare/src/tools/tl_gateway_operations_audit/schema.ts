@@ -4,7 +4,7 @@ export const GatewayOperationsAuditInput = z.object({
   account_id: z.string().describe(
     "Cloudflare Account ID that owns the AI Gateway instances to be audited",
   ),
-  mode: z.string().describe(
+  mode: z.enum(["cost", "quality"]).describe(
     "Investigation mode: 'cost' for cost spike analysis or 'quality' for evaluation quality review",
   ),
   gateway_id: z.string().optional().describe(

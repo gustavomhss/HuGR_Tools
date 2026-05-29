@@ -35,10 +35,13 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // Route to domain-specific server if path matches
-    const handler = domainServers[path];
-    if (handler) {
-      return handler(request, env);
+    // Route to domain-specific server if path matches exactly or as a prefix.
+    // Exact match: /dns  →  dnsServer
+    // Prefix match: /dns/tools/call  →  dnsServer (MCP sub-paths)
+    for (const [prefix, handler] of Object.entries(domainServers)) {
+      if (path === prefix || path.startsWith(prefix + "/")) {
+        return handler(request, env);
+      }
     }
 
     // Default: mega server with all 84 tools (backward compatible)

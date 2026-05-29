@@ -7,7 +7,7 @@ export const DomainRegistrarOpsInput = z.object({
   team_id: z.string().optional().describe(
     "Vercel team ID to scope registrar operations to a specific team. Omit to use personal account.",
   ),
-  mode: z.string().optional().default("acquisition").describe(
+  mode: z.enum(["acquisition", "transfer"]).optional().default("acquisition").describe(
     "Workflow mode: 'acquisition' for new domain purchase readiness check, or 'transfer' for domain transfer initiation context.",
   ),
   limit: z.number().optional().default(50).describe(

@@ -1,11 +1,10 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const JitAccessReviewInput = z.object({
-  project_ref: z
-    .string()
-    .describe(
-      "The project reference identifier (ref) for which to audit JIT database access grants.",
-    ),
+  project_ref: projectRefSchema.describe(
+    "The project reference identifier (ref) for which to audit JIT database access grants.",
+  ),
 });
 
 export type JitAccessReviewParams = z.infer<typeof JitAccessReviewInput>;

@@ -1,7 +1,7 @@
 // Stripe output formatting adapter.
 // Provides the package-local calling conventions for formatCSV (explicit headers),
-// getTokenBudget / getMaxResults (DetailLevel), and enforceTokenBudget
-// (content + pagination state).
+// getTokenBudget / getMaxResults (DetailLevel), enforceTokenBudget
+// (content + pagination state), and livemode mix detection.
 
 import {
   CSV_DELIMITER,
@@ -13,6 +13,36 @@ import {
   MAX_RESULTS_DETAILED,
 } from "../constants.js";
 import type { DetailLevel, PaginationInfo } from "../types/index.js";
+
+// --- Livemode mix detection ---
+
+/**
+ * Returns true when the records array contains at least one entry with
+ * livemode:true AND at least one with livemode:false.  Single-flag
+ * responses (all live or all test) return false.
+ */
+export function detectLivemodeMix(records: unknown[]): boolean {
+  let hasLive = false;
+  let hasTest = false;
+  for (const r of records) {
+    if (r !== null && typeof r === "object" && "livemode" in (r as object)) {
+      const lm = (r as Record<string, unknown>)["livemode"];
+      if (lm === true) hasLive = true;
+      else if (lm === false) hasTest = true;
+    }
+    if (hasLive && hasTest) return true;
+  }
+  return false;
+}
+
+/**
+ * Returns a warning hint string when mixed livemode records are detected,
+ * or null when no mix is present.
+ */
+export function livemodeMixWarning(records: unknown[]): string | null {
+  if (!detectLivemodeMix(records)) return null;
+  return "Warning: response contains both test (livemode:false) and live (livemode:true) records. Verify your account context.";
+}
 
 // --- CSV (RFC 4180) ---
 

@@ -4,7 +4,7 @@ export const StrategicSecurityReportInput = z.object({
   account_id: z.string().describe(
     "Cloudflare account ID scoping all security data retrieval across attack surface and threat intelligence endpoints",
   ),
-  report_mode: z.string().describe(
+  report_mode: z.enum(["attack_surface", "intel_portfolio"]).describe(
     "Report type: 'attack_surface' for CISO attack surface briefing correlating issues with campaigns, or 'intel_portfolio' for quarterly PIR alignment review",
   ),
   industry_sector: z.string().optional().describe(

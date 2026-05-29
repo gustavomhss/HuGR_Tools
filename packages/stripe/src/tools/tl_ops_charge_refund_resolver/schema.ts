@@ -4,7 +4,7 @@ export const OpsChargeRefundResolverInput = z.object({
   customer_id: z.string().describe(
     "The Stripe customer ID (cus_xxx) whose charges will be retrieved and analyzed for duplicate detection or refund investigation",
   ),
-  mode: z.string().optional().default("duplicate_charge").describe(
+  mode: z.enum(["duplicate_charge", "refund_stuck"]).optional().default("duplicate_charge").describe(
     "Resolution mode: 'duplicate_charge' detects duplicate charges for the customer, 'refund_stuck' diagnoses pending or failed refunds on a specific charge",
   ),
   charge_id: z.string().optional().describe(

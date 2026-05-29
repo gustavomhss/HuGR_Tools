@@ -4,7 +4,7 @@ export const NetworkInfrastructureAssessmentInput = z.object({
   account_id: z.string().describe(
     "Cloudflare account ID used to scope all API requests for tunnel, gateway, and device data",
   ),
-  assessment_mode: z.string().describe(
+  assessment_mode: z.enum(["branch_onboarding", "tunnel_failover"]).describe(
     "Assessment mode: 'branch_onboarding' evaluates infrastructure readiness for a new branch, 'tunnel_failover' analyzes redundancy gaps for a specific tunnel",
   ),
   tunnel_id: z.string().nullable().optional().describe(

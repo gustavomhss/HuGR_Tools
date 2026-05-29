@@ -1,16 +1,13 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const JitAccessLifecycleInput = z.object({
-  project_ref: z
-    .string()
-    .describe(
-      "The Supabase project reference (short alphanumeric ref) used to scope all JIT and config API calls.",
-    ),
-  mode: z
-    .string()
-    .describe(
-      "Execution mode controlling the ADAPTIVE flow: 'grant' for identity verification before granting access, 'revoke' for active grant classification before revocation.",
-    ),
+  project_ref: projectRefSchema.describe(
+    "The Supabase project reference (short alphanumeric ref) used to scope all JIT and config API calls.",
+  ),
+  mode: z.enum(["grant", "revoke"]).describe(
+    "Execution mode controlling the ADAPTIVE flow: 'grant' for identity verification before granting access, 'revoke' for active grant classification before revocation.",
+  ),
   user_email: z
     .string()
     .optional()

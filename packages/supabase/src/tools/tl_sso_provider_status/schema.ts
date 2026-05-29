@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const SsoProviderStatusInput = z.object({
-  project_ref: z.string().describe(
+  project_ref: projectRefSchema.describe(
     "The Supabase project reference ID (short alphanumeric string) that uniquely identifies the project whose SSO providers will be inspected or triaged.",
   ),
-  mode: z.string().describe(
-    "Execution mode: 'onboarding' to check domain conflicts and retrieve SAML SP metadata for a new enterprise provider; 'triage' to inspect provider certificate and correlate audit log failures. Accepted values: 'onboarding' | 'triage'.",
+  mode: z.enum(["onboarding", "triage"]).describe(
+    "Execution mode: 'onboarding' to check domain conflicts and retrieve SAML SP metadata for a new enterprise provider; 'triage' to inspect provider certificate and correlate audit log failures.",
   ),
   domain: z.string().describe(
     "Enterprise customer domain (e.g., 'acme.com') used for domain conflict detection in onboarding mode or to identify the failing SSO provider by domain in triage mode.",

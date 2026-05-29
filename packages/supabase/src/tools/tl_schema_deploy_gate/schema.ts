@@ -1,11 +1,10 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const SchemaDeployGateInput = z.object({
-  project_ref: z
-    .string()
-    .describe(
-      "The Supabase project reference ID (e.g. 'abcdefghijklmnop') whose migration state and database pooler configuration will be evaluated for deploy readiness.",
-    ),
+  project_ref: projectRefSchema.describe(
+    "The Supabase project reference ID (e.g. 'abcdefghijklmnop') whose migration state and database pooler configuration will be evaluated for deploy readiness.",
+  ),
   migration_version: z
     .string()
     .nullish()

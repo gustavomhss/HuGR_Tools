@@ -4,7 +4,7 @@ export const ConnectivityInvestigationInput = z.object({
   account_id: z.string().describe(
     "Cloudflare account ID to scope the connectivity investigation",
   ),
-  investigation_mode: z.string().describe(
+  investigation_mode: z.enum(["degradation", "disconnection"]).describe(
     "Investigation mode: 'degradation' for latency bottleneck analysis or 'disconnection' for mass disconnect event analysis",
   ),
   time_from: z.string().describe(

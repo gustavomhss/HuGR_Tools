@@ -13,7 +13,7 @@ export const OrgMigrationAssessmentInput = z.object({
   target_organization_id: z.string().optional().default("").describe(
     "ID of the destination organization for post-migration account and member access verification; if omitted, post-migration calls c5 and c7 are skipped"
   ),
-  assessment_mode: z.string().optional().default("pre").describe(
+  assessment_mode: z.enum(["pre", "post", "full"]).optional().default("pre").describe(
     "Phase of assessment to execute: 'pre' runs baseline capture only (c1-c4), 'post' runs verification calls only (c5-c7), 'full' runs all 7 calls for both phases"
   ),
 });

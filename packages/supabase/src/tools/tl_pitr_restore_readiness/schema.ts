@@ -1,11 +1,10 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const PitrRestoreReadinessInput = z.object({
-  project_ref: z
-    .string()
-    .describe(
-      "The Supabase project reference ID (e.g. 'abcdefghijkl'). Used as the scoping key for all three API calls.",
-    ),
+  project_ref: projectRefSchema.describe(
+    "The Supabase project reference ID (e.g. 'abcdefghijkl'). Used as the scoping key for all three API calls.",
+  ),
   target_restore_time: z
     .string()
     .nullable()

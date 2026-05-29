@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const AdvisorBriefInput = z.object({
-  project_ref: z.string().describe(
+  project_ref: projectRefSchema.describe(
     "The Supabase project reference ID (alphanumeric short identifier) for which to retrieve advisor findings.",
   ),
   compare_ref: z.string().optional().describe(

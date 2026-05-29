@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const ProjectReadinessCheckInput = z.object({
-  mode: z.string().describe(
+  mode: z.enum(["project_provisioning", "branch_setup"]).describe(
     "Operation mode: 'project_provisioning' for new project pre-flight and health check, or 'branch_setup' for PR branch readiness validation",
   ),
-  project_ref: z.string().describe(
+  project_ref: projectRefSchema.describe(
     "Supabase project ref (short alphanumeric identifier). In project_provisioning mode: ref of the newly provisioned project to poll until ACTIVE. In branch_setup mode: ref of the production project to confirm ACTIVE before branch polling.",
   ),
   org_slug: z.string().optional().describe(

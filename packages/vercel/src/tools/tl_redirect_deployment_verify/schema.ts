@@ -4,7 +4,7 @@ export const RedirectDeploymentVerifyInput = z.object({
   project_id: z.string().describe(
     "Project ID (required). Bulk redirects are scoped per project in the Vercel API.",
   ),
-  mode: z.string().describe(
+  mode: z.enum(["baseline", "verify"]).describe(
     "Operation mode: 'baseline' captures current redirect count before a write operation; 'verify' computes delta against expected_count and returns go/no-go",
   ),
   expected_count: z.number().optional().describe(

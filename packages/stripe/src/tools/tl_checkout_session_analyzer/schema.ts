@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const CheckoutSessionAnalyzerInput = z.object({
-  mode: z.string().describe(
+  mode: z.enum(["spike", "conversion"]).describe(
     "Analysis mode: 'spike' for expiry spike investigation (billing_support_lead) or 'conversion' for campaign conversion analysis (growth_pm)",
   ),
   time_from: z.string().describe(

@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const AuthConfigDriftCheckInput = z.object({
-  project_ref: z.string().describe(
+  project_ref: projectRefSchema.describe(
     "The Supabase project reference string (e.g., 'abcdefghijklmnop') used to scope the AuthConfig retrieval endpoint. Found in the project URL or Supabase dashboard settings.",
   ),
   deploy_start: z.string().describe(

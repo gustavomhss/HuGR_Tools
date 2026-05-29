@@ -4,7 +4,7 @@ export const AuthComplianceSweepInput = z.object({
   ref: z.string().describe(
     "Supabase project reference ID used to scope all auth configuration API calls",
   ),
-  audit_mode: z.string().describe(
+  audit_mode: z.enum(["quarterly", "soc2"]).describe(
     "Audit mode to run: 'quarterly' for full config inventory sweep or 'soc2' for audit log export package",
   ),
   rotation_max_age_days: z.number().optional().default(90).describe(

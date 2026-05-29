@@ -1,11 +1,10 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const NetworkThreatViewInput = z.object({
-  project_ref: z
-    .string()
-    .describe(
-      "Supabase project reference identifier (short alphanumeric string, e.g. 'abcdefghijkl')",
-    ),
+  project_ref: projectRefSchema.describe(
+    "Supabase project reference identifier (short alphanumeric string, e.g. 'abcdefghijkl')",
+  ),
   ip_addresses: z
     .array(z.string())
     .optional()

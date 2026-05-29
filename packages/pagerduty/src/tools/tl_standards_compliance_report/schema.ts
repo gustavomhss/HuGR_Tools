@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const StandardsComplianceReportInput = z.object({
-  mode: z.string().describe(
+  mode: z.enum(["THRESHOLD_REPORT", "QBR_SUMMARY", "REMEDIATION"]).describe(
     "Output mode: THRESHOLD_REPORT (services below compliance threshold), QBR_SUMMARY (account-wide standard pass rates for quarterly review), or REMEDIATION (failing standards per service grouped by owning team)",
   ),
   resource_type: z.string().optional().default("technical_services").describe(

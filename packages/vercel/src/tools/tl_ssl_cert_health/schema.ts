@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const SslCertHealthInput = z.object({
-  mode: z.string().describe(
+  mode: z.enum(["incident", "compliance"]).describe(
     "Execution mode: 'incident' for single-domain urgent diagnosis, 'compliance' for full-fleet batch audit",
   ),
   domain_name: z.string().optional().describe(
