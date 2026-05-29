@@ -55,4 +55,17 @@ describe("ebsVolumeHealthHandler", () => {
     expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(11);
     expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const vol = { VolumeId: "vol-env", Size: 50, VolumeType: "gp3", State: "in-use", Encrypted: true, AvailabilityZone: "us-east-1a", Attachments: [{ InstanceId: "i-001" }] };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.ec2.send.mockResolvedValueOnce({ Volumes: [vol], NextToken: "more" });
+    }
+    ctx.provider.ec2.send.mockResolvedValueOnce({ Snapshots: [] });
+
+    await ebsVolumeHealthHandler({}, ctx);
+    // 2 DescribeVolumes + 1 DescribeSnapshots
+    expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(3);
+  });
 });

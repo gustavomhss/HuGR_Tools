@@ -67,4 +67,19 @@ describe("tableListOverviewHandler", () => {
     // 2 list calls + 2 describe calls
     expect(ctx.provider.dynamodb.send).toHaveBeenCalledTimes(4);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const tableDesc = { TableName: "tbl-env", TableStatus: "ACTIVE", ItemCount: 10, TableSizeBytes: 512, BillingModeSummary: { BillingMode: "PAY_PER_REQUEST" }, TableClassSummary: { TableClass: "STANDARD" } };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.dynamodb.send.mockResolvedValueOnce({ TableNames: [`tbl-env-${i}`], LastEvaluatedTableName: `tbl-env-${i}` });
+    }
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.dynamodb.send.mockResolvedValueOnce({ Table: { ...tableDesc, TableName: `tbl-env-${i}` } });
+    }
+
+    await tableListOverviewHandler({}, ctx);
+    // 2 ListTables + 2 DescribeTable calls
+    expect(ctx.provider.dynamodb.send).toHaveBeenCalledTimes(4);
+  });
 });

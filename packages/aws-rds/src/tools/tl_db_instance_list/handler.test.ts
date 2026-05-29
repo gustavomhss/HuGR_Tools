@@ -67,4 +67,15 @@ describe("dbInstanceListHandler", () => {
     expect(result.content).toContain("RDS Instances (2)");
     expect(ctx.provider.rds.send).toHaveBeenCalledTimes(2);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const instance = { DBInstanceIdentifier: "db-env", Engine: "postgres", EngineVersion: "15.4", DBInstanceClass: "db.t3.medium", DBInstanceStatus: "available", MultiAZ: false, AllocatedStorage: 20, Endpoint: { Address: "db-env.rds.amazonaws.com" } };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.rds.send.mockResolvedValueOnce({ DBInstances: [instance], Marker: "more" });
+    }
+
+    await dbInstanceListHandler({}, ctx);
+    expect(ctx.provider.rds.send).toHaveBeenCalledTimes(2);
+  });
 });

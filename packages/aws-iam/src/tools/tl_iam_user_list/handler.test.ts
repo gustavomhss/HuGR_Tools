@@ -59,4 +59,15 @@ describe("iamUserListHandler", () => {
     expect(ctx.provider.iam.send).toHaveBeenCalledTimes(10);
     expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const user = { UserName: "user-env", UserId: "AIDA88", Path: "/", CreateDate: new Date("2024-01-01") };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.iam.send.mockResolvedValueOnce({ Users: [user], Marker: "next-page" });
+    }
+
+    await iamUserListHandler({}, ctx);
+    expect(ctx.provider.iam.send).toHaveBeenCalledTimes(2);
+  });
 });

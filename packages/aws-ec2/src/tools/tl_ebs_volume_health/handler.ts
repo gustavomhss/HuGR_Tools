@@ -7,6 +7,15 @@ import { noDataError } from "../../formatter/errors.js";
 import { DescribeVolumesCommand, DescribeSnapshotsCommand, type Filter, type Volume } from "@aws-sdk/client-ec2";
 import type { VolumeFinding } from "./types.js";
 
+function resolveMaxPages(env?: Record<string, unknown>): number {
+  const raw = env?.["HUGR_MAX_PAGES"];
+  if (typeof raw === "string") {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n >= 1 && n <= 200) return Math.floor(n);
+  }
+  return 10;
+}
+
 export const ebsVolumeHealthHandler = async (
   rawParams: EbsVolumeHealthParams,
   ctx: ToolContext<EC2Provider>,
@@ -21,7 +30,7 @@ export const ebsVolumeHealthHandler = async (
   // Paginate DescribeVolumes
   const volumes: Volume[] = [];
   let nextToken: string | undefined = params.cursor;
-  const MAX_PAGES = 10;
+  const MAX_PAGES = resolveMaxPages(ctx.env);
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
     const resp = await ctx.provider.ec2.send(new DescribeVolumesCommand({

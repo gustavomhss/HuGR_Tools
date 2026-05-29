@@ -138,4 +138,23 @@ describe("emrClusterHealthHandler", () => {
     expect(result.pagination?.nextCursor).toBe("cursor-next");
     expect(result.hints.some(h => h.includes("cursor"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.emr.send.mockResolvedValueOnce({
+        Clusters: [{ Id: `j-ENV${i}`, Name: `cluster-env-${i}`, Status: { State: "RUNNING" } }],
+        Marker: "more",
+      });
+    }
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.emr.send.mockResolvedValueOnce({
+        Cluster: { ReleaseLabel: "emr-7.0.0", NormalizedInstanceHours: 5, AutoTerminate: true, Status: { State: "RUNNING" } },
+      });
+    }
+
+    await emrClusterHealthHandler({}, ctx);
+    // 2 ListClusters + 2 DescribeCluster calls
+    expect(ctx.provider.emr.send).toHaveBeenCalledTimes(4);
+  });
 });

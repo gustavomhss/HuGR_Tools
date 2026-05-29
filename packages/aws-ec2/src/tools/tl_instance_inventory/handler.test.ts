@@ -49,4 +49,15 @@ describe("instanceInventoryHandler", () => {
     expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(10);
     expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const makePage = (id: string) => ({ Reservations: [{ Instances: [{ InstanceId: id, InstanceType: "t3.micro", State: { Name: "running" }, Placement: { AvailabilityZone: "us-east-1a" }, PrivateIpAddress: "10.0.0.1", VpcId: "vpc-001", LaunchTime: new Date("2026-01-01"), Tags: [] }] }], NextToken: "more" });
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.ec2.send.mockResolvedValueOnce(makePage(`i-env${i}`));
+    }
+
+    await instanceInventoryHandler({}, ctx);
+    expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(2);
+  });
 });

@@ -13,6 +13,15 @@ const DANGEROUS_PORT_NAMES: Record<number, string> = {
   1433: "MSSQL", 6379: "Redis", 27017: "MongoDB", 9200: "Elasticsearch", 11211: "Memcached",
 };
 
+function resolveMaxPages(env?: Record<string, unknown>): number {
+  const raw = env?.["HUGR_MAX_PAGES"];
+  if (typeof raw === "string") {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n >= 1 && n <= 200) return Math.floor(n);
+  }
+  return 10;
+}
+
 export const securityGroupAuditHandler = async (
   rawParams: SecurityGroupAuditParams,
   ctx: ToolContext<EC2Provider>,
@@ -26,7 +35,7 @@ export const securityGroupAuditHandler = async (
 
   const groups: SecurityGroup[] = [];
   let nextToken: string | undefined = params.cursor;
-  const MAX_PAGES = 10;
+  const MAX_PAGES = resolveMaxPages(ctx.env);
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
     const resp = await ctx.provider.ec2.send(new DescribeSecurityGroupsCommand({

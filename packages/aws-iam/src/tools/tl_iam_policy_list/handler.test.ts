@@ -47,4 +47,15 @@ describe("iamPolicyListHandler", () => {
     expect(ctx.provider.iam.send).toHaveBeenCalledTimes(10);
     expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const policy = { PolicyName: "pol-env", Arn: "arn:aws:iam::123:policy/pol-env", AttachmentCount: 0, DefaultVersionId: "v1", CreateDate: new Date("2024-01-01") };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.iam.send.mockResolvedValueOnce({ Policies: [policy], Marker: "next-page" });
+    }
+
+    await iamPolicyListHandler({}, ctx);
+    expect(ctx.provider.iam.send).toHaveBeenCalledTimes(2);
+  });
 });

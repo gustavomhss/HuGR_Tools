@@ -9,6 +9,15 @@ import {
   type FunctionConfiguration,
 } from "@aws-sdk/client-lambda";
 
+function resolveMaxPages(env?: Record<string, unknown>): number {
+  const raw = env?.["HUGR_MAX_PAGES"];
+  if (typeof raw === "string") {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n >= 1 && n <= 200) return Math.floor(n);
+  }
+  return 10;
+}
+
 export const functionListOverviewHandler = async (
   rawParams: FunctionListOverviewParams,
   ctx: ToolContext<LambdaProvider>,
@@ -18,7 +27,7 @@ export const functionListOverviewHandler = async (
   // Paginate ListFunctions with hard cap of 10 pages
   const allFunctions: FunctionConfiguration[] = [];
   let nextMarker: string | undefined = params.cursor;
-  const MAX_PAGES = 10;
+  const MAX_PAGES = resolveMaxPages(ctx.env);
   for (let page = 0; page < MAX_PAGES; page++) {
     const response = await ctx.provider.lambda.send(
       new ListFunctionsCommand({ MaxItems: 50, Marker: nextMarker }),

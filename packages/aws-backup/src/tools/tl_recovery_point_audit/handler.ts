@@ -9,13 +9,22 @@ import {
   type RecoveryPointByBackupVault,
 } from "@aws-sdk/client-backup";
 
+function resolveMaxPages(env?: Record<string, unknown>): number {
+  const raw = env?.["HUGR_MAX_PAGES"];
+  if (typeof raw === "string") {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n >= 1 && n <= 200) return Math.floor(n);
+  }
+  return 10;
+}
+
 export const recoveryPointAuditHandler = async (rawParams: RecoveryPointAuditParams, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
   validateRequiredString(rawParams as Record<string, unknown>, "vault_name");
   const params = rawParams;
 
   const points: RecoveryPointByBackupVault[] = [];
   let nextToken: string | undefined;
-  const MAX_PAGES = 10;
+  const MAX_PAGES = resolveMaxPages(ctx.env);
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
     const resp = await ctx.provider.backup.send(

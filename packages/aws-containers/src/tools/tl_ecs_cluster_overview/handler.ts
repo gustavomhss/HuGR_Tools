@@ -9,6 +9,15 @@ import {
   DescribeClustersCommand,
 } from "@aws-sdk/client-ecs";
 
+function resolveMaxPages(env?: Record<string, unknown>): number {
+  const raw = env?.["HUGR_MAX_PAGES"];
+  if (typeof raw === "string") {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n >= 1 && n <= 200) return Math.floor(n);
+  }
+  return 10;
+}
+
 export const ecsClusterOverviewHandler = async (
   rawParams: EcsClusterOverviewParams,
   ctx: ToolContext<AwsContainersProvider>,
@@ -18,7 +27,7 @@ export const ecsClusterOverviewHandler = async (
   // Paginate ListClusters to collect all cluster ARNs
   const clusterArns: string[] = [];
   let nextToken: string | undefined = params.cursor;
-  const MAX_PAGES = 10;
+  const MAX_PAGES = resolveMaxPages(ctx.env);
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
     const resp = await ctx.provider.ecs.send(new ListClustersCommand({ maxResults: 100, nextToken }));

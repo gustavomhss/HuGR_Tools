@@ -81,4 +81,19 @@ describe("ecsTaskDefinitionInventoryHandler", () => {
     expect(ctx.provider.ecs.send.mock.calls.length).toBeGreaterThanOrEqual(11);
     expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.ecs.send.mockResolvedValueOnce({ taskDefinitionArns: [`arn:td/svc:${i}`], nextToken: "more" });
+    }
+    const td = { family: "svc", revision: 0, cpu: "256", memory: "512", networkMode: "awsvpc", requiresCompatibilities: ["FARGATE"], containerDefinitions: [] };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.ecs.send.mockResolvedValueOnce({ taskDefinition: td });
+    }
+
+    await ecsTaskDefinitionInventoryHandler({}, ctx);
+    // 2 list calls + 2 describe calls
+    expect(ctx.provider.ecs.send).toHaveBeenCalledTimes(4);
+  });
 });

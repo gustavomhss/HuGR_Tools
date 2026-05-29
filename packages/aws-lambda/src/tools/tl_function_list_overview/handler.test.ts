@@ -68,4 +68,17 @@ describe("functionListOverviewHandler", () => {
     expect(result.content).toContain("func-page2");
     expect(ctx.provider.lambda.send).toHaveBeenCalledTimes(2);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.lambda.send.mockResolvedValueOnce({
+        Functions: [{ FunctionName: `func-env-${i}`, Runtime: "python3.12", MemorySize: 128, Timeout: 15, CodeSize: 1024, State: "Active" }],
+        NextMarker: "more",
+      });
+    }
+
+    await functionListOverviewHandler({}, ctx);
+    expect(ctx.provider.lambda.send).toHaveBeenCalledTimes(2);
+  });
 });

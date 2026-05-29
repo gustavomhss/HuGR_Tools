@@ -73,4 +73,15 @@ describe("jobDefinitionInventoryHandler", () => {
     expect(result.pagination?.nextCursor).toBe("cursor-next");
     expect(result.hints.some(h => h.includes("cursor"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const def = { jobDefinitionName: "def-env", revision: 1, type: "container", status: "ACTIVE", containerProperties: { image: "img", vcpus: 2, memory: 4096 }, platformCapabilities: ["EC2"] };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.batch.send.mockResolvedValueOnce({ jobDefinitions: [def], nextToken: "more" });
+    }
+
+    await jobDefinitionInventoryHandler({}, ctx);
+    expect(ctx.provider.batch.send).toHaveBeenCalledTimes(2);
+  });
 });

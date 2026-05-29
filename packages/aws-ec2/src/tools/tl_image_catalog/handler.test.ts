@@ -61,4 +61,15 @@ describe("imageCatalogHandler", () => {
     expect(result.pagination?.nextCursor).toBe("cursor-next");
     expect(result.hints.some(h => h.includes("cursor"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const ami = { ImageId: "ami-env", Name: "env-img", State: "available", Architecture: "x86_64", Public: false, CreationDate: "2026-03-01", PlatformDetails: "Linux/UNIX" };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.ec2.send.mockResolvedValueOnce({ Images: [ami], NextToken: "more" });
+    }
+
+    await imageCatalogHandler({}, ctx);
+    expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(2);
+  });
 });

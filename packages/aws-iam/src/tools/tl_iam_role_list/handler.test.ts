@@ -54,4 +54,15 @@ describe("iamRoleListHandler", () => {
     expect(result.content).toContain("IAM Roles (2)");
     expect(ctx.provider.iam.send).toHaveBeenCalledTimes(2);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const role = { RoleName: "role-env", RoleId: "AROA99", Path: "/", CreateDate: new Date("2024-01-01"), MaxSessionDuration: 3600, AssumeRolePolicyDocument: "{}" };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.iam.send.mockResolvedValueOnce({ Roles: [role], Marker: "next-page" });
+    }
+
+    await iamRoleListHandler({}, ctx);
+    expect(ctx.provider.iam.send).toHaveBeenCalledTimes(2);
+  });
 });

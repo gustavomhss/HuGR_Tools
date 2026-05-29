@@ -110,4 +110,15 @@ describe("recoveryPointAuditHandler", () => {
     expect(ctx.provider.backup.send).toHaveBeenCalledTimes(10);
     expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const rp = { RecoveryPointArn: "arn:aws:backup:us-east-1:123:recovery-point/rp-env", ResourceType: "EBS", Status: "COMPLETED", BackupSizeInBytes: 1024, IsEncrypted: true, CreationDate: new Date("2026-01-01") };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.backup.send.mockResolvedValueOnce({ RecoveryPoints: [rp], NextToken: "more" });
+    }
+
+    await recoveryPointAuditHandler({ vault_name: "test-vault" }, ctx);
+    expect(ctx.provider.backup.send).toHaveBeenCalledTimes(2);
+  });
 });

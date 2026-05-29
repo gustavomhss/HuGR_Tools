@@ -81,4 +81,18 @@ describe("ecsClusterOverviewHandler", () => {
     expect(ctx.provider.ecs.send).toHaveBeenCalledTimes(11);
     expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.ecs.send.mockResolvedValueOnce({ clusterArns: [`arn:env${i}`], nextToken: "more" });
+    }
+    ctx.provider.ecs.send.mockResolvedValueOnce({
+      clusters: [{ clusterName: "cluster-env", status: "ACTIVE", activeServicesCount: 1, runningTasksCount: 1, registeredContainerInstancesCount: 0, capacityProviders: [] }],
+    });
+
+    await ecsClusterOverviewHandler({}, ctx);
+    // 2 ListClusters pages + 1 DescribeClusters
+    expect(ctx.provider.ecs.send).toHaveBeenCalledTimes(3);
+  });
 });

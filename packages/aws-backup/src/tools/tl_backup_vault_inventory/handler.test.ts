@@ -92,4 +92,16 @@ describe("backupVaultInventoryHandler", () => {
     expect(ctx.provider.backup.send).toHaveBeenCalledTimes(10);
     expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const vault = { BackupVaultName: "vault-env", NumberOfRecoveryPoints: 2, Locked: false, CreationDate: new Date("2026-01-01") };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.backup.send.mockResolvedValueOnce({ BackupVaultList: [vault], NextToken: "more" });
+    }
+
+    const result = await backupVaultInventoryHandler({}, ctx);
+    expect(ctx.provider.backup.send).toHaveBeenCalledTimes(2);
+    expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
+  });
 });
