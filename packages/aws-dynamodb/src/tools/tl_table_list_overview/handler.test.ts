@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-dynamodb", () => ({
 
 function makeCtx() {
   return {
-    provider: { send: vi.fn() },
+    provider: { dynamodb: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("tableListOverviewHandler", () => {
 
   it("returns formatted table list for happy path", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.dynamodb.send
       .mockResolvedValueOnce({ TableNames: ["users", "orders"] })
       .mockResolvedValueOnce({
         Table: {
@@ -47,8 +47,24 @@ describe("tableListOverviewHandler", () => {
 
   it("throws noDataError when no tables exist", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ TableNames: [] });
+    ctx.provider.dynamodb.send.mockResolvedValueOnce({ TableNames: [] });
 
     await expect(tableListOverviewHandler({}, ctx)).rejects.toThrow("No data found");
+  });
+
+  it("paginates across multiple pages and aggregates all tables (F5 fix)", async () => {
+    const ctx = makeCtx();
+    ctx.provider.dynamodb.send
+      .mockResolvedValueOnce({ TableNames: ["table-page1"], LastEvaluatedTableName: "table-page1" })
+      .mockResolvedValueOnce({ TableNames: ["table-page2"], LastEvaluatedTableName: undefined })
+      .mockResolvedValueOnce({ Table: { TableName: "table-page1", TableStatus: "ACTIVE", ItemCount: 100, TableSizeBytes: 1024, BillingModeSummary: { BillingMode: "PAY_PER_REQUEST" }, TableClassSummary: { TableClass: "STANDARD" } } })
+      .mockResolvedValueOnce({ Table: { TableName: "table-page2", TableStatus: "ACTIVE", ItemCount: 200, TableSizeBytes: 2048, BillingModeSummary: { BillingMode: "PROVISIONED" }, TableClassSummary: { TableClass: "STANDARD" } } });
+
+    const result = await tableListOverviewHandler({}, ctx);
+    expect(result.content).toContain("table-page1");
+    expect(result.content).toContain("table-page2");
+    expect(result.content).toContain("DynamoDB Tables (2)");
+    // 2 list calls + 2 describe calls
+    expect(ctx.provider.dynamodb.send).toHaveBeenCalledTimes(4);
   });
 });

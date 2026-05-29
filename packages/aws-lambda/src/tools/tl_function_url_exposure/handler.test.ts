@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-lambda", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { lambda: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("functionUrlExposureHandler", () => {
@@ -17,7 +17,7 @@ describe("functionUrlExposureHandler", () => {
 
   it("detects public function URLs", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.lambda.send
       .mockResolvedValueOnce({ Functions: [{ FunctionName: "public-func" }, { FunctionName: "private-func" }] })
       .mockResolvedValueOnce({ FunctionUrlConfigs: [{ FunctionUrl: "https://xxx.lambda-url.us-east-1.on.aws/", AuthType: "NONE", InvokeMode: "BUFFERED" }] })
       .mockResolvedValueOnce({ FunctionUrlConfigs: [{ FunctionUrl: "https://yyy.lambda-url.us-east-1.on.aws/", AuthType: "AWS_IAM", InvokeMode: "BUFFERED" }] });
@@ -31,7 +31,7 @@ describe("functionUrlExposureHandler", () => {
 
   it("handles no URLs", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.lambda.send
       .mockResolvedValueOnce({ Functions: [{ FunctionName: "func" }] })
       .mockResolvedValueOnce({ FunctionUrlConfigs: [] });
 
@@ -41,7 +41,7 @@ describe("functionUrlExposureHandler", () => {
 
   it("checks specific function", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ FunctionUrlConfigs: [{ FunctionUrl: "https://z.on.aws/", AuthType: "AWS_IAM" }] });
+    ctx.provider.lambda.send.mockResolvedValueOnce({ FunctionUrlConfigs: [{ FunctionUrl: "https://z.on.aws/", AuthType: "AWS_IAM" }] });
 
     const result = await functionUrlExposureHandler({ function_name: "my-func" }, ctx);
     expect(result.content).toContain("AWS_IAM");

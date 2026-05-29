@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { ec2: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("securityGroupAuditHandler", () => {
@@ -15,7 +15,7 @@ describe("securityGroupAuditHandler", () => {
 
   it("returns security group audit with findings", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.ec2.send.mockResolvedValueOnce({
       SecurityGroups: [
         {
           GroupId: "sg-001", GroupName: "web-sg", VpcId: "vpc-001",
@@ -39,7 +39,7 @@ describe("securityGroupAuditHandler", () => {
 
   it("returns clean report when no findings", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.ec2.send.mockResolvedValueOnce({
       SecurityGroups: [
         { GroupId: "sg-clean", GroupName: "restricted-sg", IpPermissions: [{ FromPort: 443, ToPort: 443, IpRanges: [{ CidrIp: "10.0.0.0/8" }], Ipv6Ranges: [] }], IpPermissionsEgress: [] },
       ],
@@ -51,7 +51,7 @@ describe("securityGroupAuditHandler", () => {
 
   it("throws noDataError when no SGs found", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ SecurityGroups: [] });
+    ctx.provider.ec2.send.mockResolvedValueOnce({ SecurityGroups: [] });
     await expect(securityGroupAuditHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

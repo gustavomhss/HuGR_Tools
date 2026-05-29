@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { S3Client } from "../../adapter/client.js";
+import type { S3Provider } from "../../adapter/client.js";
 import type { BucketReplicationParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,13 +8,13 @@ import { GetBucketReplicationCommand } from "@aws-sdk/client-s3";
 
 export const bucketReplicationHandler = async (
   params: BucketReplicationParams,
-  ctx: ToolContext<S3Client>,
+  ctx: ToolContext<S3Provider>,
 ): Promise<ToolResult> => {
   validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
 
   let config;
   try {
-    const response = await ctx.provider.send(new GetBucketReplicationCommand({ Bucket: params.bucket }));
+    const response = await ctx.provider.s3.send(new GetBucketReplicationCommand({ Bucket: params.bucket }));
     config = response.ReplicationConfiguration;
   } catch (err: unknown) {
     const error = err as Error;

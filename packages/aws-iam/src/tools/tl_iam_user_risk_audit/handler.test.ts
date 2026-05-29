@@ -10,7 +10,7 @@ vi.mock("@aws-sdk/client-iam", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { iam: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("iamUserRiskAuditHandler", () => {
@@ -20,7 +20,7 @@ describe("iamUserRiskAuditHandler", () => {
     const ctx = makeCtx();
     const oldDate = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000); // 120 days ago
 
-    ctx.provider.send
+    ctx.provider.iam.send
       // ListUsers
       .mockResolvedValueOnce({
         Users: [
@@ -49,7 +49,7 @@ describe("iamUserRiskAuditHandler", () => {
 
   it("throws noDataError when no users", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ Users: [] });
+    ctx.provider.iam.send.mockResolvedValueOnce({ Users: [] });
 
     await expect(iamUserRiskAuditHandler({}, ctx)).rejects.toThrow("No data found");
   });

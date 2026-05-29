@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { SageMakerClient } from "../../adapter/client.js";
+import type { SageMakerProvider } from "../../adapter/client.js";
 import type { SagemakerPipelineStatusParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -11,12 +11,12 @@ import {
 
 export const sagemakerPipelineStatusHandler = async (
   params: SagemakerPipelineStatusParams,
-  ctx: ToolContext<SageMakerClient>,
+  ctx: ToolContext<SageMakerProvider>,
 ): Promise<ToolResult> => {
 
   // Pipeline execution history
   if (params.pipeline_name) {
-    const response = await ctx.provider.send(
+    const response = await ctx.provider.sagemaker.send(
       new ListPipelineExecutionsCommand({
         PipelineName: params.pipeline_name,
         MaxResults: params.limit ?? 20,
@@ -86,7 +86,7 @@ export const sagemakerPipelineStatusHandler = async (
   }
 
   // List all pipelines
-  const response = await ctx.provider.send(
+  const response = await ctx.provider.sagemaker.send(
     new ListPipelinesCommand({
       MaxResults: params.limit ?? 20,
       SortBy: "CreationTime",

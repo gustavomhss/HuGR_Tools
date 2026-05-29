@@ -1,5 +1,5 @@
 import type { ToolModule } from "@hugr/kernel/tool";
-import type { SageMakerClient } from "./adapter/client.js";
+import type { SageMakerProvider } from "./adapter/client.js";
 
 import { tool as t_sagemaker_endpoint_health } from "./tools/tl_sagemaker_endpoint_health/index.js";
 import { tool as t_sagemaker_feature_store } from "./tools/tl_sagemaker_feature_store/index.js";
@@ -8,7 +8,7 @@ import { tool as t_sagemaker_notebook_audit } from "./tools/tl_sagemaker_noteboo
 import { tool as t_sagemaker_pipeline_status } from "./tools/tl_sagemaker_pipeline_status/index.js";
 import { tool as t_sagemaker_training_jobs } from "./tools/tl_sagemaker_training_jobs/index.js";
 
-export const tools: ToolModule<unknown, SageMakerClient>[] = [
+export const tools: ToolModule<unknown, SageMakerProvider>[] = [
   t_sagemaker_endpoint_health,
   t_sagemaker_feature_store,
   t_sagemaker_model_inventory,
@@ -17,6 +17,6 @@ export const tools: ToolModule<unknown, SageMakerClient>[] = [
   t_sagemaker_training_jobs,
 ];
 
-export const toolByName: Record<string, ToolModule<unknown, SageMakerClient>> = Object.fromEntries(
+export const toolByName: Record<string, ToolModule<unknown, SageMakerProvider>> = Object.fromEntries(
   tools.map((t) => [t.name, t])
 );

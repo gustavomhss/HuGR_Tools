@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { ec2: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("instanceInventoryHandler", () => {
@@ -15,7 +15,7 @@ describe("instanceInventoryHandler", () => {
 
   it("returns instance inventory", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.ec2.send.mockResolvedValueOnce({
       Reservations: [{
         Instances: [
           { InstanceId: "i-001", InstanceType: "t3.medium", State: { Name: "running" }, Placement: { AvailabilityZone: "us-east-1a" }, PrivateIpAddress: "10.0.1.5", VpcId: "vpc-001", LaunchTime: new Date("2026-01-01"), Tags: [{ Key: "Name", Value: "web-1" }] },
@@ -33,7 +33,7 @@ describe("instanceInventoryHandler", () => {
 
   it("throws noDataError when no instances found", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ Reservations: [] });
+    ctx.provider.ec2.send.mockResolvedValueOnce({ Reservations: [] });
     await expect(instanceInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

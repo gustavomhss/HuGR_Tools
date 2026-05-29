@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { SageMakerClient } from "../../adapter/client.js";
+import type { SageMakerProvider } from "../../adapter/client.js";
 import type { SagemakerNotebookAuditParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -27,7 +27,7 @@ interface NotebookSummaryExt {
 
 export const sagemakerNotebookAuditHandler = async (
   params: SagemakerNotebookAuditParams,
-  ctx: ToolContext<SageMakerClient>,
+  ctx: ToolContext<SageMakerProvider>,
 ): Promise<ToolResult> => {
 
   const listParams: { StatusEquals?: NotebookInstanceStatus; MaxResults?: number; SortBy?: NotebookInstanceSortKey; SortOrder?: NotebookInstanceSortOrder } = {
@@ -39,7 +39,7 @@ export const sagemakerNotebookAuditHandler = async (
     listParams.StatusEquals = params.status_filter as NotebookInstanceStatus;
   }
 
-  const response = await ctx.provider.send(new ListNotebookInstancesCommand(listParams));
+  const response = await ctx.provider.sagemaker.send(new ListNotebookInstancesCommand(listParams));
   const notebooks = (response.NotebookInstances ?? []) as NotebookSummaryExt[];
 
   if (notebooks.length === 0) {

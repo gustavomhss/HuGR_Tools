@@ -1,12 +1,12 @@
 import type { ToolModule } from "@hugr/kernel/tool";
-import type { EFSClient } from "../../adapter/client.js";
+import type { EFSProvider } from "../../adapter/client.js";
 import { meta } from "./meta.js";
 import { FilesystemInventoryInput } from "./schema.js";
 import { filesystemInventoryHandler } from "./handler.js";
 
-export const tool: ToolModule<unknown, EFSClient> = {
+export const tool: ToolModule<unknown, EFSProvider> = {
   name: meta.name,
   description: meta.description,
   schema: FilesystemInventoryInput,
-  handler: filesystemInventoryHandler as ToolModule<unknown, EFSClient>["handler"],
+  handler: filesystemInventoryHandler as ToolModule<unknown, EFSProvider>["handler"],
 };

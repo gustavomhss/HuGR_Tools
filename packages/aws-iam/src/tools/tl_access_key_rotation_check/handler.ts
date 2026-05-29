@@ -1,5 +1,5 @@
 import type { ToolContext } from "@hugr/kernel/tool";
-import type { IAMClient } from "../../adapter/client.js";
+import type { IAMProvider } from "../../adapter/client.js";
 import type { AccessKeyRotationCheckParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -27,13 +27,13 @@ interface KeyInfo {
 
 export const accessKeyRotationCheckHandler = async (
   rawParams: AccessKeyRotationCheckParams,
-  ctx: ToolContext<IAMClient>,
+  ctx: ToolContext<IAMProvider>,
 ) => {
   const params = rawParams as unknown as AccessKeyRotationCheckParams;
   const maxItems = params.limit ?? 50;
   const maxAge = params.max_age_days ?? ACCESS_KEY_MAX_AGE_DAYS;
 
-  const usersResp = await ctx.provider.send(new ListUsersCommand({ MaxItems: maxItems }));
+  const usersResp = await ctx.provider.iam.send(new ListUsersCommand({ MaxItems: maxItems }));
   const users = usersResp.Users ?? [];
 
   if (users.length === 0) {
@@ -47,7 +47,7 @@ export const accessKeyRotationCheckHandler = async (
   const results = await Promise.allSettled(
     toCheck.map(async (user) => {
       const userName = user.UserName!;
-      const keysResp = await ctx.provider.send(new ListAccessKeysCommand({ UserName: userName }));
+      const keysResp = await ctx.provider.iam.send(new ListAccessKeysCommand({ UserName: userName }));
       const keys = keysResp.AccessKeyMetadata ?? [];
       const keyInfos: KeyInfo[] = [];
 
@@ -56,7 +56,7 @@ export const accessKeyRotationCheckHandler = async (
         let lastUsedDays: number | null = null;
 
         try {
-          const lastUsedResp = await ctx.provider.send(new GetAccessKeyLastUsedCommand({ AccessKeyId: key.AccessKeyId! }));
+          const lastUsedResp = await ctx.provider.iam.send(new GetAccessKeyLastUsedCommand({ AccessKeyId: key.AccessKeyId! }));
           if (lastUsedResp.AccessKeyLastUsed?.LastUsedDate) {
             lastUsedDays = daysSince(lastUsedResp.AccessKeyLastUsed.LastUsedDate);
           }

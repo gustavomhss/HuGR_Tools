@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { RDSClient } from "../../adapter/client.js";
+import type { RDSProvider } from "../../adapter/client.js";
 import type { DbSecurityAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -11,13 +11,13 @@ import {
 
 export const dbSecurityAuditHandler = async (
   rawParams: DbSecurityAuditParams,
-  ctx: ToolContext<RDSClient>,
+  ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
   const params = rawParams as unknown as DbSecurityAuditParams;
 
   const [rInstances, rSubnetGroups] = await Promise.allSettled([
-    ctx.provider.send(new DescribeDBInstancesCommand({ MaxRecords: Math.min(params.limit ?? 50, 100) })),
-    ctx.provider.send(new DescribeDBSubnetGroupsCommand({})),
+    ctx.provider.rds.send(new DescribeDBInstancesCommand({ MaxRecords: Math.min(params.limit ?? 50, 100) })),
+    ctx.provider.rds.send(new DescribeDBSubnetGroupsCommand({})),
   ]);
 
   const instances = rInstances.status === "fulfilled" ? (rInstances.value.DBInstances ?? []) : [];

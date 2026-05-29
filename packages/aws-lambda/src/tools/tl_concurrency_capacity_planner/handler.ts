@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { LambdaClient } from "../../adapter/client.js";
+import type { LambdaProvider } from "../../adapter/client.js";
 import type { ConcurrencyCapacityPlannerParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -12,14 +12,14 @@ import {
 
 export const concurrencyCapacityPlannerHandler = async (
   rawParams: ConcurrencyCapacityPlannerParams,
-  ctx: ToolContext<LambdaClient>,
+  ctx: ToolContext<LambdaProvider>,
 ): Promise<ToolResult> => {
   const params = rawParams as unknown as ConcurrencyCapacityPlannerParams;
   const maxItems = params.limit ?? 50;
 
   const [rAccount, rFunctions] = await Promise.allSettled([
-    ctx.provider.send(new GetAccountSettingsCommand({})),
-    ctx.provider.send(new ListFunctionsCommand({ MaxItems: maxItems })),
+    ctx.provider.lambda.send(new GetAccountSettingsCommand({})),
+    ctx.provider.lambda.send(new ListFunctionsCommand({ MaxItems: maxItems })),
   ]);
 
   if (rAccount.status === "rejected") throw rAccount.reason as Error;
@@ -29,10 +29,10 @@ export const concurrencyCapacityPlannerHandler = async (
   // Check concurrency per function (limit to first 20)
   const toCheck = functions.slice(0, 20);
   const concResults = await Promise.allSettled(
-    toCheck.map(f => ctx.provider.send(new GetFunctionConcurrencyCommand({ FunctionName: f.FunctionName! }))),
+    toCheck.map(f => ctx.provider.lambda.send(new GetFunctionConcurrencyCommand({ FunctionName: f.FunctionName! }))),
   );
   const provResults = await Promise.allSettled(
-    toCheck.map(f => ctx.provider.send(new ListProvisionedConcurrencyConfigsCommand({ FunctionName: f.FunctionName!, MaxItems: 5 }))),
+    toCheck.map(f => ctx.provider.lambda.send(new ListProvisionedConcurrencyConfigsCommand({ FunctionName: f.FunctionName!, MaxItems: 5 }))),
   );
 
   const sections: string[] = [];

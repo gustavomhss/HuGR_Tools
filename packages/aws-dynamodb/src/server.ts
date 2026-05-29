@@ -1,6 +1,6 @@
 import { createServer } from "@hugr/kernel/mcp";
 import { inlineJwtIdentity } from "@hugr/kernel/identity";
-import { createAwsClient, DynamoDBClient } from "./adapter/client.js";
+import { createAwsClient, type DynamoDBProvider } from "./adapter/client.js";
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from "./constants.js";
 import { tools } from "./manifest.js";
 
@@ -8,7 +8,7 @@ const identity = inlineJwtIdentity({
   headerName: "Authorization",
 });
 
-export const server = createServer<DynamoDBClient>({
+export const server = createServer<DynamoDBProvider>({
   name: MCP_SERVER_NAME,
   corsOrigins: [],
   version: MCP_SERVER_VERSION,

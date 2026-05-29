@@ -14,7 +14,7 @@ vi.mock("@aws-sdk/client-lambda", () => ({
 
 function makeCtx() {
   return {
-    provider: { send: vi.fn() },
+    provider: { lambda: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -24,7 +24,7 @@ describe("functionHealthSnapshotHandler", () => {
 
   it("returns formatted health snapshot for happy path", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.lambda.send
       .mockResolvedValueOnce({
         Configuration: {
           FunctionName: "my-func", Runtime: "python3.12", MemorySize: 256,
@@ -64,7 +64,7 @@ describe("functionHealthSnapshotHandler", () => {
     const ctx = makeCtx();
     const err = new Error("Function not found");
     err.name = "ResourceNotFoundException";
-    ctx.provider.send.mockRejectedValueOnce(err);
+    ctx.provider.lambda.send.mockRejectedValueOnce(err);
 
     await expect(functionHealthSnapshotHandler({ function_name: "no-such" }, ctx))
       .rejects.toThrow("No data found");
@@ -72,7 +72,7 @@ describe("functionHealthSnapshotHandler", () => {
 
   it("handles VPC and provisioned concurrency in cold start assessment", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.lambda.send
       .mockResolvedValueOnce({
         Configuration: {
           FunctionName: "vpc-func", Runtime: "java21", MemorySize: 512,

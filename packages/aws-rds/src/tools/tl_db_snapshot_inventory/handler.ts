@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { RDSClient } from "../../adapter/client.js";
+import type { RDSProvider } from "../../adapter/client.js";
 import type { DbSnapshotInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -11,17 +11,17 @@ import {
 
 export const dbSnapshotInventoryHandler = async (
   rawParams: DbSnapshotInventoryParams,
-  ctx: ToolContext<RDSClient>,
+  ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
   const params = rawParams as unknown as DbSnapshotInventoryParams;
 
   const [rSnapshots, rClusterSnapshots] = await Promise.allSettled([
-    ctx.provider.send(new DescribeDBSnapshotsCommand({
+    ctx.provider.rds.send(new DescribeDBSnapshotsCommand({
       DBInstanceIdentifier: params.db_instance_id,
       SnapshotType: params.snapshot_type,
       MaxRecords: Math.min(params.limit ?? 20, 100),
     })),
-    ctx.provider.send(new DescribeDBClusterSnapshotsCommand({
+    ctx.provider.rds.send(new DescribeDBClusterSnapshotsCommand({
       MaxRecords: Math.min(params.limit ?? 20, 100),
     })),
   ]);

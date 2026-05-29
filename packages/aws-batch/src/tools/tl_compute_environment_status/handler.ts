@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { BatchClient } from "../../adapter/client.js";
+import type { BatchProvider } from "../../adapter/client.js";
 import type { ComputeEnvironmentStatusParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -9,9 +9,9 @@ import type { ComputeEnvFinding } from "./types.js";
 
 export const computeEnvironmentStatusHandler = async (
   params: ComputeEnvironmentStatusParams,
-  ctx: ToolContext<BatchClient>,
+  ctx: ToolContext<BatchProvider>,
 ): Promise<ToolResult> => {
-  const response = await ctx.provider.send(new DescribeComputeEnvironmentsCommand({
+  const response = await ctx.provider.batch.send(new DescribeComputeEnvironmentsCommand({
     computeEnvironments: params.compute_environments,
   }));
 

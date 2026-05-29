@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { RDSClient } from "../../adapter/client.js";
+import type { RDSProvider } from "../../adapter/client.js";
 import type { DbBackupComplianceParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -12,15 +12,15 @@ import {
 
 export const dbBackupComplianceHandler = async (
   rawParams: DbBackupComplianceParams,
-  ctx: ToolContext<RDSClient>,
+  ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
   const params = rawParams as unknown as DbBackupComplianceParams;
   const minRetention = params.min_retention_days ?? 7;
 
   const [rInstances, rSnapshots, rAutoBackups] = await Promise.allSettled([
-    ctx.provider.send(new DescribeDBInstancesCommand({})),
-    ctx.provider.send(new DescribeDBSnapshotsCommand({ SnapshotType: "automated", MaxRecords: 100 })),
-    ctx.provider.send(new DescribeDBInstanceAutomatedBackupsCommand({})),
+    ctx.provider.rds.send(new DescribeDBInstancesCommand({})),
+    ctx.provider.rds.send(new DescribeDBSnapshotsCommand({ SnapshotType: "automated", MaxRecords: 100 })),
+    ctx.provider.rds.send(new DescribeDBInstanceAutomatedBackupsCommand({})),
   ]);
 
   const instances = rInstances.status === "fulfilled" ? (rInstances.value.DBInstances ?? []) : [];

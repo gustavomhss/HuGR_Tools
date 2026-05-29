@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { RDSClient } from "../../adapter/client.js";
+import type { RDSProvider } from "../../adapter/client.js";
 import type { DbLogFilesParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,13 +8,13 @@ import { DescribeDBLogFilesCommand } from "@aws-sdk/client-rds";
 
 export const dbLogFilesHandler = async (
   rawParams: DbLogFilesParams,
-  ctx: ToolContext<RDSClient>,
+  ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "db_instance_id");
   const params = rawParams as unknown as DbLogFilesParams;
 
-  const response = await ctx.provider.send(new DescribeDBLogFilesCommand({
+  const response = await ctx.provider.rds.send(new DescribeDBLogFilesCommand({
     DBInstanceIdentifier: params.db_instance_id,
     FilenameContains: params.filename_prefix,
     MaxRecords: Math.min(params.limit ?? 20, 100),

@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { BatchClient } from "../../adapter/client.js";
+import type { BatchProvider } from "../../adapter/client.js";
 import type { JobDefinitionInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -9,9 +9,9 @@ import type { JobDefFinding } from "./types.js";
 
 export const jobDefinitionInventoryHandler = async (
   params: JobDefinitionInventoryParams,
-  ctx: ToolContext<BatchClient>,
+  ctx: ToolContext<BatchProvider>,
 ): Promise<ToolResult> => {
-  const response = await ctx.provider.send(new DescribeJobDefinitionsCommand({
+  const response = await ctx.provider.batch.send(new DescribeJobDefinitionsCommand({
     jobDefinitionName: params.job_definition_name,
     status: params.status ?? "ACTIVE",
     maxResults: 100,

@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { EC2Client } from "../../adapter/client.js";
+import type { EC2Provider } from "../../adapter/client.js";
 import type { VpcTopologySnapshotParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -15,7 +15,7 @@ import {
 
 export const vpcTopologySnapshotHandler = async (
   rawParams: VpcTopologySnapshotParams,
-  ctx: ToolContext<EC2Client>,
+  ctx: ToolContext<EC2Provider>,
 ): Promise<ToolResult> => {
   const params = rawParams;
 
@@ -24,21 +24,21 @@ export const vpcTopologySnapshotHandler = async (
     : [];
 
   const [rVpcs, rSubnets, rRts, rIgws, rNgws] = await Promise.allSettled([
-    ctx.provider.send(new DescribeVpcsCommand({
+    ctx.provider.ec2.send(new DescribeVpcsCommand({
       VpcIds: params.vpc_id ? [params.vpc_id] : undefined,
     })),
-    ctx.provider.send(new DescribeSubnetsCommand({
+    ctx.provider.ec2.send(new DescribeSubnetsCommand({
       Filters: vpcFilters.length > 0 ? vpcFilters : undefined,
     })),
-    ctx.provider.send(new DescribeRouteTablesCommand({
+    ctx.provider.ec2.send(new DescribeRouteTablesCommand({
       Filters: vpcFilters.length > 0 ? vpcFilters : undefined,
     })),
-    ctx.provider.send(new DescribeInternetGatewaysCommand({
+    ctx.provider.ec2.send(new DescribeInternetGatewaysCommand({
       Filters: params.vpc_id
         ? [{ Name: "attachment.vpc-id", Values: [params.vpc_id] }]
         : undefined,
     })),
-    ctx.provider.send(new DescribeNatGatewaysCommand({
+    ctx.provider.ec2.send(new DescribeNatGatewaysCommand({
       Filter: params.vpc_id
         ? [{ Name: "vpc-id", Values: [params.vpc_id] }]
         : undefined,

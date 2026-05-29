@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-sagemaker", () => ({
 
 function makeCtx() {
   return {
-    provider: { send: vi.fn() },
+    provider: { sagemaker: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("sagemakerTrainingJobsHandler", () => {
 
   it("returns training job list with status distribution", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.sagemaker.send.mockResolvedValueOnce({
       TrainingJobSummaries: [
         { TrainingJobName: "train-1", TrainingJobStatus: "Completed", CreationTime: new Date("2026-01-01"), LastModifiedTime: new Date("2026-01-02") },
         { TrainingJobName: "train-2", TrainingJobStatus: "Completed", CreationTime: new Date("2026-01-03"), LastModifiedTime: new Date("2026-01-04") },
@@ -36,7 +36,7 @@ describe("sagemakerTrainingJobsHandler", () => {
 
   it("returns detailed info for a specific training job", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.sagemaker.send.mockResolvedValueOnce({
       TrainingJobName: "my-train",
       TrainingJobStatus: "Completed",
       TrainingJobArn: "arn:aws:sagemaker:us-east-1:123:training-job/my-train",
@@ -65,14 +65,14 @@ describe("sagemakerTrainingJobsHandler", () => {
 
   it("throws noDataError when no training jobs found", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ TrainingJobSummaries: [] });
+    ctx.provider.sagemaker.send.mockResolvedValueOnce({ TrainingJobSummaries: [] });
 
     await expect(sagemakerTrainingJobsHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("shows failure reason for failed jobs", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.sagemaker.send.mockResolvedValueOnce({
       TrainingJobName: "fail-train",
       TrainingJobStatus: "Failed",
       TrainingJobArn: "arn:aws:sagemaker:us-east-1:123:training-job/fail-train",

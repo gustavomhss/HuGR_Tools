@@ -33,7 +33,11 @@ export interface AwsClientConfig {
  *    - IAM role (EC2/ECS/Lambda)
  *    - SSO credentials
  */
-export function createAwsClient(config?: AwsClientConfig): DynamoDBClient {
+export interface DynamoDBProvider {
+  dynamodb: DynamoDBClient;
+}
+
+export function createAwsClient(config?: AwsClientConfig): DynamoDBProvider {
   const region = config?.region ?? AWS_DEFAULT_REGION;
 
   const clientConfig: DynamoDBClientConfig = { region };
@@ -52,7 +56,7 @@ export function createAwsClient(config?: AwsClientConfig): DynamoDBClient {
     clientConfig.endpoint = config.endpoint;
   }
 
-  return new DynamoDBClient(clientConfig);
+  return { dynamodb: new DynamoDBClient(clientConfig) };
 }
 
 // Re-export the client class and config type for handler type annotations

@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-lambda", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { lambda: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("aliasTrafficAnalyzerHandler", () => {
@@ -16,7 +16,7 @@ describe("aliasTrafficAnalyzerHandler", () => {
 
   it("returns alias and version info", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.lambda.send
       .mockResolvedValueOnce({
         Aliases: [
           { Name: "prod", FunctionVersion: "5", Description: "Production", RoutingConfig: { AdditionalVersionWeights: { "6": 0.1 } } },
@@ -46,7 +46,7 @@ describe("aliasTrafficAnalyzerHandler", () => {
 
   it("handles no aliases", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.lambda.send
       .mockResolvedValueOnce({ Aliases: [] })
       .mockResolvedValueOnce({ Versions: [{ Version: "$LATEST" }] });
 

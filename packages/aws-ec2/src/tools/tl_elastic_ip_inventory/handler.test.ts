@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { ec2: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("elasticIpInventoryHandler", () => {
@@ -15,7 +15,7 @@ describe("elasticIpInventoryHandler", () => {
 
   it("returns EIP inventory", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.ec2.send.mockResolvedValueOnce({
       Addresses: [
         { PublicIp: "1.2.3.4", AllocationId: "eipalloc-001", InstanceId: "i-001", AssociationId: "assoc-1", Domain: "vpc" },
         { PublicIp: "5.6.7.8", AllocationId: "eipalloc-002", Domain: "vpc" },
@@ -30,7 +30,7 @@ describe("elasticIpInventoryHandler", () => {
 
   it("throws noDataError when no EIPs found", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ Addresses: [] });
+    ctx.provider.ec2.send.mockResolvedValueOnce({ Addresses: [] });
     await expect(elasticIpInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

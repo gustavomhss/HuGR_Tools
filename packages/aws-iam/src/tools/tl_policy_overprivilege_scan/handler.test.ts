@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-iam", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { iam: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("policyOverprivilegeScanHandler", () => {
@@ -16,7 +16,7 @@ describe("policyOverprivilegeScanHandler", () => {
 
   it("detects admin policies", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.iam.send
       .mockResolvedValueOnce({
         Policies: [
           { PolicyName: "AdminAccess", Arn: "arn:aws:iam::123:policy/AdminAccess", DefaultVersionId: "v1" },
@@ -38,7 +38,7 @@ describe("policyOverprivilegeScanHandler", () => {
 
   it("detects privilege escalation actions", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.iam.send
       .mockResolvedValueOnce({
         Policies: [
           { PolicyName: "DangerousPolicy", Arn: "arn:aws:iam::123:policy/Dangerous", DefaultVersionId: "v1" },
@@ -58,7 +58,7 @@ describe("policyOverprivilegeScanHandler", () => {
 
   it("throws noDataError when no policies", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ Policies: [] });
+    ctx.provider.iam.send.mockResolvedValueOnce({ Policies: [] });
 
     await expect(policyOverprivilegeScanHandler({}, ctx)).rejects.toThrow("No data found");
   });

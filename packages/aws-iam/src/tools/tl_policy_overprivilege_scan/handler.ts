@@ -1,5 +1,5 @@
 import type { ToolContext } from "@hugr/kernel/tool";
-import type { IAMClient } from "../../adapter/client.js";
+import type { IAMProvider } from "../../adapter/client.js";
 import type { PolicyOverprivilegeScanParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -25,12 +25,12 @@ const DANGEROUS_ACTIONS = new Set([
 
 export const policyOverprivilegeScanHandler = async (
   rawParams: PolicyOverprivilegeScanParams,
-  ctx: ToolContext<IAMClient>,
+  ctx: ToolContext<IAMProvider>,
 ) => {
   const params = rawParams as unknown as PolicyOverprivilegeScanParams;
   const maxItems = params.limit ?? 50;
 
-  const policiesResp = await ctx.provider.send(new ListPoliciesCommand({
+  const policiesResp = await ctx.provider.iam.send(new ListPoliciesCommand({
     MaxItems: maxItems,
     Scope: params.scope ?? "Local",
     OnlyAttached: true,
@@ -49,7 +49,7 @@ export const policyOverprivilegeScanHandler = async (
   const results = await Promise.allSettled(
     toCheck.map(async (policy) => {
       const versionId = policy.DefaultVersionId ?? "v1";
-      const versionResp = await ctx.provider.send(new GetPolicyVersionCommand({
+      const versionResp = await ctx.provider.iam.send(new GetPolicyVersionCommand({
         PolicyArn: policy.Arn!,
         VersionId: versionId,
       }));

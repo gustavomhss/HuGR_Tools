@@ -33,7 +33,11 @@ export interface AwsClientConfig {
  *    - IAM role (EC2/ECS/Lambda)
  *    - SSO credentials
  */
-export function createAwsClient(config?: AwsClientConfig): EC2Client {
+export interface EC2Provider {
+  ec2: EC2Client;
+}
+
+export function createAwsClient(config?: AwsClientConfig): EC2Provider {
   const region = config?.region ?? AWS_DEFAULT_REGION;
 
   const clientConfig: EC2ClientConfig = { region };
@@ -52,7 +56,7 @@ export function createAwsClient(config?: AwsClientConfig): EC2Client {
     clientConfig.endpoint = config.endpoint;
   }
 
-  return new EC2Client(clientConfig);
+  return { ec2: new EC2Client(clientConfig) };
 }
 
 // Re-export the client class and config type for handler type annotations

@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { LambdaClient } from "../../adapter/client.js";
+import type { LambdaProvider } from "../../adapter/client.js";
 import type { FunctionHealthSnapshotParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -16,7 +16,7 @@ import {
 
 export const functionHealthSnapshotHandler = async (
   rawParams: FunctionHealthSnapshotParams,
-  ctx: ToolContext<LambdaClient>,
+  ctx: ToolContext<LambdaProvider>,
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "function_name");
@@ -25,13 +25,13 @@ export const functionHealthSnapshotHandler = async (
   const fnName = params.function_name;
 
   const [rFunc, rConfig, rConc, rProv, rUrls, rEsm, rRuntime] = await Promise.allSettled([
-    ctx.provider.send(new GetFunctionCommand({ FunctionName: fnName })),
-    ctx.provider.send(new GetFunctionConfigurationCommand({ FunctionName: fnName })),
-    ctx.provider.send(new GetFunctionConcurrencyCommand({ FunctionName: fnName })),
-    ctx.provider.send(new ListProvisionedConcurrencyConfigsCommand({ FunctionName: fnName, MaxItems: 10 })),
-    ctx.provider.send(new ListFunctionUrlConfigsCommand({ FunctionName: fnName, MaxItems: 10 })),
-    ctx.provider.send(new ListEventSourceMappingsCommand({ FunctionName: fnName, MaxItems: 20 })),
-    ctx.provider.send(new GetRuntimeManagementConfigCommand({ FunctionName: fnName })),
+    ctx.provider.lambda.send(new GetFunctionCommand({ FunctionName: fnName })),
+    ctx.provider.lambda.send(new GetFunctionConfigurationCommand({ FunctionName: fnName })),
+    ctx.provider.lambda.send(new GetFunctionConcurrencyCommand({ FunctionName: fnName })),
+    ctx.provider.lambda.send(new ListProvisionedConcurrencyConfigsCommand({ FunctionName: fnName, MaxItems: 10 })),
+    ctx.provider.lambda.send(new ListFunctionUrlConfigsCommand({ FunctionName: fnName, MaxItems: 10 })),
+    ctx.provider.lambda.send(new ListEventSourceMappingsCommand({ FunctionName: fnName, MaxItems: 20 })),
+    ctx.provider.lambda.send(new GetRuntimeManagementConfigCommand({ FunctionName: fnName })),
   ]);
 
   if (rFunc.status === "rejected") {

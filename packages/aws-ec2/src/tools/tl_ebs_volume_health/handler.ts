@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { EC2Client } from "../../adapter/client.js";
+import type { EC2Provider } from "../../adapter/client.js";
 import type { EbsVolumeHealthParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -9,7 +9,7 @@ import type { VolumeFinding } from "./types.js";
 
 export const ebsVolumeHealthHandler = async (
   rawParams: EbsVolumeHealthParams,
-  ctx: ToolContext<EC2Client>,
+  ctx: ToolContext<EC2Provider>,
 ): Promise<ToolResult> => {
   const params = rawParams;
 
@@ -19,12 +19,12 @@ export const ebsVolumeHealthHandler = async (
   }
 
   const [rVolumes, rSnapshots] = await Promise.allSettled([
-    ctx.provider.send(new DescribeVolumesCommand({
+    ctx.provider.ec2.send(new DescribeVolumesCommand({
       VolumeIds: params.volume_ids,
       Filters: filters.length > 0 ? filters : undefined,
       MaxResults: Math.min(params.limit ?? 50, 500),
     })),
-    ctx.provider.send(new DescribeSnapshotsCommand({
+    ctx.provider.ec2.send(new DescribeSnapshotsCommand({
       OwnerIds: ["self"],
       MaxResults: 200,
     })),

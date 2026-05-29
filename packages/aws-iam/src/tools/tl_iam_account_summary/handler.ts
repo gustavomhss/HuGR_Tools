@@ -1,5 +1,5 @@
 import type { ToolContext } from "@hugr/kernel/tool";
-import type { IAMClient } from "../../adapter/client.js";
+import type { IAMProvider } from "../../adapter/client.js";
 import type { IamAccountSummaryParams } from "./schema.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
@@ -16,9 +16,9 @@ const SECURITY_KEYS = [
 
 export const iamAccountSummaryHandler = async (
   _rawParams: IamAccountSummaryParams,
-  ctx: ToolContext<IAMClient>,
+  ctx: ToolContext<IAMProvider>,
 ) => {
-  const response = await ctx.provider.send(new GetAccountSummaryCommand({}));
+  const response = await ctx.provider.iam.send(new GetAccountSummaryCommand({}));
   const summary = response.SummaryMap;
 
   if (!summary || Object.keys(summary).length === 0) {

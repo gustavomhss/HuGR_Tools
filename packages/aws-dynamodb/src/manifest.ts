@@ -1,5 +1,5 @@
 import type { ToolModule } from "@hugr/kernel/tool";
-import type { DynamoDBClient } from "./adapter/client.js";
+import type { DynamoDBProvider } from "./adapter/client.js";
 
 import { tool as t_backup_compliance_check } from "./tools/tl_backup_compliance_check/index.js";
 import { tool as t_capacity_utilization_audit } from "./tools/tl_capacity_utilization_audit/index.js";
@@ -15,7 +15,7 @@ import { tool as t_table_schema_inspector } from "./tools/tl_table_schema_inspec
 import { tool as t_tag_compliance_check } from "./tools/tl_tag_compliance_check/index.js";
 import { tool as t_ttl_configuration_audit } from "./tools/tl_ttl_configuration_audit/index.js";
 
-export const tools: ToolModule<unknown, DynamoDBClient>[] = [
+export const tools: ToolModule<unknown, DynamoDBProvider>[] = [
   t_backup_compliance_check,
   t_capacity_utilization_audit,
   t_contributor_insights_audit,
@@ -31,6 +31,6 @@ export const tools: ToolModule<unknown, DynamoDBClient>[] = [
   t_ttl_configuration_audit,
 ];
 
-export const toolByName: Record<string, ToolModule<unknown, DynamoDBClient>> = Object.fromEntries(
+export const toolByName: Record<string, ToolModule<unknown, DynamoDBProvider>> = Object.fromEntries(
   tools.map((t) => [t.name, t])
 );

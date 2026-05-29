@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { RDSClient } from "../../adapter/client.js";
+import type { RDSProvider } from "../../adapter/client.js";
 import type { DbMaintenanceForecastParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -12,14 +12,14 @@ import {
 
 export const dbMaintenanceForecastHandler = async (
   rawParams: DbMaintenanceForecastParams,
-  ctx: ToolContext<RDSClient>,
+  ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
   const params = rawParams as unknown as DbMaintenanceForecastParams;
 
   const [rMaint, rInstances, rEvents] = await Promise.allSettled([
-    ctx.provider.send(new DescribePendingMaintenanceActionsCommand({})),
-    ctx.provider.send(new DescribeDBInstancesCommand({ MaxRecords: Math.min(params.limit ?? 50, 100) })),
-    ctx.provider.send(new DescribeEventsCommand({ SourceType: "db-instance", Duration: 10080 })),
+    ctx.provider.rds.send(new DescribePendingMaintenanceActionsCommand({})),
+    ctx.provider.rds.send(new DescribeDBInstancesCommand({ MaxRecords: Math.min(params.limit ?? 50, 100) })),
+    ctx.provider.rds.send(new DescribeEventsCommand({ SourceType: "db-instance", Duration: 10080 })),
   ]);
 
   const maintActions = rMaint.status === "fulfilled" ? (rMaint.value.PendingMaintenanceActions ?? []) : [];

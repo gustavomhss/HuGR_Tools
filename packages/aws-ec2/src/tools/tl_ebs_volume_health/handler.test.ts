@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { ec2: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("ebsVolumeHealthHandler", () => {
@@ -16,7 +16,7 @@ describe("ebsVolumeHealthHandler", () => {
 
   it("returns volume health report", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.ec2.send
       .mockResolvedValueOnce({
         Volumes: [
           { VolumeId: "vol-001", Size: 100, VolumeType: "gp3", State: "in-use", Encrypted: true, AvailabilityZone: "us-east-1a", Attachments: [{ InstanceId: "i-001" }] },
@@ -35,7 +35,7 @@ describe("ebsVolumeHealthHandler", () => {
 
   it("throws noDataError when no volumes found", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.ec2.send
       .mockResolvedValueOnce({ Volumes: [] })
       .mockResolvedValueOnce({ Snapshots: [] });
     await expect(ebsVolumeHealthHandler({}, ctx)).rejects.toThrow("No data found");

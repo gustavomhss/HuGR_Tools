@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { EC2Client } from "../../adapter/client.js";
+import type { EC2Provider } from "../../adapter/client.js";
 import type { NetworkInterfaceDiagnosisParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -8,7 +8,7 @@ import { DescribeNetworkInterfacesCommand, type Filter } from "@aws-sdk/client-e
 
 export const networkInterfaceDiagnosisHandler = async (
   rawParams: NetworkInterfaceDiagnosisParams,
-  ctx: ToolContext<EC2Client>,
+  ctx: ToolContext<EC2Provider>,
 ): Promise<ToolResult> => {
   const params = rawParams;
 
@@ -20,7 +20,7 @@ export const networkInterfaceDiagnosisHandler = async (
     filters.push({ Name: "vpc-id", Values: [params.vpc_id] });
   }
 
-  const response = await ctx.provider.send(new DescribeNetworkInterfacesCommand({
+  const response = await ctx.provider.ec2.send(new DescribeNetworkInterfacesCommand({
     Filters: filters.length > 0 ? filters : undefined,
     MaxResults: Math.min(params.limit ?? 50, 1000),
   }));

@@ -12,7 +12,7 @@ vi.mock("@aws-sdk/client-iam", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { iam: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("rolePermissionBlastRadiusHandler", () => {
@@ -20,7 +20,7 @@ describe("rolePermissionBlastRadiusHandler", () => {
 
   it("detects admin-level blast radius", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.iam.send
       .mockResolvedValueOnce({
         Role: {
           RoleName: "admin-role", AssumeRolePolicyDocument: encodeURIComponent(JSON.stringify({
@@ -52,7 +52,7 @@ describe("rolePermissionBlastRadiusHandler", () => {
 
   it("reports clean for minimal role", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.iam.send
       .mockResolvedValueOnce({
         Role: {
           RoleName: "minimal-role", AssumeRolePolicyDocument: encodeURIComponent(JSON.stringify({

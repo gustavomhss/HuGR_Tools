@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { RDSClient } from "../../adapter/client.js";
+import type { RDSProvider } from "../../adapter/client.js";
 import type { DbClusterTopologyParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget, formatCSV } from "../../formatter/output.js";
@@ -11,7 +11,7 @@ import {
 
 export const dbClusterTopologyHandler = async (
   rawParams: DbClusterTopologyParams,
-  ctx: ToolContext<RDSClient>,
+  ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
   const params = rawParams as unknown as DbClusterTopologyParams;
 
@@ -20,8 +20,8 @@ export const dbClusterTopologyHandler = async (
     : new DescribeDBClustersCommand({});
 
   const [rClusters, rInstances] = await Promise.allSettled([
-    ctx.provider.send(clusterCmd),
-    ctx.provider.send(new DescribeDBInstancesCommand({})),
+    ctx.provider.rds.send(clusterCmd),
+    ctx.provider.rds.send(new DescribeDBInstancesCommand({})),
   ]);
 
   if (rClusters.status === "rejected") {

@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-dynamodb", () => ({
 
 function makeCtx() {
   return {
-    provider: { send: vi.fn() },
+    provider: { dynamodb: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -18,7 +18,7 @@ describe("tableSchemaInspectorHandler", () => {
 
   it("returns schema details for table with GSIs", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.dynamodb.send.mockResolvedValueOnce({
       Table: {
         TableName: "orders",
         AttributeDefinitions: [

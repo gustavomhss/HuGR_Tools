@@ -1,5 +1,5 @@
 import type { ToolContext } from "@hugr/kernel/tool";
-import type { IAMClient } from "../../adapter/client.js";
+import type { IAMProvider } from "../../adapter/client.js";
 import type { IamPolicyListParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -8,12 +8,12 @@ import { ListPoliciesCommand } from "@aws-sdk/client-iam";
 
 export const iamPolicyListHandler = async (
   rawParams: IamPolicyListParams,
-  ctx: ToolContext<IAMClient>,
+  ctx: ToolContext<IAMProvider>,
 ) => {
   const params = rawParams as unknown as IamPolicyListParams;
   const maxItems = params.limit ?? 50;
 
-  const response = await ctx.provider.send(new ListPoliciesCommand({
+  const response = await ctx.provider.iam.send(new ListPoliciesCommand({
     MaxItems: maxItems,
     Scope: params.scope ?? "Local",
     OnlyAttached: params.only_attached ?? false,

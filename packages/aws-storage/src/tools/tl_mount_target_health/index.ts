@@ -1,12 +1,12 @@
 import type { ToolModule } from "@hugr/kernel/tool";
-import type { EFSClient } from "../../adapter/client.js";
+import type { EFSProvider } from "../../adapter/client.js";
 import { meta } from "./meta.js";
 import { MountTargetHealthInput } from "./schema.js";
 import { mountTargetHealthHandler } from "./handler.js";
 
-export const tool: ToolModule<unknown, EFSClient> = {
+export const tool: ToolModule<unknown, EFSProvider> = {
   name: meta.name,
   description: meta.description,
   schema: MountTargetHealthInput,
-  handler: mountTargetHealthHandler as ToolModule<unknown, EFSClient>["handler"],
+  handler: mountTargetHealthHandler as ToolModule<unknown, EFSProvider>["handler"],
 };

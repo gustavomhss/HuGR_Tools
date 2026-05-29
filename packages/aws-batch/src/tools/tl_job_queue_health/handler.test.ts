@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-batch", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", plan: "enterprise", scopes: [] } } as any;
+  return { provider: { batch: { send: vi.fn() } }, user: { id: "test", plan: "enterprise", scopes: [] } } as any;
 }
 
 describe("jobQueueHealthHandler", () => {
@@ -15,7 +15,7 @@ describe("jobQueueHealthHandler", () => {
 
   it("returns job queue details", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.batch.send.mockResolvedValueOnce({
       jobQueues: [
         { jobQueueName: "high-priority", status: "VALID", state: "ENABLED", priority: 10, computeEnvironmentOrder: [{ computeEnvironment: "prod-env", order: 1 }] },
         { jobQueueName: "low-priority", status: "VALID", state: "ENABLED", priority: 1, computeEnvironmentOrder: [{ computeEnvironment: "dev-env", order: 1 }] },
@@ -30,7 +30,7 @@ describe("jobQueueHealthHandler", () => {
 
   it("detects disabled queues", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.batch.send.mockResolvedValueOnce({
       jobQueues: [
         { jobQueueName: "disabled-q", status: "VALID", state: "DISABLED", priority: 1, computeEnvironmentOrder: [{ computeEnvironment: "env1", order: 1 }] },
       ],
@@ -43,7 +43,7 @@ describe("jobQueueHealthHandler", () => {
 
   it("throws noDataError when no queues found", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ jobQueues: [] });
+    ctx.provider.batch.send.mockResolvedValueOnce({ jobQueues: [] });
     await expect(jobQueueHealthHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

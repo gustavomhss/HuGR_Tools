@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-batch", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", plan: "enterprise", scopes: [] } } as any;
+  return { provider: { batch: { send: vi.fn() } }, user: { id: "test", plan: "enterprise", scopes: [] } } as any;
 }
 
 describe("computeEnvironmentStatusHandler", () => {
@@ -15,7 +15,7 @@ describe("computeEnvironmentStatusHandler", () => {
 
   it("returns compute environment status", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.batch.send.mockResolvedValueOnce({
       computeEnvironments: [
         { computeEnvironmentName: "prod-env", status: "VALID", state: "ENABLED", type: "MANAGED", computeResources: { minvCpus: 0, maxvCpus: 256, desiredvCpus: 4 } },
         { computeEnvironmentName: "dev-env", status: "VALID", state: "ENABLED", type: "MANAGED", computeResources: { minvCpus: 0, maxvCpus: 64, desiredvCpus: 0 } },
@@ -31,7 +31,7 @@ describe("computeEnvironmentStatusHandler", () => {
 
   it("detects INVALID compute environments", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.batch.send.mockResolvedValueOnce({
       computeEnvironments: [
         { computeEnvironmentName: "broken-env", status: "INVALID", state: "ENABLED", type: "MANAGED", statusReason: "Service role error", computeResources: { minvCpus: 0, maxvCpus: 128 } },
       ],
@@ -45,7 +45,7 @@ describe("computeEnvironmentStatusHandler", () => {
 
   it("throws noDataError when no environments found", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ computeEnvironments: [] });
+    ctx.provider.batch.send.mockResolvedValueOnce({ computeEnvironments: [] });
     await expect(computeEnvironmentStatusHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

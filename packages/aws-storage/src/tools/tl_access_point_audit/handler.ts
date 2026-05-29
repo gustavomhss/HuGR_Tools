@@ -1,7 +1,7 @@
 import type { ToolContext } from "@hugr/kernel/tool";
 import type { ToolResult } from "../../types/index.js";
 import type { AccessPointAuditParams } from "./schema.js";
-import type { EFSClient } from "../../adapter/client.js";
+import type { EFSProvider } from "../../adapter/client.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
@@ -10,10 +10,10 @@ import type { AccessPointFinding } from "./types.js";
 
 export const accessPointAuditHandler = async (
   params: AccessPointAuditParams,
-  ctx: ToolContext<EFSClient>,
+  ctx: ToolContext<EFSProvider>,
 ): Promise<ToolResult> => {
 
-  const response = await ctx.provider.send(new DescribeAccessPointsCommand({
+  const response = await ctx.provider.efs.send(new DescribeAccessPointsCommand({
     FileSystemId: params.file_system_id,
   }));
 

@@ -10,7 +10,7 @@ vi.mock("@aws-sdk/client-dynamodb", () => ({
 
 function makeCtx() {
   return {
-    provider: { send: vi.fn() },
+    provider: { dynamodb: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -20,7 +20,7 @@ describe("backupComplianceCheckHandler", () => {
 
   it("checks backup compliance for a specific table", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.dynamodb.send
       .mockResolvedValueOnce({
         ContinuousBackupsDescription: {
           PointInTimeRecoveryDescription: { PointInTimeRecoveryStatus: "ENABLED" },
@@ -37,7 +37,7 @@ describe("backupComplianceCheckHandler", () => {
 
   it("flags non-compliant tables", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.dynamodb.send
       .mockResolvedValueOnce({
         ContinuousBackupsDescription: {
           PointInTimeRecoveryDescription: { PointInTimeRecoveryStatus: "DISABLED" },

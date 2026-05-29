@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { ec2: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("networkInterfaceDiagnosisHandler", () => {
@@ -15,7 +15,7 @@ describe("networkInterfaceDiagnosisHandler", () => {
 
   it("returns ENI diagnosis", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.ec2.send.mockResolvedValueOnce({
       NetworkInterfaces: [
         { NetworkInterfaceId: "eni-001", Status: "in-use", InterfaceType: "interface", PrivateIpAddress: "10.0.1.5", VpcId: "vpc-001", SubnetId: "subnet-001", Attachment: { InstanceId: "i-001" }, Groups: [{ GroupId: "sg-001" }] },
         { NetworkInterfaceId: "eni-002", Status: "available", InterfaceType: "interface", PrivateIpAddress: "10.0.1.6", VpcId: "vpc-001", SubnetId: "subnet-001", Groups: [] },
@@ -30,7 +30,7 @@ describe("networkInterfaceDiagnosisHandler", () => {
 
   it("throws noDataError when no ENIs found", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ NetworkInterfaces: [] });
+    ctx.provider.ec2.send.mockResolvedValueOnce({ NetworkInterfaces: [] });
     await expect(networkInterfaceDiagnosisHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

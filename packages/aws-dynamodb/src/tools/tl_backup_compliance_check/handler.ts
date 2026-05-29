@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { DynamoDBClient } from "../../adapter/client.js";
+import type { DynamoDBProvider } from "../../adapter/client.js";
 import type { BackupComplianceCheckParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -12,7 +12,7 @@ import {
 
 export const backupComplianceCheckHandler = async (
   rawParams: BackupComplianceCheckParams,
-  ctx: ToolContext<DynamoDBClient>,
+  ctx: ToolContext<DynamoDBProvider>,
 ): Promise<ToolResult> => {
   const params = rawParams as unknown as BackupComplianceCheckParams;
 
@@ -20,7 +20,7 @@ export const backupComplianceCheckHandler = async (
   if (params.table_name) {
     tableNames = [params.table_name];
   } else {
-    const listResp = await ctx.provider.send(new ListTablesCommand({ Limit: 100 }));
+    const listResp = await ctx.provider.dynamodb.send(new ListTablesCommand({ Limit: 100 }));
     tableNames = listResp.TableNames ?? [];
   }
 
@@ -31,8 +31,8 @@ export const backupComplianceCheckHandler = async (
   const results = await Promise.allSettled(
     tableNames.map(async (name) => {
       const [backup, backupList] = await Promise.all([
-        ctx.provider.send(new DescribeContinuousBackupsCommand({ TableName: name })),
-        ctx.provider.send(new ListBackupsCommand({ TableName: name, Limit: 5 })),
+        ctx.provider.dynamodb.send(new DescribeContinuousBackupsCommand({ TableName: name })),
+        ctx.provider.dynamodb.send(new ListBackupsCommand({ TableName: name, Limit: 5 })),
       ]);
       return { name, backup: backup.ContinuousBackupsDescription, backups: backupList.BackupSummaries ?? [] };
     }),

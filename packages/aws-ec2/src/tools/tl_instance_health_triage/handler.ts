@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { EC2Client } from "../../adapter/client.js";
+import type { EC2Provider } from "../../adapter/client.js";
 import type { InstanceHealthTriageParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -14,7 +14,7 @@ import {
 
 export const instanceHealthTriageHandler = async (
   rawParams: InstanceHealthTriageParams,
-  ctx: ToolContext<EC2Client>,
+  ctx: ToolContext<EC2Provider>,
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "instance_id");
@@ -23,8 +23,8 @@ export const instanceHealthTriageHandler = async (
   const instId = params.instance_id;
 
   const [rInst, rStatus] = await Promise.allSettled([
-    ctx.provider.send(new DescribeInstancesCommand({ InstanceIds: [instId] })),
-    ctx.provider.send(new DescribeInstanceStatusCommand({ InstanceIds: [instId], IncludeAllInstances: true })),
+    ctx.provider.ec2.send(new DescribeInstancesCommand({ InstanceIds: [instId] })),
+    ctx.provider.ec2.send(new DescribeInstanceStatusCommand({ InstanceIds: [instId], IncludeAllInstances: true })),
   ]);
 
   if (rInst.status === "rejected") {
@@ -55,10 +55,10 @@ export const instanceHealthTriageHandler = async (
 
   const [rVolumes, rSgs] = await Promise.allSettled([
     volumeIds.length > 0
-      ? ctx.provider.send(new DescribeVolumesCommand({ VolumeIds: volumeIds }))
+      ? ctx.provider.ec2.send(new DescribeVolumesCommand({ VolumeIds: volumeIds }))
       : Promise.resolve({ Volumes: [] }),
     sgIds.length > 0
-      ? ctx.provider.send(new DescribeSecurityGroupsCommand({ GroupIds: sgIds }))
+      ? ctx.provider.ec2.send(new DescribeSecurityGroupsCommand({ GroupIds: sgIds }))
       : Promise.resolve({ SecurityGroups: [] }),
   ]);
 

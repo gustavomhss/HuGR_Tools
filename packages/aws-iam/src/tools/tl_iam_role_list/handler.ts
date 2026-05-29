@@ -1,25 +1,33 @@
 import type { ToolContext } from "@hugr/kernel/tool";
-import type { IAMClient } from "../../adapter/client.js";
+import type { IAMProvider } from "../../adapter/client.js";
 import type { IamRoleListParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import { ListRolesCommand } from "@aws-sdk/client-iam";
+import { ListRolesCommand, type Role } from "@aws-sdk/client-iam";
 
 export const iamRoleListHandler = async (
   rawParams: IamRoleListParams,
-  ctx: ToolContext<IAMClient>,
+  ctx: ToolContext<IAMProvider>,
 ) => {
   const params = rawParams as unknown as IamRoleListParams;
-  const maxItems = params.limit ?? 50;
 
-  const command: ConstructorParameters<typeof ListRolesCommand>[0] = { MaxItems: maxItems };
-  if (params.path_prefix) {
-    command.PathPrefix = params.path_prefix;
+  // Paginate ListRoles with hard cap of 10 pages
+  const allRoles: Role[] = [];
+  let marker: string | undefined;
+  const MAX_PAGES = 10;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const command: ConstructorParameters<typeof ListRolesCommand>[0] = { MaxItems: 100, Marker: marker };
+    if (params.path_prefix) {
+      command.PathPrefix = params.path_prefix;
+    }
+    const response = await ctx.provider.iam.send(new ListRolesCommand(command));
+    allRoles.push(...(response.Roles ?? []));
+    marker = response.Marker;
+    if (!marker) break;
   }
-
-  const response = await ctx.provider.send(new ListRolesCommand(command));
-  const roles = response.Roles ?? [];
+  const truncatedByPageCap = !!marker;
+  const roles = allRoles;
 
   if (roles.length === 0) {
     throw noDataError("IAM roles", "this account");
@@ -81,7 +89,9 @@ export const iamRoleListHandler = async (
     "Use tl_iam_role_detail for in-depth info on a specific role",
     "Use tl_role_permission_blast_radius to analyze a role's effective permissions",
     "Use tl_service_role_inventory for a full service role breakdown",
+    ...(truncatedByPageCap ? ["Result truncated: more than 1000 roles exist — use path_prefix to narrow results"] : []),
   ];
 
-  return { content: trimmed, hints, pagination };
+  const finalPagination = truncatedByPageCap ? { ...pagination, hasMore: true } : pagination;
+  return { content: trimmed, hints, pagination: finalPagination };
 };

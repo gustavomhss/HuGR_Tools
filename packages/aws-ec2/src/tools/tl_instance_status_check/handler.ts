@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { EC2Client } from "../../adapter/client.js";
+import type { EC2Provider } from "../../adapter/client.js";
 import type { InstanceStatusCheckParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -8,11 +8,11 @@ import { DescribeInstanceStatusCommand } from "@aws-sdk/client-ec2";
 
 export const instanceStatusCheckHandler = async (
   rawParams: InstanceStatusCheckParams,
-  ctx: ToolContext<EC2Client>,
+  ctx: ToolContext<EC2Provider>,
 ): Promise<ToolResult> => {
   const params = rawParams;
 
-  const response = await ctx.provider.send(new DescribeInstanceStatusCommand({
+  const response = await ctx.provider.ec2.send(new DescribeInstanceStatusCommand({
     InstanceIds: params.instance_ids,
     IncludeAllInstances: params.include_all ?? true,
     MaxResults: 100,

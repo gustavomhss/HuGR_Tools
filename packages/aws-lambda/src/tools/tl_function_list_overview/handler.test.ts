@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-lambda", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { lambda: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("functionListOverviewHandler", () => {
@@ -15,7 +15,7 @@ describe("functionListOverviewHandler", () => {
 
   it("returns function list with distribution", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.lambda.send.mockResolvedValueOnce({
       Functions: [
         { FunctionName: "func-a", Runtime: "python3.12", MemorySize: 256, Timeout: 30, CodeSize: 5120, State: "Active", Architectures: ["arm64"] },
         { FunctionName: "func-b", Runtime: "python3.12", MemorySize: 512, Timeout: 60, CodeSize: 10240, State: "Active", Architectures: ["x86_64"] },
@@ -32,14 +32,14 @@ describe("functionListOverviewHandler", () => {
 
   it("throws noDataError when no functions", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ Functions: [] });
+    ctx.provider.lambda.send.mockResolvedValueOnce({ Functions: [] });
 
     await expect(functionListOverviewHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("filters by runtime", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.lambda.send.mockResolvedValueOnce({
       Functions: [
         { FunctionName: "py-func", Runtime: "python3.12", MemorySize: 256, Timeout: 30, CodeSize: 5120, State: "Active" },
         { FunctionName: "js-func", Runtime: "nodejs20.x", MemorySize: 128, Timeout: 15, CodeSize: 2048, State: "Active" },
@@ -49,5 +49,23 @@ describe("functionListOverviewHandler", () => {
     const result = await functionListOverviewHandler({ runtime_filter: "python3.12" }, ctx);
     expect(result.content).toContain("py-func");
     expect(result.content).not.toContain("js-func");
+  });
+
+  it("paginates across multiple pages and aggregates all functions (F5 fix)", async () => {
+    const ctx = makeCtx();
+    ctx.provider.lambda.send
+      .mockResolvedValueOnce({
+        Functions: [{ FunctionName: "func-page1", Runtime: "python3.12", MemorySize: 128, Timeout: 15, CodeSize: 1024, State: "Active" }],
+        NextMarker: "page2-marker",
+      })
+      .mockResolvedValueOnce({
+        Functions: [{ FunctionName: "func-page2", Runtime: "nodejs20.x", MemorySize: 256, Timeout: 30, CodeSize: 2048, State: "Active" }],
+        NextMarker: undefined,
+      });
+
+    const result = await functionListOverviewHandler({}, ctx);
+    expect(result.content).toContain("func-page1");
+    expect(result.content).toContain("func-page2");
+    expect(ctx.provider.lambda.send).toHaveBeenCalledTimes(2);
   });
 });

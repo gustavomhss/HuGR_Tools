@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { EC2Client } from "../../adapter/client.js";
+import type { EC2Provider } from "../../adapter/client.js";
 import type { RegionServiceMapParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,11 +8,11 @@ import { DescribeRegionsCommand } from "@aws-sdk/client-ec2";
 
 export const regionServiceMapHandler = async (
   rawParams: RegionServiceMapParams,
-  ctx: ToolContext<EC2Client>,
+  ctx: ToolContext<EC2Provider>,
 ): Promise<ToolResult> => {
   const params = rawParams;
 
-  const response = await ctx.provider.send(new DescribeRegionsCommand({
+  const response = await ctx.provider.ec2.send(new DescribeRegionsCommand({
     RegionNames: params.region_names,
     AllRegions: true,
   }));

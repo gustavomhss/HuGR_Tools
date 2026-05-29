@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-dynamodb", () => ({
 
 function makeCtx() {
   return {
-    provider: { send: vi.fn() },
+    provider: { dynamodb: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("contributorInsightsAuditHandler", () => {
 
   it("audits contributor insights for table and GSIs", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.dynamodb.send
       .mockResolvedValueOnce({
         Table: {
           TableName: "orders",

@@ -1,13 +1,13 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { LambdaClient } from "../../adapter/client.js";
+import type { LambdaProvider } from "../../adapter/client.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetAccountSettingsCommand } from "@aws-sdk/client-lambda";
 
 export const accountLimitsCheckHandler = async (
   _params: Record<string, unknown>,
-  ctx: ToolContext<LambdaClient>,
+  ctx: ToolContext<LambdaProvider>,
 ): Promise<ToolResult> => {
-  const response = await ctx.provider.send(new GetAccountSettingsCommand({}));
+  const response = await ctx.provider.lambda.send(new GetAccountSettingsCommand({}));
 
   const limit = response.AccountLimit;
   const usage = response.AccountUsage;

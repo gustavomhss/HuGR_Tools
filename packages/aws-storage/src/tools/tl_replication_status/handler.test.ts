@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-efs", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", plan: "enterprise", scopes: [] } } as any;
+  return { provider: { efs: { send: vi.fn() } }, user: { id: "test", plan: "enterprise", scopes: [] } } as any;
 }
 
 describe("replicationStatusHandler", () => {
@@ -15,7 +15,7 @@ describe("replicationStatusHandler", () => {
 
   it("returns replication status", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.efs.send.mockResolvedValueOnce({
       Replications: [
         {
           SourceFileSystemId: "fs-001",
@@ -36,7 +36,7 @@ describe("replicationStatusHandler", () => {
 
   it("warns on error replication status", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.efs.send.mockResolvedValueOnce({
       Replications: [
         {
           SourceFileSystemId: "fs-003",
@@ -54,7 +54,7 @@ describe("replicationStatusHandler", () => {
 
   it("throws noDataError when no replications found", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ Replications: [] });
+    ctx.provider.efs.send.mockResolvedValueOnce({ Replications: [] });
     await expect(replicationStatusHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

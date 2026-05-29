@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { DynamoDBClient } from "../../adapter/client.js";
+import type { DynamoDBProvider } from "../../adapter/client.js";
 import type { TableCostOptimizerParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -11,15 +11,15 @@ import {
 
 export const tableCostOptimizerHandler = async (
   rawParams: TableCostOptimizerParams,
-  ctx: ToolContext<DynamoDBClient>,
+  ctx: ToolContext<DynamoDBProvider>,
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "table_name");
   const params = rawParams as unknown as TableCostOptimizerParams;
 
   const [rTable, rTtl] = await Promise.allSettled([
-    ctx.provider.send(new DescribeTableCommand({ TableName: params.table_name })),
-    ctx.provider.send(new DescribeTimeToLiveCommand({ TableName: params.table_name })),
+    ctx.provider.dynamodb.send(new DescribeTableCommand({ TableName: params.table_name })),
+    ctx.provider.dynamodb.send(new DescribeTimeToLiveCommand({ TableName: params.table_name })),
   ]);
 
   if (rTable.status === "rejected") {

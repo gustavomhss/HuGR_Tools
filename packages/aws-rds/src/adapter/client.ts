@@ -33,7 +33,11 @@ export interface AwsClientConfig {
  *    - IAM role (EC2/ECS/Lambda)
  *    - SSO credentials
  */
-export function createAwsClient(config?: AwsClientConfig): RDSClient {
+export interface RDSProvider {
+  rds: RDSClient;
+}
+
+export function createAwsClient(config?: AwsClientConfig): RDSProvider {
   const region = config?.region ?? AWS_DEFAULT_REGION;
 
   const clientConfig: RDSClientConfig = { region };
@@ -52,7 +56,7 @@ export function createAwsClient(config?: AwsClientConfig): RDSClient {
     clientConfig.endpoint = config.endpoint;
   }
 
-  return new RDSClient(clientConfig);
+  return { rds: new RDSClient(clientConfig) };
 }
 
 // Re-export the client class and config type for handler type annotations
