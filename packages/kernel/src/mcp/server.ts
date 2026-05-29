@@ -1,10 +1,11 @@
 // createServer — MCP JSON-RPC lifecycle implementation.
 // Lifecycle order: CORS → authenticate → parse JSON-RPC → dispatch →
-//   validate → buildProvider → handler → format.
+//   validate → buildProvider → handler → format → audit.
 
 import { ZodError } from "zod";
-import type { ServerConfig, ServerInstance } from "./types.js";
-import { corsResponse } from "./cors.js";
+import type { ServerConfig, ServerInstance, AuditEvent } from "./types.js";
+import { DEFAULT_RATE_LIMIT_POLICY } from "./types.js";
+import { corsPreflightResponse, warnIfWildcardInProduction } from "./cors.js";
 import { jsonResponse, errorStatusCode } from "./jsonrpc.js";
 import { handleError, ToolExecutionError } from "../formatter/errors.js";
 import { systemClock } from "../ports/clock.js";
@@ -53,10 +54,46 @@ function errorToToolResult(err: unknown, toolName?: string): ToolResult {
   };
 }
 
+/**
+ * Creates a fully-wired MCP JSON-RPC server.
+ *
+ * Lifecycle (per request):
+ *   CORS preflight → authenticate → parse body → dispatch method →
+ *   tier check → rate limit → Zod validate → buildProvider →
+ *   handler → format → audit sink.
+ *
+ * @param config - Server configuration. See `ServerConfig` for all options.
+ * @returns `ServerInstance` exposing `handleRequest` and `listTools`.
+ * @throws Never — all errors are serialised into JSON-RPC error responses.
+ */
 export function createServer<TProvider>(
   config: ServerConfig<TProvider>,
 ): ServerInstance {
-  const { name, version, identity, tools, buildProvider, rateLimit, corsHeaders } = config;
+  const {
+    name,
+    version,
+    identity,
+    tools,
+    buildProvider,
+    corsHeaders,
+  } = config;
+
+  // Resolve CORS origins — default to wildcard (development).
+  const corsOrigins: string[] | "*" = config.corsOrigins ?? "*";
+
+  // Resolve rate-limit policy — default to 100 req / 60 s when absent.
+  const rateLimit = config.rateLimit ?? DEFAULT_RATE_LIMIT_POLICY;
+
+  // Audit sink — default is a no-op so existing callers pay zero cost.
+  const auditSink: (event: AuditEvent) => void = config.auditSink ?? (() => undefined);
+
+  // Warn once on server creation when wildcard CORS is used in production.
+  // Detection: check Node-style process.env (Node/Bun); CF Workers don't have process,
+  // so isProduction stays false unless the host explicitly sets NODE_ENV.
+  // as any — process is not in lib:ES2022; intentional safe access for Node compat.
+  const nodeEnv = (globalThis as any)?.process?.env?.NODE_ENV as string | undefined;
+  const isProduction = nodeEnv === "production";
+  warnIfWildcardInProduction(corsOrigins, isProduction);
 
   function listTools(): Array<{ name: string; description: string; inputSchema: unknown }> {
     return tools.map((tool) => ({
@@ -70,9 +107,33 @@ export function createServer<TProvider>(
     request: Request,
     env: Record<string, unknown>,
   ): Promise<Response> {
-    // Step 1: CORS preflight
+    const requestOrigin = request.headers.get("Origin");
+
+    // Step 1: CORS preflight — origin-aware (returns 403 for blocked origins).
     if (request.method === "OPTIONS") {
-      return corsResponse(corsHeaders);
+      return corsPreflightResponse(requestOrigin, corsOrigins, corsHeaders);
+    }
+
+    // Reject disallowed origins before doing any further processing.
+    // Only applies when an explicit allow-list is configured (corsOrigins !== "*").
+    if (corsOrigins !== "*" && requestOrigin !== null) {
+      if (!(corsOrigins as string[]).includes(requestOrigin)) {
+        return new Response(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            id: null,
+            error: {
+              code: -32000,
+              message: "Forbidden: origin not allowed.",
+              data: { error: "cors_forbidden", hint: "Check the server CORS allow-list." },
+            },
+          }),
+          {
+            status: 403,
+            headers: { "Content-Type": "application/json" },
+          },
+        );
+      }
     }
 
     let requestId: string | number | null = null;
@@ -174,10 +235,8 @@ export function createServer<TProvider>(
           );
         }
 
-        // Step 7: Rate limit (optional)
-        if (rateLimit) {
-          checkRateLimit(user.id, rateLimit.windowMs, rateLimit.maxRequests);
-        }
+        // Step 7: Rate limit — always applied; uses default policy when config omits it.
+        checkRateLimit(user.id, rateLimit.windowMs, rateLimit.maxRequests);
 
         // Step 8: Validate input
         const parsed = tool.schema.parse(toolArgs);
@@ -185,8 +244,10 @@ export function createServer<TProvider>(
         // Step 9: Build provider
         const provider = buildProvider(user, env);
 
-        // Step 10: Call handler
+        // Step 10: Call handler — record timing for audit log
+        const callStart = Date.now();
         let result: ToolResult;
+        let callStatus: "ok" | "error" = "ok";
         try {
           result = await tool.handler(parsed as any, {
             user,
@@ -196,10 +257,21 @@ export function createServer<TProvider>(
           });
         } catch (handlerErr) {
           // Step 11: Graceful degradation — convert handler errors to clean ToolResult
+          callStatus = "error";
           result = errorToToolResult(handlerErr, tool.name);
         }
 
-        // Step 12: Return result
+        // Step 12: Emit audit event (no-op sink by default)
+        auditSink({
+          ts: new Date().toISOString(),
+          userId: user.id,
+          plan: user.plan,
+          toolName: tool.name,
+          status: callStatus,
+          durationMs: Date.now() - callStart,
+        });
+
+        // Step 13: Return result
         return jsonResponse(
           {
             jsonrpc: "2.0",
@@ -268,7 +340,7 @@ export function createServer<TProvider>(
         );
       }
 
-      // ToolExecutionError at top level
+      // ToolExecutionError at top level (e.g. rate_limited)
       if (error instanceof ToolExecutionError) {
         const toolError = handleError(error);
         return jsonResponse(
