@@ -18,7 +18,7 @@ The production bridge lives in: `your-host/mcp_tools/http_proxy.py`
 4. POSTs a JSON-RPC 2.0 `tools/call` to `manifest.endpoint.url` with `Authorization: Bearer <bearer>`.
 5. Wraps fetch with `AbortController` + configurable timeout.
 6. Retries once on 5xx or network errors (configurable via `retries`).
-7. Maps the response to `BridgedToolResult`.
+7. Maps the response to `BridgedToolResult`. If `result.isError === true`, raises `BridgeError("remote_error")` so the host can distinguish handler success from graceful degradation.
 
 ---
 
@@ -58,7 +58,7 @@ Exit codes: `0` success · `1` missing args · `2` BridgeError · `3` unexpected
 pnpm vitest run scripts/bridge-reference/
 ```
 
-8 test cases cover: success, timeout, 401, 5xx retry, network retry, scope_denied, tool_not_in_bundle, invalid_response.
+13 test cases cover: success, hints/pagination propagation, timeout, 401, 5xx retry, network retry, scope_denied, tool_not_in_bundle, invalid_response, isError propagation.
 
 ---
 
