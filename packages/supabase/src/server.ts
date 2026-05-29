@@ -44,3 +44,8 @@ export const server = createServer<SupabaseProvider>({
 });
 
 export const { handleRequest, listTools } = server;
+
+// CF Worker default export — required by wrangler to bind the fetch handler.
+export default {
+  fetch: handleRequest,
+};
