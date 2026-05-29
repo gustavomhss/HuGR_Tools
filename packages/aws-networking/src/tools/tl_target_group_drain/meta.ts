@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_networking_target_group_drain" as const,
-  description: `Target Group Drain. TODO: add proper description from API spec.`,
+  description: `Reports ALB target group draining status and in-flight request counts. Use during deployment and incident workflows to verify targets are fully drained before deregistration.`,
 };

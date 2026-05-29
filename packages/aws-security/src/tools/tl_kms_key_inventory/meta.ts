@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_kms_key_inventory" as const,
-  description: `Kms Key Inventory. TODO: add proper description from API spec.`,
+  description: `Lists KMS customer-managed keys with their status, key policy, and rotation configuration. Use for security and compliance audits to verify key rotation is enabled and key policies follow least-privilege.`,
 };

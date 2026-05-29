@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_messaging_sns_delivery_status" as const,
-  description: `Sns Delivery Status. TODO: add proper description from API spec.`,
+  description: `Reports SNS delivery status logging configuration for a topic by delivery protocol. Use during compliance and debugging reviews to verify delivery logs are enabled for critical SNS endpoints.`,
 };

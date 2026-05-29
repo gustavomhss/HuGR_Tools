@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_containers_eks_addon_inventory" as const,
-  description: `Eks Addon Inventory. TODO: add proper description from API spec.`,
+  description: `Lists EKS managed add-ons for a cluster with version, status, and configuration schema. Use during upgrade planning and security reviews to identify outdated or misconfigured EKS add-ons.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_devops_pipeline_stage_analysis" as const,
-  description: `Pipeline Stage Analysis. TODO: add proper description from API spec.`,
+  description: `Analyzes CodePipeline stage execution history and identifies bottleneck or failing stages. Use during CI/CD performance reviews to pinpoint slow or flaky pipeline stages.`,
 };

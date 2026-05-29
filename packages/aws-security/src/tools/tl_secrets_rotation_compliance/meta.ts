@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_secrets_rotation_compliance" as const,
-  description: `Secrets Rotation Compliance. TODO: add proper description from API spec.`,
+  description: `Verifies Secrets Manager secret rotation compliance by checking rotation enabled status and last rotation date. Use for security audits to identify secrets violating rotation policies.`,
 };

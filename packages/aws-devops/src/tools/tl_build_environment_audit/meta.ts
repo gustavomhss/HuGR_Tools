@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_devops_build_environment_audit" as const,
-  description: `Build Environment Audit. TODO: add proper description from API spec.`,
+  description: `Audits CodeBuild project environment configurations including compute type, image, and privileged mode. Use during security reviews to identify builds running in privileged mode or using outdated images.`,
 };

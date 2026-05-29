@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_devops_autoscaling_capacity_review" as const,
-  description: `Autoscaling Capacity Review. TODO: add proper description from API spec.`,
+  description: `Reviews Auto Scaling Group current capacity against min, max, and desired counts. Use during incident response and capacity planning to identify groups at capacity limits or in cooldown state.`,
 };

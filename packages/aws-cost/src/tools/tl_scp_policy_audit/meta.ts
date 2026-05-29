@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cost_scp_policy_audit" as const,
-  description: `Scp Policy Audit. TODO: add proper description from API spec.`,
+  description: `Audits Service Control Policies attached to OUs and accounts across the organization. Use during security reviews to verify SCPs enforce required restrictions and detect overly permissive controls.`,
 };

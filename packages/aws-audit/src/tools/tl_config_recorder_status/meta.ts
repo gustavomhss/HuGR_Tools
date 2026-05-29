@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_audit_config_recorder_status" as const,
-  description: `Config Recorder Status. TODO: add proper description from API spec.`,
+  description: `Checks AWS Config recorder status and whether continuous resource recording is active. Use during audit setup reviews to confirm Config is fully operational and recording all resource types.`,
 };

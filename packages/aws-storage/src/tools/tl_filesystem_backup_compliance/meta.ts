@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_storage_filesystem_backup_compliance" as const,
-  description: `Filesystem Backup Compliance. TODO: add proper description from API spec.`,
+  description: `Verifies EFS file system backup policy status and last backup completion. Use for data protection audits to confirm all production EFS file systems have automated backups enabled.`,
 };

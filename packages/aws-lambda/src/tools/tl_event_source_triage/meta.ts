@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "lambda_event_source_triage" as const,
-  description: `Event Source Triage. TODO: add proper description from API spec.`,
+  description: `Lists Lambda event source mappings and checks their state and filter configuration. Use during incident response to identify disabled or misconfigured event sources causing missed trigger invocations.`,
 };

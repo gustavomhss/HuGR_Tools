@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "lambda_lambda_security_posture" as const,
-  description: `Lambda Security Posture. TODO: add proper description from API spec.`,
+  description: `Assesses Lambda function security posture including execution role permissions, VPC placement, and code signing. Use for security reviews to identify functions with overprivileged roles or missing controls.`,
 };

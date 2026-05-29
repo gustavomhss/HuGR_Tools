@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_networking_dns_zone_audit" as const,
-  description: `Dns Zone Audit. TODO: add proper description from API spec.`,
+  description: `Audits Route 53 hosted zones for record count, DNSSEC status, and NS delegation. Use for security and compliance reviews to verify DNS zones are correctly delegated and DNSSEC is enabled.`,
 };

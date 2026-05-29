@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_dynamodb_stream_status_check" as const,
-  description: `Stream Status Check. TODO: add proper description from API spec.`,
+  description: `Checks DynamoDB stream configuration and shard status for a given table. Use during event-driven architecture reviews to verify streams are enabled and correctly consumed by downstream processors.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_s3_bucket_security_audit" as const,
-  description: `Bucket Security Audit. TODO: add proper description from API spec.`,
+  description: `Audits S3 bucket security posture including public access block, encryption, versioning, and logging. Use for comprehensive security reviews to identify buckets with insufficient data protection controls.`,
 };

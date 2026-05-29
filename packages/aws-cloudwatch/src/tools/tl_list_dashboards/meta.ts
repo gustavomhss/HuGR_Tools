@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cloudwatch_list_dashboards" as const,
-  description: `List Dashboards. TODO: add proper description from API spec.`,
+  description: `Lists all CloudWatch dashboards in the account with their names and last modification time. Use during observability reviews to audit dashboard coverage and identify stale or unused dashboards.`,
 };

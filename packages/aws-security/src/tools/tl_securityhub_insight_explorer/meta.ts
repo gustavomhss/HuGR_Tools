@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_securityhub_insight_explorer" as const,
-  description: `Securityhub Insight Explorer. TODO: add proper description from API spec.`,
+  description: `Explores Security Hub custom insights to surface aggregated security findings across accounts. Use during security reviews to query curated insight views and track trends in finding categories.`,
 };

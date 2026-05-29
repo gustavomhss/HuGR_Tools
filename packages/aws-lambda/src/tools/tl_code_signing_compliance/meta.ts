@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "lambda_code_signing_compliance" as const,
-  description: `Code Signing Compliance. TODO: add proper description from API spec.`,
+  description: `Verifies Lambda function code signing configuration and policy enforcement mode. Use for supply chain security audits to confirm only signed packages from trusted publishers are deployed.`,
 };

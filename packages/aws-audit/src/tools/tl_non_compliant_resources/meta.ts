@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_audit_non_compliant_resources" as const,
-  description: `Non Compliant Resources. TODO: add proper description from API spec.`,
+  description: `Lists AWS Config non-compliant resources across all or specific rules. Use for remediation prioritization and compliance reporting to target resources that violate governance policies.`,
 };

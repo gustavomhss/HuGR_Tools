@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cicd_ext_repository_inventory" as const,
-  description: `Repository Inventory. TODO: add proper description from API spec.`,
+  description: `Lists CodeArtifact repositories with their package formats and upstream source configuration. Use during dependency governance reviews to audit artifact repositories across the organization.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_ext_sso_account_assignment_review" as const,
-  description: `Sso Account Assignment Review. TODO: add proper description from API spec.`,
+  description: `Reviews AWS SSO account assignments mapping permission sets to users and groups across accounts. Use for access audits to verify least-privilege assignment and detect unauthorized account access grants.`,
 };

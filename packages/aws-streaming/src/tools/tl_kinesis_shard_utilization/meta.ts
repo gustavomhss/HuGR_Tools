@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_streaming_kinesis_shard_utilization" as const,
-  description: `Kinesis Shard Utilization. TODO: add proper description from API spec.`,
+  description: `Analyzes Kinesis Data Stream shard-level throughput utilization. Use during capacity planning to identify hot shards approaching write or read limits that require resharding.`,
 };

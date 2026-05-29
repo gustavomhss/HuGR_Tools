@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ai_custom_model_inventory" as const,
-  description: `Custom Model Inventory. TODO: add proper description from API spec.`,
+  description: `Inventories Bedrock custom fine-tuned models and their training status. Use during model lifecycle reviews to track custom model versions and identify stale or failed training jobs.`,
 };

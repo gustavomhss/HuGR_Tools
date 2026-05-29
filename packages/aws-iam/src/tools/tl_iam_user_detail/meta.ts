@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_iam_iam_user_detail" as const,
-  description: `Iam User Detail. TODO: add proper description from API spec.`,
+  description: `Retrieves detailed IAM user information including group memberships, attached policies, and access keys. Use during access reviews to understand a specific user's permission sources and credential state.`,
 };

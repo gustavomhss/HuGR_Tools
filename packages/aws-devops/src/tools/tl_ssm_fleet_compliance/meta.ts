@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_devops_ssm_fleet_compliance" as const,
-  description: `Ssm Fleet Compliance. TODO: add proper description from API spec.`,
+  description: `Reports Systems Manager patch compliance status across the managed instance fleet. Use for security audits to identify non-compliant instances missing critical patches.`,
 };

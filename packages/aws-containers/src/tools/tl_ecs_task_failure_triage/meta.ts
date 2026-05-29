@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_containers_ecs_task_failure_triage" as const,
-  description: `Ecs Task Failure Triage. TODO: add proper description from API spec.`,
+  description: `Retrieves stopped ECS tasks with stop codes and container exit reasons. Use during incident response to diagnose OOM kills, container crashes, and task placement failures.`,
 };

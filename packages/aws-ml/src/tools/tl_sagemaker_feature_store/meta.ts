@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ml_sagemaker_feature_store" as const,
-  description: `Sagemaker Feature Store. TODO: add proper description from API spec.`,
+  description: `Lists SageMaker Feature Store feature groups with their record identifier and online store status. Use during ML platform reviews to audit feature availability and verify online store is enabled for real-time serving.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_networking_ssl_certificate_expiry" as const,
-  description: `Ssl Certificate Expiry. TODO: add proper description from API spec.`,
+  description: `Checks ACM and IAM certificate expiration dates across the account. Use for security and operational reviews to identify certificates expiring within a configurable warning window.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_audit_remediation_status" as const,
-  description: `Remediation Status. TODO: add proper description from API spec.`,
+  description: `Tracks AWS Config automated remediation execution status for a given rule. Use during compliance workflows to verify remediation actions completed successfully or diagnose failures.`,
 };

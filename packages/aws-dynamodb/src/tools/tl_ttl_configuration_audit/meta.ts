@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_dynamodb_ttl_configuration_audit" as const,
-  description: `Ttl Configuration Audit. TODO: add proper description from API spec.`,
+  description: `Audits DynamoDB TTL configuration for tables to verify automatic item expiry is enabled. Use for compliance and cost reviews to ensure stale data is automatically purged per retention policy.`,
 };

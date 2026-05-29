@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ec2_instance_inventory" as const,
-  description: `Instance Inventory. TODO: add proper description from API spec.`,
+  description: `Inventories EC2 instances with their state, type, AMI, and placement. Use during infrastructure audits and cost reviews to survey the running fleet and identify untagged or idle instances.`,
 };

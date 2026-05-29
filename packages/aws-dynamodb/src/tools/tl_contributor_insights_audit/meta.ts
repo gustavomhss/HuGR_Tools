@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_dynamodb_contributor_insights_audit" as const,
-  description: `Contributor Insights Audit. TODO: add proper description from API spec.`,
+  description: `Checks DynamoDB Contributor Insights status for tables and GSIs. Use during performance investigations to verify throttle analytics are enabled for identifying hot partition keys.`,
 };

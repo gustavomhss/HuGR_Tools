@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_management_stack_inventory" as const,
-  description: `Stack Inventory. TODO: add proper description from API spec.`,
+  description: `Inventories all CloudFormation stacks with their status, creation date, and template source. Use during infrastructure audits to survey the stack fleet and identify drifted or failed stacks.`,
 };

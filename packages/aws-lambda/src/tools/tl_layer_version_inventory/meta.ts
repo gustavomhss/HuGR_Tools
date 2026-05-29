@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "lambda_layer_version_inventory" as const,
-  description: `Layer Version Inventory. TODO: add proper description from API spec.`,
+  description: `Lists Lambda layer versions with their compatible runtimes and license information. Use during dependency management reviews to track layer version inventory and compatibility.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_streaming_mq_queue_depth" as const,
-  description: `Mq Queue Depth. TODO: add proper description from API spec.`,
+  description: `Reports Amazon MQ queue depth and consumer connection counts for active brokers. Use during incident response to detect message backlog buildup indicating consumer failures or broker issues.`,
 };

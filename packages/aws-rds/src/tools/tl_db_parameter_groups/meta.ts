@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_rds_db_parameter_groups" as const,
-  description: `Db Parameter Groups. TODO: add proper description from API spec.`,
+  description: `Lists RDS parameter groups with their family and associated instance counts. Use during configuration reviews to identify instances using default parameter groups or non-hardened settings.`,
 };

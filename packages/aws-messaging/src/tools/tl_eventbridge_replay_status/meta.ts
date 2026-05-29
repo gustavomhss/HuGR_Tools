@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_messaging_eventbridge_replay_status" as const,
-  description: `Eventbridge Replay Status. TODO: add proper description from API spec.`,
+  description: `Checks EventBridge archive replay status and progress for a given replay job. Use during incident recovery to monitor event replay operations restoring missed events to targets.`,
 };

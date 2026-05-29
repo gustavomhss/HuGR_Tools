@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ec2_region_service_map" as const,
-  description: `Region Service Map. TODO: add proper description from API spec.`,
+  description: `Lists enabled AWS regions and the services available in each. Use during architecture planning and compliance reviews to verify service availability before deploying to a new region.`,
 };

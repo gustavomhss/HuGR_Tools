@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cost_account_structure_overview" as const,
-  description: `Account Structure Overview. TODO: add proper description from API spec.`,
+  description: `Summarizes the AWS Organizations account structure including management account and linked accounts. Use during governance reviews to verify account organization and identify accounts missing OU assignment.`,
 };

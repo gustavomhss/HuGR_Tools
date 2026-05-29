@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ai_model_evaluation_results" as const,
-  description: `Model Evaluation Results. TODO: add proper description from API spec.`,
+  description: `Lists Bedrock model evaluation jobs and their outcomes for a given time window. Use during AI model selection to compare performance across custom and foundation model evaluations.`,
 };

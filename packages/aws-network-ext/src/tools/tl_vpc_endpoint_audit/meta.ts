@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_network_ext_vpc_endpoint_audit" as const,
-  description: `Vpc Endpoint Audit. TODO: add proper description from API spec.`,
+  description: `Audits VPC endpoints including their service, type, and policy configuration. Use for security reviews to verify private connectivity to AWS services and detect endpoints with overly permissive policies.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ec2_subnet_capacity_overview" as const,
-  description: `Subnet Capacity Overview. TODO: add proper description from API spec.`,
+  description: `Reports available IP address capacity across VPC subnets by AZ. Use during scaling reviews and capacity planning to identify subnets approaching exhaustion before new instance launches fail.`,
 };

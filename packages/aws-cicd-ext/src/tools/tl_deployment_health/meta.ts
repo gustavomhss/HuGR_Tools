@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cicd_ext_deployment_health" as const,
-  description: `Deployment Health. TODO: add proper description from API spec.`,
+  description: `Retrieves CodeDeploy deployment status and instance-level outcomes for a specific deployment group. Use during incident response to identify failed deployments and the instances affected.`,
 };

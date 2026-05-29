@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_audit_security_event_investigation" as const,
-  description: `Security Event Investigation. TODO: add proper description from API spec.`,
+  description: `Searches CloudTrail event history for a specific principal, resource, or event type. Use during incident response to reconstruct the timeline of API actions taken by a user or service.`,
 };

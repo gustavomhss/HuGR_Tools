@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_devops_ssm_parameter_explorer" as const,
-  description: `Ssm Parameter Explorer. TODO: add proper description from API spec.`,
+  description: `Lists AWS Systems Manager Parameter Store parameters with their types, tiers, and last modification dates. Use during configuration management reviews to audit stored parameters and detect unencrypted secrets.`,
 };

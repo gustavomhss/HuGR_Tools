@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cost_tag_cost_allocation" as const,
-  description: `Tag Cost Allocation. TODO: add proper description from API spec.`,
+  description: `Analyzes AWS spend grouped by cost allocation tags using Cost Explorer. Use for chargeback and showback reporting to attribute cloud costs to teams, products, or environments.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_management_stack_resource_audit" as const,
-  description: `Stack Resource Audit. TODO: add proper description from API spec.`,
+  description: `Lists all resources in a CloudFormation stack with their physical IDs and current status. Use during infrastructure audits and incident reviews to inventory stack-managed resources.`,
 };

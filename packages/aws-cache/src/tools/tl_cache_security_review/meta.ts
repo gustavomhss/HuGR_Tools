@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cache_cache_security_review" as const,
-  description: `Cache Security Review. TODO: add proper description from API spec.`,
+  description: `Reviews ElastiCache cluster security settings including encryption-at-rest, encryption-in-transit, and VPC placement. Use for security audits to identify clusters with weak or missing encryption controls.`,
 };

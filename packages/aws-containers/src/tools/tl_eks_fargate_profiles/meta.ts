@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_containers_eks_fargate_profiles" as const,
-  description: `Eks Fargate Profiles. TODO: add proper description from API spec.`,
+  description: `Lists EKS Fargate profiles with their selectors and pod execution role. Use during security reviews and capacity planning to understand which namespaces and labels route pods to Fargate.`,
 };

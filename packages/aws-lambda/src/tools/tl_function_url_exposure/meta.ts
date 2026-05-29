@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "lambda_function_url_exposure" as const,
-  description: `Function Url Exposure. TODO: add proper description from API spec.`,
+  description: `Identifies Lambda functions with function URLs enabled and their auth type configuration. Use for security reviews to detect functions exposed directly to the internet without authorization controls.`,
 };

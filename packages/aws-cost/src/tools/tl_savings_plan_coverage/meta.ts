@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cost_savings_plan_coverage" as const,
-  description: `Savings Plan Coverage. TODO: add proper description from API spec.`,
+  description: `Reports Savings Plan coverage and utilization rates across compute spend. Use for cost optimization to identify on-demand spend not covered by Savings Plans and estimate potential savings.`,
 };

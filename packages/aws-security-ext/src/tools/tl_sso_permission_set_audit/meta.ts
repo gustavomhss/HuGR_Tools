@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_ext_sso_permission_set_audit" as const,
-  description: `Sso Permission Set Audit. TODO: add proper description from API spec.`,
+  description: `Audits AWS SSO permission sets including their policy attachments and account assignments. Use for access governance reviews to identify overprivileged permission sets or stale assignments.`,
 };

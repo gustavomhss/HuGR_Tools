@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_audit_config_rule_detail" as const,
-  description: `Config Rule Detail. TODO: add proper description from API spec.`,
+  description: `Retrieves detailed configuration and scope for a specific AWS Config rule. Use during compliance investigations to understand a rule's evaluation criteria and applicable resource types.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ec2_image_catalog" as const,
-  description: `Image Catalog. TODO: add proper description from API spec.`,
+  description: `Catalogs owned and shared AMIs with their state, creation date, and block device mappings. Use during security and lifecycle reviews to identify outdated AMIs or those with unencrypted snapshots.`,
 };

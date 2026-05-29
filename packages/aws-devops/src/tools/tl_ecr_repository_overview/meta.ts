@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_devops_ecr_repository_overview" as const,
-  description: `Ecr Repository Overview. TODO: add proper description from API spec.`,
+  description: `Lists ECR repositories with image count, scan-on-push setting, and encryption configuration. Use during security and cost reviews to identify unscanned repositories or those with excessive image accumulation.`,
 };

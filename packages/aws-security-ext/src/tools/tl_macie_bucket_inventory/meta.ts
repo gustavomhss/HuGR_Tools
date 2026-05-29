@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_ext_macie_bucket_inventory" as const,
-  description: `Macie Bucket Inventory. TODO: add proper description from API spec.`,
+  description: `Lists Amazon Macie-monitored S3 buckets and their sensitivity classification status. Use during compliance reviews to verify all sensitive data buckets are enrolled in Macie monitoring.`,
 };

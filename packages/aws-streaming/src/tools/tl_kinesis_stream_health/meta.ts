@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_streaming_kinesis_stream_health" as const,
-  description: `Kinesis Stream Health. TODO: add proper description from API spec.`,
+  description: `Reports Kinesis Data Stream shard count, retention period, and enhanced monitoring status. Use during incident response and capacity reviews to verify stream health and detect shard hotspots.`,
 };

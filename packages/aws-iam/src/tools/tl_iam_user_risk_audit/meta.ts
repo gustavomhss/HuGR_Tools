@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_iam_iam_user_risk_audit" as const,
-  description: `Iam User Risk Audit. TODO: add proper description from API spec.`,
+  description: `Audits IAM users for security risk indicators including console access, MFA status, and unused credentials. Use for security reviews to identify high-risk users lacking MFA or with stale credentials.`,
 };

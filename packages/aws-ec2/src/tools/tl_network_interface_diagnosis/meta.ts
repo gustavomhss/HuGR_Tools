@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ec2_network_interface_diagnosis" as const,
-  description: `Network Interface Diagnosis. TODO: add proper description from API spec.`,
+  description: `Diagnoses EC2 network interfaces including attachment status, security groups, and source/dest check setting. Use during network troubleshooting to investigate connectivity issues at the ENI level.`,
 };

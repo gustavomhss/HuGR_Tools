@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_threat_detection_dashboard" as const,
-  description: `Threat Detection Dashboard. TODO: add proper description from API spec.`,
+  description: `Summarizes active threats detected by GuardDuty across severity levels and threat categories. Use during security operations reviews to understand current threat exposure and prioritize investigation.`,
 };

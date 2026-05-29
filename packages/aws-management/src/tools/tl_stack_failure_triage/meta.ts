@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_management_stack_failure_triage" as const,
-  description: `Stack Failure Triage. TODO: add proper description from API spec.`,
+  description: `Diagnoses CloudFormation stack failure events with resource status reasons and rollback details. Use during incident response to identify which resources caused a stack creation or update failure.`,
 };

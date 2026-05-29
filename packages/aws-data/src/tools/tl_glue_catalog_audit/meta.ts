@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_data_glue_catalog_audit" as const,
-  description: `Glue Catalog Audit. TODO: add proper description from API spec.`,
+  description: `Audits the AWS Glue Data Catalog for database and table counts across all registered sources. Use during data governance reviews to verify catalog coverage and detect orphaned or stale metadata.`,
 };

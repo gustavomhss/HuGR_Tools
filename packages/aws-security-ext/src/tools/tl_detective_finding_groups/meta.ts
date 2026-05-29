@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_ext_detective_finding_groups" as const,
-  description: `Detective Finding Groups. TODO: add proper description from API spec.`,
+  description: `Retrieves Amazon Detective finding groups and their member resource profiles. Use during security investigations to understand the scope of a threat and related entities within a detective graph.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_s3_bucket_lifecycle" as const,
-  description: `Bucket Lifecycle. TODO: add proper description from API spec.`,
+  description: `Retrieves S3 bucket lifecycle rules including transition and expiration configurations. Use for cost optimization reviews to verify lifecycle policies are in place to transition data to cheaper storage tiers.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ai_model_invocation_logging" as const,
-  description: `Model Invocation Logging. TODO: add proper description from API spec.`,
+  description: `Retrieves Bedrock model invocation logging configuration for the account. Use during security audits to verify input/output logging is enabled and correctly routed to S3 or CloudWatch.`,
 };

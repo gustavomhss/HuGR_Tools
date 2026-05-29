@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_audit_audit_trail_health" as const,
-  description: `Audit Trail Health. TODO: add proper description from API spec.`,
+  description: `Checks CloudTrail trail status including logging state, last delivery time, and log file validation. Use during security reviews to verify audit trail continuity and detect gaps in logging.`,
 };

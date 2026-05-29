@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_devops_ssm_maintenance_windows" as const,
-  description: `Ssm Maintenance Windows. TODO: add proper description from API spec.`,
+  description: `Lists Systems Manager Maintenance Windows with their schedules and registered tasks. Use during operational reviews to confirm patch and maintenance tasks are scheduled and correctly configured.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_backup_backup_plan_compliance" as const,
-  description: `Backup Plan Compliance. TODO: add proper description from API spec.`,
+  description: `Audits AWS Backup plans against their assigned resource selections and rule configurations. Use for compliance reviews to ensure all critical resources are covered by an active backup plan.`,
 };

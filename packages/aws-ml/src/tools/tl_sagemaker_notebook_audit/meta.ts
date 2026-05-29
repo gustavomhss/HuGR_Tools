@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ml_sagemaker_notebook_audit" as const,
-  description: `Sagemaker Notebook Audit. TODO: add proper description from API spec.`,
+  description: `Audits SageMaker notebook instance configuration including instance type, encryption, and network access. Use for security reviews to detect notebook instances accessible from the internet or missing encryption.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cloudwatch_metric_anomaly_check" as const,
-  description: `Metric Anomaly Check. TODO: add proper description from API spec.`,
+  description: `Detects statistical anomalies in a CloudWatch metric using baseline comparison over a recent time window. Use during incident triage to determine whether a metric deviation is abnormal relative to historical patterns.`,
 };

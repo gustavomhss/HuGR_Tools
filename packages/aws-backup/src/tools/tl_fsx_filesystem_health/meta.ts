@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_backup_fsx_filesystem_health" as const,
-  description: `Fsx Filesystem Health. TODO: add proper description from API spec.`,
+  description: `Checks Amazon FSx file system status, storage capacity, and backup configuration. Use during storage health reviews to detect degraded file systems or missing backup protection.`,
 };

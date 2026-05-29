@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_encryption_key_audit" as const,
-  description: `Encryption Key Audit. TODO: add proper description from API spec.`,
+  description: `Audits KMS key usage across AWS services to verify encryption coverage. Use for compliance reviews to identify services or resources using default AWS-managed keys instead of CMKs.`,
 };

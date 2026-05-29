@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ec2_route_table_analysis" as const,
-  description: `Route Table Analysis. TODO: add proper description from API spec.`,
+  description: `Analyzes VPC route tables including subnet associations and route entries. Use during network troubleshooting and security reviews to trace routing paths and detect misconfigured routes.`,
 };

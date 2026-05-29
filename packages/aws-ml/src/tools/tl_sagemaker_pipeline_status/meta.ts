@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ml_sagemaker_pipeline_status" as const,
-  description: `Sagemaker Pipeline Status. TODO: add proper description from API spec.`,
+  description: `Retrieves SageMaker pipeline execution status and step-level outcomes. Use during ML workflow monitoring to identify failed pipeline executions and the step causing the failure.`,
 };
