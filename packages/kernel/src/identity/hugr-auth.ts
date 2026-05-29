@@ -149,7 +149,7 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig): IdentityProvid
         );
       }
 
-      const claims = body.claims ?? {};
+      const claims: Record<string, unknown> = body.claims ?? {};
       const id = String(claims["client_id"] ?? "");
       if (!id) {
         throw new ToolExecutionError(

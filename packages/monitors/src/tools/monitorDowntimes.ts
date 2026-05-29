@@ -2,7 +2,7 @@
 // Lists downtimes for a specific monitor via getMonitorDowntimes API
 // CSV output, factual hints only (INV-S008)
 
-import type { ToolContext, ToolResult } from "/kernel/tool";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { DatadogClient } from "../adapter/client.js";
 import type { MonitorDowntimesParams } from "../manifest.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";

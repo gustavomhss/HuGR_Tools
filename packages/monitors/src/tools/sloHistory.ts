@@ -2,7 +2,7 @@
 // Retrieves historical SLO performance via getSLOHistory API
 // YAML output, factual hints only (INV-S008)
 
-import type { ToolContext, ToolResult } from "/kernel/tool";
+import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { DatadogClient } from "../adapter/client.js";
 import type { SloHistoryParams } from "../manifest.js";
 import { formatYAML, enforceTokenBudget, getTokenBudget, noDataError } from "@hugr-datadog/shared";
