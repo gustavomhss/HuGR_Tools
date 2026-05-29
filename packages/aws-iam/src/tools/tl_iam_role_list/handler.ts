@@ -10,7 +10,7 @@ export const iamRoleListHandler = async (
   rawParams: IamRoleListParams,
   ctx: ToolContext<IAMProvider>,
 ) => {
-  const params = rawParams as unknown as IamRoleListParams;
+  const params = rawParams;
 
   // Paginate ListRoles with hard cap of 10 pages
   const allRoles: Role[] = [];

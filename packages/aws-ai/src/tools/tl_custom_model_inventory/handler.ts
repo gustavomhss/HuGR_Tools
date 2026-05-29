@@ -7,7 +7,7 @@ import { noDataError } from "../../formatter/errors.js";
 import { ListCustomModelsCommand } from "@aws-sdk/client-bedrock";
 
 export const customModelInventoryHandler = async (rawParams: CustomModelInventoryParams, ctx: ToolContext<AwsAiProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as CustomModelInventoryParams;
+  const params = rawParams;
   const limit = params.limit ?? 20;
 
   const response = await ctx.provider.bedrock.send(new ListCustomModelsCommand({ maxResults: Math.min(limit, 100) }));

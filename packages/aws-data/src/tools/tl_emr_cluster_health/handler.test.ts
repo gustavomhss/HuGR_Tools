@@ -114,4 +114,28 @@ describe("emrClusterHealthHandler", () => {
     // Should have called ListClusters twice
     expect(ctx.provider.emr.send).toHaveBeenCalledTimes(4); // 2 list + 2 describe
   });
+
+  it("accepts cursor input and emits nextCursor when still truncated after page cap", async () => {
+    const ctx = makeCtx();
+    // All 10 pages return a Marker (still more data)
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.emr.send.mockResolvedValueOnce({
+        Clusters: [{ Id: `j-CUR${i}`, Name: `cluster-cur-${i}`, Status: { State: "RUNNING" } }],
+        Marker: "cursor-next",
+      });
+    }
+    // DescribeCluster for each of the 10 clusters
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.emr.send.mockResolvedValueOnce({
+        Cluster: { ReleaseLabel: "emr-7.0.0", NormalizedInstanceHours: 10, AutoTerminate: true, Status: { State: "RUNNING" } },
+      });
+    }
+
+    const result = await emrClusterHealthHandler({ cursor: "cursor-page-1" }, ctx);
+    // 10 ListClusters + 10 DescribeCluster calls
+    expect(ctx.provider.emr.send).toHaveBeenCalledTimes(20);
+    expect(result.pagination?.hasMore).toBe(true);
+    expect(result.pagination?.nextCursor).toBe("cursor-next");
+    expect(result.hints.some(h => h.includes("cursor"))).toBe(true);
+  });
 });

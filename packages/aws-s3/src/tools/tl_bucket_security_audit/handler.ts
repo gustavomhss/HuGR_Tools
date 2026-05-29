@@ -21,7 +21,7 @@ export const bucketSecurityAuditHandler = async (
   params: BucketSecurityAuditParams,
   ctx: ToolContext<S3Provider>,
 ): Promise<ToolResult> => {
-  validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
+  validateRequiredString(params as Record<string, unknown>, "bucket", "Bucket name");
   const bucket = params.bucket;
 
   const [policyRes, aclRes, pabRes, encRes] = await Promise.allSettled([

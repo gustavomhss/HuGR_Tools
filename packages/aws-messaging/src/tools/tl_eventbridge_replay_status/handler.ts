@@ -6,7 +6,7 @@ import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListReplaysCommand } from "@aws-sdk/client-eventbridge";
 
 export const eventbridgeReplayStatusHandler: (params: unknown, ctx: ToolContext<AwsMessagingProvider>) => Promise<ToolResult> = async (rawParams, ctx) => {
-  const params = rawParams as unknown as EventbridgeReplayStatusParams;
+  const params = rawParams;
   const input = params.event_source_arn ? { EventSourceArn: params.event_source_arn } : {};
   const resp = await ctx.provider.eventbridge.send(new ListReplaysCommand(input));
   const replays = resp.Replays ?? [];

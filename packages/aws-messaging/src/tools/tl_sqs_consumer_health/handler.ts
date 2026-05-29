@@ -9,7 +9,7 @@ import { GetQueueAttributesCommand } from "@aws-sdk/client-sqs";
 export const sqsConsumerHealthHandler: (params: unknown, ctx: ToolContext<AwsMessagingProvider>) => Promise<ToolResult> = async (rawParams, ctx) => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "queue_url");
-  const params = rawParams as unknown as SqsConsumerHealthParams;
+  const params = rawParams;
   const resp = await ctx.provider.sqs.send(new GetQueueAttributesCommand({ QueueUrl: params.queue_url, AttributeNames: ["All"] }));
   const a = resp.Attributes ?? {};
   const name = sanitizeForOutput(params.queue_url.split("/").pop() ?? "");

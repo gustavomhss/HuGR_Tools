@@ -48,4 +48,21 @@ describe("snapshotLifecycleAuditHandler", () => {
     expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(10);
     expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
   });
+
+  it("accepts cursor input and emits nextCursor when still truncated", async () => {
+    const ctx = makeCtx();
+    const snap = { SnapshotId: "snap-cur", VolumeId: "vol-002", VolumeSize: 10, State: "completed", Encrypted: true, StartTime: new Date(), Description: "" };
+    // All 10 pages return NextToken so output is still truncated
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.ec2.send.mockResolvedValueOnce({ Snapshots: [snap], NextToken: "cursor-page-2" });
+    }
+
+    const result = await snapshotLifecycleAuditHandler({ cursor: "cursor-page-1" }, ctx);
+    // All 10 pages consumed - cap hit
+    expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(10);
+    // Response should include nextCursor for the next page
+    expect(result.pagination?.hasMore).toBe(true);
+    expect(result.pagination?.nextCursor).toBe("cursor-page-2");
+    expect(result.hints.some(h => h.includes("cursor"))).toBe(true);
+  });
 });

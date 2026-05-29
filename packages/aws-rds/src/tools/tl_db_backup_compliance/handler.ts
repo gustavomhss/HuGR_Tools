@@ -14,7 +14,7 @@ export const dbBackupComplianceHandler = async (
   rawParams: DbBackupComplianceParams,
   ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as DbBackupComplianceParams;
+  const params = rawParams;
   const minRetention = params.min_retention_days ?? 7;
 
   const [rInstances, rSnapshots, rAutoBackups] = await Promise.allSettled([

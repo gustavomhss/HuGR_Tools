@@ -32,7 +32,7 @@ export const bucketPolicyHandler = async (
   params: BucketPolicyParams,
   ctx: ToolContext<S3Provider>,
 ): Promise<ToolResult> => {
-  validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
+  validateRequiredString(params as Record<string, unknown>, "bucket", "Bucket name");
 
   let policyJson: string;
   try {

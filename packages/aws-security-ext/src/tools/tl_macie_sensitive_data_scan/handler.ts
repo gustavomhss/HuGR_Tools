@@ -7,7 +7,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/o
 import { ListClassificationJobsCommand } from "@aws-sdk/client-macie2";
 
 export const macieSensitiveDataScanHandler = async (rawParams: MacieSensitiveDataScanParams, ctx: ToolContext<AwsSecurityExtProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as MacieSensitiveDataScanParams;
+  const params = rawParams;
   const limit = params.limit ?? 20;
 
   // Build filter criteria

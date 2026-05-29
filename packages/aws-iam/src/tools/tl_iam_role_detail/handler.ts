@@ -14,7 +14,7 @@ export const iamRoleDetailHandler = async (
   rawParams: IamRoleDetailParams,
   ctx: ToolContext<IAMProvider>,
 ) => {
-  const params = rawParams as unknown as IamRoleDetailParams;
+  const params = rawParams;
   validateRequiredString(rawParams, "role_name", "role_name");
   const roleName = params.role_name;
 

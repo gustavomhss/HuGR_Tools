@@ -10,7 +10,7 @@ export const dbInstanceListHandler = async (
   rawParams: DbInstanceListParams,
   ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as DbInstanceListParams;
+  const params = rawParams;
 
   // Paginate DescribeDBInstances with hard cap of 10 pages
   const allInstances: DBInstance[] = [];

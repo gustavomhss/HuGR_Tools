@@ -9,7 +9,7 @@ import { DescribeRemediationConfigurationsCommand } from "@aws-sdk/client-config
 export const configRuleRemediationHandler = async (rawParams: ConfigRuleRemediationParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "rule_name");
-  const params = rawParams as unknown as ConfigRuleRemediationParams;
+  const params = rawParams;
 
   const resp = await ctx.provider.config.send(new DescribeRemediationConfigurationsCommand({ ConfigRuleNames: [params.rule_name] }));
   const configs = resp.RemediationConfigurations ?? [];

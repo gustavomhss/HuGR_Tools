@@ -9,7 +9,7 @@ import { DescribeRemediationExecutionStatusCommand } from "@aws-sdk/client-confi
 export const remediationStatusHandler = async (rawParams: RemediationStatusParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "rule_name");
-  const params = rawParams as unknown as RemediationStatusParams;
+  const params = rawParams;
 
   const resp = await ctx.provider.config.send(new DescribeRemediationExecutionStatusCommand({ ConfigRuleName: params.rule_name, Limit: params.limit ?? 25 }));
   const statuses = resp.RemediationExecutionStatuses ?? [];

@@ -56,4 +56,24 @@ describe("dbSnapshotInventoryHandler", () => {
     expect(ctx.provider.rds.send).toHaveBeenCalledTimes(11);
     expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
   });
+
+  it("accepts cursor input and emits nextCursor for the primary DB instance snapshot stream", async () => {
+    const ctx = makeCtx();
+    const snap = { DBSnapshotIdentifier: "snap-cur", DBInstanceIdentifier: "db-cur", Engine: "mysql", Status: "available", SnapshotType: "manual", Encrypted: false, AllocatedStorage: 20, SnapshotCreateTime: new Date("2026-02-01") };
+    // All 10 pages return Marker to trigger truncation
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.rds.send.mockResolvedValueOnce({ DBSnapshots: [snap], Marker: "cursor-next" });
+    }
+    // Cluster snapshots stream (independent)
+    ctx.provider.rds.send.mockResolvedValueOnce({ DBClusterSnapshots: [] });
+
+    const result = await dbSnapshotInventoryHandler({ cursor: "cursor-page-1" }, ctx);
+    // 10 DescribeDBSnapshots pages + 1 DescribeDBClusterSnapshots call
+    expect(ctx.provider.rds.send).toHaveBeenCalledTimes(11);
+    expect(result.pagination?.hasMore).toBe(true);
+    expect(result.pagination?.nextCursor).toBe("cursor-next");
+    expect(result.hints.some(h => h.includes("cursor"))).toBe(true);
+    // Dual-stream limitation documented in hints
+    expect(result.hints.some(h => h.includes("cursor applies to DB instance snapshots only"))).toBe(true);
+  });
 });

@@ -9,7 +9,7 @@ import { DescribeConfigRulesCommand } from "@aws-sdk/client-config-service";
 export const configRuleDetailHandler = async (rawParams: ConfigRuleDetailParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "rule_name");
-  const params = rawParams as unknown as ConfigRuleDetailParams;
+  const params = rawParams;
 
   const resp = await ctx.provider.config.send(new DescribeConfigRulesCommand({ ConfigRuleNames: [params.rule_name] })).catch((err: Error) => {
     if (err.name === "NoSuchConfigRuleException" || err.name === "ResourceNotFoundException") throw noDataError(params.rule_name, "AWS Config rules");

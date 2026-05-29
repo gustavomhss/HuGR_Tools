@@ -7,7 +7,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/o
 import { DescribeBucketsCommand } from "@aws-sdk/client-macie2";
 
 export const macieBucketInventoryHandler = async (rawParams: MacieBucketInventoryParams, ctx: ToolContext<AwsSecurityExtProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as MacieBucketInventoryParams;
+  const params = rawParams;
   const limit = params.limit ?? 50;
   const sortBy = params.sort_by ?? "bucketName";
 

@@ -29,7 +29,7 @@ export const accessKeyRotationCheckHandler = async (
   rawParams: AccessKeyRotationCheckParams,
   ctx: ToolContext<IAMProvider>,
 ) => {
-  const params = rawParams as unknown as AccessKeyRotationCheckParams;
+  const params = rawParams;
   const maxItems = params.limit ?? 50;
   const maxAge = params.max_age_days ?? ACCESS_KEY_MAX_AGE_DAYS;
 

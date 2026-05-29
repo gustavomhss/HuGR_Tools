@@ -12,7 +12,7 @@ export const jobDefinitionInventoryHandler = async (
   ctx: ToolContext<BatchProvider>,
 ): Promise<ToolResult> => {
   const defs: JobDefinition[] = [];
-  let nextToken: string | undefined;
+  let nextToken: string | undefined = params.cursor;
   const MAX_PAGES = 10;
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
@@ -93,9 +93,11 @@ export const jobDefinitionInventoryHandler = async (
     ...(findings.length > 0 ? [`${findings.length} security finding(s) in job definitions`] : []),
   ];
   const hints = truncated
-    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    ? [...baseHints, `Output truncated — ${defs.length} job definitions processed. Pass cursor="${nextToken}" to continue from this point.`]
     : baseHints;
 
-  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  const finalPagination = truncated && nextToken
+    ? { ...pagination, hasMore: true, nextCursor: nextToken }
+    : pagination;
   return { content: trimmed, hints, pagination: finalPagination };
 };

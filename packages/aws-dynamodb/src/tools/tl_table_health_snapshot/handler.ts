@@ -17,7 +17,7 @@ export const tableHealthSnapshotHandler = async (
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "table_name");
-  const params = rawParams as unknown as TableHealthSnapshotParams;
+  const params = rawParams;
 
   const tableName = params.table_name;
 

@@ -9,7 +9,7 @@ import { GetKeyPolicyCommand, DescribeKeyCommand } from "@aws-sdk/client-kms";
 export const kmsKeyPolicyAnalyzerHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "key_id");
-  const params = rawParams as unknown as KmsKeyPolicyAnalyzerParams;
+  const params = rawParams;
 
   const [rKey, rPolicy] = await Promise.allSettled([
     ctx.provider.kms.send(new DescribeKeyCommand({ KeyId: params.key_id })),

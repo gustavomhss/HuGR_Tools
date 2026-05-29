@@ -18,7 +18,7 @@ export const subnetCapacityOverviewHandler = async (
   }
 
   const subnets: Subnet[] = [];
-  let nextToken: string | undefined;
+  let nextToken: string | undefined = params.cursor;
   const MAX_PAGES = 10;
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
@@ -89,8 +89,12 @@ export const subnetCapacityOverviewHandler = async (
     ...(lowCapacity > 0 ? [`WARNING: ${lowCapacity} subnet(s) with fewer than 10 available IPs`] : []),
   ];
   const hints = truncated
-    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    ? [...baseHints, `Output truncated — ${subnets.length} subnets processed. Pass cursor="${nextToken}" to continue from this point.`]
     : baseHints;
 
-  return { content: trimmed, hints };
+  const finalPagination = truncated && nextToken
+    ? { ...pagination, hasMore: true, nextCursor: nextToken }
+    : pagination;
+
+  return { content: trimmed, hints, pagination: finalPagination };
 };

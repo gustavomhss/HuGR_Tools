@@ -13,7 +13,7 @@ export const streamStatusCheckHandler = async (
   rawParams: StreamStatusCheckParams,
   ctx: ToolContext<DynamoDBProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as StreamStatusCheckParams;
+  const params = rawParams;
 
   let tableNames: string[];
   if (params.table_name) {

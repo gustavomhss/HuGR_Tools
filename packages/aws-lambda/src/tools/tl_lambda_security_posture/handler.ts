@@ -23,7 +23,7 @@ export const lambdaSecurityPostureHandler = async (
   rawParams: LambdaSecurityPostureParams,
   ctx: ToolContext<LambdaProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as LambdaSecurityPostureParams;
+  const params = rawParams;
   const maxItems = params.limit ?? 50;
 
   const rFunctions = await ctx.provider.lambda.send(new ListFunctionsCommand({ MaxItems: maxItems }));

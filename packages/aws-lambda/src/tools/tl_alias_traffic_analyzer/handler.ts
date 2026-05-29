@@ -15,7 +15,7 @@ export const aliasTrafficAnalyzerHandler = async (
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "function_name");
-  const params = rawParams as unknown as AliasTrafficAnalyzerParams;
+  const params = rawParams;
 
   const [rAliases, rVersions] = await Promise.allSettled([
     ctx.provider.lambda.send(new ListAliasesCommand({ FunctionName: params.function_name, MaxItems: 50 })),

@@ -9,7 +9,7 @@ export const bucketLoggingHandler = async (
   params: BucketLoggingParams,
   ctx: ToolContext<S3Provider>,
 ): Promise<ToolResult> => {
-  validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
+  validateRequiredString(params as Record<string, unknown>, "bucket", "Bucket name");
 
   const response = await ctx.provider.s3.send(new GetBucketLoggingCommand({ Bucket: params.bucket }));
 

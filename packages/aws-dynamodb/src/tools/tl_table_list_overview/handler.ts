@@ -13,7 +13,7 @@ export const tableListOverviewHandler = async (
   rawParams: TableListOverviewParams,
   ctx: ToolContext<DynamoDBProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as TableListOverviewParams;
+  const params = rawParams;
 
   // Paginate ListTables with hard cap of 10 pages
   const allTableNames: string[] = [];

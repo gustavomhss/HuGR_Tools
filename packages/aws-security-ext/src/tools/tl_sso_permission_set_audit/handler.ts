@@ -7,7 +7,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/o
 import { ListInstancesCommand, ListPermissionSetsCommand, DescribePermissionSetCommand } from "@aws-sdk/client-sso-admin";
 
 export const ssoPermissionSetAuditHandler = async (rawParams: SSOPermissionSetAuditParams, ctx: ToolContext<AwsSecurityExtProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as SSOPermissionSetAuditParams;
+  const params = rawParams;
   const limit = params.limit ?? 50;
 
   // Resolve SSO instance ARN

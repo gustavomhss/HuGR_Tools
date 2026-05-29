@@ -10,7 +10,7 @@ export const resourceComplianceLookupHandler = async (rawParams: ResourceComplia
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "resource_id");
   validateRequiredString(p, "resource_type");
-  const params = rawParams as unknown as ResourceComplianceLookupParams;
+  const params = rawParams;
 
   const resp = await ctx.provider.config.send(new GetComplianceDetailsByResourceCommand({ ResourceId: params.resource_id, ResourceType: params.resource_type }));
   const results = resp.EvaluationResults ?? [];

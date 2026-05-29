@@ -7,7 +7,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/o
 import { ListWebACLsCommand } from "@aws-sdk/client-wafv2";
 
 export const wafAclInventoryHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as WafAclInventoryParams;
+  const params = rawParams;
   const resp = await ctx.provider.waf.send(new ListWebACLsCommand({ Scope: params.scope ?? "REGIONAL", Limit: 100 }));
   const acls = resp.WebACLs ?? [];
   if (acls.length === 0) throw noDataError("Web ACLs", "WAFv2");

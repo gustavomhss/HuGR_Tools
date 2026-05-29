@@ -7,7 +7,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/o
 import { GetDiscoveredResourceCountsCommand, DescribeComplianceByResourceCommand } from "@aws-sdk/client-config-service";
 
 export const configDriftDetectorHandler = async (rawParams: ConfigDriftDetectorParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as ConfigDriftDetectorParams;
+  const params = rawParams;
 
   const resp = await ctx.provider.config.send(new DescribeComplianceByResourceCommand({
     ComplianceTypes: ["NON_COMPLIANT"],

@@ -27,7 +27,7 @@ export const policyOverprivilegeScanHandler = async (
   rawParams: PolicyOverprivilegeScanParams,
   ctx: ToolContext<IAMProvider>,
 ) => {
-  const params = rawParams as unknown as PolicyOverprivilegeScanParams;
+  const params = rawParams;
   const maxItems = params.limit ?? 50;
 
   const policiesResp = await ctx.provider.iam.send(new ListPoliciesCommand({

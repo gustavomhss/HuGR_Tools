@@ -7,7 +7,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/o
 import { ListSecretsCommand } from "@aws-sdk/client-secrets-manager";
 
 export const secretsInventoryHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as SecretsInventoryParams;
+  const params = rawParams;
   const resp = await ctx.provider.secrets.send(new ListSecretsCommand({ MaxResults: params.limit ?? 50 }));
   const secrets = resp.SecretList ?? [];
   if (secrets.length === 0) throw noDataError("secrets", "Secrets Manager");

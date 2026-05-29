@@ -17,7 +17,7 @@ export const iamUserDetailHandler = async (
   rawParams: IamUserDetailParams,
   ctx: ToolContext<IAMProvider>,
 ) => {
-  const params = rawParams as unknown as IamUserDetailParams;
+  const params = rawParams;
   validateRequiredString(rawParams, "user_name", "user_name");
   const userName = params.user_name;
 

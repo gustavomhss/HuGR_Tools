@@ -13,7 +13,7 @@ export const layerDependencyAuditHandler = async (
   rawParams: LayerDependencyAuditParams,
   ctx: ToolContext<LambdaProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as LayerDependencyAuditParams;
+  const params = rawParams;
   const maxItems = params.limit ?? 50;
 
   const cmdInput: Record<string, unknown> = { MaxItems: maxItems };

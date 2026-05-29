@@ -15,7 +15,7 @@ export const functionConfigInspectorHandler = async (
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "function_name");
-  const params = rawParams as unknown as FunctionConfigInspectorParams;
+  const params = rawParams;
 
   const fnName = params.function_name;
   const qualifier = params.qualifier;

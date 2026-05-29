@@ -9,7 +9,7 @@ import { ListFindingsCommand, GetFindingStatisticsCommand } from "@aws-sdk/clien
 const SEVERITY_MAP: Record<string, string> = { low: "Low", medium: "Medium", high: "High" };
 
 export const macieFindingSummaryHandler = async (rawParams: MacieFindingSummaryParams, ctx: ToolContext<AwsSecurityExtProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as MacieFindingSummaryParams;
+  const params = rawParams;
   const sevFilter = SEVERITY_MAP[params.severity ?? "medium"] ?? "Medium";
   const limit = params.limit ?? 25;
 

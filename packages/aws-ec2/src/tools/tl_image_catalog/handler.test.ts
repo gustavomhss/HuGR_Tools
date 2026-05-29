@@ -46,4 +46,19 @@ describe("imageCatalogHandler", () => {
     expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(10);
     expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
   });
+
+  it("accepts cursor input and emits nextCursor when still truncated", async () => {
+    const ctx = makeCtx();
+    const ami = { ImageId: "ami-cur", Name: "cursor-img", State: "available", Architecture: "x86_64", Public: false, CreationDate: "2026-02-01", PlatformDetails: "Linux/UNIX" };
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.ec2.send.mockResolvedValueOnce({ Images: [ami], NextToken: "cursor-next" });
+    }
+
+    const result = await imageCatalogHandler({ cursor: "cursor-page-1" }, ctx);
+    // All 10 pages consumed - cap hit
+    expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(10);
+    expect(result.pagination?.hasMore).toBe(true);
+    expect(result.pagination?.nextCursor).toBe("cursor-next");
+    expect(result.hints.some(h => h.includes("cursor"))).toBe(true);
+  });
 });

@@ -15,7 +15,7 @@ export const kinesisDestinationCheckHandler = async (
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "table_name");
-  const params = rawParams as unknown as KinesisDestinationCheckParams;
+  const params = rawParams;
 
   const [rTable, rKinesis] = await Promise.allSettled([
     ctx.provider.dynamodb.send(new DescribeTableCommand({ TableName: params.table_name })),

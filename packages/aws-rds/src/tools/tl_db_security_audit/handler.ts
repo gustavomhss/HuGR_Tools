@@ -13,7 +13,7 @@ export const dbSecurityAuditHandler = async (
   rawParams: DbSecurityAuditParams,
   ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as DbSecurityAuditParams;
+  const params = rawParams;
 
   const [rInstances, rSubnetGroups] = await Promise.allSettled([
     ctx.provider.rds.send(new DescribeDBInstancesCommand({ MaxRecords: Math.min(params.limit ?? 50, 100) })),

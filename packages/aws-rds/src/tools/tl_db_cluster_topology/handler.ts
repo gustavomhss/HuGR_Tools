@@ -13,7 +13,7 @@ export const dbClusterTopologyHandler = async (
   rawParams: DbClusterTopologyParams,
   ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as DbClusterTopologyParams;
+  const params = rawParams;
 
   const clusterCmd = params.cluster_id
     ? new DescribeDBClustersCommand({ DBClusterIdentifier: params.cluster_id })

@@ -10,7 +10,7 @@ export const dbSubnetGroupsHandler = async (
   rawParams: DbSubnetGroupsParams,
   ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as DbSubnetGroupsParams;
+  const params = rawParams;
 
   const cmd = params.subnet_group_name
     ? new DescribeDBSubnetGroupsCommand({ DBSubnetGroupName: params.subnet_group_name })

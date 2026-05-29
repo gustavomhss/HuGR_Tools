@@ -7,7 +7,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/o
 import { ListGraphsCommand, ListMembersCommand } from "@aws-sdk/client-detective";
 
 export const detectiveGraphInvestigationHandler = async (rawParams: DetectiveGraphInvestigationParams, ctx: ToolContext<AwsSecurityExtProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as DetectiveGraphInvestigationParams;
+  const params = rawParams;
 
   // List all behavior graphs
   const graphsResp = await ctx.provider.detective.send(new ListGraphsCommand({}));

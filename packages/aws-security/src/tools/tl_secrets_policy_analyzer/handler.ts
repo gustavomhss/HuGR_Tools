@@ -9,7 +9,7 @@ import { GetResourcePolicyCommand, DescribeSecretCommand } from "@aws-sdk/client
 export const secretsPolicyAnalyzerHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "secret_id");
-  const params = rawParams as unknown as SecretsPolicyAnalyzerParams;
+  const params = rawParams;
 
   const [rSecret, rPolicy] = await Promise.allSettled([
     ctx.provider.secrets.send(new DescribeSecretCommand({ SecretId: params.secret_id })),

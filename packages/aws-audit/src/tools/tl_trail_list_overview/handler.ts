@@ -7,7 +7,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/o
 import { DescribeTrailsCommand } from "@aws-sdk/client-cloudtrail";
 
 export const trailListOverviewHandler = async (rawParams: TrailListOverviewParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as TrailListOverviewParams;
+  const params = rawParams;
   const includeShadow = params.include_shadow_trails ?? false;
 
   const resp = await ctx.provider.cloudtrail.send(new DescribeTrailsCommand({ includeShadowTrails: includeShadow }));

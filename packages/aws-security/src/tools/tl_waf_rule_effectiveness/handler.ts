@@ -10,7 +10,7 @@ export const wafRuleEffectivenessHandler = async (rawParams, ctx: ToolContext<Aw
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "acl_name");
   validateRequiredString(p, "acl_id");
-  const params = rawParams as unknown as WafRuleEffectivenessParams;
+  const params = rawParams;
 
   const resp = await ctx.provider.waf.send(new GetWebACLCommand({ Name: params.acl_name, Id: params.acl_id, Scope: params.scope ?? "REGIONAL" })).catch((err: Error) => {
     if (err.name === "WAFNonexistentItemException" || err.name === "ResourceNotFoundException") throw noDataError(params.acl_name, "WAF Web ACLs");

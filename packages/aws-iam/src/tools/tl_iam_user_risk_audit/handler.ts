@@ -21,7 +21,7 @@ export const iamUserRiskAuditHandler = async (
   rawParams: IamUserRiskAuditParams,
   ctx: ToolContext<IAMProvider>,
 ) => {
-  const params = rawParams as unknown as IamUserRiskAuditParams;
+  const params = rawParams;
   const maxItems = params.limit ?? 50;
 
   const usersResp = await ctx.provider.iam.send(new ListUsersCommand({ MaxItems: maxItems }));

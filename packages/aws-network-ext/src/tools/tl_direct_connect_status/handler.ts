@@ -13,7 +13,7 @@ export const directConnectStatusHandler = async (
   rawParams: DirectConnectStatusParams,
   ctx: ToolContext<AwsNetworkExtProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as DirectConnectStatusParams;
+  const params = rawParams;
 
   const connInput = params.connection_id
     ? { connectionId: params.connection_id }

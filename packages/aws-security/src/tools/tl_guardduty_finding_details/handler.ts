@@ -9,7 +9,7 @@ import { ListFindingsCommand, GetFindingsCommand } from "@aws-sdk/client-guarddu
 export const guarddutyFindingDetailsHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "detector_id");
-  const params = rawParams as unknown as GuardDutyFindingDetailsParams;
+  const params = rawParams;
 
   const minSev = params.severity === "low" ? 1 : params.severity === "high" ? 7 : 4;
   const listResp = await ctx.provider.guardduty.send(new ListFindingsCommand({

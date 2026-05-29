@@ -14,7 +14,7 @@ export const ttlConfigurationAuditHandler = async (
   rawParams: TtlConfigurationAuditParams,
   ctx: ToolContext<DynamoDBProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as TtlConfigurationAuditParams;
+  const params = rawParams;
 
   let tableNames: string[];
   if (params.table_name) {

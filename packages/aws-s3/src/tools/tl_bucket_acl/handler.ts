@@ -15,7 +15,7 @@ export const bucketAclHandler = async (
   params: BucketAclParams,
   ctx: ToolContext<S3Provider>,
 ): Promise<ToolResult> => {
-  validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
+  validateRequiredString(params as Record<string, unknown>, "bucket", "Bucket name");
 
   const response = await ctx.provider.s3.send(new GetBucketAclCommand({ Bucket: params.bucket }));
 

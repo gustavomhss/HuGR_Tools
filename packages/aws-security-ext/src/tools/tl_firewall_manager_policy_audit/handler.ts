@@ -7,7 +7,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/o
 import { ListPoliciesCommand, GetPolicyCommand, ListComplianceStatusCommand } from "@aws-sdk/client-fms";
 
 export const firewallManagerPolicyAuditHandler = async (rawParams: FirewallManagerPolicyAuditParams, ctx: ToolContext<AwsSecurityExtProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as FirewallManagerPolicyAuditParams;
+  const params = rawParams;
   const limit = params.limit ?? 25;
 
   // List all FMS policies

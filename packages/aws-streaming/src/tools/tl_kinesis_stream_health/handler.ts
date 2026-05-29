@@ -14,7 +14,7 @@ export const kinesisStreamHealthHandler = async (
   rawParams: KinesisStreamHealthParams,
   ctx: ToolContext<AwsStreamingProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as KinesisStreamHealthParams;
+  const params = rawParams;
 
   if (params.stream_name) {
     // Single stream detailed health

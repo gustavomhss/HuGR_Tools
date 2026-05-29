@@ -13,7 +13,7 @@ export const functionListOverviewHandler = async (
   rawParams: FunctionListOverviewParams,
   ctx: ToolContext<LambdaProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as FunctionListOverviewParams;
+  const params = rawParams;
 
   // Paginate ListFunctions with hard cap of 10 pages
   const allFunctions: FunctionConfiguration[] = [];

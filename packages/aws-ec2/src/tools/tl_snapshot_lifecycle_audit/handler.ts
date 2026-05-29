@@ -18,7 +18,7 @@ export const snapshotLifecycleAuditHandler = async (
   }
 
   const snapshots: Snapshot[] = [];
-  let nextToken: string | undefined;
+  let nextToken: string | undefined = params.cursor;
   const MAX_PAGES = 10;
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
@@ -89,8 +89,12 @@ export const snapshotLifecycleAuditHandler = async (
     ...(oldCount > 0 ? [`${oldCount} snapshot(s) older than 90 days — review retention policy`] : []),
   ];
   const hints = truncated
-    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 1000} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    ? [...baseHints, `Output truncated — ${snapshots.length} snapshots processed. Pass cursor="${nextToken}" to continue from this point.`]
     : baseHints;
 
-  return { content: trimmed, hints };
+  const finalPagination = truncated && nextToken
+    ? { ...pagination, hasMore: true, nextCursor: nextToken }
+    : pagination;
+
+  return { content: trimmed, hints, pagination: finalPagination };
 };

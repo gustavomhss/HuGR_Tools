@@ -13,7 +13,7 @@ export const mqBrokerHealthHandler = async (
   rawParams: MqBrokerHealthParams,
   ctx: ToolContext<AwsStreamingProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as MqBrokerHealthParams;
+  const params = rawParams;
 
   if (params.broker_id) {
     // Detailed single broker health

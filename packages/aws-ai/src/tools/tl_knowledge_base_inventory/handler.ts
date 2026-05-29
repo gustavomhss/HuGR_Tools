@@ -7,7 +7,7 @@ import { noDataError } from "../../formatter/errors.js";
 import { ListKnowledgeBasesCommand } from "@aws-sdk/client-bedrock-agent";
 
 export const knowledgeBaseInventoryHandler = async (rawParams: KnowledgeBaseInventoryParams, ctx: ToolContext<AwsAiProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as KnowledgeBaseInventoryParams;
+  const params = rawParams;
   const limit = params.limit ?? 20;
 
   const response = await ctx.provider.bedrockAgent.send(new ListKnowledgeBasesCommand({ maxResults: Math.min(limit, 100) }));

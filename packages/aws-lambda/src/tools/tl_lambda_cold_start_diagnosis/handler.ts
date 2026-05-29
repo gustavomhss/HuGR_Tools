@@ -13,7 +13,7 @@ export const lambdaColdStartDiagnosisHandler = async (
   rawParams: LambdaColdStartDiagnosisParams,
   ctx: ToolContext<LambdaProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as LambdaColdStartDiagnosisParams;
+  const params = rawParams;
   const maxItems = params.limit ?? 50;
 
   const [rFunctions, rAccount] = await Promise.allSettled([

@@ -10,7 +10,7 @@ export const detectiveFindingGroupsHandler = async (rawParams: DetectiveFindingG
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "graph_arn");
   validateRequiredString(p, "entity_arn");
-  const params = rawParams as unknown as DetectiveFindingGroupsParams;
+  const params = rawParams;
   const limit = params.limit ?? 30;
 
   const resp = await ctx.provider.detective.send(new ListIndicatorsCommand({

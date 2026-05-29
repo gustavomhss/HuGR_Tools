@@ -13,7 +13,7 @@ export const capacityUtilizationAuditHandler = async (
   rawParams: CapacityUtilizationAuditParams,
   ctx: ToolContext<DynamoDBProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as CapacityUtilizationAuditParams;
+  const params = rawParams;
 
   let tableNames: string[];
   if (params.table_name) {

@@ -10,7 +10,7 @@ export const dbEventLogHandler = async (
   rawParams: DbEventLogParams,
   ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as DbEventLogParams;
+  const params = rawParams;
   const duration = params.duration_minutes ?? 1440;
 
   const response = await ctx.provider.rds.send(new DescribeEventsCommand({

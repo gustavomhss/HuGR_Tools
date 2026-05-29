@@ -16,7 +16,7 @@ export const layerVersionInventoryHandler = async (
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "layer_name");
-  const params = rawParams as unknown as LayerVersionInventoryParams;
+  const params = rawParams;
 
   const response = await ctx.provider.lambda.send(new ListLayerVersionsCommand({
     LayerName: params.layer_name,

@@ -17,7 +17,7 @@ export const mskTopicConfigHandler = async (
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "cluster_arn");
-  const params = rawParams as unknown as MskTopicConfigParams;
+  const params = rawParams;
 
   // Get cluster info to find the configuration ARN
   const clusterResp = await ctx.provider.kafka.send(

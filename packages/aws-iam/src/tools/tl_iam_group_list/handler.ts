@@ -10,7 +10,7 @@ export const iamGroupListHandler = async (
   rawParams: IamGroupListParams,
   ctx: ToolContext<IAMProvider>,
 ) => {
-  const params = rawParams as unknown as IamGroupListParams;
+  const params = rawParams;
 
   const groups: Group[] = [];
   let marker: string | undefined = params.cursor;

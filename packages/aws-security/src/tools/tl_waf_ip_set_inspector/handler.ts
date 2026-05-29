@@ -7,7 +7,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/o
 import { ListIPSetsCommand } from "@aws-sdk/client-wafv2";
 
 export const wafIpSetInspectorHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as WafIpSetInspectorParams;
+  const params = rawParams;
   const resp = await ctx.provider.waf.send(new ListIPSetsCommand({ Scope: params.scope ?? "REGIONAL", Limit: 100 }));
   const ipSets = resp.IPSets ?? [];
   if (ipSets.length === 0) throw noDataError("IP sets", "WAFv2");

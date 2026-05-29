@@ -58,4 +58,19 @@ describe("jobDefinitionInventoryHandler", () => {
     expect(ctx.provider.batch.send).toHaveBeenCalledTimes(10);
     expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
   });
+
+  it("accepts cursor input and emits nextCursor when still truncated", async () => {
+    const ctx = makeCtx();
+    const def = { jobDefinitionName: "def-cur", revision: 2, type: "container", status: "ACTIVE", containerProperties: { image: "app:latest", vcpus: 1, memory: 2048 }, platformCapabilities: ["FARGATE"] };
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.batch.send.mockResolvedValueOnce({ jobDefinitions: [def], nextToken: "cursor-next" });
+    }
+
+    const result = await jobDefinitionInventoryHandler({ cursor: "cursor-page-1" }, ctx);
+    // All 10 pages consumed - cap hit
+    expect(ctx.provider.batch.send).toHaveBeenCalledTimes(10);
+    expect(result.pagination?.hasMore).toBe(true);
+    expect(result.pagination?.nextCursor).toBe("cursor-next");
+    expect(result.hints.some(h => h.includes("cursor"))).toBe(true);
+  });
 });

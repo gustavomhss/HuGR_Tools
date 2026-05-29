@@ -12,7 +12,7 @@ export const dbLogFilesHandler = async (
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "db_instance_id");
-  const params = rawParams as unknown as DbLogFilesParams;
+  const params = rawParams;
 
   const response = await ctx.provider.rds.send(new DescribeDBLogFilesCommand({
     DBInstanceIdentifier: params.db_instance_id,

@@ -17,7 +17,7 @@ export const dbInstanceHealthHandler = async (
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "db_instance_id");
-  const params = rawParams as unknown as DbInstanceHealthParams;
+  const params = rawParams;
   const dbId = params.db_instance_id;
 
   const [rInstance, rMaint, rEvents, rBackups] = await Promise.allSettled([

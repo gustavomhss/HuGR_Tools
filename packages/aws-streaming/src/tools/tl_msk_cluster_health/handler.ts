@@ -13,7 +13,7 @@ export const mskClusterHealthHandler = async (
   rawParams: MskClusterHealthParams,
   ctx: ToolContext<AwsStreamingProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as MskClusterHealthParams;
+  const params = rawParams;
 
   if (params.cluster_arn) {
     // Single cluster detailed health
