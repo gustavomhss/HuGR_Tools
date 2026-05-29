@@ -243,6 +243,34 @@ function validateToml(filePath: string): ValidationResult {
     }
   }
 
+  // ---- env blocks: dev / staging / prod must be present ----
+  const requiredEnvs = ["env.dev", "env.staging", "env.prod"];
+  for (const envKey of requiredEnvs) {
+    if (!sections.includes(envKey)) {
+      result.errors.push(`Missing required [${envKey}] block (needed for deploy.yml -e flag)`);
+    } else {
+      // Validate the name inside the env block follows hugr-<base>-<env> pattern
+      const envNameKey = `${envKey}.name`;
+      const envName = data[envNameKey];
+      const suffix = envKey.replace("env.", ""); // "dev" | "staging" | "prod"
+      if (!envName || typeof envName !== "string") {
+        result.errors.push(`[${envKey}] is missing a name field`);
+      } else {
+        if (result.name && envName !== `${result.name}-${suffix}`) {
+          result.errors.push(
+            `[${envKey}] name must be "${result.name}-${suffix}": got "${envName}"`
+          );
+        }
+        if (envName.length > 63) {
+          result.errors.push(`[${envKey}] name must be ≤63 chars: "${envName}" is ${envName.length}`);
+        }
+        if (!NAME_RE.test(envName)) {
+          result.errors.push(`[${envKey}] name must be lowercase alphanumeric+dash: "${envName}"`);
+        }
+      }
+    }
+  }
+
   // ---- Durable objects referencing non-existent classes (heuristic) ----
   if (sections.includes("durable_objects") || arrayTables.includes("durable_objects.bindings")) {
     result.warnings.push("Contains [durable_objects] — verify class bindings are correct");

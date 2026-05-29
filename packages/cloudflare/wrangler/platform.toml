@@ -5,3 +5,12 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 # CLOUDFLARE_API_TOKEN set via wrangler secret or .dev.vars
+
+[env.dev]
+name = "hugr-cf-platform-dev"
+
+[env.staging]
+name = "hugr-cf-platform-staging"
+
+[env.prod]
+name = "hugr-cf-platform-prod"
