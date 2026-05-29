@@ -132,6 +132,10 @@ export const accessKeyRotationCheckHandler = async (
     "Use tl_iam_user_risk_audit for a broader risk view",
     ...(overdue > 0 ? [`HIGH: ${overdue} key(s) exceed ${maxAge}-day rotation policy`] : []),
     ...(unused > 0 ? [`MEDIUM: ${unused} key(s) appear unused — consider deletion`] : []),
+    ...(toCheck.length < users.length
+      ? [`Output truncated — checked ${toCheck.length} of ${users.length} users (${Math.round((1 - toCheck.length / users.length) * 100)}% omitted); lower limit or paginate to see remaining users`]
+      : []),
+    ...(trimmed !== content ? ["Token budget enforced — response was trimmed; refine filters or reduce limit to see full output"] : []),
   ];
 
   return { content: trimmed, hints, pagination };

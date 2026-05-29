@@ -6,7 +6,7 @@ import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListKeysCommand, DescribeKeyCommand } from "@aws-sdk/client-kms";
 
-export const kmsKeyInventoryHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
+export const kmsKeyInventoryHandler = async (rawParams: KmsKeyInventoryParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as KmsKeyInventoryParams;
   const resp = await ctx.provider.kms.send(new ListKeysCommand({ Limit: params.limit ?? 50 }));
   const keys = resp.Keys ?? [];
