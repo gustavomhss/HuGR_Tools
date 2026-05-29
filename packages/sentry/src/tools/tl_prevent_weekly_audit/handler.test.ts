@@ -73,15 +73,18 @@ describe("preventWeeklyAuditHandler", () => {
     }
   });
 
-  it("returns unavailable result when organization is not found", async () => {
+  it("throws no_data ToolExecutionError when organization is not found", async () => {
+    // Post W7-SAAS-GUARDS: Sentry adapter parses { detail } and throws a
+    // friendly ToolExecutionError("no_data") instead of returning a degraded
+    // result. The kernel wraps the throw into a clean ToolResult with
+    // isError:true at dispatch time (see tools/call flow in mcp/server.ts).
     globalThis.fetch = vi.fn(async () => {
       return new Response(JSON.stringify({ detail: "The requested resource does not exist" }), { status: 404 });
     }) as unknown as typeof fetch;
 
-    const result = await preventWeeklyAuditHandler({ organization_slug: "nonexistent-org", sla_threshold_days: 7 }, makeCtx());
-    expect(typeof result.content).toBe("string");
-    expect(result.content).toContain("NOT AVAILABLE");
-    expect(result.content).toContain("nonexistent-org");
+    await expect(
+      preventWeeklyAuditHandler({ organization_slug: "nonexistent-org", sla_threshold_days: 7 }, makeCtx()),
+    ).rejects.toThrow(ToolExecutionError);
   });
 
   it("degrades gracefully when sync status unavailable for one owner", async () => {
