@@ -78,4 +78,75 @@ describe("kernel isError flag", () => {
     expect(body.result.isError).toBe(true);
     expect(body.result.content[0]?.text).toContain("Error");
   });
+
+  // Case 3: Handler returns hints → response includes hints array
+  it("tools/call returns hints when handler provides them", async () => {
+    const hintTool: ToolModule = {
+      name: "hint_op",
+      description: "Returns hints",
+      schema: z.object({}),
+      handler: async () => ({
+        content: "done with hints",
+        hints: ["Try increasing the limit", "Use a filter for better results"],
+      }),
+    };
+    const server = createServer(makeConfig([hintTool]));
+
+    const res = await server.handleRequest(makeRequest("hint_op"), {});
+    expect(res.status).toBe(200);
+    const body = await res.json() as { result: { isError: boolean; hints: string[]; content: Array<{ text: string }> } };
+    expect(body.result.isError).toBe(false);
+    expect(body.result.hints).toEqual(["Try increasing the limit", "Use a filter for better results"]);
+  });
+
+  // Case 4: Handler returns pagination → response includes pagination metadata
+  it("tools/call returns pagination metadata when handler provides it", async () => {
+    const pagedTool: ToolModule = {
+      name: "paged_op",
+      description: "Returns paginated results",
+      schema: z.object({}),
+      handler: async () => ({
+        content: "page 1 results",
+        pagination: {
+          totalItems: 100,
+          shownItems: 10,
+          offset: 0,
+          nextCursor: "cursor-abc",
+          hasMore: true,
+        },
+      }),
+    };
+    const server = createServer(makeConfig([pagedTool]));
+
+    const res = await server.handleRequest(makeRequest("paged_op"), {});
+    expect(res.status).toBe(200);
+    const body = await res.json() as {
+      result: {
+        isError: boolean;
+        pagination: { totalItems: number; shownItems: number; nextCursor: string; hasMore: boolean };
+        content: Array<{ text: string }>;
+      };
+    };
+    expect(body.result.isError).toBe(false);
+    expect(body.result.pagination.totalItems).toBe(100);
+    expect(body.result.pagination.nextCursor).toBe("cursor-abc");
+    expect(body.result.pagination.hasMore).toBe(true);
+  });
+
+  // Case 5: Handler returns empty hints array → hints field omitted from response
+  it("tools/call omits hints when empty array", async () => {
+    const noHintTool: ToolModule = {
+      name: "nohint_op",
+      description: "Returns empty hints",
+      schema: z.object({}),
+      handler: async () => ({ content: "done", hints: [] }),
+    };
+    const server = createServer(makeConfig([noHintTool]));
+
+    const res = await server.handleRequest(makeRequest("nohint_op"), {});
+    expect(res.status).toBe(200);
+    const body = await res.json() as { result: Record<string, unknown> };
+    expect(body.result.isError).toBe(false);
+    expect("hints" in body.result).toBe(false); // must NOT include empty hints: []
+  });
 });
