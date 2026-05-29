@@ -24,7 +24,7 @@ export interface AwsCacheProvider {
 }
 
 function buildBaseConfig(config?: AwsClientConfig) {
-  const region = config?.region ?? process.env.AWS_REGION ?? AWS_DEFAULT_REGION;
+  const region = config?.region ?? AWS_DEFAULT_REGION;
   const credentials = config?.accessKeyId
     ? {
         accessKeyId: config.accessKeyId,
