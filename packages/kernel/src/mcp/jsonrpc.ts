@@ -28,13 +28,20 @@ export function errorStatusCode(toolError: ToolError): number {
     case "auth_missing":
     case "auth_invalid":
     case "auth_failed":
+    case "auth_expired":
       return 401;
     case "forbidden":
     case "tier_restricted":
       return 403;
     case "rate_limited":
       return 429;
-    default:
+    case "invalid_params":
       return 400;
+    case "not_found":
+    case "no_data":
+    case "zone_not_found":
+      return 404;
+    default:
+      return 500;
   }
 }
