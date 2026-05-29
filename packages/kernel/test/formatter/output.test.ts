@@ -31,6 +31,26 @@ describe("formatCSV", () => {
     expect(result).toContain("42");
     expect(result).toContain("true");
   });
+
+  it("formatCSV emits explicit headers when supplied", () => {
+    const result = formatCSV(
+      [{ name: "Alice", age: "30", ignored: "x" }],
+      ["name", "age"],
+    );
+    expect(result).toBe("name,age\nAlice,30");
+  });
+
+  it("formatCSV projects rows onto supplied headers (omits unspecified keys)", () => {
+    const result = formatCSV(
+      [
+        { a: "1", b: "2", c: "99" },
+        { a: "3", b: "4", c: "88" },
+      ],
+      ["a", "b"],
+    );
+    // "c" column must not appear
+    expect(result).toBe("a,b\n1,2\n3,4");
+  });
 });
 
 describe("enforceTokenBudget", () => {

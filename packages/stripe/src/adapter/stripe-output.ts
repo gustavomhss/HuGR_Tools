@@ -74,8 +74,8 @@ export function enforceTokenBudget(
       content,
       truncated: false,
       pagination:
-        totalItems > shownItems
-          ? { offset, limit: shownItems, total: totalItems, hasMore: true }
+        offset + shownItems < totalItems
+          ? { offset, shownItems, totalItems, hasMore: true }
           : undefined,
     };
   }
@@ -101,8 +101,8 @@ export function enforceTokenBudget(
     truncated: true,
     pagination: {
       offset,
-      limit: shownItems,
-      total: totalItems,
+      shownItems,
+      totalItems,
       hasMore: offset + shownItems < totalItems,
     },
   };
