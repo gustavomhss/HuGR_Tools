@@ -134,13 +134,23 @@ export async function callBridgedTool(opts: CallBridgedToolOpts): Promise<Bridge
       if ("error" in b && b["error"] !== undefined) throw new BridgeError("remote_error", `JSON-RPC error: ${JSON.stringify(b["error"])}`, { jsonRpcError: b["error"] as Record<string, unknown> });
 
       const result = b["result"] as Record<string, unknown> | undefined;
-      const text = (result?.["content"] as Array<Record<string, unknown>> | undefined)?.[0]?.["text"];
-      if (typeof text !== "string") throw new BridgeError("invalid_response", "Missing result.content[0].text string", { result });
+      if (!result || !Array.isArray(result["content"]) || typeof (result["content"] as Array<Record<string, unknown>>)[0]?.["text"] !== "string") {
+        throw new BridgeError("invalid_response", "Worker response missing result.content[0].text.", { body: b });
+      }
+      const content = result["content"] as Array<Record<string, unknown>>;
+      const text = content[0]["text"] as string;
+      if (result["isError"] === true) {
+        throw new BridgeError("remote_error", "Tool handler returned a degraded error result.", {
+          isError: true,
+          content: text,
+          hints: result["hints"] as string[] | undefined,
+        });
+      }
 
       // 9. Map to BridgedToolResult
       const out: BridgedToolResult = { content: text };
-      const hints = result?.["hints"] as string[] | undefined;
-      const pagination = result?.["pagination"] as BridgedToolResult["pagination"] | undefined;
+      const hints = result["hints"] as string[] | undefined;
+      const pagination = result["pagination"] as BridgedToolResult["pagination"] | undefined;
       if (hints !== undefined) out.hints = hints;
       if (pagination !== undefined) out.pagination = pagination;
       return out;

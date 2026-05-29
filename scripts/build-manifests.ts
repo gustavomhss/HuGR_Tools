@@ -40,7 +40,16 @@ function deriveGitCommit(): string {
     console.warn("[build:manifests] WARNING: could not derive git commit SHA; using 'unknown'.");
     return "unknown";
   }
-  return r.stdout.trim();
+  const sha = r.stdout.trim();
+  try {
+    const dirty = spawnSync("git", ["status", "--porcelain"], { cwd: ROOT, encoding: "utf8" });
+    if (dirty.status === 0 && dirty.stdout.trim().length > 0) {
+      return `${sha}-dirty`;
+    }
+  } catch {
+    // Non-fatal: if we can't determine dirty state, omit the flag.
+  }
+  return sha;
 }
 
 // scope mapping — deterministic rule from the scope-mapping rule §4.

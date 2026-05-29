@@ -180,3 +180,38 @@ describe("invalid_response", () => {
     await expectCode(baseOpts(mockFetch(makeManifest(), { status: 200, body: { jsonrpc: "2.0", id: "x", result: {} } })), "invalid_response");
   });
 });
+
+// ---------------------------------------------------------------------------
+// 9. remote_error from isError:true
+// ---------------------------------------------------------------------------
+describe("isError propagation", () => {
+  it("throws BridgeError('remote_error') when result.isError is true", async () => {
+    const body = { jsonrpc: "2.0", id: "x", result: { content: [{ type: "text", text: "Error: upstream unavailable" }], isError: true } };
+    try {
+      await callBridgedTool(baseOpts(mockFetch(makeManifest(), { status: 200, body })));
+      expect.fail("should throw");
+    } catch (err) {
+      expect(err).toBeInstanceOf(BridgeError);
+      const be = err as BridgeError;
+      expect(be.code).toBe("remote_error");
+      expect(be.details?.["isError"]).toBe(true);
+      expect(be.details?.["content"]).toBe("Error: upstream unavailable");
+    }
+  });
+
+  it("returns BridgedToolResult with hints and pagination when isError is false", async () => {
+    const body = {
+      jsonrpc: "2.0", id: "x",
+      result: {
+        content: [{ type: "text", text: "all good" }],
+        isError: false,
+        hints: ["check zone health"],
+        pagination: { hasMore: false, totalItems: 1 },
+      },
+    };
+    const result = await callBridgedTool(baseOpts(mockFetch(makeManifest(), { status: 200, body })));
+    expect(result.content).toBe("all good");
+    expect(result.hints).toEqual(["check zone health"]);
+    expect(result.pagination?.totalItems).toBe(1);
+  });
+});
