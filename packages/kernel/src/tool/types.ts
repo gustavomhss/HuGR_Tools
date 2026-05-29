@@ -42,5 +42,12 @@ export interface ToolModule<TInput = Record<string, unknown>, TProvider = unknow
   schema: ZodType<TInput>;
   tags?: string[];
   premium?: boolean;
+  /**
+   * Scopes required for Maestro to expose this tool to a caller.
+   * Populated at manifest-build time by the deterministic mapping rule;
+   * source tool files (index.ts) do NOT set this field.
+   * Shape: ["hugr:toolkits:read", "hugr:toolkits:provider:<name>", ...]
+   */
+  required_scope?: string[];
   handler: (input: TInput, ctx: ToolContext<TProvider>) => Promise<ToolResult>;
 }

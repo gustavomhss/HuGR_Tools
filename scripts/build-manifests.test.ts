@@ -92,4 +92,90 @@ describe("build-manifests", () => {
       expect(s).not.toHaveProperty("$schema");
     }
   });
+
+  // required_scope assertions
+  it("every tool has required_scope starting with hugr:toolkits:read", () => {
+    for (const pkg of PKGS) {
+      const tools = readManifest(pkg)!.tools as Array<Record<string, unknown>>;
+      for (const t of tools) {
+        const scopes = t.required_scope as string[];
+        expect(scopes, `${pkg}/${t.name} missing required_scope`).toBeDefined();
+        expect(scopes[0], `${pkg}/${t.name} first scope not read`).toBe("hugr:toolkits:read");
+      }
+    }
+  });
+
+  it("cloudflare premium tool has all 3 required scopes", () => {
+    const tools = readManifest("cloudflare")!.tools as Array<Record<string, unknown>>;
+    const premiumTool = tools.find(t => t.premium === true);
+    expect(premiumTool, "no premium tool found in cloudflare").toBeDefined();
+    const scopes = premiumTool!.required_scope as string[];
+    expect(scopes).toContain("hugr:toolkits:read");
+    expect(scopes).toContain("hugr:toolkits:provider:cloudflare");
+    expect(scopes).toContain("hugr:toolkits:premium");
+  });
+
+  it("cloudflare free tool has only 2 scopes (no premium)", () => {
+    const tools = readManifest("cloudflare")!.tools as Array<Record<string, unknown>>;
+    const freeTool = tools.find(t => t.premium === false);
+    expect(freeTool).toBeDefined();
+    const scopes = freeTool!.required_scope as string[];
+    expect(scopes).toHaveLength(2);
+    expect(scopes).not.toContain("hugr:toolkits:premium");
+    expect(scopes).toContain("hugr:toolkits:provider:cloudflare");
+  });
+
+  it("apm (datadog family) tools get hugr:toolkits:provider:datadog scope", () => {
+    const tools = readManifest("apm")!.tools as Array<Record<string, unknown>>;
+    for (const t of tools) {
+      expect((t.required_scope as string[]), `apm tool ${t.name} missing datadog scope`)
+        .toContain("hugr:toolkits:provider:datadog");
+    }
+  });
+
+  it("stripe tools get hugr:toolkits:provider:stripe scope", () => {
+    const tools = readManifest("stripe")!.tools as Array<Record<string, unknown>>;
+    for (const t of tools) {
+      expect((t.required_scope as string[]), `stripe tool ${t.name} missing stripe scope`)
+        .toContain("hugr:toolkits:provider:stripe");
+    }
+  });
+
+  it("aws-s3 tools get hugr:toolkits:provider:aws scope (monolithic)", () => {
+    const tools = readManifest("aws-s3")!.tools as Array<Record<string, unknown>>;
+    for (const t of tools) {
+      expect((t.required_scope as string[]), `aws-s3 tool ${t.name} missing aws scope`)
+        .toContain("hugr:toolkits:provider:aws");
+    }
+  });
+
+  it("required_scope arrays are deterministic (stable on second run)", () => {
+    const before = (readManifest("cloudflare")!.tools as Array<Record<string, unknown>>)
+      .map(t => (t.required_scope as string[]).join(","));
+    execFileSync(TSX, [SCRIPT], { cwd: ROOT, stdio: "pipe", encoding: "utf8" });
+    const after = (readManifest("cloudflare")!.tools as Array<Record<string, unknown>>)
+      .map(t => (t.required_scope as string[]).join(","));
+    expect(before).toEqual(after);
+  }, 120_000);
+
+  // provenance assertions
+  it("every manifest has a provenance field with repo and commit", () => {
+    for (const pkg of PKGS) {
+      const m = readManifest(pkg)! as Record<string, unknown>;
+      const prov = m.provenance as Record<string, string>;
+      expect(prov, `${pkg} missing provenance`).toBeDefined();
+      expect(prov.repo, `${pkg} provenance.repo missing`).toBe("hugr-toolkits");
+      expect(typeof prov.commit, `${pkg} provenance.commit not a string`).toBe("string");
+      expect(prov.commit.length, `${pkg} provenance.commit empty`).toBeGreaterThan(0);
+    }
+  });
+
+  it("all manifests share the same commit SHA (derived once)", () => {
+    const commits = PKGS.map(pkg => {
+      const m = readManifest(pkg)! as Record<string, unknown>;
+      return (m.provenance as Record<string, string>).commit;
+    });
+    const unique = new Set(commits);
+    expect(unique.size).toBe(1);
+  });
 });
