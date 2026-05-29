@@ -9,8 +9,8 @@ import type {
   EnrichedRedirect,
   AuditSummary,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { isVercelFeatureError, featureNotAvailableResult } from "../../formatter/errors.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/vercel-output.js";
+import { isVercelFeatureError, featureNotAvailableResult } from "../../adapter/vercel-errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 

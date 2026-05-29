@@ -10,9 +10,9 @@ import type {
   AnalyzedDomain,
   PortfolioSummary,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
-import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError, sanitizeForError } from "../../formatter/errors.js";
+import { formatCSV } from "../../adapter/cloudflare-output.js";
+import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/cloudflare-output.js";
+import { noDataError, sanitizeForError } from "../../adapter/cloudflare-errors.js";
 
 void DomainPortfolioAuditInput; // imported for module consistency
 

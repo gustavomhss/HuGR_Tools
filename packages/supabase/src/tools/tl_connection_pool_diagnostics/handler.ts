@@ -9,8 +9,8 @@ import type {
   PoolerConfig,
   RootCauseClassification,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../adapter/supabase-output.js";
+import { noDataError } from "../../adapter/supabase-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

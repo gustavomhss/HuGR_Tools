@@ -23,7 +23,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import * as fc from "fast-check";
 import { VercelClient } from "../../adapter/client.js";
 import type { ToolContext } from "@hugr/kernel/tool";
-import { ToolExecutionError } from "../../formatter/errors.js";
+import { ToolExecutionError } from "../../adapter/vercel-errors.js";
 
 // ─── Handler imports (all 40 tools) ──────────────────────────────
 

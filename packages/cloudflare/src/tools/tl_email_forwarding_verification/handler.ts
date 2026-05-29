@@ -2,8 +2,8 @@ import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { CloudflareClient } from "../../adapter/client";
 import { EmailForwardingVerificationInput } from "./schema.js";
 import type { EmailForwardingVerificationParams } from "./types.js";
-import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/cloudflare-output.js";
+import { noDataError } from "../../adapter/cloudflare-errors.js";
 import {
   fetchZone,
   fetchEmailRouting,

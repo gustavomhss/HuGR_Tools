@@ -9,9 +9,9 @@ import type {
   IncidentSummary,
   ServiceImpactEntry,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
-import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError, validateRequiredString } from "../../formatter/errors.js";
+import { formatCSV } from "../../adapter/pagerduty-output.js";
+import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/pagerduty-output.js";
+import { noDataError, validateRequiredString } from "../../adapter/pagerduty-errors.js";
 
 // ─── Internal types ───────────────────────────────────────────────
 

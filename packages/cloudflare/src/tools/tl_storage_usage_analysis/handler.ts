@@ -1,7 +1,7 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { CloudflareClient } from "../../adapter/client";
 import type { StorageUsageAnalysisParams } from "./types.js";
-import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/cloudflare-output.js";
 import {
   fetchStorageUsage,
   fetchVideoList,

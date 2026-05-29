@@ -9,7 +9,7 @@ import type {
   R2InventoryItem,
   ValidationResult,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
+import { formatCSV } from "../../adapter/cloudflare-output.js";
 
 // ─── Simple YAML-like formatter ───────────────────────────────────
 

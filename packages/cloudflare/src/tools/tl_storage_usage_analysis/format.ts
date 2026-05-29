@@ -4,7 +4,7 @@ import type {
   CategoryTotals,
   SortedInventoryRow,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
+import { formatCSV } from "../../adapter/cloudflare-output.js";
 
 export interface FinalReport {
   storageSummaryGB: number;

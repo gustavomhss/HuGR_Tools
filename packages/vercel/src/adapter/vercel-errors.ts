@@ -1,20 +1,49 @@
-// Pedagogic error handler for Vercel
+// Vercel-specific error handling.
 // INVARIANT: never exposes stack trace, internal paths, or API tokens (INV-S005)
+//
+// Generic error primitives (ToolExecutionError, sanitizeForError) are consumed
+// from @hugr/kernel/formatter.  This file only keeps Vercel-specific logic.
 
+export { ToolExecutionError, sanitizeForError } from "@hugr/kernel/formatter";
+import { ToolExecutionError } from "@hugr/kernel/formatter";
 import type { ToolError } from "../types/index.js";
-import { sanitizeForOutput } from "./sanitize.js";
 
-export class ToolExecutionError extends Error {
-  constructor(
-    public readonly code: string,
-    message: string,
-    public readonly hint: string,
-    public readonly suggestions?: string[],
-  ) {
-    super(message);
-    this.name = "ToolExecutionError";
-  }
+// ─── Output sanitizer (Vercel-specific) ───────────────────────────────────────
+
+const SQL_KEYWORDS = /\b(DROP|ALTER|DELETE|INSERT|UPDATE|TRUNCATE|EXEC|EXECUTE|UNION|SELECT)\s+(TABLE|DATABASE|INDEX|FROM|INTO|SET)\b/gi;
+
+export function sanitizeForOutput(input: unknown): string {
+  if (input === null || input === undefined) return "";
+  const str = String(input);
+  const firstCrlf = str.search(/[\r\n]/);
+  const noCrlf = firstCrlf >= 0 ? str.slice(0, firstCrlf) : str;
+  return noCrlf
+    .replace(/\x00/g, "")
+    .replace(/\.\.\//g, "")
+    .replace(SQL_KEYWORDS, "[FILTERED]")
+    .replace(/[^a-zA-Z0-9 \-_.:@,=\/#+]/g, "")
+    .replace(/  +/g, " ")
+    .trim()
+    .slice(0, 200);
 }
+
+export function sanitizePathSegments(path: string): string {
+  return path
+    .split("/")
+    .map((segment) => {
+      if (segment === "") return segment;
+      return segment
+        .replace(/\x00/g, "")
+        .replace(/[\r\n][\s\S]*/g, "")
+        .replace(/[<>]/g, "")
+        .replace(/\.\./g, "")
+        .replace(/[;'"]/g, "")
+        .slice(0, 128);
+    })
+    .join("/");
+}
+
+// ─── Provider-specific handleError ────────────────────────────────────────────
 
 export function handleError(error: unknown): ToolError {
   if (error instanceof ToolExecutionError) {
@@ -27,7 +56,6 @@ export function handleError(error: unknown): ToolError {
   }
 
   if (error instanceof Error) {
-    // Classify known Vercel error patterns
     if (error.message.includes("429") || error.message.includes("rate limit")) {
       return {
         error: "rate_limited",
@@ -54,7 +82,7 @@ export function handleError(error: unknown): ToolError {
 
     if (error.message.includes("timeout") || error.message.includes("Timeout")) {
       return {
-        error: "timeout",
+        error: "provider_error",
         message: "Request to Vercel API timed out.",
         hint: "Try a more specific query or reduce the scope of the request.",
       };
@@ -62,7 +90,7 @@ export function handleError(error: unknown): ToolError {
 
     if (error.message.includes("ECONNREFUSED") || error.message.includes("fetch failed")) {
       return {
-        error: "network_error",
+        error: "provider_error",
         message: "Could not reach Vercel API.",
         hint: "Check network connectivity. Vercel API may be experiencing issues — check https://www.vercel-status.com/",
       };
@@ -70,31 +98,29 @@ export function handleError(error: unknown): ToolError {
 
     if (error.message.includes("Circuit breaker open")) {
       return {
-        error: "circuit_open",
+        error: "provider_error",
         message: "Too many recent failures for this endpoint. Circuit breaker engaged.",
         hint: "Wait 60 seconds for the circuit breaker to reset, then retry.",
       };
     }
 
-    // Vercel API 5xx errors (after retries exhausted)
     if (/\b5\d{2}\b/.test(error.message)) {
       return {
-        error: "upstream_error",
+        error: "provider_error",
         message: "Vercel API returned a server error after retries.",
         hint: "This is a Vercel-side issue. Check https://www.vercel-status.com/ and retry later.",
       };
     }
   }
 
-  // Catch-all: never expose internals
   return {
-    error: "internal_error",
+    error: "internal",
     message: "An unexpected error occurred while processing your request.",
     hint: "Please retry. If the issue persists, check your parameters.",
   };
 }
 
-// Pre-built error factories
+// ─── Pre-built error factories ────────────────────────────────────────────────
 
 export function noDataError(
   resource: string,
@@ -111,7 +137,7 @@ export function teamNotFoundError(
   slug: string,
 ): ToolExecutionError {
   return new ToolExecutionError(
-    "team_not_found",
+    "no_data",
     `Team '${sanitizeForOutput(slug)}' not found.`,
     "Check the team slug. Use vercel_list_teams to see available teams.",
   );
@@ -121,7 +147,7 @@ export function projectNotFoundError(
   slug: string,
 ): ToolExecutionError {
   return new ToolExecutionError(
-    "project_not_found",
+    "no_data",
     `Project '${sanitizeForOutput(slug)}' not found.`,
     "Check the project slug or ID. Use vercel_list_projects to see available projects.",
   );
@@ -132,7 +158,7 @@ export function validationError(
   message: string,
 ): ToolExecutionError {
   return new ToolExecutionError(
-    "validation_error",
+    "invalid_params",
     `Invalid parameter '${sanitizeForOutput(field)}': ${sanitizeForOutput(message)}`,
     "Check the parameter values and try again.",
   );
@@ -141,7 +167,7 @@ export function validationError(
 export function validateRequiredString(value: unknown, name: string): asserts value is string {
   if (!value || typeof value !== "string" || value.trim().length === 0) {
     throw new ToolExecutionError(
-      "validation_error",
+      "invalid_params",
       `${name} is required and must be a non-empty string`,
       `Provide a valid ${name}`,
     );
@@ -155,63 +181,48 @@ export function validateRequiredString(value: unknown, name: string): asserts va
 export function isVercelFeatureError(error: unknown): string | null {
   const msg = error instanceof Error ? error.message : String(error);
 
-  // 403 Access Groups — Pro/Enterprise only
   if (msg.includes("403") && msg.includes("access group")) {
     return "Access Groups require a Vercel Pro or Enterprise plan. Upgrade at https://vercel.com/pricing";
   }
-  // 403 Bulk Redirects — Pro/Enterprise only
   if (msg.includes("403") && (msg.includes("Bulk redirects") || msg.includes("bulk-redirects"))) {
     return "Bulk Redirects require a Vercel Pro or Enterprise plan. Upgrade at https://vercel.com/pricing";
   }
-  // 403 Log Drains — Pro/Enterprise only
   if (msg.includes("403") && msg.includes("log drain")) {
     return "Log Drains require a Vercel Pro or Enterprise plan. Upgrade at https://vercel.com/pricing";
   }
-  // 404 on /v1/installations — marketplace integrations API
   if (msg.includes("404") && msg.includes("/v1/installations")) {
     return "No marketplace installations found. The Installations API requires active Vercel Marketplace integrations.";
   }
-  // 403 on /v1/installations — integrations-only endpoint
   if (msg.includes("403") && msg.includes("integrations can get account")) {
     return "The Installations account API is restricted to integration tokens. Use a Vercel Marketplace integration configuration ID that belongs to your account.";
   }
-  // 404 on integrations/configuration
   if (msg.includes("404") && msg.includes("/v1/integrations/configuration")) {
     return "Integration configuration not found. Verify the integration_configuration_id exists in your team.";
   }
-  // 404 on billing/charges
   if (msg.includes("404") && msg.includes("billing/charges")) {
     return "No billing charges found. This may indicate no billable usage for the specified period, or the billing API is not available for your plan.";
   }
-  // 404 on billing/contract-commitments
   if (msg.includes("404") && msg.includes("contract-commitments")) {
     return "No contract commitments found for this team.";
   }
-  // 404 Connect Networks
   if (msg.includes("404") && msg.includes("connect/networks")) {
     return "Vercel Connect Networks require an Enterprise plan. Contact Vercel sales for access.";
   }
-  // 404 Log Drain not found
   if (msg.includes("404") && (msg.includes("Log Drain not found") || msg.includes("log-drains"))) {
     return "Log drain not found. Verify the drain_id is correct. Log Drains may require a Pro or Enterprise plan.";
   }
-  // 404 Sandbox not found or sandboxes endpoint
   if (msg.includes("404") && (msg.includes("Sandbox not found") || msg.includes("/v1/sandboxes"))) {
     return "Sandbox not found or sandboxes API not available. Verify the sandbox_id exists and belongs to your team.";
   }
-  // 404 Artifact not found
   if (msg.includes("404") && (msg.includes("Artifact not found") || msg.includes("/v8/artifacts"))) {
     return "Artifact not found in the remote cache. Verify the artifact hash is correct and the artifact has not expired.";
   }
-  // Generic 404 on API endpoint not found
   if (msg.includes("404") && msg.includes("API endpoint was not found")) {
     return "This Vercel API endpoint is not available. The feature may require a specific plan or integration configuration.";
   }
-  // Generic 403 — permission denied for any feature
   if (msg.includes("403")) {
     return "Access denied. This feature may require a higher Vercel plan or additional permissions. Check your plan at https://vercel.com/pricing";
   }
-  // Generic 404 — resource not found (catch-all for any 404 not already handled)
   if (msg.includes("404")) {
     return "The requested resource was not found. Verify the identifiers are correct and the resource exists in your team.";
   }

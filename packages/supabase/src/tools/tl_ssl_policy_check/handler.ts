@@ -3,8 +3,8 @@ import type { ToolResult } from "../../types/index.js";
 import type { SupabaseProvider } from "../../adapter/client.js";
 import { SslPolicyCheckInput } from "./schema.js";
 import type { SslPolicyCheckParams, SslEnforcementResponse, ComplianceState } from "./types.js";
-import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+import { enforceTokenBudget, getTokenBudget } from "../../adapter/supabase-output.js";
+import { noDataError } from "../../adapter/supabase-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

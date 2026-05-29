@@ -14,8 +14,8 @@ import type {
   NormalizedDetailedPayment,
   BalanceContext,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { validateRequiredString, isFeatureNotActivatedError, featureNotActivatedResult } from "../../formatter/errors.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/stripe-output.js";
+import { validateRequiredString, isFeatureNotActivatedError, featureNotActivatedResult } from "../../adapter/stripe-errors.js";
 
 // ─── Utilities ───────────────────────────────────────────────────
 

@@ -243,9 +243,12 @@ describe("E2E: Full MCP tools/call flow", () => {
     const body = await response.json() as {
       result?: { content: Array<{ type: string; text: string }>; isError: boolean };
     };
-    // Graceful degradation: returns a clean ToolResult with informative message
+    // Graceful degradation: returns a clean ToolResult with informative message.
+    // Per AUDIT-SEC 8.1 fix: isError=true distinguishes handler errors from successes
+    // (the bridge needs this signal). The result is still a clean ToolResult (not a
+    // JSON-RPC error envelope).
     expect(body.result).toBeDefined();
-    expect(body.result?.isError).toBe(false);
+    expect(body.result?.isError).toBe(true);
     const text = body.result?.content[0]?.text ?? "";
     expect(text.length).toBeGreaterThan(0);
     // Should contain an explanation, not crash

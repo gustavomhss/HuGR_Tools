@@ -11,8 +11,8 @@ import type {
   AdvisorLintItem,
   OutputSections,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
-import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { formatCSV } from "../../adapter/supabase-output.js";
+import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/supabase-output.js";
 
 // ─── Constants ────────────────────────────────────────────────────
 

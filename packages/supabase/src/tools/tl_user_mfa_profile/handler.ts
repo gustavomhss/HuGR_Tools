@@ -14,8 +14,8 @@ import type {
   UserWithFactors,
   AuditSummary,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/supabase-output.js";
+import { noDataError } from "../../adapter/supabase-errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 // Uses GoTrue Admin API: GET /admin/users, GET /admin/users/{id}, GET /admin/users/{id}/factors

@@ -1,4 +1,9 @@
-// Output formatter — CSV (RFC 4180), YAML, token budget
+// Cloudflare output formatting adapter.
+// Provides the package-local calling conventions for formatCSV (explicit headers),
+// getTokenBudget / getMaxResults (DetailLevel), and enforceTokenBudget
+// (content + pagination state).  These conventions differ from the kernel's
+// generic API, so they live here as provider-local adapters rather than as
+// direct kernel re-exports.
 
 import {
   CSV_DELIMITER,
@@ -39,15 +44,11 @@ function estimateTokens(text: string): number {
 }
 
 export function getTokenBudget(detail: DetailLevel): number {
-  if (detail === "detailed") return TOKEN_BUDGET_DETAILED;
-  if (detail === "concise") return TOKEN_BUDGET_CONCISE;
-  throw new Error(`Invalid detail level: ${JSON.stringify(detail)}`);
+  return detail === "detailed" ? TOKEN_BUDGET_DETAILED : TOKEN_BUDGET_CONCISE;
 }
 
 export function getMaxResults(detail: DetailLevel): number {
-  if (detail === "detailed") return MAX_RESULTS_DETAILED;
-  if (detail === "concise") return MAX_RESULTS_DEFAULT;
-  throw new Error(`Invalid detail level: ${JSON.stringify(detail)}`);
+  return detail === "detailed" ? MAX_RESULTS_DETAILED : MAX_RESULTS_DEFAULT;
 }
 
 export interface EnforceBudgetResult {

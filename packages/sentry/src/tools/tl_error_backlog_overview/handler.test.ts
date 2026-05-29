@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { errorBacklogOverviewHandler } from "./handler.js";
 import { SentryClient } from "../../adapter/client.js";
 import type { ToolContext } from "@hugr/kernel/tool";
-import { ToolExecutionError } from "../../formatter/errors.js";
+import { ToolExecutionError } from "../../adapter/sentry-errors.js";
 import { ToolExecutionError as KernelToolExecutionError } from "@hugr/kernel/formatter";
 
 const originalFetch = globalThis.fetch;

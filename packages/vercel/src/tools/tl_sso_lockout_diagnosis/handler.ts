@@ -11,8 +11,8 @@ import type {
   LockoutVerdict,
   TeamSamlConfig,
 } from "./types.js";
-import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
-import { noDataError, validateRequiredString } from "../../formatter/errors.js";
+import { enforceTokenBudget, getTokenBudget } from "../../adapter/vercel-output.js";
+import { noDataError, validateRequiredString } from "../../adapter/vercel-errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 

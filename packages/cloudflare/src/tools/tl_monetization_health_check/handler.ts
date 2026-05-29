@@ -10,8 +10,8 @@ import type {
   EligibilitySummary,
   HealthReport,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
-import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { formatCSV } from "../../adapter/cloudflare-output.js";
+import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/cloudflare-output.js";
 import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // ─── Fetch helpers ───────────────────────────────────────────────

@@ -19,7 +19,7 @@ import * as fc from "fast-check";
 import { CloudflareClient } from "../../adapter/client.js";
 import type { ToolContext } from "@hugr/kernel/tool";
 import type { ToolResult } from "../../types/index.js";
-import { ToolExecutionError } from "../../formatter/errors.js";
+import { ToolExecutionError } from "../../adapter/cloudflare-errors.js";
 
 type ToolHandler = (params: Record<string, unknown>, ctx: ToolContext<CloudflareClient>) => Promise<ToolResult>;
 

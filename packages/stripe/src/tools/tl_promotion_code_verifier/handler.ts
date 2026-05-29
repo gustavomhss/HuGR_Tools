@@ -14,9 +14,9 @@ import type {
   SubscriptionDiscountCheck,
   ReadinessVerdict,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
-import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError, validateRequiredString} from "../../formatter/errors.js";
+import { formatCSV } from "../../adapter/stripe-output.js";
+import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/stripe-output.js";
+import { noDataError, validateRequiredString} from "../../adapter/stripe-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

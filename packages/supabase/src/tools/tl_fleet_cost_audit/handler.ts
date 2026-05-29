@@ -15,8 +15,8 @@ import {
   enforceTokenBudget,
   getTokenBudget,
   getMaxResults,
-} from "../../formatter/output.js";
-import { sanitizeForOutput } from "../../formatter/sanitize.js";
+} from "../../adapter/supabase-output.js";
+import { sanitizeForOutput } from "../../adapter/supabase-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

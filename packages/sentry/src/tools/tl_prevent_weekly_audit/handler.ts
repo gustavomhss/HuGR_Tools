@@ -14,8 +14,8 @@ import type {
   FindingsByRepo,
   AuditSummary,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError, validateRequiredString } from "../../formatter/errors.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/sentry-output.js";
+import { noDataError, validateRequiredString } from "../../adapter/sentry-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

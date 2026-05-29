@@ -9,7 +9,7 @@ import type {
   RuleValidation,
   VerificationSummary,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
+import { formatCSV } from "../../adapter/cloudflare-output.js";
 
 // ─── Output section builders ──────────────────────────────────────
 

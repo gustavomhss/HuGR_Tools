@@ -11,9 +11,9 @@ import type {
   DeploymentDetail,
   StableDeploymentDetail,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
-import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
-import { noDataError, validateRequiredString, isVercelFeatureError, featureNotAvailableResult } from "../../formatter/errors.js";
+import { formatCSV } from "../../adapter/vercel-output.js";
+import { enforceTokenBudget, getTokenBudget } from "../../adapter/vercel-output.js";
+import { noDataError, validateRequiredString, isVercelFeatureError, featureNotAvailableResult } from "../../adapter/vercel-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

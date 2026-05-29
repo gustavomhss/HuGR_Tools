@@ -16,8 +16,8 @@ import {
   enforceTokenBudget,
   getTokenBudget,
   getMaxResults,
-} from "../../formatter/output.js";
-import { noDataError, validateRequiredString } from "../../formatter/errors.js";
+} from "../../adapter/sentry-output.js";
+import { noDataError, validateRequiredString } from "../../adapter/sentry-errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { prefixOnboardingReadinessHandler } from "./handler.js";
 import { CloudflareClient } from "../../adapter/client";
 import type { ToolContext } from "@hugr/kernel/tool";
-import { ToolExecutionError } from "../../formatter/errors.js";
+import { ToolExecutionError } from "../../adapter/cloudflare-errors.js";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });

@@ -12,7 +12,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { SentryClient } from "../../adapter/client.js";
 import type { ToolContext } from "@hugr/kernel/tool";
-import { ToolExecutionError } from "../../formatter/errors.js";
+import { ToolExecutionError } from "../../adapter/sentry-errors.js";
 
 import { alertNoiseAuditHandler } from "../tl_alert_noise_audit/handler.js";
 import { latencySpikeInvestigationHandler } from "../tl_latency_spike_investigation/handler.js";

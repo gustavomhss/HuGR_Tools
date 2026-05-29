@@ -10,8 +10,8 @@ import type {
   CertHealthRecord,
   HealthSummary,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError, validateRequiredString } from "../../formatter/errors.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/vercel-output.js";
+import { noDataError, validateRequiredString } from "../../adapter/vercel-errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 

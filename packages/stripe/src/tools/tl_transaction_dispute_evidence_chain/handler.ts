@@ -12,15 +12,14 @@ import type {
   TimelineEvent,
   ChainSummary,
 } from "./types.js";
-import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
-import { noDataError, isFeatureNotActivatedError, featureNotActivatedResult } from "../../formatter/errors.js";
+import { enforceTokenBudget, getTokenBudget } from "../../adapter/stripe-output.js";
+import { noDataError, isFeatureNotActivatedError, featureNotActivatedResult } from "../../adapter/stripe-errors.js";
 
 // ─── Local 404 guard ─────────────────────────────────────────────
 // The StripeClient adapter (client.ts) throws ToolExecutionError from
-// @hugr/kernel/formatter, which is a different class than the local
-// ToolExecutionError in ../../formatter/errors.ts. isFeatureNotActivatedError
-// uses instanceof against the local class and therefore misses adapter-thrown
-// errors. This duck-type helper covers that gap for Issuing 404s only.
+// @hugr/kernel/formatter, which is re-exported by stripe-errors.ts.
+// isFeatureNotActivatedError uses instanceof against that class.
+// This duck-type helper covers edge-case 404s for Issuing only.
 
 function isIssuingFeatureError(err: unknown): string | null {
   if (

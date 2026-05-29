@@ -10,8 +10,8 @@ import type {
   SuspectActor,
   AssessmentFlags,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
-import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { formatCSV } from "../../adapter/cloudflare-output.js";
+import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/cloudflare-output.js";
 import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 // Suppress unused import warning — schema is consumed by the tool registration layer

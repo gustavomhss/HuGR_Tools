@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatCSV, getTokenBudget, getMaxResults, enforceTokenBudget } from "./output.js";
+import { formatCSV, getTokenBudget, getMaxResults, enforceTokenBudget } from "./cloudflare-output.js";
 
 describe("formatCSV", () => {
   it("formats headers and rows", () => {

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { redirectCollectionAuditHandler } from "./handler.js";
 import { VercelClient } from "../../adapter/client.js";
 import type { ToolContext } from "@hugr/kernel/tool";
-import { ToolExecutionError } from "../../formatter/errors.js";
+import { ToolExecutionError } from "../../adapter/vercel-errors.js";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {

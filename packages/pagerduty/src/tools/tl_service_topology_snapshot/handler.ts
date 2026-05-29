@@ -11,7 +11,7 @@ import type {
   MappedDep,
   DepMapEntry,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/pagerduty-output.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 

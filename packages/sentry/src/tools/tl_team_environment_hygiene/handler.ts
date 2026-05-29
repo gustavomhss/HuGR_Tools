@@ -1,7 +1,7 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { SentryClient } from "../../adapter/client.js";
 import { TeamEnvironmentHygieneInput } from "./schema.js";
-import { validateRequiredString } from "../../formatter/errors.js";
+import { validateRequiredString } from "../../adapter/sentry-errors.js";
 import type {
   TeamEnvironmentHygieneParams,
   TeamResponse,
@@ -13,7 +13,7 @@ import type {
   HygieneSummary,
   NonStandardEnvRow,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/sentry-output.js";
 
 const DEFAULT_STANDARD_ENVS = ["production", "staging", "development", "dev", "prod", "test", "qa"];
 

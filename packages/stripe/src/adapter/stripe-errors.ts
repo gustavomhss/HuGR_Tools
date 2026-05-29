@@ -1,20 +1,56 @@
-// Pedagogic error handler for Stripe
+// Stripe-specific error handling.
 // INVARIANT: never exposes stack trace, internal paths, or API tokens (INV-S005)
+//
+// Generic error primitives (ToolExecutionError, sanitizeForError) are consumed
+// from @hugr/kernel/formatter.  This file only keeps Stripe-specific logic:
+// provider-level handleError, sanitizeForOutput/sanitizePathSegments, and
+// pre-built error factories specific to Stripe.
 
+export { ToolExecutionError, sanitizeForError } from "@hugr/kernel/formatter";
+import { ToolExecutionError } from "@hugr/kernel/formatter";
 import type { ToolError } from "../types/index.js";
-import { sanitizeForOutput } from "./sanitize.js";
 
-export class ToolExecutionError extends Error {
-  constructor(
-    public readonly code: string,
-    message: string,
-    public readonly hint: string,
-    public readonly suggestions?: string[],
-  ) {
-    super(message);
-    this.name = "ToolExecutionError";
-  }
+// ─── Output sanitizer (Stripe-specific — broader than sanitizeForError) ───────
+
+// SQL keywords that should never appear verbatim from user input
+const SQL_KEYWORDS = /\b(DROP|ALTER|DELETE|INSERT|UPDATE|TRUNCATE|EXEC|EXECUTE|UNION|SELECT)\s+(TABLE|DATABASE|INDEX|FROM|INTO|SET)\b/gi;
+
+export function sanitizeForOutput(input: unknown): string {
+  if (input === null || input === undefined) return "";
+  const str = String(input);
+  const firstCrlf = str.search(/[\r\n]/);
+  const noCrlf = firstCrlf >= 0 ? str.slice(0, firstCrlf) : str;
+  return noCrlf
+    .replace(/\\r\\n[\s\S]*/g, "")
+    .replace(/\\r[\s\S]*/g, "")
+    .replace(/\\n[\s\S]*/g, "")
+    .replace(/\x00/g, "")
+    .replace(/\.\.\//g, "")
+    .replace(SQL_KEYWORDS, "[FILTERED]")
+    .replace(/\\u[0-9a-fA-F]{4}/g, "")
+    .replace(/[^a-zA-Z0-9 \-_.:@,=\/#+]/g, "")
+    .replace(/  +/g, " ")
+    .trim()
+    .slice(0, 200);
 }
+
+export function sanitizePathSegments(path: string): string {
+  return path
+    .split("/")
+    .map((segment) => {
+      if (segment === "") return segment;
+      return segment
+        .replace(/\x00/g, "")
+        .replace(/[\r\n][\s\S]*/g, "")
+        .replace(/[<>]/g, "")
+        .replace(/\.\./g, "")
+        .replace(/[;'"]/g, "")
+        .slice(0, 128);
+    })
+    .join("/");
+}
+
+// ─── Provider-specific handleError ────────────────────────────────────────────
 
 export function handleError(error: unknown): ToolError {
   if (error instanceof ToolExecutionError) {
@@ -27,7 +63,6 @@ export function handleError(error: unknown): ToolError {
   }
 
   if (error instanceof Error) {
-    // Classify known Stripe error patterns
     if (error.message.includes("429") || error.message.includes("rate limit")) {
       return {
         error: "rate_limited",
@@ -54,7 +89,7 @@ export function handleError(error: unknown): ToolError {
 
     if (error.message.includes("timeout") || error.message.includes("Timeout")) {
       return {
-        error: "timeout",
+        error: "provider_error",
         message: "Request to Stripe API timed out.",
         hint: "Try a more specific query or reduce the scope of the request.",
       };
@@ -62,7 +97,7 @@ export function handleError(error: unknown): ToolError {
 
     if (error.message.includes("ECONNREFUSED") || error.message.includes("fetch failed")) {
       return {
-        error: "network_error",
+        error: "provider_error",
         message: "Could not reach Stripe API.",
         hint: "Check network connectivity. Stripe API may be experiencing issues — check https://status.stripe.com/",
       };
@@ -70,31 +105,29 @@ export function handleError(error: unknown): ToolError {
 
     if (error.message.includes("Circuit breaker open")) {
       return {
-        error: "circuit_open",
+        error: "provider_error",
         message: "Too many recent failures for this endpoint. Circuit breaker engaged.",
         hint: "Wait 60 seconds for the circuit breaker to reset, then retry.",
       };
     }
 
-    // Stripe API 5xx errors (after retries exhausted)
     if (/\b5\d{2}\b/.test(error.message)) {
       return {
-        error: "upstream_error",
+        error: "provider_error",
         message: "Stripe API returned a server error after retries.",
         hint: "This is a Stripe-side issue. Check https://status.stripe.com/ and retry later.",
       };
     }
   }
 
-  // Catch-all: never expose internals
   return {
-    error: "internal_error",
+    error: "internal",
     message: "An unexpected error occurred while processing your request.",
     hint: "Please retry. If the issue persists, check your parameters.",
   };
 }
 
-// Pre-built error factories
+// ─── Pre-built error factories ────────────────────────────────────────────────
 
 export function noDataError(
   resource: string,
@@ -112,7 +145,7 @@ export function resourceNotFoundError(
   id: string,
 ): ToolExecutionError {
   return new ToolExecutionError(
-    "resource_not_found",
+    "no_data",
     `${sanitizeForOutput(resource)} '${sanitizeForOutput(id)}' not found.`,
     `Check the ${sanitizeForOutput(resource)} ID. Use the appropriate list tool to see available resources.`,
   );
@@ -123,7 +156,7 @@ export function validationError(
   message: string,
 ): ToolExecutionError {
   return new ToolExecutionError(
-    "validation_error",
+    "invalid_params",
     `Invalid parameter '${sanitizeForOutput(field)}': ${sanitizeForOutput(message)}`,
     "Check the parameter values and try again.",
   );

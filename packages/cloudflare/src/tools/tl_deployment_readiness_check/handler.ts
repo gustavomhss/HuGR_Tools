@@ -1,7 +1,7 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { DeploymentReadinessCheckParams } from "./types.js";
-import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+import { enforceTokenBudget, getTokenBudget } from "../../adapter/cloudflare-output.js";
+import { noDataError } from "../../adapter/cloudflare-errors.js";
 import type { CloudflareClient } from "../../adapter/client";
 import {
   fetchWorkerScripts,

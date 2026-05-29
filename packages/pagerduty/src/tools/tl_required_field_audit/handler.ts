@@ -21,7 +21,7 @@ import {
   enforceTokenBudget,
   getTokenBudget,
   getMaxResults,
-} from "../../formatter/output.js";
+} from "../../adapter/pagerduty-output.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

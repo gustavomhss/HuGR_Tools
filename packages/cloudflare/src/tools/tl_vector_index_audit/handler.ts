@@ -12,8 +12,8 @@ import type {
   IndexWithCategory,
   Summary,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
-import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { formatCSV } from "../../adapter/cloudflare-output.js";
+import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/cloudflare-output.js";
 import { VectorIndexAuditInput } from "./schema.js";
 
 void VectorIndexAuditInput; // Suppress unused import warning — schema consumed by module registry

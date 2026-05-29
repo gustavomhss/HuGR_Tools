@@ -3,7 +3,7 @@ import type { ToolResult } from "../../types/index.js";
 import type { SupabaseProvider } from "../../adapter/client.js";
 import { SecretInventoryInput } from "./schema.js";
 import type { SecretInventoryParams, SecretEntry } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/supabase-output.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

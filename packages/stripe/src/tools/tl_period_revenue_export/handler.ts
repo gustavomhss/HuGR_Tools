@@ -14,9 +14,9 @@ import type {
   TaxBreakdownRow,
   LedgerRow,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { validateRequiredString, validationError } from "../../formatter/errors.js";
-import { sanitizeForOutput } from "../../formatter/sanitize.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/stripe-output.js";
+import { validateRequiredString, validationError } from "../../adapter/stripe-errors.js";
+import { sanitizeForOutput } from "../../adapter/stripe-errors.js";
 
 const VALID_MODES = ["reconciliation", "tax_audit"] as const;
 

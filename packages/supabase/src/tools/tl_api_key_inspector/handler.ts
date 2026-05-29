@@ -8,7 +8,7 @@ import {
   enforceTokenBudget,
   getTokenBudget,
   getMaxResults,
-} from "../../formatter/output.js";
+} from "../../adapter/supabase-output.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

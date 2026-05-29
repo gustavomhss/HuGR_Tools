@@ -6,7 +6,7 @@ import type {
   AddressMap,
   BlastRadius,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
+import { formatCSV } from "../../adapter/cloudflare-output.js";
 
 // ─── Format helpers ───────────────────────────────────────────────
 

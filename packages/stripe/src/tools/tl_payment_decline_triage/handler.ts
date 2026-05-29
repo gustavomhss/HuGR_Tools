@@ -15,8 +15,8 @@ import {
   enforceTokenBudget,
   getTokenBudget,
   getMaxResults,
-} from "../../formatter/output.js";
-import { noDataError, validateRequiredString} from "../../formatter/errors.js";
+} from "../../adapter/stripe-output.js";
+import { noDataError, validateRequiredString} from "../../adapter/stripe-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

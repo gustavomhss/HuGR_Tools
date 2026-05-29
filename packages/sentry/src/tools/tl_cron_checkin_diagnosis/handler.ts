@@ -1,7 +1,7 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { SentryClient } from "../../adapter/client.js";
 import { CronCheckinDiagnosisInput } from "./schema.js";
-import { validateRequiredString } from "../../formatter/errors.js";
+import { validateRequiredString } from "../../adapter/sentry-errors.js";
 import type { CronCheckinDiagnosisParams } from "./types.js";
 import type {
   MonitorResponse,
@@ -12,9 +12,9 @@ import type {
   CheckinAnalysis,
   DiagnosisReport,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
-import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+import { formatCSV } from "../../adapter/sentry-output.js";
+import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/sentry-output.js";
+import { noDataError } from "../../adapter/sentry-errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 

@@ -20,7 +20,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { SentryClient } from "../../adapter/client.js";
 import type { ToolContext } from "@hugr/kernel/tool";
-import { ToolExecutionError } from "../../formatter/errors.js";
+import { ToolExecutionError } from "../../adapter/sentry-errors.js";
 
 // Handler imports
 import { discoverQueryValidatorHandler } from "../tl_discover_query_validator/handler.js";

@@ -3,7 +3,7 @@ import { pgsodiumEncryptionAuditHandler } from "./handler.js";
 import { SupabaseManagementClient } from "../../adapter/client.js";
 import type { ToolContext } from "@hugr/kernel/tool";
 import type { SupabaseProvider } from "../../adapter/client.js";
-import { ToolExecutionError } from "../../formatter/errors.js";
+import { ToolExecutionError } from "../../adapter/supabase-errors.js";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });

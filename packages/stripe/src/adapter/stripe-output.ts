@@ -1,4 +1,7 @@
-// Output formatter — CSV (RFC 4180), YAML, token budget
+// Stripe output formatting adapter.
+// Provides the package-local calling conventions for formatCSV (explicit headers),
+// getTokenBudget / getMaxResults (DetailLevel), and enforceTokenBudget
+// (content + pagination state).
 
 import {
   CSV_DELIMITER,
@@ -77,7 +80,6 @@ export function enforceTokenBudget(
     };
   }
 
-  // Truncate: keep lines within budget, reserving space for pagination hint
   const PAGINATION_HINT_RESERVE = 120;
   const maxChars = Math.max(0, effectiveBudget * CHARS_PER_TOKEN - PAGINATION_HINT_RESERVE);
   const lines = content.split("\n");
@@ -85,7 +87,7 @@ export function enforceTokenBudget(
   let keptLines = 0;
 
   for (const line of lines) {
-    const addition = keptLines > 0 ? line.length + 1 : line.length; // +1 for \n
+    const addition = keptLines > 0 ? line.length + 1 : line.length;
     if (result.length + addition > maxChars) break;
     result += (keptLines > 0 ? "\n" : "") + line;
     keptLines++;

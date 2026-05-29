@@ -9,8 +9,8 @@ import type {
   BusinessServicesResponse,
   IncidentsResponse,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/pagerduty-output.js";
+import { noDataError } from "../../adapter/pagerduty-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

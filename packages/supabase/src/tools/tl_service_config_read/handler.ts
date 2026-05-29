@@ -7,8 +7,8 @@ import type {
   PostgRESTConfigResponse,
   RealtimeConfigResponse,
 } from "./types.js";
-import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+import { enforceTokenBudget, getTokenBudget } from "../../adapter/supabase-output.js";
+import { noDataError } from "../../adapter/supabase-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

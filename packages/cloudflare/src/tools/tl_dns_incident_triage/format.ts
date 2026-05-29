@@ -3,7 +3,7 @@ import type {
   TriageReport,
   DnsRecordResult,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
+import { formatCSV } from "../../adapter/cloudflare-output.js";
 
 // ─── Output helpers ───────────────────────────────────────────────
 

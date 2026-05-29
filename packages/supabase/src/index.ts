@@ -33,14 +33,14 @@ export type {
 export { SupabaseManagementClient, GoTrueAdminClient } from "./adapter/index.js";
 export type { SupabaseManagementClientConfig, GoTrueAdminClientConfig, SupabaseProvider } from "./adapter/index.js";
 
-// Formatter
+// Formatter (adapter — provider-specific output conventions)
 export {
   formatCSV,
   enforceTokenBudget,
   getTokenBudget,
   getMaxResults,
-} from "./formatter/output.js";
-export type { EnforceBudgetResult } from "./formatter/output.js";
+} from "./adapter/supabase-output.js";
+export type { EnforceBudgetResult } from "./adapter/supabase-output.js";
 export {
   ToolExecutionError,
   handleError,
@@ -48,7 +48,7 @@ export {
   projectNotFoundError,
   organizationNotFoundError,
   validationError,
-} from "./formatter/errors.js";
+} from "./adapter/supabase-errors.js";
 
 // Server
 export { handleRequest, listTools } from "./server.js";

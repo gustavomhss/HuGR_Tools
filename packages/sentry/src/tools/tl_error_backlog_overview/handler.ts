@@ -1,10 +1,10 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { SentryClient } from "../../adapter/client.js";
 import { ErrorBacklogOverviewInput } from "./schema.js";
-import { validateRequiredString } from "../../formatter/errors.js";
-import { sanitizeForOutput } from "../../formatter/sanitize.js";
+import { validateRequiredString } from "../../adapter/sentry-errors.js";
+import { sanitizeForOutput } from "../../adapter/sentry-errors.js";
 import type { ErrorBacklogOverviewParams, IssueResponse, EnrichedIssue, BacklogSummary } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/sentry-output.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
