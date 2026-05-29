@@ -14,7 +14,8 @@
     "test:all": "npm run test --workspaces --if-present",
     "test:coverage": "npm run test:coverage -w @hugr-datadog/core",
     "smoke": "tsx scripts/smoke/runner.ts",
-    "build:manifests": "tsx scripts/build-manifests.ts"
+    "build:manifests": "tsx scripts/build-manifests.ts",
+    "bridge:smoke": "tsx scripts/bridge-reference/smoke.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.27.1",
