@@ -1,6 +1,10 @@
 name = "hugr-cloudflare"
 main = "src/index.ts"
-compatibility_date = "2024-11-05"
+compatibility_date = "2026-05-01"
+compatibility_flags = ["nodejs_compat"]
 
 [vars]
-# CLOUDFLARE_API_TOKEN set via wrangler secret or .dev.vars
+# Public, non-secret defaults go here
+
+# Secrets go via: wrangler secret put <KEY>
+# Required secrets are listed in scripts/secrets/list-required.sh
