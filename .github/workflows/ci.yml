@@ -52,7 +52,7 @@ jobs:
         run: pnpm --filter @hugr/kernel test
 
   typecheck:
-    name: Typecheck (all packages)
+    name: Typecheck — packages with typecheck script
     needs: kernel-canary
     runs-on: ubuntu-latest
     steps:
@@ -70,7 +70,7 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Typecheck all packages
+      - name: Typecheck packages
         run: pnpm -r typecheck
 
   test:
