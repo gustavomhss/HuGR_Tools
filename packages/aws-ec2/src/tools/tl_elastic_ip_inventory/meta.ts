@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ec2_elastic_ip_inventory" as const,
-  description: `Elastic Ip Inventory. TODO: add proper description from API spec.`,
+  description: `Lists Elastic IP allocations and identifies unassociated EIPs incurring unnecessary charges. Use during cost optimization and network reviews to reclaim unused Elastic IPs.`,
 };

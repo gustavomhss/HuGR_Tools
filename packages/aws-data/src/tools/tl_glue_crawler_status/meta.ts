@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_data_glue_crawler_status" as const,
-  description: `Glue Crawler Status. TODO: add proper description from API spec.`,
+  description: `Reports AWS Glue crawler configuration, last run status, and discovered table counts. Use during data pipeline reviews to verify crawlers are running on schedule and updating the Glue catalog.`,
 };

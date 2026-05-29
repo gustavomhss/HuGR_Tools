@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cost_ou_hierarchy_map" as const,
-  description: `Ou Hierarchy Map. TODO: add proper description from API spec.`,
+  description: `Maps the AWS Organizations OU hierarchy and account membership. Use during governance reviews and cost allocation planning to understand the organizational structure and account groupings.`,
 };

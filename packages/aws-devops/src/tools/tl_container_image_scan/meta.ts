@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_devops_container_image_scan" as const,
-  description: `Container Image Scan. TODO: add proper description from API spec.`,
+  description: `Reports ECR image vulnerability scan findings by severity for a given repository and tag. Use during security reviews and pre-deployment checks to block images with critical CVEs.`,
 };

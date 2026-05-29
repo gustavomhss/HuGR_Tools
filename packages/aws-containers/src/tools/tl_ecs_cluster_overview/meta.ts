@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_containers_ecs_cluster_overview" as const,
-  description: `Ecs Cluster Overview. TODO: add proper description from API spec.`,
+  description: `Surveys ECS clusters with service counts, task counts, and registered container instance details. Use during capacity planning and incident triage to assess overall ECS fleet state.`,
 };

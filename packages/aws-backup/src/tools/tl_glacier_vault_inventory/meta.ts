@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_backup_glacier_vault_inventory" as const,
-  description: `Glacier Vault Inventory. TODO: add proper description from API spec.`,
+  description: `Inventories S3 Glacier vaults including vault size and archive count. Use during data retention audits to verify long-term archival vaults exist and contain expected cold storage data.`,
 };

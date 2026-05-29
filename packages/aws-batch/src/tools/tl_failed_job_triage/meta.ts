@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_batch_failed_job_triage" as const,
-  description: `Failed Job Triage. TODO: add proper description from API spec.`,
+  description: `Retrieves failed AWS Batch jobs with exit codes and status reasons for a given queue. Use during incident response to diagnose the root cause of batch processing failures.`,
 };

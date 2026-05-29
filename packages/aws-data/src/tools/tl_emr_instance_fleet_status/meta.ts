@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_data_emr_instance_fleet_status" as const,
-  description: `Emr Instance Fleet Status. TODO: add proper description from API spec.`,
+  description: `Describes Amazon EMR instance fleet composition, target capacities, and provisioning status. Use during EMR cluster reviews to verify Spot and On-Demand instance allocation meets workload requirements.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_network_ext_vpn_connection_health" as const,
-  description: `Vpn Connection Health. TODO: add proper description from API spec.`,
+  description: `Reports AWS Site-to-Site VPN connection status and tunnel telemetry. Use during network incident response to verify VPN tunnel availability and detect tunnels in the DOWN state.`,
 };

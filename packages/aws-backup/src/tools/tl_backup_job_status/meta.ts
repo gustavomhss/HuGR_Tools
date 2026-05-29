@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_backup_backup_job_status" as const,
-  description: `Backup Job Status. TODO: add proper description from API spec.`,
+  description: `Reports recent AWS Backup job status including completed, failed, and running jobs. Use during incident response and backup health checks to identify failed backup jobs across protected resources.`,
 };

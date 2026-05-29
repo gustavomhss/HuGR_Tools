@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_devops_deployment_readiness" as const,
-  description: `Deployment Readiness. TODO: add proper description from API spec.`,
+  description: `Checks deployment readiness across CodeDeploy, CodePipeline, and ASG configurations. Use before production deployments to verify all prerequisite components are healthy and configured correctly.`,
 };

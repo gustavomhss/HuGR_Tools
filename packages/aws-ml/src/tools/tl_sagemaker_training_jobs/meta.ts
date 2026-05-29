@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ml_sagemaker_training_jobs" as const,
-  description: `Sagemaker Training Jobs. TODO: add proper description from API spec.`,
+  description: `Lists SageMaker training jobs with their status, algorithm, and failure reason. Use during ML pipeline reviews to identify failed training jobs and analyze compute utilization for cost optimization.`,
 };

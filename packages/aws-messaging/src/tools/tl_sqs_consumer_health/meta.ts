@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_messaging_sqs_consumer_health" as const,
-  description: `Sqs Consumer Health. TODO: add proper description from API spec.`,
+  description: `Assesses SQS consumer health by correlating queue depth with throughput metrics. Use during performance reviews to identify queues where consumer capacity is insufficient to keep up with producer throughput.`,
 };

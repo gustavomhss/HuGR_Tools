@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_dynamodb_kinesis_destination_check" as const,
-  description: `Kinesis Destination Check. TODO: add proper description from API spec.`,
+  description: `Verifies DynamoDB table Kinesis Data Streams destination configuration for CDC streaming. Use during data pipeline reviews to confirm change data capture is enabled and routed to the correct stream.`,
 };

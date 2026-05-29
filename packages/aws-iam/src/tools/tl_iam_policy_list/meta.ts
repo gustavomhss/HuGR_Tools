@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_iam_iam_policy_list" as const,
-  description: `Iam Policy List. TODO: add proper description from API spec.`,
+  description: `Lists IAM customer-managed policies with their attachment counts and version details. Use during governance audits to identify unused or overly broad policies that should be reviewed.`,
 };

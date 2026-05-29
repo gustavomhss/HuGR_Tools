@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_networking_elb_security_policy_audit" as const,
-  description: `Elb Security Policy Audit. TODO: add proper description from API spec.`,
+  description: `Audits ELB HTTPS listener SSL/TLS security policies for deprecated cipher support. Use for security reviews to identify load balancers using weak TLS configurations or outdated security policies.`,
 };

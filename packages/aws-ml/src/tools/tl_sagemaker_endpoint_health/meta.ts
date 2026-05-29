@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ml_sagemaker_endpoint_health" as const,
-  description: `Sagemaker Endpoint Health. TODO: add proper description from API spec.`,
+  description: `Reports SageMaker endpoint status, production variant configuration, and failure reasons. Use during ML operations reviews and incident response to detect degraded or failed model serving endpoints.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "lambda_function_list_overview" as const,
-  description: `Function List Overview. TODO: add proper description from API spec.`,
+  description: `Lists Lambda functions with their runtime, memory, timeout, and last modification date. Use during inventory and cost reviews to survey the function fleet and identify deprecated runtimes.`,
 };

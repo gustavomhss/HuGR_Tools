@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_streaming_msk_topic_config" as const,
-  description: `Msk Topic Config. TODO: add proper description from API spec.`,
+  description: `Retrieves Amazon MSK cluster topic configuration and replication factor settings. Use during Kafka architecture reviews to verify topic replication and partition configuration for durability.`,
 };

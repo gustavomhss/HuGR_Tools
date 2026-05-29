@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_management_service_catalog_portfolio" as const,
-  description: `Service Catalog Portfolio. TODO: add proper description from API spec.`,
+  description: `Lists AWS Service Catalog portfolios and their product counts. Use during governance reviews to audit approved service templates available for self-service provisioning.`,
 };

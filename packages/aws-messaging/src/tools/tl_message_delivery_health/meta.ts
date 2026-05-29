@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_messaging_message_delivery_health" as const,
-  description: `Message Delivery Health. TODO: add proper description from API spec.`,
+  description: `Reports SNS message delivery success and failure rates by topic and protocol. Use during incident investigations to identify delivery failures and diagnose endpoint configuration issues.`,
 };

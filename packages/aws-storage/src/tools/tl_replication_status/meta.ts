@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_storage_replication_status" as const,
-  description: `Replication Status. TODO: add proper description from API spec.`,
+  description: `Reports EFS replication configuration and destination file system status for disaster recovery. Use during DR reviews to verify EFS replication is active and replication lag is within acceptable bounds.`,
 };

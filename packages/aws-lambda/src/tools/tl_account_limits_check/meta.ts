@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "lambda_account_limits_check" as const,
-  description: `Account Limits Check. TODO: add proper description from API spec.`,
+  description: `Reports Lambda account-level concurrency limits and current usage per region. Use during capacity planning to verify sufficient concurrency headroom before deploying high-traffic functions.`,
 };

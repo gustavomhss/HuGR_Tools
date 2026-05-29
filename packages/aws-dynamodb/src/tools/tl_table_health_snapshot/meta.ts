@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_dynamodb_table_health_snapshot" as const,
-  description: `Table Health Snapshot. TODO: add proper description from API spec.`,
+  description: `Snapshots DynamoDB table health including status, item count, size, and replication state. Use during incident triage to confirm table availability and detect provisioning or replication issues.`,
 };

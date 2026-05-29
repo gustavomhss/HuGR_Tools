@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_containers_ecs_service_health" as const,
-  description: `Ecs Service Health. TODO: add proper description from API spec.`,
+  description: `Reports ECS service deployment status, running vs desired task counts, and recent events. Use during incident response to detect stuck deployments, task failures, or unhealthy target groups.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_containers_ecs_task_definition_inventory" as const,
-  description: `Ecs Task Definition Inventory. TODO: add proper description from API spec.`,
+  description: `Inventories ECS task definition families and their latest active revisions. Use during deployment reviews and cleanup efforts to track active task definitions and identify unused families.`,
 };

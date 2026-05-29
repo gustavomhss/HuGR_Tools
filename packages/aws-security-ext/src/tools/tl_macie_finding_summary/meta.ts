@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_ext_macie_finding_summary" as const,
-  description: `Macie Finding Summary. TODO: add proper description from API spec.`,
+  description: `Summarizes Amazon Macie findings by severity and finding type across monitored accounts. Use for data security reviews to prioritize remediation of sensitive data exposures.`,
 };

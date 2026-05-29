@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_network_ext_global_accelerator_health" as const,
-  description: `Global Accelerator Health. TODO: add proper description from API spec.`,
+  description: `Checks AWS Global Accelerator listener, endpoint group, and endpoint health status. Use during network performance reviews and incident response to verify accelerator configuration and endpoint availability.`,
 };

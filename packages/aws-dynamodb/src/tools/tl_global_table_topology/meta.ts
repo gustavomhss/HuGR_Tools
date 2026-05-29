@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_dynamodb_global_table_topology" as const,
-  description: `Global Table Topology. TODO: add proper description from API spec.`,
+  description: `Describes DynamoDB Global Table replication configuration across regions. Use during multi-region architecture reviews to verify replica placement and replication status.`,
 };

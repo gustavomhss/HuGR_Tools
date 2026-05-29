@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_batch_compute_environment_status" as const,
-  description: `Compute Environment Status. TODO: add proper description from API spec.`,
+  description: `Describes AWS Batch compute environment configuration including instance types, min/max vCPUs, and status. Use during environment health reviews to detect invalid or misconfigured compute environments.`,
 };

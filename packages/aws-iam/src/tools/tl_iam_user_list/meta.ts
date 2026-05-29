@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_iam_iam_user_list" as const,
-  description: `Iam User List. TODO: add proper description from API spec.`,
+  description: `Lists IAM users with their creation date, password age, and MFA status. Use during security audits to identify users without MFA or with outdated passwords.`,
 };

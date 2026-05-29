@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_s3_bucket_tagging" as const,
-  description: `Bucket Tagging. TODO: add proper description from API spec.`,
+  description: `Retrieves S3 bucket tag set for cost allocation and governance verification. Use during compliance reviews to identify buckets missing required tags for chargeback or ownership tracking.`,
 };

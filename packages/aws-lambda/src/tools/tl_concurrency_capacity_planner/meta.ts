@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "lambda_concurrency_capacity_planner" as const,
-  description: `Concurrency Capacity Planner. TODO: add proper description from API spec.`,
+  description: `Analyzes Lambda function concurrency allocation versus account-level reserved concurrency limits. Use for capacity planning to prevent throttling by identifying functions consuming disproportionate concurrency.`,
 };

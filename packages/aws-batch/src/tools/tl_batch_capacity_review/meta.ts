@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_batch_batch_capacity_review" as const,
-  description: `Batch Capacity Review. TODO: add proper description from API spec.`,
+  description: `Reviews AWS Batch compute environment capacity against active and pending job demand. Use for capacity planning and incident triage to detect insufficient vCPU limits causing job delays.`,
 };

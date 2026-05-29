@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_audit_resource_compliance_lookup" as const,
-  description: `Resource Compliance Lookup. TODO: add proper description from API spec.`,
+  description: `Retrieves AWS Config compliance evaluation results for a specific resource. Use during incident response or change reviews to verify a particular resource meets all applicable Config rules.`,
 };

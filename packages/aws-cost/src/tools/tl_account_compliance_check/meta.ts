@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cost_account_compliance_check" as const,
-  description: `Account Compliance Check. TODO: add proper description from API spec.`,
+  description: `Checks AWS Organizations accounts for compliance with tagging and governance policies. Use during account hygiene reviews to identify accounts missing required tags or outside of policy boundaries.`,
 };

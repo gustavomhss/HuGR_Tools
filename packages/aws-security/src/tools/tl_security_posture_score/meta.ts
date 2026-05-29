@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_security_posture_score" as const,
-  description: `Security Posture Score. TODO: add proper description from API spec.`,
+  description: `Calculates an aggregate security posture score from Security Hub, GuardDuty, and Inspector finding counts. Use during security reviews to get a single-pane view of overall AWS security health.`,
 };

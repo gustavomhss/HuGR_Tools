@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_s3_bucket_versioning" as const,
-  description: `Bucket Versioning. TODO: add proper description from API spec.`,
+  description: `Checks S3 bucket versioning status and MFA delete configuration. Use for data protection audits to verify versioning is enabled on buckets requiring object-level recovery capabilities.`,
 };

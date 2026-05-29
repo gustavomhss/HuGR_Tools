@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_rds_db_event_log" as const,
-  description: `Db Event Log. TODO: add proper description from API spec.`,
+  description: `Retrieves RDS event log entries for instances and clusters. Use during incident investigations to trace database events including failovers, restarts, and configuration changes.`,
 };

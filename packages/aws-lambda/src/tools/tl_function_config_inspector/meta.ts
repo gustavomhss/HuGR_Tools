@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "lambda_function_config_inspector" as const,
-  description: `Function Config Inspector. TODO: add proper description from API spec.`,
+  description: `Retrieves Lambda function configuration including environment variables, layers, VPC settings, and timeout. Use during security audits and deployment reviews to inspect function runtime configuration.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_messaging_eventbridge_bus_overview" as const,
-  description: `Eventbridge Bus Overview. TODO: add proper description from API spec.`,
+  description: `Lists EventBridge event buses with their policy and archive configuration. Use during event-driven architecture reviews to audit bus ownership and verify cross-account routing policies.`,
 };

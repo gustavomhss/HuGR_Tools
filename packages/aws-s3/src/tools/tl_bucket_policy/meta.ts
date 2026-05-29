@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_s3_bucket_policy" as const,
-  description: `Bucket Policy. TODO: add proper description from API spec.`,
+  description: `Retrieves the S3 bucket policy JSON for analysis. Use during security reviews to identify overly permissive bucket policies granting public or cross-account access.`,
 };

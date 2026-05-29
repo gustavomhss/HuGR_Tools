@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_management_trusted_advisor_recommendations" as const,
-  description: `Trusted Advisor Recommendations. TODO: add proper description from API spec.`,
+  description: `Retrieves AWS Trusted Advisor check recommendations for cost, security, and fault tolerance categories. Use during operational reviews to act on AWS-identified optimization and risk findings.`,
 };

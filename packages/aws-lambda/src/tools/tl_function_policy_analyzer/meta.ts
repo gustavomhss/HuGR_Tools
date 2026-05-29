@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "lambda_function_policy_analyzer" as const,
-  description: `Function Policy Analyzer. TODO: add proper description from API spec.`,
+  description: `Retrieves Lambda function resource-based policy and analyzes its principal and action grants. Use for security reviews to identify functions accessible by unexpected principals or services.`,
 };

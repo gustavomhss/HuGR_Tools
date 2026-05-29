@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cicd_ext_deployment_group_audit" as const,
-  description: `Deployment Group Audit. TODO: add proper description from API spec.`,
+  description: `Audits CodeDeploy deployment groups including deployment configuration, rollback settings, and target types. Use during CI/CD reviews to verify deployment groups are correctly configured for production deployments.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_management_stack_drift_detection" as const,
-  description: `Stack Drift Detection. TODO: add proper description from API spec.`,
+  description: `Detects CloudFormation stack resource drift by comparing deployed resource state against stack template. Use during compliance and change management reviews to identify out-of-band infrastructure modifications.`,
 };

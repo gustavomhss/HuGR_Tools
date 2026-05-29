@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cloudwatch_get_metric_statistics" as const,
-  description: `Get Metric Statistics. TODO: add proper description from API spec.`,
+  description: `Retrieves CloudWatch metric statistics for a specific metric over a time range. Use during incident investigations and capacity planning to analyze resource utilization trends.`,
 };

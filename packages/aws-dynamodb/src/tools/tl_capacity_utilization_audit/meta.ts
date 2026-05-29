@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_dynamodb_capacity_utilization_audit" as const,
-  description: `Capacity Utilization Audit. TODO: add proper description from API spec.`,
+  description: `Reports DynamoDB table consumed vs provisioned capacity to detect throttling risk. Use during performance reviews to identify tables approaching capacity limits and requiring scaling adjustments.`,
 };

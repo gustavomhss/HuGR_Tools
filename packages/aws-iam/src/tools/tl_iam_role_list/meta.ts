@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_iam_iam_role_list" as const,
-  description: `Iam Role List. TODO: add proper description from API spec.`,
+  description: `Lists IAM roles with their creation date and attached policy count. Use during security audits to inventory service roles and identify roles with suspicious configurations or excessive age.`,
 };

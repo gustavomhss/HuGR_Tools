@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ec2_key_pair_inventory" as const,
-  description: `Key Pair Inventory. TODO: add proper description from API spec.`,
+  description: `Lists EC2 key pairs registered in the account. Use during security audits to inventory SSH key pairs and identify unused or unmanaged keys that should be revoked.`,
 };

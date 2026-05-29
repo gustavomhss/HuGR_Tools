@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_iam_policy_overprivilege_scan" as const,
-  description: `Policy Overprivilege Scan. TODO: add proper description from API spec.`,
+  description: `Scans IAM policies for overly broad permissions including wildcards and sensitive action grants. Use for security reviews to detect policies that violate least-privilege principles.`,
 };

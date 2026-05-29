@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_ext_firewall_manager_policy_audit" as const,
-  description: `Firewall Manager Policy Audit. TODO: add proper description from API spec.`,
+  description: `Audits AWS Firewall Manager policies for compliance coverage across accounts and regions. Use during security governance reviews to identify accounts not covered by centralized firewall or WAF policies.`,
 };

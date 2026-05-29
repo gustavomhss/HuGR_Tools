@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ml_sagemaker_model_inventory" as const,
-  description: `Sagemaker Model Inventory. TODO: add proper description from API spec.`,
+  description: `Inventories SageMaker models with their creation date and container image details. Use during ML governance reviews to track deployed model versions and identify stale model artifacts.`,
 };

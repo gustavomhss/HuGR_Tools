@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cloudwatch_get_log_events" as const,
-  description: `Get Log Events. TODO: add proper description from API spec.`,
+  description: `Fetches log events from a specific CloudWatch Logs stream in time order. Use during incident investigations to read raw log output from a specific container, function, or service instance.`,
 };

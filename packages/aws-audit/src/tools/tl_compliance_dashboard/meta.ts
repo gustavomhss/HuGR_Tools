@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_audit_compliance_dashboard" as const,
-  description: `Compliance Dashboard. TODO: add proper description from API spec.`,
+  description: `Summarizes AWS Config rule compliance status across all rules in the account. Use for compliance dashboards and audits to identify which rules have non-compliant resources.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_streaming_msk_cluster_health" as const,
-  description: `Msk Cluster Health. TODO: add proper description from API spec.`,
+  description: `Reports Amazon MSK cluster state, broker count, and Kafka version. Use during incident triage and upgrade planning to verify cluster health and identify clusters running outdated Kafka versions.`,
 };

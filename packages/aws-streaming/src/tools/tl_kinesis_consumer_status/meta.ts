@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_streaming_kinesis_consumer_status" as const,
-  description: `Kinesis Consumer Status. TODO: add proper description from API spec.`,
+  description: `Lists Kinesis Data Stream registered consumers and their enhanced fan-out status. Use during event pipeline reviews to verify consumer registrations and detect inactive consumers.`,
 };

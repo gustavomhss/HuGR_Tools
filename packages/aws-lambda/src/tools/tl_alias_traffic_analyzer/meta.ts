@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "lambda_alias_traffic_analyzer" as const,
-  description: `Alias Traffic Analyzer. TODO: add proper description from API spec.`,
+  description: `Reports Lambda alias routing configurations including weighted traffic splits for canary deployments. Use during deployment reviews to verify alias weights are correctly set for blue-green or canary releases.`,
 };

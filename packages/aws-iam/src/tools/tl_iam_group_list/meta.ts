@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_iam_iam_group_list" as const,
-  description: `Iam Group List. TODO: add proper description from API spec.`,
+  description: `Lists IAM groups with their attached policy counts and member counts. Use during access governance reviews to audit group structure and identify groups with excessive permissions.`,
 };

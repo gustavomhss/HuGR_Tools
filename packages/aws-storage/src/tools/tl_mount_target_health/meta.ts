@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_storage_mount_target_health" as const,
-  description: `Mount Target Health. TODO: add proper description from API spec.`,
+  description: `Reports EFS mount target availability and network interface status per AZ. Use during incident triage to identify unavailable mount targets causing NFS connectivity failures.`,
 };

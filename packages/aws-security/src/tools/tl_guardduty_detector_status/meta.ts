@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_guardduty_detector_status" as const,
-  description: `Guardduty Detector Status. TODO: add proper description from API spec.`,
+  description: `Audits GuardDuty detector configuration and feature status per region. Use during security reviews to verify threat detection is active and all protection features are enabled.`,
 };

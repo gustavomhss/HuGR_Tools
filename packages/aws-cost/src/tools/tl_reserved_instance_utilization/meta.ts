@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cost_reserved_instance_utilization" as const,
-  description: `Reserved Instance Utilization. TODO: add proper description from API spec.`,
+  description: `Analyzes Reserved Instance utilization and coverage rates across the account. Use for cost optimization reviews to identify underutilized reservations and coverage gaps that could benefit from RI purchases.`,
 };

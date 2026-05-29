@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_data_glue_etl_failure_triage" as const,
-  description: `Glue Etl Failure Triage. TODO: add proper description from API spec.`,
+  description: `Diagnoses failed AWS Glue ETL job runs with error messages and execution details. Use during data pipeline incident response to identify root causes of ETL failures and data processing gaps.`,
 };

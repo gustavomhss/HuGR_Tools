@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "lambda_function_health_snapshot" as const,
-  description: `Function Health Snapshot. TODO: add proper description from API spec.`,
+  description: `Snapshots Lambda function configuration, runtime, and recent error rates. Use during operational reviews and incident triage to assess function health across the account.`,
 };

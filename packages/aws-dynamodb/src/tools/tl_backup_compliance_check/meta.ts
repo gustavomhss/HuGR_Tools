@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_dynamodb_backup_compliance_check" as const,
-  description: `Backup Compliance Check. TODO: add proper description from API spec.`,
+  description: `Verifies DynamoDB table backup compliance including point-in-time recovery and on-demand backup status. Use for data protection audits to confirm all critical tables have PITR enabled.`,
 };

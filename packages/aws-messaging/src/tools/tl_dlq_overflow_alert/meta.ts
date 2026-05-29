@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_messaging_dlq_overflow_alert" as const,
-  description: `Dlq Overflow Alert. TODO: add proper description from API spec.`,
+  description: `Identifies SQS dead-letter queues with accumulated messages indicating upstream processing failures. Use during incident response to detect DLQ overflow and prioritize consumer remediation.`,
 };

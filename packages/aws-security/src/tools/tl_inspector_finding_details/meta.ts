@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_inspector_finding_details" as const,
-  description: `Inspector Finding Details. TODO: add proper description from API spec.`,
+  description: `Retrieves Amazon Inspector vulnerability findings with CVE details and affected package versions. Use during vulnerability management to prioritize patches for critical CVEs on EC2 instances and container images.`,
 };

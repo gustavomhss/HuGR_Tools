@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_networking_dns_failover_readiness" as const,
-  description: `Dns Failover Readiness. TODO: add proper description from API spec.`,
+  description: `Assesses Route 53 DNS failover configuration including health check associations and failover record sets. Use before disaster recovery tests to verify DNS failover will activate correctly.`,
 };

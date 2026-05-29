@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_containers_ecs_capacity_audit" as const,
-  description: `Ecs Capacity Audit. TODO: add proper description from API spec.`,
+  description: `Audits ECS cluster container instance capacity including CPU, memory, and registered instance counts. Use during scaling reviews to identify capacity shortfalls causing task placement failures.`,
 };

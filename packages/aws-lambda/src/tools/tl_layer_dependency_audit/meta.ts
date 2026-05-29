@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "lambda_layer_dependency_audit" as const,
-  description: `Layer Dependency Audit. TODO: add proper description from API spec.`,
+  description: `Audits Lambda layer version dependencies across functions to identify outdated or deprecated layers. Use during maintenance reviews to detect functions using end-of-life layer versions.`,
 };

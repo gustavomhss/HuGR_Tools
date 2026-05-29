@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_storage_filesystem_lifecycle_policy" as const,
-  description: `Filesystem Lifecycle Policy. TODO: add proper description from API spec.`,
+  description: `Retrieves EFS lifecycle policies controlling transition to Infrequent Access and Intelligent-Tiering storage. Use for cost optimization reviews to verify lifecycle policies are set on file systems with mixed-access patterns.`,
 };

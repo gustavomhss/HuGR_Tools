@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_devops_pipeline_execution_history" as const,
-  description: `Pipeline Execution History. TODO: add proper description from API spec.`,
+  description: `Retrieves CodePipeline execution history with stage outcomes and artifact details. Use during post-incident reviews to reconstruct the deployment sequence and identify failed pipeline runs.`,
 };

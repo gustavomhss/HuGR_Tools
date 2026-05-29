@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ec2_vpc_topology_snapshot" as const,
-  description: `Vpc Topology Snapshot. TODO: add proper description from API spec.`,
+  description: `Snapshots VPC topology including subnets, route tables, and peering connections. Use during network architecture reviews and incident response to understand VPC connectivity structure.`,
 };

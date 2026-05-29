@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_iam_role_permission_blast_radius" as const,
-  description: `Role Permission Blast Radius. TODO: add proper description from API spec.`,
+  description: `Analyzes an IAM role's attached policies to estimate the permission blast radius. Use during security reviews to identify overprivileged roles that could cause significant damage if compromised.`,
 };

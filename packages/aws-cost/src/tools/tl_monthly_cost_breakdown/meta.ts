@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cost_monthly_cost_breakdown" as const,
-  description: `Monthly Cost Breakdown. TODO: add proper description from API spec.`,
+  description: `Retrieves AWS Cost Explorer monthly spend broken down by service or linked account. Use for cost reviews and chargeback reporting to understand where cloud spend is concentrated.`,
 };

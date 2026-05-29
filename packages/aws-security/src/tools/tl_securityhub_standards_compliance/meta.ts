@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_securityhub_standards_compliance" as const,
-  description: `Securityhub Standards Compliance. TODO: add proper description from API spec.`,
+  description: `Reports Security Hub standards compliance scores and failing control counts. Use for security posture reviews to track compliance against CIS, FSBP, and PCI DSS standards.`,
 };

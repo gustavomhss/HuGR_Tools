@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_messaging_workflow_execution_triage" as const,
-  description: `Workflow Execution Triage. TODO: add proper description from API spec.`,
+  description: `Retrieves Step Functions state machine execution failures with event history and error details. Use during incident response to diagnose failed workflow executions and identify the failing state.`,
 };

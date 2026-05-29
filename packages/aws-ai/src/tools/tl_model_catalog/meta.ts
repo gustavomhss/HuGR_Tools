@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ai_model_catalog" as const,
-  description: `Model Catalog. TODO: add proper description from API spec.`,
+  description: `Catalogs available Bedrock foundation models with modality, provider, and inference configuration. Use during architecture planning to compare model capabilities and select the appropriate model for a use case.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_messaging_topic_subscription_audit" as const,
-  description: `Topic Subscription Audit. TODO: add proper description from API spec.`,
+  description: `Audits SNS topic subscriptions including protocol, endpoint, and confirmation status. Use during messaging architecture reviews to identify unconfirmed or orphaned subscriptions.`,
 };

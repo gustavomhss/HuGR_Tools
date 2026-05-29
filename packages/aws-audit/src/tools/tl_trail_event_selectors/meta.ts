@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_audit_trail_event_selectors" as const,
-  description: `Trail Event Selectors. TODO: add proper description from API spec.`,
+  description: `Inspects CloudTrail event selectors for a given trail to verify management and data event coverage. Use for security audits to confirm the trail captures required API call categories.`,
 };

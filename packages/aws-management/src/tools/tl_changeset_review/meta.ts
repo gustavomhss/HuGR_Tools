@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_management_changeset_review" as const,
-  description: `Changeset Review. TODO: add proper description from API spec.`,
+  description: `Reviews a CloudFormation change set to summarize planned resource additions, modifications, and removals. Use before applying infrastructure changes to validate the impact of a stack update.`,
 };

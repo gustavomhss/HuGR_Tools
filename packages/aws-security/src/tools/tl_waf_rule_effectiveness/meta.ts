@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_waf_rule_effectiveness" as const,
-  description: `Waf Rule Effectiveness. TODO: add proper description from API spec.`,
+  description: `Analyzes WAF rule group match rates and blocked request counts. Use during security operations to identify underperforming or conflicting WAF rules and optimize rule ordering.`,
 };

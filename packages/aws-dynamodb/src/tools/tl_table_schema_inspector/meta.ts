@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_dynamodb_table_schema_inspector" as const,
-  description: `Table Schema Inspector. TODO: add proper description from API spec.`,
+  description: `Inspects DynamoDB table key schema, attribute definitions, and GSI/LSI configuration. Use during schema reviews and access pattern analysis to understand table structure and index coverage.`,
 };

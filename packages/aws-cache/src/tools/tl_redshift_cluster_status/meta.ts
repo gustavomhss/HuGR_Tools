@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cache_redshift_cluster_status" as const,
-  description: `Redshift Cluster Status. TODO: add proper description from API spec.`,
+  description: `Describes Amazon Redshift cluster status, node configuration, and maintenance settings. Use during operational reviews to verify cluster availability and detect pending maintenance actions.`,
 };

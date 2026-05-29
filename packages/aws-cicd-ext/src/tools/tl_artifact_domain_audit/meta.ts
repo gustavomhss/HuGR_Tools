@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cicd_ext_artifact_domain_audit" as const,
-  description: `Artifact Domain Audit. TODO: add proper description from API spec.`,
+  description: `Audits CodeArtifact domains including repository counts, encryption key, and asset size. Use during software supply chain reviews to verify domain configuration and identify unencrypted artifact stores.`,
 };

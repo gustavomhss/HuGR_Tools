@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ai_provisioned_throughput_status" as const,
-  description: `Provisioned Throughput Status. TODO: add proper description from API spec.`,
+  description: `Lists Bedrock provisioned throughput allocations and their capacity status. Use for cost optimization and capacity planning to identify idle or underutilized provisioned model units.`,
 };

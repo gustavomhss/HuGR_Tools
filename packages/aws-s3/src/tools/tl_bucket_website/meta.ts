@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_s3_bucket_website" as const,
-  description: `Bucket Website. TODO: add proper description from API spec.`,
+  description: `Retrieves S3 bucket static website hosting configuration including index and error documents. Use during security reviews to identify buckets serving static websites and verify access controls.`,
 };

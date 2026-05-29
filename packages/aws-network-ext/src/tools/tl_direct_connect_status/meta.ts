@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_network_ext_direct_connect_status" as const,
-  description: `Direct Connect Status. TODO: add proper description from API spec.`,
+  description: `Reports AWS Direct Connect connection and virtual interface status. Use during network incident response to verify dedicated connectivity health and identify degraded DX connections.`,
 };

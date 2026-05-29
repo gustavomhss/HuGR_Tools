@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_rds_db_subnet_groups" as const,
-  description: `Db Subnet Groups. TODO: add proper description from API spec.`,
+  description: `Lists RDS DB subnet groups and their constituent subnets across AZs. Use during network and availability reviews to verify databases are deployed across multiple AZs for fault tolerance.`,
 };

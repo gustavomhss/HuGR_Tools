@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_devops_build_failure_triage" as const,
-  description: `Build Failure Triage. TODO: add proper description from API spec.`,
+  description: `Retrieves failed CodeBuild build details including phase failures and log references. Use during CI/CD incident response to diagnose build failures and identify common failure patterns.`,
 };

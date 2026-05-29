@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_rds_db_instance_health" as const,
-  description: `Db Instance Health. TODO: add proper description from API spec.`,
+  description: `Reports RDS instance health including status, pending maintenance, and CloudWatch alarm state. Use during incident triage and operational reviews to identify unhealthy or maintenance-pending databases.`,
 };
