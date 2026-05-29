@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { S3Client } from "../../adapter/client.js";
+import type { S3Provider } from "../../adapter/client.js";
 import type { BucketLifecycleParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,13 +8,13 @@ import { GetBucketLifecycleConfigurationCommand } from "@aws-sdk/client-s3";
 
 export const bucketLifecycleHandler = async (
   params: BucketLifecycleParams,
-  ctx: ToolContext<S3Client>,
+  ctx: ToolContext<S3Provider>,
 ): Promise<ToolResult> => {
   validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
 
   let rules;
   try {
-    const response = await ctx.provider.send(new GetBucketLifecycleConfigurationCommand({ Bucket: params.bucket }));
+    const response = await ctx.provider.s3.send(new GetBucketLifecycleConfigurationCommand({ Bucket: params.bucket }));
     rules = response.Rules ?? [];
   } catch (err: unknown) {
     const error = err as Error;

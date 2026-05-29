@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { BatchClient } from "../../adapter/client.js";
+import type { BatchProvider } from "../../adapter/client.js";
 import type { JobQueueHealthParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -9,9 +9,9 @@ import type { JobQueueFinding } from "./types.js";
 
 export const jobQueueHealthHandler = async (
   params: JobQueueHealthParams,
-  ctx: ToolContext<BatchClient>,
+  ctx: ToolContext<BatchProvider>,
 ): Promise<ToolResult> => {
-  const response = await ctx.provider.send(new DescribeJobQueuesCommand({
+  const response = await ctx.provider.batch.send(new DescribeJobQueuesCommand({
     jobQueues: params.job_queues,
   }));
 

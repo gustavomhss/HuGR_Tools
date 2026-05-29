@@ -1,5 +1,5 @@
 import type { ToolContext } from "@hugr/kernel/tool";
-import type { IAMClient } from "../../adapter/client.js";
+import type { IAMProvider } from "../../adapter/client.js";
 import type { IamUserDetailParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -15,19 +15,19 @@ import {
 
 export const iamUserDetailHandler = async (
   rawParams: IamUserDetailParams,
-  ctx: ToolContext<IAMClient>,
+  ctx: ToolContext<IAMProvider>,
 ) => {
   const params = rawParams as unknown as IamUserDetailParams;
   validateRequiredString(rawParams, "user_name", "user_name");
   const userName = params.user_name;
 
   const [userResp, inlineResp, attachedResp, keysResp, mfaResp, groupsResp] = await Promise.all([
-    ctx.provider.send(new GetUserCommand({ UserName: userName })),
-    ctx.provider.send(new ListUserPoliciesCommand({ UserName: userName })),
-    ctx.provider.send(new ListAttachedUserPoliciesCommand({ UserName: userName })),
-    ctx.provider.send(new ListAccessKeysCommand({ UserName: userName })),
-    ctx.provider.send(new ListMFADevicesCommand({ UserName: userName })),
-    ctx.provider.send(new ListGroupsForUserCommand({ UserName: userName })),
+    ctx.provider.iam.send(new GetUserCommand({ UserName: userName })),
+    ctx.provider.iam.send(new ListUserPoliciesCommand({ UserName: userName })),
+    ctx.provider.iam.send(new ListAttachedUserPoliciesCommand({ UserName: userName })),
+    ctx.provider.iam.send(new ListAccessKeysCommand({ UserName: userName })),
+    ctx.provider.iam.send(new ListMFADevicesCommand({ UserName: userName })),
+    ctx.provider.iam.send(new ListGroupsForUserCommand({ UserName: userName })),
   ]);
 
   const user = userResp.User;

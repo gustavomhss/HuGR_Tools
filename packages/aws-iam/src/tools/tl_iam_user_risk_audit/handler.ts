@@ -1,5 +1,5 @@
 import type { ToolContext } from "@hugr/kernel/tool";
-import type { IAMClient } from "../../adapter/client.js";
+import type { IAMProvider } from "../../adapter/client.js";
 import type { IamUserRiskAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -19,12 +19,12 @@ function daysSince(date: Date | undefined): number {
 
 export const iamUserRiskAuditHandler = async (
   rawParams: IamUserRiskAuditParams,
-  ctx: ToolContext<IAMClient>,
+  ctx: ToolContext<IAMProvider>,
 ) => {
   const params = rawParams as unknown as IamUserRiskAuditParams;
   const maxItems = params.limit ?? 50;
 
-  const usersResp = await ctx.provider.send(new ListUsersCommand({ MaxItems: maxItems }));
+  const usersResp = await ctx.provider.iam.send(new ListUsersCommand({ MaxItems: maxItems }));
   const users = usersResp.Users ?? [];
 
   if (users.length === 0) {
@@ -37,8 +37,8 @@ export const iamUserRiskAuditHandler = async (
     toAudit.map(async (user) => {
       const userName = user.UserName!;
       const [keysResp, mfaResp] = await Promise.all([
-        ctx.provider.send(new ListAccessKeysCommand({ UserName: userName })),
-        ctx.provider.send(new ListMFADevicesCommand({ UserName: userName })),
+        ctx.provider.iam.send(new ListAccessKeysCommand({ UserName: userName })),
+        ctx.provider.iam.send(new ListMFADevicesCommand({ UserName: userName })),
       ]);
 
       const keys = keysResp.AccessKeyMetadata ?? [];
@@ -55,7 +55,7 @@ export const iamUserRiskAuditHandler = async (
         if (ageDays > oldestKeyAgeDays) oldestKeyAgeDays = ageDays;
 
         try {
-          const lastUsed = await ctx.provider.send(new GetAccessKeyLastUsedCommand({ AccessKeyId: key.AccessKeyId! }));
+          const lastUsed = await ctx.provider.iam.send(new GetAccessKeyLastUsedCommand({ AccessKeyId: key.AccessKeyId! }));
           if (!lastUsed.AccessKeyLastUsed?.LastUsedDate) {
             unusedKeyPresent = true;
           } else {

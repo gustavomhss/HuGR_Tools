@@ -1,5 +1,5 @@
 import type { ToolModule } from "@hugr/kernel/tool";
-import type { S3Client } from "./adapter/client.js";
+import type { S3Provider } from "./adapter/client.js";
 
 import { tool as t_bucket_acl } from "./tools/tl_bucket_acl/index.js";
 import { tool as t_bucket_cors } from "./tools/tl_bucket_cors/index.js";
@@ -18,7 +18,7 @@ import { tool as t_list_buckets } from "./tools/tl_list_buckets/index.js";
 import { tool as t_list_objects } from "./tools/tl_list_objects/index.js";
 import { tool as t_public_access_block } from "./tools/tl_public_access_block/index.js";
 
-export const tools: ToolModule<unknown, S3Client>[] = [
+export const tools: ToolModule<unknown, S3Provider>[] = [
   t_bucket_acl,
   t_bucket_cors,
   t_bucket_encryption,
@@ -37,6 +37,6 @@ export const tools: ToolModule<unknown, S3Client>[] = [
   t_public_access_block,
 ];
 
-export const toolByName: Record<string, ToolModule<unknown, S3Client>> = Object.fromEntries(
+export const toolByName: Record<string, ToolModule<unknown, S3Provider>> = Object.fromEntries(
   tools.map((t) => [t.name, t])
 );

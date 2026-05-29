@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { DynamoDBClient } from "../../adapter/client.js";
+import type { DynamoDBProvider } from "../../adapter/client.js";
 import type { TableScalingReviewParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,13 +8,13 @@ import { DescribeTableCommand } from "@aws-sdk/client-dynamodb";
 
 export const tableScalingReviewHandler = async (
   rawParams: TableScalingReviewParams,
-  ctx: ToolContext<DynamoDBClient>,
+  ctx: ToolContext<DynamoDBProvider>,
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "table_name");
   const params = rawParams as unknown as TableScalingReviewParams;
 
-  const resp = await ctx.provider.send(new DescribeTableCommand({ TableName: params.table_name })).catch((err: Error) => {
+  const resp = await ctx.provider.dynamodb.send(new DescribeTableCommand({ TableName: params.table_name })).catch((err: Error) => {
     if (err.name === "ResourceNotFoundException") throw noDataError(params.table_name, "DynamoDB tables");
     throw err;
   });

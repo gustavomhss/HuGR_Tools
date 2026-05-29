@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { RDSClient } from "../../adapter/client.js";
+import type { RDSProvider } from "../../adapter/client.js";
 import type { DbCostOptimizerParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -11,13 +11,13 @@ import {
 
 export const dbCostOptimizerHandler = async (
   rawParams: DbCostOptimizerParams,
-  ctx: ToolContext<RDSClient>,
+  ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
   const params = rawParams as unknown as DbCostOptimizerParams;
 
   const [rInstances, rReserved] = await Promise.allSettled([
-    ctx.provider.send(new DescribeDBInstancesCommand({ MaxRecords: Math.min(params.limit ?? 50, 100) })),
-    ctx.provider.send(new DescribeReservedDBInstancesCommand({})),
+    ctx.provider.rds.send(new DescribeDBInstancesCommand({ MaxRecords: Math.min(params.limit ?? 50, 100) })),
+    ctx.provider.rds.send(new DescribeReservedDBInstancesCommand({})),
   ]);
 
   const instances = rInstances.status === "fulfilled" ? (rInstances.value.DBInstances ?? []) : [];

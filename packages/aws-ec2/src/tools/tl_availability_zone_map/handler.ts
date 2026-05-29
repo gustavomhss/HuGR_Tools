@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { EC2Client } from "../../adapter/client.js";
+import type { EC2Provider } from "../../adapter/client.js";
 import type { AvailabilityZoneMapParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,11 +8,11 @@ import { DescribeAvailabilityZonesCommand } from "@aws-sdk/client-ec2";
 
 export const availabilityZoneMapHandler = async (
   rawParams: AvailabilityZoneMapParams,
-  ctx: ToolContext<EC2Client>,
+  ctx: ToolContext<EC2Provider>,
 ): Promise<ToolResult> => {
   const params = rawParams;
 
-  const response = await ctx.provider.send(new DescribeAvailabilityZonesCommand({
+  const response = await ctx.provider.ec2.send(new DescribeAvailabilityZonesCommand({
     ZoneNames: params.zone_names,
     AllAvailabilityZones: true,
   }));

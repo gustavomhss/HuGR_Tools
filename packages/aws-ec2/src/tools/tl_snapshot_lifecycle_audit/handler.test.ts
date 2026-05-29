@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { ec2: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("snapshotLifecycleAuditHandler", () => {
@@ -17,7 +17,7 @@ describe("snapshotLifecycleAuditHandler", () => {
     const ctx = makeCtx();
     const recentDate = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000); // 5 days ago
     const oldDate = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000); // 120 days ago
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.ec2.send.mockResolvedValueOnce({
       Snapshots: [
         { SnapshotId: "snap-001", VolumeId: "vol-001", VolumeSize: 50, State: "completed", Encrypted: true, StartTime: recentDate, Description: "daily backup" },
         { SnapshotId: "snap-002", VolumeId: "vol-001", VolumeSize: 50, State: "completed", Encrypted: false, StartTime: oldDate, Description: "old backup" },
@@ -33,7 +33,7 @@ describe("snapshotLifecycleAuditHandler", () => {
 
   it("throws noDataError when no snapshots found", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ Snapshots: [] });
+    ctx.provider.ec2.send.mockResolvedValueOnce({ Snapshots: [] });
     await expect(snapshotLifecycleAuditHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { S3Client } from "../../adapter/client.js";
+import type { S3Provider } from "../../adapter/client.js";
 import type { PublicAccessBlockParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { validateRequiredString } from "../../formatter/errors.js";
@@ -7,13 +7,13 @@ import { GetPublicAccessBlockCommand } from "@aws-sdk/client-s3";
 
 export const publicAccessBlockHandler = async (
   params: PublicAccessBlockParams,
-  ctx: ToolContext<S3Client>,
+  ctx: ToolContext<S3Provider>,
 ): Promise<ToolResult> => {
   validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
 
   let config;
   try {
-    const response = await ctx.provider.send(new GetPublicAccessBlockCommand({ Bucket: params.bucket }));
+    const response = await ctx.provider.s3.send(new GetPublicAccessBlockCommand({ Bucket: params.bucket }));
     config = response.PublicAccessBlockConfiguration;
   } catch (err: unknown) {
     const error = err as Error;

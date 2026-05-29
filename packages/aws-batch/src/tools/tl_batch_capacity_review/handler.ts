@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { BatchClient } from "../../adapter/client.js";
+import type { BatchProvider } from "../../adapter/client.js";
 import type { BatchCapacityReviewParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -9,11 +9,11 @@ import type { CapacityFinding } from "./types.js";
 
 export const batchCapacityReviewHandler = async (
   _rawParams: BatchCapacityReviewParams,
-  ctx: ToolContext<BatchClient>,
+  ctx: ToolContext<BatchProvider>,
 ): Promise<ToolResult> => {
   const [rEnvs, rQueues] = await Promise.allSettled([
-    ctx.provider.send(new DescribeComputeEnvironmentsCommand({})),
-    ctx.provider.send(new DescribeJobQueuesCommand({})),
+    ctx.provider.batch.send(new DescribeComputeEnvironmentsCommand({})),
+    ctx.provider.batch.send(new DescribeJobQueuesCommand({})),
   ]);
 
   if (rEnvs.status === "rejected") throw rEnvs.reason;

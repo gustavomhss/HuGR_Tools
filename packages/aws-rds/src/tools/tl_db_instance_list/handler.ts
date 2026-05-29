@@ -1,20 +1,31 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { RDSClient } from "../../adapter/client.js";
+import type { RDSProvider } from "../../adapter/client.js";
 import type { DbInstanceListParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import { DescribeDBInstancesCommand } from "@aws-sdk/client-rds";
+import { DescribeDBInstancesCommand, type DBInstance } from "@aws-sdk/client-rds";
 
 export const dbInstanceListHandler = async (
   rawParams: DbInstanceListParams,
-  ctx: ToolContext<RDSClient>,
+  ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
   const params = rawParams as unknown as DbInstanceListParams;
-  const maxItems = params.limit ?? 50;
 
-  const response = await ctx.provider.send(new DescribeDBInstancesCommand({ MaxRecords: Math.min(maxItems, 100) }));
-  let instances = response.DBInstances ?? [];
+  // Paginate DescribeDBInstances with hard cap of 10 pages
+  const allInstances: DBInstance[] = [];
+  let marker: string | undefined;
+  const MAX_PAGES = 10;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const response = await ctx.provider.rds.send(
+      new DescribeDBInstancesCommand({ MaxRecords: 100, Marker: marker }),
+    );
+    allInstances.push(...(response.DBInstances ?? []));
+    marker = response.Marker;
+    if (!marker) break;
+  }
+  const truncatedByPageCap = !!marker;
+  let instances = allInstances;
 
   if (instances.length === 0) {
     throw noDataError("DB instances", "this account/region");
@@ -84,7 +95,9 @@ export const dbInstanceListHandler = async (
     "Use tl_db_instance_health for deep inspection of a specific instance",
     "Use tl_db_security_audit for a security audit across all instances",
     "Use tl_db_cost_optimizer for right-sizing and reserved instance recommendations",
+    ...(truncatedByPageCap ? ["Result truncated: more than 1000 instances exist — use engine_filter to narrow results"] : []),
   ];
 
-  return { content: trimmed, hints, pagination };
+  const finalPagination = truncatedByPageCap ? { ...pagination, hasMore: true } : pagination;
+  return { content: trimmed, hints, pagination: finalPagination };
 };

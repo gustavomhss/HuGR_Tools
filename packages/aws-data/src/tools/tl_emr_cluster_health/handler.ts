@@ -8,16 +8,28 @@ import {
   ListClustersCommand,
   DescribeClusterCommand,
   type ClusterState,
+  type ClusterSummary,
 } from "@aws-sdk/client-emr";
 
 export const emrClusterHealthHandler = async (rawParams: EmrClusterHealthParams, ctx: ToolContext<AwsDataProvider>): Promise<ToolResult> => {
   const params = rawParams;
   const clusterStates = (params.cluster_states ?? ["STARTING", "BOOTSTRAPPING", "RUNNING", "WAITING", "TERMINATING"]) as ClusterState[];
 
-  const listResp = await ctx.provider.emr.send(
-    new ListClustersCommand({ ClusterStates: clusterStates }),
-  );
-  let clusters = listResp.Clusters ?? [];
+  // Paginate ListClusters with hard cap of 10 pages
+  const allClusters: ClusterSummary[] = [];
+  let listMarker: string | undefined;
+  const MAX_PAGES = 10;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const listResp = await ctx.provider.emr.send(
+      new ListClustersCommand({ ClusterStates: clusterStates, Marker: listMarker }),
+    );
+    allClusters.push(...(listResp.Clusters ?? []));
+    listMarker = listResp.Marker;
+    if (!listMarker) break;
+  }
+
+  let clusters = allClusters;
+  const truncatedByPageCap = !!listMarker;
 
   if (clusters.length === 0) {
     throw noDataError("EMR clusters", `states=${clusterStates.join(",")}`);
@@ -70,10 +82,9 @@ export const emrClusterHealthHandler = async (rawParams: EmrClusterHealthParams,
   const maxResults = getMaxResults("concise");
   const shown = clusters.slice(0, maxResults);
 
-  const headers = ["ClusterId", "Name", "State", "Release", "Instances", "AutoTerminate", "UpSince"];
+  const headers = ["ClusterId", "Name", "State", "Release", "NormalizedInstanceHours", "AutoTerminate", "UpSince"];
   const rows = shown.map((c, i) => {
     const detail = details[i];
-    const instanceCount = detail?.Ec2InstanceAttributes ? 0 : (detail?.InstanceCollectionType ? 0 : 0);
     const normalizedHours = detail?.NormalizedInstanceHours ?? 0;
     const autoTerm = detail?.AutoTerminate ?? false;
     const createdAt = c.Status?.Timeline?.CreationDateTime;
@@ -83,7 +94,7 @@ export const emrClusterHealthHandler = async (rawParams: EmrClusterHealthParams,
       Name: sanitizeForOutput(c.Name ?? ""),
       State: sanitizeForOutput(c.Status?.State ?? "UNKNOWN"),
       Release: sanitizeForOutput(detail?.ReleaseLabel ?? "N/A"),
-      Instances: String(normalizedHours) + "h-norm",
+      NormalizedInstanceHours: String(normalizedHours),
       AutoTerminate: autoTerm ? "yes" : "no",
       UpSince: sanitizeForOutput(createdAt?.toISOString?.() ?? "N/A").slice(0, 16),
     };
@@ -115,7 +126,9 @@ export const emrClusterHealthHandler = async (rawParams: EmrClusterHealthParams,
     "Use tl_emr_step_failure_triage to investigate failed steps on a specific cluster",
     "Use tl_emr_instance_fleet_status to check instance fleet capacity",
     ...(longRunning.length > 0 ? ["Consider enabling auto-terminate or step-based clusters to control costs"] : []),
+    ...(truncatedByPageCap ? ["Result truncated: more than 10 pages of clusters exist — use cluster_states filter to narrow results"] : []),
   ];
 
-  return { content: trimmed, hints, pagination };
+  const finalPagination = truncatedByPageCap ? { ...pagination, hasMore: true } : pagination;
+  return { content: trimmed, hints, pagination: finalPagination };
 };

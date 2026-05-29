@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-iam", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { iam: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("iamAccountSummaryHandler", () => {
@@ -15,7 +15,7 @@ describe("iamAccountSummaryHandler", () => {
 
   it("returns account summary with security posture", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.iam.send.mockResolvedValueOnce({
       SummaryMap: {
         Users: 10, Groups: 3, Roles: 25, Policies: 15,
         MFADevices: 8, MFADevicesInUse: 8,
@@ -37,7 +37,7 @@ describe("iamAccountSummaryHandler", () => {
 
   it("flags disabled root MFA and root keys", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.iam.send.mockResolvedValueOnce({
       SummaryMap: {
         Users: 5, Groups: 1, Roles: 10, Policies: 5,
         MFADevices: 1, MFADevicesInUse: 1,
@@ -55,7 +55,7 @@ describe("iamAccountSummaryHandler", () => {
 
   it("throws noDataError on empty summary", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ SummaryMap: {} });
+    ctx.provider.iam.send.mockResolvedValueOnce({ SummaryMap: {} });
 
     await expect(iamAccountSummaryHandler({}, ctx)).rejects.toThrow("No data found");
   });

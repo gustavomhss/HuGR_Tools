@@ -1,5 +1,5 @@
 import type { ToolModule } from "@hugr/kernel/tool";
-import type { LambdaClient } from "./adapter/client.js";
+import type { LambdaProvider } from "./adapter/client.js";
 
 import { tool as t_account_limits_check } from "./tools/tl_account_limits_check/index.js";
 import { tool as t_alias_traffic_analyzer } from "./tools/tl_alias_traffic_analyzer/index.js";
@@ -17,7 +17,7 @@ import { tool as t_lambda_security_posture } from "./tools/tl_lambda_security_po
 import { tool as t_layer_dependency_audit } from "./tools/tl_layer_dependency_audit/index.js";
 import { tool as t_layer_version_inventory } from "./tools/tl_layer_version_inventory/index.js";
 
-export const tools: ToolModule<unknown, LambdaClient>[] = [
+export const tools: ToolModule<unknown, LambdaProvider>[] = [
   t_account_limits_check,
   t_alias_traffic_analyzer,
   t_async_invocation_config,
@@ -35,6 +35,6 @@ export const tools: ToolModule<unknown, LambdaClient>[] = [
   t_layer_version_inventory,
 ];
 
-export const toolByName: Record<string, ToolModule<unknown, LambdaClient>> = Object.fromEntries(
+export const toolByName: Record<string, ToolModule<unknown, LambdaProvider>> = Object.fromEntries(
   tools.map((t) => [t.name, t]),
 );

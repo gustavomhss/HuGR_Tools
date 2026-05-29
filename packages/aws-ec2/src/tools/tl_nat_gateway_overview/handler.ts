@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { EC2Client } from "../../adapter/client.js";
+import type { EC2Provider } from "../../adapter/client.js";
 import type { NatGatewayOverviewParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,7 +8,7 @@ import { DescribeNatGatewaysCommand, type Filter } from "@aws-sdk/client-ec2";
 
 export const natGatewayOverviewHandler = async (
   rawParams: NatGatewayOverviewParams,
-  ctx: ToolContext<EC2Client>,
+  ctx: ToolContext<EC2Provider>,
 ): Promise<ToolResult> => {
   const params = rawParams;
 
@@ -17,7 +17,7 @@ export const natGatewayOverviewHandler = async (
     filter.push({ Name: "vpc-id", Values: [params.vpc_id] });
   }
 
-  const response = await ctx.provider.send(new DescribeNatGatewaysCommand({
+  const response = await ctx.provider.ec2.send(new DescribeNatGatewaysCommand({
     Filter: filter.length > 0 ? filter : undefined,
     MaxResults: 100,
   }));

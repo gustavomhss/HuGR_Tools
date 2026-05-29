@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-sagemaker", () => ({
 
 function makeCtx() {
   return {
-    provider: { send: vi.fn() },
+    provider: { sagemaker: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("sagemakerFeatureStoreHandler", () => {
 
   it("returns feature group list with status distribution", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.sagemaker.send.mockResolvedValueOnce({
       FeatureGroupSummaries: [
         { FeatureGroupName: "fg-1", FeatureGroupStatus: "Created", CreationTime: new Date("2026-01-01"), OnlineStoreConfig: {}, OfflineStoreConfig: {} },
         { FeatureGroupName: "fg-2", FeatureGroupStatus: "Created", CreationTime: new Date("2026-02-01"), OnlineStoreConfig: {} },
@@ -34,7 +34,7 @@ describe("sagemakerFeatureStoreHandler", () => {
 
   it("returns detailed info for a specific feature group", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.sagemaker.send.mockResolvedValueOnce({
       FeatureGroupName: "my-features",
       FeatureGroupStatus: "Created",
       FeatureGroupArn: "arn:aws:sagemaker:us-east-1:123:feature-group/my-features",
@@ -66,14 +66,14 @@ describe("sagemakerFeatureStoreHandler", () => {
 
   it("throws noDataError when no feature groups found", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ FeatureGroupSummaries: [] });
+    ctx.provider.sagemaker.send.mockResolvedValueOnce({ FeatureGroupSummaries: [] });
 
     await expect(sagemakerFeatureStoreHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("handles feature group with no online/offline store", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.sagemaker.send.mockResolvedValueOnce({
       FeatureGroupName: "basic-fg",
       FeatureGroupStatus: "Created",
       FeatureGroupArn: "arn:aws:sagemaker:us-east-1:123:feature-group/basic-fg",

@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { RDSClient } from "../../adapter/client.js";
+import type { RDSProvider } from "../../adapter/client.js";
 import type { DbInstanceHealthParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -13,7 +13,7 @@ import {
 
 export const dbInstanceHealthHandler = async (
   rawParams: DbInstanceHealthParams,
-  ctx: ToolContext<RDSClient>,
+  ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "db_instance_id");
@@ -21,10 +21,10 @@ export const dbInstanceHealthHandler = async (
   const dbId = params.db_instance_id;
 
   const [rInstance, rMaint, rEvents, rBackups] = await Promise.allSettled([
-    ctx.provider.send(new DescribeDBInstancesCommand({ DBInstanceIdentifier: dbId })),
-    ctx.provider.send(new DescribePendingMaintenanceActionsCommand({ ResourceIdentifier: dbId })),
-    ctx.provider.send(new DescribeEventsCommand({ SourceIdentifier: dbId, SourceType: "db-instance", Duration: 1440 })),
-    ctx.provider.send(new DescribeDBInstanceAutomatedBackupsCommand({ DBInstanceIdentifier: dbId })),
+    ctx.provider.rds.send(new DescribeDBInstancesCommand({ DBInstanceIdentifier: dbId })),
+    ctx.provider.rds.send(new DescribePendingMaintenanceActionsCommand({ ResourceIdentifier: dbId })),
+    ctx.provider.rds.send(new DescribeEventsCommand({ SourceIdentifier: dbId, SourceType: "db-instance", Duration: 1440 })),
+    ctx.provider.rds.send(new DescribeDBInstanceAutomatedBackupsCommand({ DBInstanceIdentifier: dbId })),
   ]);
 
   if (rInstance.status === "rejected") {

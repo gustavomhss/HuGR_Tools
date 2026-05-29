@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { LambdaClient } from "../../adapter/client.js";
+import type { LambdaProvider } from "../../adapter/client.js";
 import type { FunctionConfigInspectorParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -11,7 +11,7 @@ import {
 
 export const functionConfigInspectorHandler = async (
   rawParams: FunctionConfigInspectorParams,
-  ctx: ToolContext<LambdaClient>,
+  ctx: ToolContext<LambdaProvider>,
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "function_name");
@@ -21,8 +21,8 @@ export const functionConfigInspectorHandler = async (
   const qualifier = params.qualifier;
 
   const [rFunc, rConfig] = await Promise.allSettled([
-    ctx.provider.send(new GetFunctionCommand({ FunctionName: fnName, Qualifier: qualifier })),
-    ctx.provider.send(new GetFunctionConfigurationCommand({ FunctionName: fnName, Qualifier: qualifier })),
+    ctx.provider.lambda.send(new GetFunctionCommand({ FunctionName: fnName, Qualifier: qualifier })),
+    ctx.provider.lambda.send(new GetFunctionConfigurationCommand({ FunctionName: fnName, Qualifier: qualifier })),
   ]);
 
   if (rFunc.status === "rejected") {

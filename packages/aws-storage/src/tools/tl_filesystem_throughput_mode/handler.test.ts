@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-efs", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", plan: "enterprise", scopes: [] } } as any;
+  return { provider: { efs: { send: vi.fn() } }, user: { id: "test", plan: "enterprise", scopes: [] } } as any;
 }
 
 describe("filesystemThroughputModeHandler", () => {
@@ -15,7 +15,7 @@ describe("filesystemThroughputModeHandler", () => {
 
   it("returns throughput analysis for file systems", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.efs.send.mockResolvedValueOnce({
       FileSystems: [
         {
           FileSystemId: "fs-001",
@@ -42,7 +42,7 @@ describe("filesystemThroughputModeHandler", () => {
 
   it("detects small bursting file systems", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.efs.send.mockResolvedValueOnce({
       FileSystems: [
         {
           FileSystemId: "fs-tiny",
@@ -61,7 +61,7 @@ describe("filesystemThroughputModeHandler", () => {
 
   it("throws noDataError when no file systems found", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ FileSystems: [] });
+    ctx.provider.efs.send.mockResolvedValueOnce({ FileSystems: [] });
     await expect(filesystemThroughputModeHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { ec2: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("internetGatewayStatusHandler", () => {
@@ -15,7 +15,7 @@ describe("internetGatewayStatusHandler", () => {
 
   it("returns IGW status", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.ec2.send.mockResolvedValueOnce({
       InternetGateways: [
         { InternetGatewayId: "igw-001", Attachments: [{ VpcId: "vpc-001", State: "attached" }], Tags: [{ Key: "Name", Value: "main-igw" }] },
       ],
@@ -29,7 +29,7 @@ describe("internetGatewayStatusHandler", () => {
 
   it("throws noDataError when no IGWs found", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ InternetGateways: [] });
+    ctx.provider.ec2.send.mockResolvedValueOnce({ InternetGateways: [] });
     await expect(internetGatewayStatusHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

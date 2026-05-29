@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { s3: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("bucketWebsiteHandler", () => {
@@ -15,7 +15,7 @@ describe("bucketWebsiteHandler", () => {
 
   it("returns website config", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.s3.send.mockResolvedValueOnce({
       IndexDocument: { Suffix: "index.html" },
       ErrorDocument: { Key: "error.html" },
     });
@@ -27,7 +27,7 @@ describe("bucketWebsiteHandler", () => {
 
   it("returns redirect config", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.s3.send.mockResolvedValueOnce({
       RedirectAllRequestsTo: { HostName: "www.example.com", Protocol: "https" },
     });
 
@@ -40,7 +40,7 @@ describe("bucketWebsiteHandler", () => {
     const ctx = makeCtx();
     const noConfig = new Error("NoSuchWebsiteConfiguration");
     noConfig.name = "NoSuchWebsiteConfiguration";
-    ctx.provider.send.mockRejectedValueOnce(noConfig);
+    ctx.provider.s3.send.mockRejectedValueOnce(noConfig);
 
     const result = await bucketWebsiteHandler({ bucket: "my-bucket" }, ctx);
     expect(result.content).toContain("No static website hosting");

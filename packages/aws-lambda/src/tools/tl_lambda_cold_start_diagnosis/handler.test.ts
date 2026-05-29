@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-lambda", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { lambda: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("lambdaColdStartDiagnosisHandler", () => {
@@ -16,7 +16,7 @@ describe("lambdaColdStartDiagnosisHandler", () => {
 
   it("returns risk assessment for functions", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.lambda.send
       .mockResolvedValueOnce({
         Functions: [
           { FunctionName: "fast-func", Runtime: "python3.12", MemorySize: 512, CodeSize: 1024, PackageType: "Zip" },
@@ -40,7 +40,7 @@ describe("lambdaColdStartDiagnosisHandler", () => {
 
   it("filters by runtime", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.lambda.send
       .mockResolvedValueOnce({
         Functions: [
           { FunctionName: "py-func", Runtime: "python3.12", MemorySize: 256, CodeSize: 1024 },
@@ -57,7 +57,7 @@ describe("lambdaColdStartDiagnosisHandler", () => {
 
   it("handles empty function list", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.lambda.send
       .mockResolvedValueOnce({ Functions: [] })
       .mockResolvedValueOnce({ AccountLimit: {}, AccountUsage: {} });
 

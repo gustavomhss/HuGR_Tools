@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { s3: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("bucketTaggingHandler", () => {
@@ -15,7 +15,7 @@ describe("bucketTaggingHandler", () => {
 
   it("returns bucket tags", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.s3.send.mockResolvedValueOnce({
       TagSet: [
         { Key: "Environment", Value: "production" },
         { Key: "Team", Value: "platform" },
@@ -32,7 +32,7 @@ describe("bucketTaggingHandler", () => {
     const ctx = makeCtx();
     const noTags = new Error("NoSuchTagSet");
     noTags.name = "NoSuchTagSet";
-    ctx.provider.send.mockRejectedValueOnce(noTags);
+    ctx.provider.s3.send.mockRejectedValueOnce(noTags);
 
     const result = await bucketTaggingHandler({ bucket: "my-bucket" }, ctx);
     expect(result.content).toContain("No tags configured");

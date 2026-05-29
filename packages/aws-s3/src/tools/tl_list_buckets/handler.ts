@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { S3Client } from "../../adapter/client.js";
+import type { S3Provider } from "../../adapter/client.js";
 import type { ListBucketsParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,10 +8,10 @@ import { ListBucketsCommand } from "@aws-sdk/client-s3";
 
 export const listBucketsHandler = async (
   params: ListBucketsParams,
-  ctx: ToolContext<S3Client>,
+  ctx: ToolContext<S3Provider>,
 ): Promise<ToolResult> => {
 
-  const response = await ctx.provider.send(new ListBucketsCommand({}));
+  const response = await ctx.provider.s3.send(new ListBucketsCommand({}));
   let buckets = response.Buckets ?? [];
 
   if (params.prefix_filter) {

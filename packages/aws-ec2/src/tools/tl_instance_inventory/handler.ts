@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { EC2Client } from "../../adapter/client.js";
+import type { EC2Provider } from "../../adapter/client.js";
 import type { InstanceInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -8,7 +8,7 @@ import { DescribeInstancesCommand, type Filter } from "@aws-sdk/client-ec2";
 
 export const instanceInventoryHandler = async (
   rawParams: InstanceInventoryParams,
-  ctx: ToolContext<EC2Client>,
+  ctx: ToolContext<EC2Provider>,
 ): Promise<ToolResult> => {
   const params = rawParams;
   const maxItems = params.limit ?? 50;
@@ -18,7 +18,7 @@ export const instanceInventoryHandler = async (
     filters.push({ Name: "instance-state-name", Values: [params.state_filter] });
   }
 
-  const response = await ctx.provider.send(new DescribeInstancesCommand({
+  const response = await ctx.provider.ec2.send(new DescribeInstancesCommand({
     InstanceIds: params.instance_ids,
     Filters: filters.length > 0 ? filters : undefined,
     MaxResults: Math.min(maxItems, 1000),

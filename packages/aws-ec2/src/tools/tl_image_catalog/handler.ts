@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { EC2Client } from "../../adapter/client.js";
+import type { EC2Provider } from "../../adapter/client.js";
 import type { ImageCatalogParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -8,11 +8,11 @@ import { DescribeImagesCommand } from "@aws-sdk/client-ec2";
 
 export const imageCatalogHandler = async (
   rawParams: ImageCatalogParams,
-  ctx: ToolContext<EC2Client>,
+  ctx: ToolContext<EC2Provider>,
 ): Promise<ToolResult> => {
   const params = rawParams;
 
-  const response = await ctx.provider.send(new DescribeImagesCommand({
+  const response = await ctx.provider.ec2.send(new DescribeImagesCommand({
     ImageIds: params.image_ids,
     Owners: [params.owner ?? "self"],
   }));

@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-sagemaker", () => ({
 
 function makeCtx() {
   return {
-    provider: { send: vi.fn() },
+    provider: { sagemaker: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("sagemakerModelInventoryHandler", () => {
 
   it("returns model list", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.sagemaker.send.mockResolvedValueOnce({
       Models: [
         { ModelName: "model-a", CreationTime: new Date("2026-01-01") },
         { ModelName: "model-b", CreationTime: new Date("2026-02-01") },
@@ -34,7 +34,7 @@ describe("sagemakerModelInventoryHandler", () => {
 
   it("returns detailed info for a specific model", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.sagemaker.send.mockResolvedValueOnce({
       ModelName: "my-model",
       ModelArn: "arn:aws:sagemaker:us-east-1:123:model/my-model",
       CreationTime: new Date("2026-01-01"),
@@ -56,14 +56,14 @@ describe("sagemakerModelInventoryHandler", () => {
 
   it("throws noDataError when no models found", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ Models: [] });
+    ctx.provider.sagemaker.send.mockResolvedValueOnce({ Models: [] });
 
     await expect(sagemakerModelInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("shows inference pipeline containers", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.sagemaker.send.mockResolvedValueOnce({
       ModelName: "pipeline-model",
       ModelArn: "arn:aws:sagemaker:us-east-1:123:model/pipeline-model",
       CreationTime: new Date("2026-01-01"),

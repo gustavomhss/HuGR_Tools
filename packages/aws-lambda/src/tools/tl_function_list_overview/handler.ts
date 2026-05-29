@@ -1,20 +1,34 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { LambdaClient } from "../../adapter/client.js";
+import type { LambdaProvider } from "../../adapter/client.js";
 import type { FunctionListOverviewParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import { ListFunctionsCommand } from "@aws-sdk/client-lambda";
+import {
+  ListFunctionsCommand,
+  type FunctionConfiguration,
+} from "@aws-sdk/client-lambda";
 
 export const functionListOverviewHandler = async (
   rawParams: FunctionListOverviewParams,
-  ctx: ToolContext<LambdaClient>,
+  ctx: ToolContext<LambdaProvider>,
 ): Promise<ToolResult> => {
   const params = rawParams as unknown as FunctionListOverviewParams;
-  const maxItems = params.limit ?? 50;
 
-  const response = await ctx.provider.send(new ListFunctionsCommand({ MaxItems: maxItems }));
-  let functions = response.Functions ?? [];
+  // Paginate ListFunctions with hard cap of 10 pages
+  const allFunctions: FunctionConfiguration[] = [];
+  let nextMarker: string | undefined;
+  const MAX_PAGES = 10;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const response = await ctx.provider.lambda.send(
+      new ListFunctionsCommand({ MaxItems: 50, Marker: nextMarker }),
+    );
+    allFunctions.push(...(response.Functions ?? []));
+    nextMarker = response.NextMarker;
+    if (!nextMarker) break;
+  }
+  const truncatedByPageCap = !!nextMarker;
+  let functions = allFunctions;
 
   if (functions.length === 0) {
     throw noDataError("functions", "this account/region");
@@ -80,7 +94,9 @@ export const functionListOverviewHandler = async (
     "Use tl_function_health_snapshot for deep inspection of a specific function",
     "Use tl_lambda_cold_start_diagnosis to identify cold start risks",
     "Use tl_lambda_security_posture for a security audit across all functions",
+    ...(truncatedByPageCap ? ["Result truncated: more than 500 functions exist — use runtime_filter to narrow results"] : []),
   ];
 
-  return { content: trimmed, hints, pagination };
+  const finalPagination = truncatedByPageCap ? { ...pagination, hasMore: true } : pagination;
+  return { content: trimmed, hints, pagination: finalPagination };
 };

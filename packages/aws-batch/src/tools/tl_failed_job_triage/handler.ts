@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { BatchClient } from "../../adapter/client.js";
+import type { BatchProvider } from "../../adapter/client.js";
 import type { FailedJobTriageParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -8,12 +8,12 @@ import { ListJobsCommand, DescribeJobsCommand } from "@aws-sdk/client-batch";
 
 export const failedJobTriageHandler = async (
   params: FailedJobTriageParams,
-  ctx: ToolContext<BatchClient>,
+  ctx: ToolContext<BatchProvider>,
 ): Promise<ToolResult> => {
   const p = params as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "job_queue");
 
-  const listResponse = await ctx.provider.send(new ListJobsCommand({
+  const listResponse = await ctx.provider.batch.send(new ListJobsCommand({
     jobQueue: params.job_queue,
     jobStatus: "FAILED",
     maxResults: Math.min(params.limit ?? 20, 100),
@@ -29,7 +29,7 @@ export const failedJobTriageHandler = async (
   let detailedJobs: Array<{ statusReason?: string }> = [];
 
   if (jobIds.length > 0) {
-    const descResponse = await ctx.provider.send(new DescribeJobsCommand({
+    const descResponse = await ctx.provider.batch.send(new DescribeJobsCommand({
       jobs: jobIds,
     }));
     detailedJobs = (descResponse.jobs ?? []) as unknown as Array<{ statusReason?: string }>;

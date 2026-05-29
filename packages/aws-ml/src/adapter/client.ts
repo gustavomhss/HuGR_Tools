@@ -33,7 +33,11 @@ export interface AwsClientConfig {
  *    - IAM role (EC2/ECS/Lambda)
  *    - SSO credentials
  */
-export function createAwsClient(config?: AwsClientConfig): SageMakerClient {
+export interface SageMakerProvider {
+  sagemaker: SageMakerClient;
+}
+
+export function createAwsClient(config?: AwsClientConfig): SageMakerProvider {
   const region = config?.region ?? AWS_DEFAULT_REGION;
 
   const clientConfig: SageMakerClientConfig = { region };
@@ -52,7 +56,7 @@ export function createAwsClient(config?: AwsClientConfig): SageMakerClient {
     clientConfig.endpoint = config.endpoint;
   }
 
-  return new SageMakerClient(clientConfig);
+  return { sagemaker: new SageMakerClient(clientConfig) };
 }
 
 // Re-export the client class and config type for handler type annotations

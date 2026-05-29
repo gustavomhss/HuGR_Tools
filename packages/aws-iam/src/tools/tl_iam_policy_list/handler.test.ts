@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-iam", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { iam: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("iamPolicyListHandler", () => {
@@ -15,7 +15,7 @@ describe("iamPolicyListHandler", () => {
 
   it("returns policy list with attachment stats", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.iam.send.mockResolvedValueOnce({
       Policies: [
         { PolicyName: "AdminAccess", Arn: "arn:aws:iam::123:policy/AdminAccess", AttachmentCount: 3, DefaultVersionId: "v2", CreateDate: new Date("2024-01-01") },
         { PolicyName: "ReadOnly", Arn: "arn:aws:iam::123:policy/ReadOnly", AttachmentCount: 0, DefaultVersionId: "v1", CreateDate: new Date("2024-06-01") },
@@ -31,7 +31,7 @@ describe("iamPolicyListHandler", () => {
 
   it("throws noDataError when no policies", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ Policies: [] });
+    ctx.provider.iam.send.mockResolvedValueOnce({ Policies: [] });
 
     await expect(iamPolicyListHandler({}, ctx)).rejects.toThrow("No data found");
   });

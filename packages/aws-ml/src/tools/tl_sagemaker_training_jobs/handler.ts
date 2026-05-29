@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { SageMakerClient } from "../../adapter/client.js";
+import type { SageMakerProvider } from "../../adapter/client.js";
 import type { SagemakerTrainingJobsParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -14,12 +14,12 @@ import {
 
 export const sagemakerTrainingJobsHandler = async (
   params: SagemakerTrainingJobsParams,
-  ctx: ToolContext<SageMakerClient>,
+  ctx: ToolContext<SageMakerProvider>,
 ): Promise<ToolResult> => {
 
   // Single job deep-dive
   if (params.job_name) {
-    const detail = await ctx.provider.send(
+    const detail = await ctx.provider.sagemaker.send(
       new DescribeTrainingJobCommand({ TrainingJobName: params.job_name }),
     );
 
@@ -120,7 +120,7 @@ export const sagemakerTrainingJobsHandler = async (
     listParams.StatusEquals = params.status_filter as TrainingJobStatus;
   }
 
-  const response = await ctx.provider.send(new ListTrainingJobsCommand(listParams));
+  const response = await ctx.provider.sagemaker.send(new ListTrainingJobsCommand(listParams));
   const jobs = response.TrainingJobSummaries ?? [];
 
   if (jobs.length === 0) {

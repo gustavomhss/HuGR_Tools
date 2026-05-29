@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { S3Client } from "../../adapter/client.js";
+import type { S3Provider } from "../../adapter/client.js";
 import type { BucketAclParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -13,11 +13,11 @@ const PUBLIC_URIS = new Set([
 
 export const bucketAclHandler = async (
   params: BucketAclParams,
-  ctx: ToolContext<S3Client>,
+  ctx: ToolContext<S3Provider>,
 ): Promise<ToolResult> => {
   validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
 
-  const response = await ctx.provider.send(new GetBucketAclCommand({ Bucket: params.bucket }));
+  const response = await ctx.provider.s3.send(new GetBucketAclCommand({ Bucket: params.bucket }));
 
   const owner = response.Owner?.DisplayName ?? response.Owner?.ID ?? "N/A";
   const grants = response.Grants ?? [];

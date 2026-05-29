@@ -235,7 +235,7 @@ describe.skipIf(!HAS_CREDS)("Integration: All 15 AWS Lambda Tools", () => {
     const ctx = makeCtx();
     try {
       const { ListFunctionsCommand } = await import("@aws-sdk/client-lambda");
-      const resp = await ctx.provider.send(new ListFunctionsCommand({ MaxItems: 1 }));
+      const resp = await ctx.provider.lambda.send(new ListFunctionsCommand({ MaxItems: 1 }));
       const fns = resp.Functions ?? [];
       if (fns.length > 0 && fns[0]!.FunctionName) {
         REAL_FUNCTION_NAME = fns[0]!.FunctionName;

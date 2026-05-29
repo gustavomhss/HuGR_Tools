@@ -1,12 +1,12 @@
 import type { ToolModule } from "@hugr/kernel/tool";
-import type { EFSClient } from "../../adapter/client.js";
+import type { EFSProvider } from "../../adapter/client.js";
 import { meta } from "./meta.js";
 import { FilesystemLifecyclePolicyInput } from "./schema.js";
 import { filesystemLifecyclePolicyHandler } from "./handler.js";
 
-export const tool: ToolModule<unknown, EFSClient> = {
+export const tool: ToolModule<unknown, EFSProvider> = {
   name: meta.name,
   description: meta.description,
   schema: FilesystemLifecyclePolicyInput,
-  handler: filesystemLifecyclePolicyHandler as ToolModule<unknown, EFSClient>["handler"],
+  handler: filesystemLifecyclePolicyHandler as ToolModule<unknown, EFSProvider>["handler"],
 };

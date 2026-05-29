@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-ec2", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { ec2: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("regionServiceMapHandler", () => {
@@ -15,7 +15,7 @@ describe("regionServiceMapHandler", () => {
 
   it("returns region map", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.ec2.send.mockResolvedValueOnce({
       Regions: [
         { RegionName: "us-east-1", Endpoint: "ec2.us-east-1.amazonaws.com", OptInStatus: "opt-in-not-required" },
         { RegionName: "eu-west-1", Endpoint: "ec2.eu-west-1.amazonaws.com", OptInStatus: "opt-in-not-required" },
@@ -31,7 +31,7 @@ describe("regionServiceMapHandler", () => {
 
   it("throws noDataError when no regions found", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ Regions: [] });
+    ctx.provider.ec2.send.mockResolvedValueOnce({ Regions: [] });
     await expect(regionServiceMapHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

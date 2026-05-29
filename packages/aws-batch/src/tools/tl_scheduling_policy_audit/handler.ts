@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { BatchClient } from "../../adapter/client.js";
+import type { BatchProvider } from "../../adapter/client.js";
 import type { SchedulingPolicyAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,11 +8,11 @@ import { DescribeSchedulingPoliciesCommand, ListSchedulingPoliciesCommand } from
 
 export const schedulingPolicyAuditHandler = async (
   params: SchedulingPolicyAuditParams,
-  ctx: ToolContext<BatchClient>,
+  ctx: ToolContext<BatchProvider>,
 ): Promise<ToolResult> => {
   let arns = params.arns;
   if (!arns || arns.length === 0) {
-    const listResponse = await ctx.provider.send(new ListSchedulingPoliciesCommand({}));
+    const listResponse = await ctx.provider.batch.send(new ListSchedulingPoliciesCommand({}));
     arns = (listResponse.schedulingPolicies ?? []).map(p => p.arn!).filter(Boolean);
   }
 
@@ -20,7 +20,7 @@ export const schedulingPolicyAuditHandler = async (
     throw noDataError("scheduling policies", "this account/region");
   }
 
-  const response = await ctx.provider.send(new DescribeSchedulingPoliciesCommand({
+  const response = await ctx.provider.batch.send(new DescribeSchedulingPoliciesCommand({
     arns,
   }));
 

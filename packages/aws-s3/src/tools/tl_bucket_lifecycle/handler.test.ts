@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { s3: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("bucketLifecycleHandler", () => {
@@ -15,7 +15,7 @@ describe("bucketLifecycleHandler", () => {
 
   it("returns lifecycle rules", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.s3.send.mockResolvedValueOnce({
       Rules: [
         {
           ID: "archive-rule",
@@ -37,7 +37,7 @@ describe("bucketLifecycleHandler", () => {
     const ctx = makeCtx();
     const noConfig = new Error("NoSuchLifecycleConfiguration");
     noConfig.name = "NoSuchLifecycleConfiguration";
-    ctx.provider.send.mockRejectedValueOnce(noConfig);
+    ctx.provider.s3.send.mockRejectedValueOnce(noConfig);
 
     const result = await bucketLifecycleHandler({ bucket: "my-bucket" }, ctx);
     expect(result.content).toContain("No lifecycle configuration");

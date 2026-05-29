@@ -9,7 +9,7 @@ vi.mock("@aws-sdk/client-sagemaker", () => ({
 
 function makeCtx() {
   return {
-    provider: { send: vi.fn() },
+    provider: { sagemaker: { send: vi.fn() } },
     user: { id: "test", tier: "enterprise" },
   } as any;
 }
@@ -19,7 +19,7 @@ describe("sagemakerEndpointHealthHandler", () => {
 
   it("returns endpoint list with status distribution", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.sagemaker.send.mockResolvedValueOnce({
       Endpoints: [
         { EndpointName: "ep-1", EndpointStatus: "InService", CreationTime: new Date("2026-01-01"), LastModifiedTime: new Date("2026-01-15") },
         { EndpointName: "ep-2", EndpointStatus: "InService", CreationTime: new Date("2026-02-01"), LastModifiedTime: new Date("2026-02-10") },
@@ -36,7 +36,7 @@ describe("sagemakerEndpointHealthHandler", () => {
 
   it("returns detailed info for a specific endpoint", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.sagemaker.send.mockResolvedValueOnce({
       EndpointName: "my-endpoint",
       EndpointStatus: "InService",
       EndpointArn: "arn:aws:sagemaker:us-east-1:123456789:endpoint/my-endpoint",
@@ -56,14 +56,14 @@ describe("sagemakerEndpointHealthHandler", () => {
 
   it("throws noDataError when no endpoints found", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ Endpoints: [] });
+    ctx.provider.sagemaker.send.mockResolvedValueOnce({ Endpoints: [] });
 
     await expect(sagemakerEndpointHealthHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
   it("detects unhealthy endpoint with instance mismatch", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.sagemaker.send.mockResolvedValueOnce({
       EndpointName: "sick-endpoint",
       EndpointStatus: "InService",
       EndpointArn: "arn:aws:sagemaker:us-east-1:123:endpoint/sick-endpoint",
@@ -81,7 +81,7 @@ describe("sagemakerEndpointHealthHandler", () => {
 
   it("filters by status", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.sagemaker.send.mockResolvedValueOnce({
       Endpoints: [
         { EndpointName: "ep-fail", EndpointStatus: "Failed", CreationTime: new Date("2026-01-01"), LastModifiedTime: new Date("2026-01-01") },
       ],

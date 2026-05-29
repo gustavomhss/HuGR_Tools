@@ -1,5 +1,5 @@
 import type { ToolContext } from "@hugr/kernel/tool";
-import type { IAMClient } from "../../adapter/client.js";
+import type { IAMProvider } from "../../adapter/client.js";
 import type { RolePermissionBlastRadiusParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -55,7 +55,7 @@ function analyzeStatements(statements: Array<Record<string, unknown>>): Finding[
 
 export const rolePermissionBlastRadiusHandler = async (
   rawParams: RolePermissionBlastRadiusParams,
-  ctx: ToolContext<IAMClient>,
+  ctx: ToolContext<IAMProvider>,
 ) => {
   const params = rawParams as unknown as RolePermissionBlastRadiusParams;
   validateRequiredString(rawParams, "role_name", "role_name");
@@ -63,9 +63,9 @@ export const rolePermissionBlastRadiusHandler = async (
 
   // Fetch role + policies
   const [roleResp, inlineResp, attachedResp] = await Promise.all([
-    ctx.provider.send(new GetRoleCommand({ RoleName: roleName })),
-    ctx.provider.send(new ListRolePoliciesCommand({ RoleName: roleName })),
-    ctx.provider.send(new ListAttachedRolePoliciesCommand({ RoleName: roleName })),
+    ctx.provider.iam.send(new GetRoleCommand({ RoleName: roleName })),
+    ctx.provider.iam.send(new ListRolePoliciesCommand({ RoleName: roleName })),
+    ctx.provider.iam.send(new ListAttachedRolePoliciesCommand({ RoleName: roleName })),
   ]);
 
   const role = roleResp.Role;
@@ -76,7 +76,7 @@ export const rolePermissionBlastRadiusHandler = async (
   // Analyze inline policies
   for (const policyName of inlinePolicies.slice(0, 10)) {
     try {
-      const policyResp = await ctx.provider.send(new GetRolePolicyCommand({ RoleName: roleName, PolicyName: policyName }));
+      const policyResp = await ctx.provider.iam.send(new GetRolePolicyCommand({ RoleName: roleName, PolicyName: policyName }));
       const doc = JSON.parse(decodeURIComponent(policyResp.PolicyDocument ?? "{}"));
       const stmts = doc.Statement ?? [];
       const findings = analyzeStatements(stmts);
@@ -91,9 +91,9 @@ export const rolePermissionBlastRadiusHandler = async (
   // Analyze attached policies
   for (const policy of attachedPolicies.slice(0, 10)) {
     try {
-      const policyDetail = await ctx.provider.send(new GetPolicyCommand({ PolicyArn: policy.PolicyArn! }));
+      const policyDetail = await ctx.provider.iam.send(new GetPolicyCommand({ PolicyArn: policy.PolicyArn! }));
       const versionId = policyDetail.Policy?.DefaultVersionId ?? "v1";
-      const versionResp = await ctx.provider.send(new GetPolicyVersionCommand({
+      const versionResp = await ctx.provider.iam.send(new GetPolicyVersionCommand({
         PolicyArn: policy.PolicyArn!,
         VersionId: versionId,
       }));

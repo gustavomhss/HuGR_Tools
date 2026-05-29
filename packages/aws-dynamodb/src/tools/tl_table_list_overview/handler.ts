@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { DynamoDBClient } from "../../adapter/client.js";
+import type { DynamoDBProvider } from "../../adapter/client.js";
 import type { TableListOverviewParams } from "./schema.js";
 import { noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -11,20 +11,31 @@ import {
 
 export const tableListOverviewHandler = async (
   rawParams: TableListOverviewParams,
-  ctx: ToolContext<DynamoDBClient>,
+  ctx: ToolContext<DynamoDBProvider>,
 ): Promise<ToolResult> => {
   const params = rawParams as unknown as TableListOverviewParams;
-  const maxResults = params.limit ?? getMaxResults("detailed");
 
-  const listResp = await ctx.provider.send(new ListTablesCommand({ Limit: Math.min(maxResults, 100) }));
-  const tableNames = listResp.TableNames ?? [];
+  // Paginate ListTables with hard cap of 10 pages
+  const allTableNames: string[] = [];
+  let lastEvaluatedTableName: string | undefined;
+  const MAX_PAGES = 10;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const listResp = await ctx.provider.dynamodb.send(
+      new ListTablesCommand({ Limit: 100, ExclusiveStartTableName: lastEvaluatedTableName }),
+    );
+    allTableNames.push(...(listResp.TableNames ?? []));
+    lastEvaluatedTableName = listResp.LastEvaluatedTableName;
+    if (!lastEvaluatedTableName) break;
+  }
+  const truncatedByPageCap = !!lastEvaluatedTableName;
+  const tableNames = allTableNames;
 
   if (tableNames.length === 0) {
     throw noDataError("tables", "DynamoDB account");
   }
 
   const describes = await Promise.allSettled(
-    tableNames.map((name) => ctx.provider.send(new DescribeTableCommand({ TableName: name }))),
+    tableNames.map((name) => ctx.provider.dynamodb.send(new DescribeTableCommand({ TableName: name }))),
   );
 
   const headers = ["Table", "Status", "Items", "Size", "BillingMode", "Class"];
@@ -61,7 +72,9 @@ export const tableListOverviewHandler = async (
   const hints: string[] = [
     "Use tl_table_health_snapshot for detailed info on a specific table",
     "Use tl_table_cost_optimizer for cost optimization recommendations",
+    ...(truncatedByPageCap ? ["Result truncated: more than 1000 tables exist — contact AWS support for pagination filtering options"] : []),
   ];
 
-  return { content: trimmed, hints, pagination };
+  const finalPagination = truncatedByPageCap ? { ...pagination, hasMore: true } : pagination;
+  return { content: trimmed, hints, pagination: finalPagination };
 };

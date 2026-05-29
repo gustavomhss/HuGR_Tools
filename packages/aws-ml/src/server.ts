@@ -3,14 +3,14 @@
 
 import { createServer } from "@hugr/kernel/mcp";
 import { inlineJwtIdentity } from "@hugr/kernel/identity";
-import { createAwsClient, SageMakerClient } from "./adapter/client.js";
+import { createAwsClient, type SageMakerProvider } from "./adapter/client.js";
 import { tools } from "./manifest.js";
 
 const identity = inlineJwtIdentity({
   headerName: "Authorization",
 });
 
-export const server = createServer<SageMakerClient>({
+export const server = createServer<SageMakerProvider>({
   name: "hugr-aws-ml",
   corsOrigins: [],
   version: "1.0.0",

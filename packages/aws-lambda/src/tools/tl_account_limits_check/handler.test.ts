@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-lambda", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { lambda: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("accountLimitsCheckHandler", () => {
@@ -15,7 +15,7 @@ describe("accountLimitsCheckHandler", () => {
 
   it("returns account limits and usage", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.lambda.send.mockResolvedValueOnce({
       AccountLimit: {
         TotalCodeSize: 80_530_636_800, CodeSizeUnzipped: 262_144_000, CodeSizeZipped: 52_428_800,
         ConcurrentExecutions: 1000, UnreservedConcurrentExecutions: 800,
@@ -32,7 +32,7 @@ describe("accountLimitsCheckHandler", () => {
 
   it("warns when code storage is high", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.lambda.send.mockResolvedValueOnce({
       AccountLimit: {
         TotalCodeSize: 1_000_000, ConcurrentExecutions: 1000, UnreservedConcurrentExecutions: 500,
         CodeSizeZipped: 52_428_800, CodeSizeUnzipped: 262_144_000,

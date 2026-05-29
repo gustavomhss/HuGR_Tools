@@ -7,7 +7,7 @@ vi.mock("@aws-sdk/client-efs", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", plan: "enterprise", scopes: [] } } as any;
+  return { provider: { efs: { send: vi.fn() } }, user: { id: "test", plan: "enterprise", scopes: [] } } as any;
 }
 
 describe("filesystemLifecyclePolicyHandler", () => {
@@ -15,7 +15,7 @@ describe("filesystemLifecyclePolicyHandler", () => {
 
   it("returns lifecycle policy details", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({
+    ctx.provider.efs.send.mockResolvedValueOnce({
       LifecyclePolicies: [
         { TransitionToIA: "AFTER_30_DAYS" },
         { TransitionToPrimaryStorageClass: "AFTER_1_ACCESS" },
@@ -30,7 +30,7 @@ describe("filesystemLifecyclePolicyHandler", () => {
 
   it("warns when no policies configured", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ LifecyclePolicies: [] });
+    ctx.provider.efs.send.mockResolvedValueOnce({ LifecyclePolicies: [] });
 
     const result = await filesystemLifecyclePolicyHandler({ file_system_id: "fs-002" }, ctx);
     expect(result.content).toContain("No lifecycle policies configured");

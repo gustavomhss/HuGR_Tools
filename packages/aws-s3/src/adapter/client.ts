@@ -33,7 +33,11 @@ export interface AwsClientConfig {
  *    - IAM role (EC2/ECS/Lambda)
  *    - SSO credentials
  */
-export function createAwsClient(config?: AwsClientConfig): S3Client {
+export interface S3Provider {
+  s3: S3Client;
+}
+
+export function createAwsClient(config?: AwsClientConfig): S3Provider {
   const region = config?.region ?? AWS_DEFAULT_REGION;
 
   const clientConfig: S3ClientConfig = { region };
@@ -52,7 +56,7 @@ export function createAwsClient(config?: AwsClientConfig): S3Client {
     clientConfig.endpoint = config.endpoint;
   }
 
-  return new S3Client(clientConfig);
+  return { s3: new S3Client(clientConfig) };
 }
 
 // Re-export the client class and config type for handler type annotations

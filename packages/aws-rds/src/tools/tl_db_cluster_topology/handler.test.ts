@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-rds", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { rds: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("dbClusterTopologyHandler", () => {
@@ -16,7 +16,7 @@ describe("dbClusterTopologyHandler", () => {
 
   it("returns cluster topology with members", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.rds.send
       .mockResolvedValueOnce({
         DBClusters: [{
           DBClusterIdentifier: "prod-cluster", Engine: "aurora-postgresql", EngineVersion: "15.4",
@@ -45,7 +45,7 @@ describe("dbClusterTopologyHandler", () => {
 
   it("throws noDataError when no clusters found", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ DBClusters: [] }).mockResolvedValueOnce({ DBInstances: [] });
+    ctx.provider.rds.send.mockResolvedValueOnce({ DBClusters: [] }).mockResolvedValueOnce({ DBInstances: [] });
     await expect(dbClusterTopologyHandler({}, ctx)).rejects.toThrow("No data found");
   });
 
@@ -53,7 +53,7 @@ describe("dbClusterTopologyHandler", () => {
     const ctx = makeCtx();
     const err = new Error("Cluster not found");
     err.name = "DBClusterNotFoundFault";
-    ctx.provider.send.mockRejectedValueOnce(err);
+    ctx.provider.rds.send.mockRejectedValueOnce(err);
     await expect(dbClusterTopologyHandler({ cluster_id: "no-such" }, ctx)).rejects.toThrow("No data found");
   });
 });

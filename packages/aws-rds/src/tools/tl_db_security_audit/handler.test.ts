@@ -8,7 +8,7 @@ vi.mock("@aws-sdk/client-rds", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { rds: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("dbSecurityAuditHandler", () => {
@@ -16,7 +16,7 @@ describe("dbSecurityAuditHandler", () => {
 
   it("returns security audit with findings", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.rds.send
       .mockResolvedValueOnce({
         DBInstances: [
           {
@@ -44,7 +44,7 @@ describe("dbSecurityAuditHandler", () => {
 
   it("reports clean when all instances secure", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.rds.send
       .mockResolvedValueOnce({
         DBInstances: [{
           DBInstanceIdentifier: "secure-db", StorageEncrypted: true,
@@ -61,7 +61,7 @@ describe("dbSecurityAuditHandler", () => {
 
   it("throws noDataError when no instances", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ DBInstances: [] }).mockResolvedValueOnce({ DBSubnetGroups: [] });
+    ctx.provider.rds.send.mockResolvedValueOnce({ DBInstances: [] }).mockResolvedValueOnce({ DBSubnetGroups: [] });
     await expect(dbSecurityAuditHandler({}, ctx)).rejects.toThrow("No data found");
   });
 });

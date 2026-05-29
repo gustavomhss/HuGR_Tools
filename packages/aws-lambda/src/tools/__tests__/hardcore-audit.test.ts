@@ -92,7 +92,7 @@ function makeCtx(overrideSend?: (cmd: unknown) => unknown): ToolContext {
     if (overrideSend) return Promise.resolve(overrideSend(cmd));
     return Promise.resolve(defaultResponse(cmd));
   });
-  return { provider: { send } as any, user: { id: "test", plan: "enterprise" }, clock: { now: () => Date.now() } } as unknown as ToolContext<any>;
+  return { provider: { lambda: { send } }, user: { id: "test", plan: "enterprise" }, clock: { now: () => Date.now() } } as unknown as ToolContext<any>;
 }
 
 function defaultResponse(cmd: Record<string, unknown>): unknown {

@@ -10,7 +10,7 @@ vi.mock("@aws-sdk/client-lambda", () => ({
 }));
 
 function makeCtx() {
-  return { provider: { send: vi.fn() }, user: { id: "test", tier: "enterprise" } } as any;
+  return { provider: { lambda: { send: vi.fn() } }, user: { id: "test", tier: "enterprise" } } as any;
 }
 
 describe("lambdaSecurityPostureHandler", () => {
@@ -18,7 +18,7 @@ describe("lambdaSecurityPostureHandler", () => {
 
   it("returns security posture with findings", async () => {
     const ctx = makeCtx();
-    ctx.provider.send
+    ctx.provider.lambda.send
       .mockResolvedValueOnce({
         Functions: [
           { FunctionName: "secure-func", Runtime: "python3.12" },
@@ -43,7 +43,7 @@ describe("lambdaSecurityPostureHandler", () => {
 
   it("throws noDataError when no functions", async () => {
     const ctx = makeCtx();
-    ctx.provider.send.mockResolvedValueOnce({ Functions: [] });
+    ctx.provider.lambda.send.mockResolvedValueOnce({ Functions: [] });
 
     await expect(lambdaSecurityPostureHandler({}, ctx)).rejects.toThrow("No data found");
   });

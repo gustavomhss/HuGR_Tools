@@ -33,7 +33,11 @@ export interface AwsClientConfig {
  *    - IAM role (EC2/ECS/Lambda)
  *    - SSO credentials
  */
-export function createAwsClient(config?: AwsClientConfig): BatchClient {
+export interface BatchProvider {
+  batch: BatchClient;
+}
+
+export function createAwsClient(config?: AwsClientConfig): BatchProvider {
   const region = config?.region ?? AWS_DEFAULT_REGION;
 
   const clientConfig: BatchClientConfig = { region };
@@ -52,7 +56,7 @@ export function createAwsClient(config?: AwsClientConfig): BatchClient {
     clientConfig.endpoint = config.endpoint;
   }
 
-  return new BatchClient(clientConfig);
+  return { batch: new BatchClient(clientConfig) };
 }
 
 // Re-export the client class for handler type annotations

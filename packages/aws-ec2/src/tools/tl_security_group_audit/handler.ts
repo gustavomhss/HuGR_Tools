@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { EC2Client } from "../../adapter/client.js";
+import type { EC2Provider } from "../../adapter/client.js";
 import type { SecurityGroupAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -15,7 +15,7 @@ const DANGEROUS_PORT_NAMES: Record<number, string> = {
 
 export const securityGroupAuditHandler = async (
   rawParams: SecurityGroupAuditParams,
-  ctx: ToolContext<EC2Client>,
+  ctx: ToolContext<EC2Provider>,
 ): Promise<ToolResult> => {
   const params = rawParams;
 
@@ -24,7 +24,7 @@ export const securityGroupAuditHandler = async (
     filters.push({ Name: "vpc-id", Values: [params.vpc_id] });
   }
 
-  const response = await ctx.provider.send(new DescribeSecurityGroupsCommand({
+  const response = await ctx.provider.ec2.send(new DescribeSecurityGroupsCommand({
     GroupIds: params.group_ids,
     Filters: filters.length > 0 ? filters : undefined,
     MaxResults: Math.min(params.limit ?? 50, 1000),

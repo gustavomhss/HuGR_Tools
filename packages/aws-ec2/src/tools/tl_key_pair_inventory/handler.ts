@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { EC2Client } from "../../adapter/client.js";
+import type { EC2Provider } from "../../adapter/client.js";
 import type { KeyPairInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
@@ -8,11 +8,11 @@ import { DescribeKeyPairsCommand } from "@aws-sdk/client-ec2";
 
 export const keyPairInventoryHandler = async (
   rawParams: KeyPairInventoryParams,
-  ctx: ToolContext<EC2Client>,
+  ctx: ToolContext<EC2Provider>,
 ): Promise<ToolResult> => {
   const params = rawParams;
 
-  const response = await ctx.provider.send(new DescribeKeyPairsCommand({
+  const response = await ctx.provider.ec2.send(new DescribeKeyPairsCommand({
     KeyNames: params.key_names,
     IncludePublicKey: true,
   }));

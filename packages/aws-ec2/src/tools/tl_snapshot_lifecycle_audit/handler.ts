@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { EC2Client } from "../../adapter/client.js";
+import type { EC2Provider } from "../../adapter/client.js";
 import type { SnapshotLifecycleAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
@@ -8,7 +8,7 @@ import { DescribeSnapshotsCommand, type Filter } from "@aws-sdk/client-ec2";
 
 export const snapshotLifecycleAuditHandler = async (
   rawParams: SnapshotLifecycleAuditParams,
-  ctx: ToolContext<EC2Client>,
+  ctx: ToolContext<EC2Provider>,
 ): Promise<ToolResult> => {
   const params = rawParams;
 
@@ -17,7 +17,7 @@ export const snapshotLifecycleAuditHandler = async (
     filters.push({ Name: "volume-id", Values: [params.volume_id] });
   }
 
-  const response = await ctx.provider.send(new DescribeSnapshotsCommand({
+  const response = await ctx.provider.ec2.send(new DescribeSnapshotsCommand({
     OwnerIds: ["self"],
     Filters: filters.length > 0 ? filters : undefined,
     MaxResults: Math.min(params.limit ?? 50, 1000),

@@ -1,5 +1,5 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
-import type { LambdaClient } from "../../adapter/client.js";
+import type { LambdaProvider } from "../../adapter/client.js";
 import type { FunctionPolicyAnalyzerParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
@@ -11,7 +11,7 @@ import {
 
 export const functionPolicyAnalyzerHandler = async (
   rawParams: FunctionPolicyAnalyzerParams,
-  ctx: ToolContext<LambdaClient>,
+  ctx: ToolContext<LambdaProvider>,
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "function_name");
@@ -21,8 +21,8 @@ export const functionPolicyAnalyzerHandler = async (
   const qualifier = params.qualifier;
 
   const [rPolicy, rFunc] = await Promise.allSettled([
-    ctx.provider.send(new GetPolicyCommand({ FunctionName: fnName, Qualifier: qualifier })),
-    ctx.provider.send(new GetFunctionCommand({ FunctionName: fnName })),
+    ctx.provider.lambda.send(new GetPolicyCommand({ FunctionName: fnName, Qualifier: qualifier })),
+    ctx.provider.lambda.send(new GetFunctionCommand({ FunctionName: fnName })),
   ]);
 
   if (rPolicy.status === "rejected") {

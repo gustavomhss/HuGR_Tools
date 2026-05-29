@@ -1,5 +1,5 @@
 import type { ToolModule } from "@hugr/kernel/tool";
-import type { EC2Client } from "./adapter/client.js";
+import type { EC2Provider } from "./adapter/client.js";
 
 import { tool as t_availability_zone_map } from "./tools/tl_availability_zone_map/index.js";
 import { tool as t_ebs_volume_health } from "./tools/tl_ebs_volume_health/index.js";
@@ -19,7 +19,7 @@ import { tool as t_snapshot_lifecycle_audit } from "./tools/tl_snapshot_lifecycl
 import { tool as t_subnet_capacity_overview } from "./tools/tl_subnet_capacity_overview/index.js";
 import { tool as t_vpc_topology_snapshot } from "./tools/tl_vpc_topology_snapshot/index.js";
 
-export const tools: ToolModule<unknown, EC2Client>[] = [
+export const tools: ToolModule<unknown, EC2Provider>[] = [
   t_availability_zone_map,
   t_ebs_volume_health,
   t_elastic_ip_inventory,
@@ -39,6 +39,6 @@ export const tools: ToolModule<unknown, EC2Client>[] = [
   t_vpc_topology_snapshot,
 ];
 
-export const toolByName: Record<string, ToolModule<unknown, EC2Client>> = Object.fromEntries(
+export const toolByName: Record<string, ToolModule<unknown, EC2Provider>> = Object.fromEntries(
   tools.map((t) => [t.name, t])
 );
