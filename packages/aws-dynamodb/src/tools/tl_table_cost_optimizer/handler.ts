@@ -15,7 +15,7 @@ export const tableCostOptimizerHandler = async (
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "table_name");
-  const params = rawParams as unknown as TableCostOptimizerParams;
+  const params = rawParams;
 
   const [rTable, rTtl] = await Promise.allSettled([
     ctx.provider.dynamodb.send(new DescribeTableCommand({ TableName: params.table_name })),

@@ -7,7 +7,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/o
 import { ListSecretsCommand } from "@aws-sdk/client-secrets-manager";
 
 export const secretsRotationComplianceHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as SecretsRotationComplianceParams;
+  const params = rawParams;
   const maxAge = params.max_age_days ?? 90;
 
   const resp = await ctx.provider.secrets.send(new ListSecretsCommand({ MaxResults: 100 }));

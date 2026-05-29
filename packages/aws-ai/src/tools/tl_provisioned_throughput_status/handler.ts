@@ -7,7 +7,7 @@ import { noDataError } from "../../formatter/errors.js";
 import { ListProvisionedModelThroughputsCommand } from "@aws-sdk/client-bedrock";
 
 export const provisionedThroughputStatusHandler = async (rawParams: ProvisionedThroughputStatusParams, ctx: ToolContext<AwsAiProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as ProvisionedThroughputStatusParams;
+  const params = rawParams;
   const limit = params.limit ?? 20;
 
   const response = await ctx.provider.bedrock.send(new ListProvisionedModelThroughputsCommand({ maxResults: Math.min(limit, 100) }));

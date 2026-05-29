@@ -7,7 +7,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/o
 import { GetDiscoveredResourceCountsCommand } from "@aws-sdk/client-config-service";
 
 export const discoveredResourcesHandler = async (rawParams: DiscoveredResourcesParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as DiscoveredResourcesParams;
+  const params = rawParams;
 
   const resp = await ctx.provider.config.send(new GetDiscoveredResourceCountsCommand({ resourceTypes: params.resource_type ? [params.resource_type] : undefined, limit: params.limit ?? 50 }));
   const counts = resp.resourceCounts ?? [];

@@ -10,7 +10,7 @@ export const bucketReplicationHandler = async (
   params: BucketReplicationParams,
   ctx: ToolContext<S3Provider>,
 ): Promise<ToolResult> => {
-  validateRequiredString(params as unknown as Record<string, unknown>, "bucket", "Bucket name");
+  validateRequiredString(params as Record<string, unknown>, "bucket", "Bucket name");
 
   let config;
   try {

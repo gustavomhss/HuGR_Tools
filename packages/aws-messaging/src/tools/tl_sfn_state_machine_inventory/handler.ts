@@ -7,7 +7,7 @@ import { noDataError } from "../../formatter/errors.js";
 import { ListStateMachinesCommand } from "@aws-sdk/client-sfn";
 
 export const sfnStateMachineInventoryHandler: (params: unknown, ctx: ToolContext<AwsMessagingProvider>) => Promise<ToolResult> = async (rawParams, ctx) => {
-  const params = rawParams as unknown as SfnStateMachineInventoryParams;
+  const params = rawParams;
   const resp = await ctx.provider.sfn.send(new ListStateMachinesCommand({ maxResults: params.max_results ?? 50 }));
   const machines = resp.stateMachines ?? [];
   if (machines.length === 0) throw noDataError("state machines", "this account/region");

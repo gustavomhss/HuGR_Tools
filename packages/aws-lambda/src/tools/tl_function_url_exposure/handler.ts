@@ -13,7 +13,7 @@ export const functionUrlExposureHandler = async (
   rawParams: FunctionUrlExposureParams,
   ctx: ToolContext<LambdaProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as FunctionUrlExposureParams;
+  const params = rawParams;
 
   let functionNames: string[];
   if (params.function_name) {

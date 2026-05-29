@@ -7,7 +7,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/o
 import { GetInsightsCommand } from "@aws-sdk/client-securityhub";
 
 export const securityhubInsightExplorerHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as SecurityHubInsightExplorerParams;
+  const params = rawParams;
   const resp = await ctx.provider.securityhub.send(new GetInsightsCommand({ InsightArns: params.insight_arn ? [params.insight_arn] : undefined, MaxResults: 25 }));
   const insights = resp.Insights ?? [];
   if (insights.length === 0) throw noDataError("insights", "Security Hub");

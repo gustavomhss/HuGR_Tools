@@ -11,7 +11,7 @@ export const ssoAccountAssignmentReviewHandler = async (rawParams: SSOAccountAss
   validateRequiredString(p, "instance_arn");
   validateRequiredString(p, "permission_set_arn");
   validateRequiredString(p, "account_id");
-  const params = rawParams as unknown as SSOAccountAssignmentReviewParams;
+  const params = rawParams;
 
   // Paginate through all assignments
   const allAssignments: Array<{ PrincipalId?: string; PrincipalType?: string; PermissionSetArn?: string; AccountId?: string }> = [];

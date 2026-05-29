@@ -9,7 +9,7 @@ import { DescribeTrailsCommand, GetTrailStatusCommand } from "@aws-sdk/client-cl
 export const auditTrailHealthHandler = async (rawParams: AuditTrailHealthParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "trail_name");
-  const params = rawParams as unknown as AuditTrailHealthParams;
+  const params = rawParams;
 
   const [rTrail, rStatus] = await Promise.allSettled([
     ctx.provider.cloudtrail.send(new DescribeTrailsCommand({ trailNameList: [params.trail_name] })),

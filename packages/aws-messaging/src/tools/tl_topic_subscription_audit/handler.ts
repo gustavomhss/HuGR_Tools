@@ -9,7 +9,7 @@ import { ListSubscriptionsByTopicCommand } from "@aws-sdk/client-sns";
 export const topicSubscriptionAuditHandler: (params: unknown, ctx: ToolContext<AwsMessagingProvider>) => Promise<ToolResult> = async (rawParams, ctx) => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "topic_arn");
-  const params = rawParams as unknown as TopicSubscriptionAuditParams;
+  const params = rawParams;
   const resp = await ctx.provider.sns.send(new ListSubscriptionsByTopicCommand({ TopicArn: params.topic_arn }));
   const subs = resp.Subscriptions ?? [];
   const sections: string[] = [];

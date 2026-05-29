@@ -15,7 +15,7 @@ export const kinesisConsumerStatusHandler = async (
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "stream_arn");
-  const params = rawParams as unknown as KinesisConsumerStatusParams;
+  const params = rawParams;
 
   const listResp = await ctx.provider.kinesis.send(
     new ListStreamConsumersCommand({ StreamARN: params.stream_arn, MaxResults: 100 }),

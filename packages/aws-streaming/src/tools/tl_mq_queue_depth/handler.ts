@@ -12,7 +12,7 @@ export const mqQueueDepthHandler = async (
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "broker_id");
-  const params = rawParams as unknown as MqQueueDepthParams;
+  const params = rawParams;
 
   const resp = await ctx.provider.mq.send(
     new DescribeBrokerCommand({ BrokerId: params.broker_id }),

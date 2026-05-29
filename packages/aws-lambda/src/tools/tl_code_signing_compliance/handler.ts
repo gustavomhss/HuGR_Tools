@@ -13,7 +13,7 @@ export const codeSigningComplianceHandler = async (
   rawParams: CodeSigningComplianceParams,
   ctx: ToolContext<LambdaProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as CodeSigningComplianceParams;
+  const params = rawParams;
   const maxItems = params.limit ?? 50;
 
   const response = await ctx.provider.lambda.send(new ListCodeSigningConfigsCommand({ MaxItems: maxItems }));

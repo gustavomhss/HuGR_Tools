@@ -10,7 +10,7 @@ export const iamPolicyListHandler = async (
   rawParams: IamPolicyListParams,
   ctx: ToolContext<IAMProvider>,
 ) => {
-  const params = rawParams as unknown as IamPolicyListParams;
+  const params = rawParams;
 
   const policies: Policy[] = [];
   let marker: string | undefined = params.cursor;

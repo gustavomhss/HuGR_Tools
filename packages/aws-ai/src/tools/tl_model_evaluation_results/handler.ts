@@ -7,7 +7,7 @@ import { noDataError } from "../../formatter/errors.js";
 import { ListEvaluationJobsCommand } from "@aws-sdk/client-bedrock";
 
 export const modelEvaluationResultsHandler = async (rawParams: ModelEvaluationResultsParams, ctx: ToolContext<AwsAiProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as ModelEvaluationResultsParams;
+  const params = rawParams;
   const limit = params.limit ?? 20;
 
   const response = await ctx.provider.bedrock.send(new ListEvaluationJobsCommand({ maxResults: Math.min(limit, 100) }));

@@ -15,9 +15,9 @@ export const emrClusterHealthHandler = async (rawParams: EmrClusterHealthParams,
   const params = rawParams;
   const clusterStates = (params.cluster_states ?? ["STARTING", "BOOTSTRAPPING", "RUNNING", "WAITING", "TERMINATING"]) as ClusterState[];
 
-  // Paginate ListClusters with hard cap of 10 pages
+  // Paginate ListClusters with hard cap of 10 pages, supporting cursor continuation
   const allClusters: ClusterSummary[] = [];
-  let listMarker: string | undefined;
+  let listMarker: string | undefined = params.cursor;
   const MAX_PAGES = 10;
   for (let page = 0; page < MAX_PAGES; page++) {
     const listResp = await ctx.provider.emr.send(
@@ -126,9 +126,11 @@ export const emrClusterHealthHandler = async (rawParams: EmrClusterHealthParams,
     "Use tl_emr_step_failure_triage to investigate failed steps on a specific cluster",
     "Use tl_emr_instance_fleet_status to check instance fleet capacity",
     ...(longRunning.length > 0 ? ["Consider enabling auto-terminate or step-based clusters to control costs"] : []),
-    ...(truncatedByPageCap ? ["Result truncated: more than 10 pages of clusters exist — use cluster_states filter to narrow results"] : []),
+    ...(truncatedByPageCap ? [`Result truncated — ${allClusters.length} clusters processed. Pass cursor="${listMarker}" to continue from this point.`] : []),
   ];
 
-  const finalPagination = truncatedByPageCap ? { ...pagination, hasMore: true } : pagination;
+  const finalPagination = truncatedByPageCap && listMarker
+    ? { ...pagination, hasMore: true, nextCursor: listMarker }
+    : pagination;
   return { content: trimmed, hints, pagination: finalPagination };
 };

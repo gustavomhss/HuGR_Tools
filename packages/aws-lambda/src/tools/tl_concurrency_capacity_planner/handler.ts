@@ -14,7 +14,7 @@ export const concurrencyCapacityPlannerHandler = async (
   rawParams: ConcurrencyCapacityPlannerParams,
   ctx: ToolContext<LambdaProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as ConcurrencyCapacityPlannerParams;
+  const params = rawParams;
   const maxItems = params.limit ?? 50;
 
   const [rAccount, rFunctions] = await Promise.allSettled([

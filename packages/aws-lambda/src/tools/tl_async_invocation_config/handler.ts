@@ -12,7 +12,7 @@ export const asyncInvocationConfigHandler = async (
   rawParams: AsyncInvocationConfigParams,
   ctx: ToolContext<LambdaProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as AsyncInvocationConfigParams;
+  const params = rawParams;
 
   let functionNames: string[];
   if (params.function_name) {

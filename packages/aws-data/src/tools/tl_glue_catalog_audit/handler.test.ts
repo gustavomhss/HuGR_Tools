@@ -83,4 +83,24 @@ describe("glueCatalogAuditHandler", () => {
     expect(ctx.provider.glue.send).toHaveBeenCalledTimes(20);
     expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
   });
+
+  it("accepts cursor input and emits nextCursor for database listing", async () => {
+    const ctx = makeCtx();
+    const db = { Name: "db-cur", LocationUri: "s3://bucket/", CreateTime: new Date("2025-01-01"), Description: "" };
+    // All 10 GetDatabases pages return NextToken
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.glue.send.mockResolvedValueOnce({ DatabaseList: [db], NextToken: "cursor-next" });
+    }
+    // GetTables probe for 10 dbs
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.glue.send.mockResolvedValueOnce({ TableList: [] });
+    }
+
+    const result = await glueCatalogAuditHandler({ cursor: "cursor-page-1" }, ctx);
+    // 10 GetDatabases pages + 10 GetTables probes = 20 calls
+    expect(ctx.provider.glue.send).toHaveBeenCalledTimes(20);
+    expect(result.pagination?.hasMore).toBe(true);
+    expect(result.pagination?.nextCursor).toBe("cursor-next");
+    expect(result.hints.some(h => h.includes("cursor"))).toBe(true);
+  });
 });

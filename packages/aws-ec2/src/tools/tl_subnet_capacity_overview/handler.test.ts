@@ -45,4 +45,20 @@ describe("subnetCapacityOverviewHandler", () => {
     expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(10);
     expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
   });
+
+  it("accepts cursor input and emits nextCursor when still truncated", async () => {
+    const ctx = makeCtx();
+    const subnet = { SubnetId: "subnet-cur", CidrBlock: "10.1.1.0/24", AvailabilityZone: "us-east-1b", AvailableIpAddressCount: 50, MapPublicIpOnLaunch: false, VpcId: "vpc-002", Tags: [] };
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.ec2.send.mockResolvedValueOnce({ Subnets: [subnet], NextToken: "cursor-next" });
+    }
+
+    const result = await subnetCapacityOverviewHandler({ cursor: "cursor-page-1" }, ctx);
+    // All 10 pages consumed - cap hit
+    expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(10);
+    // Output contains pagination metadata for caller to continue
+    expect(result.pagination?.hasMore).toBe(true);
+    expect(result.pagination?.nextCursor).toBe("cursor-next");
+    expect(result.hints.some(h => h.includes("cursor"))).toBe(true);
+  });
 });

@@ -13,7 +13,7 @@ export const dbCostOptimizerHandler = async (
   rawParams: DbCostOptimizerParams,
   ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as DbCostOptimizerParams;
+  const params = rawParams;
 
   const [rInstances, rReserved] = await Promise.allSettled([
     ctx.provider.rds.send(new DescribeDBInstancesCommand({ MaxRecords: Math.min(params.limit ?? 50, 100) })),

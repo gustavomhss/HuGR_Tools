@@ -14,7 +14,7 @@ export const dbMaintenanceForecastHandler = async (
   rawParams: DbMaintenanceForecastParams,
   ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as DbMaintenanceForecastParams;
+  const params = rawParams;
 
   const [rMaint, rInstances, rEvents] = await Promise.allSettled([
     ctx.provider.rds.send(new DescribePendingMaintenanceActionsCommand({})),

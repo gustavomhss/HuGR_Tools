@@ -7,7 +7,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/o
 import { GetFindingsCommand } from "@aws-sdk/client-securityhub";
 
 export const securityFindingsUnifiedHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as SecurityFindingsUnifiedParams;
+  const params = rawParams;
   const severity = params.severity ?? "HIGH";
 
   const resp = await ctx.provider.securityhub.send(new GetFindingsCommand({

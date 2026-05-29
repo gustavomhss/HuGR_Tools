@@ -12,7 +12,7 @@ export const tableScalingReviewHandler = async (
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "table_name");
-  const params = rawParams as unknown as TableScalingReviewParams;
+  const params = rawParams;
 
   const resp = await ctx.provider.dynamodb.send(new DescribeTableCommand({ TableName: params.table_name })).catch((err: Error) => {
     if (err.name === "ResourceNotFoundException") throw noDataError(params.table_name, "DynamoDB tables");

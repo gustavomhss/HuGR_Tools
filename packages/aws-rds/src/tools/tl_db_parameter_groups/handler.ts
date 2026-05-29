@@ -10,7 +10,7 @@ export const dbParameterGroupsHandler = async (
   rawParams: DbParameterGroupsParams,
   ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as DbParameterGroupsParams;
+  const params = rawParams;
 
   const cmd = params.group_name
     ? new DescribeDBParameterGroupsCommand({ DBParameterGroupName: params.group_name })

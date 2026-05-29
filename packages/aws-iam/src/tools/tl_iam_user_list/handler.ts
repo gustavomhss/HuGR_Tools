@@ -10,7 +10,7 @@ export const iamUserListHandler = async (
   rawParams: IamUserListParams,
   ctx: ToolContext<IAMProvider>,
 ) => {
-  const params = rawParams as unknown as IamUserListParams;
+  const params = rawParams;
 
   const users: User[] = [];
   let marker: string | undefined = params.cursor;

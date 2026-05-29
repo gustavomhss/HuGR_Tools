@@ -15,7 +15,7 @@ export const kinesisShardUtilizationHandler = async (
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "stream_name");
-  const params = rawParams as unknown as KinesisShardUtilizationParams;
+  const params = rawParams;
 
   const [summaryResp, shardsResp] = await Promise.allSettled([
     ctx.provider.kinesis.send(new DescribeStreamSummaryCommand({ StreamName: params.stream_name })),

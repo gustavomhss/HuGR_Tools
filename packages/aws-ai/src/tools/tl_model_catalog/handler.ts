@@ -7,7 +7,7 @@ import { noDataError } from "../../formatter/errors.js";
 import { ListFoundationModelsCommand } from "@aws-sdk/client-bedrock";
 
 export const modelCatalogHandler = async (rawParams: ModelCatalogParams, ctx: ToolContext<AwsAiProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as ModelCatalogParams;
+  const params = rawParams;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const input: any = {};

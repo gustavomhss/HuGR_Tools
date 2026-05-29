@@ -7,7 +7,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/o
 import { DescribeComplianceByResourceCommand } from "@aws-sdk/client-config-service";
 
 export const nonCompliantResourcesHandler = async (rawParams: NonCompliantResourcesParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as NonCompliantResourcesParams;
+  const params = rawParams;
   const resp = await ctx.provider.config.send(new DescribeComplianceByResourceCommand({ ComplianceTypes: ["NON_COMPLIANT"], Limit: params.limit ?? 50 }));
   const resources = resp.ComplianceByResources ?? [];
   if (resources.length === 0) throw noDataError("non-compliant resources", "AWS Config");

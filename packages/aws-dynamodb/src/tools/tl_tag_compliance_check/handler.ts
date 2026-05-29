@@ -14,7 +14,7 @@ export const tagComplianceCheckHandler = async (
   rawParams: TagComplianceCheckParams,
   ctx: ToolContext<DynamoDBProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as TagComplianceCheckParams;
+  const params = rawParams;
   const requiredTags = params.required_tags ?? ["env", "team"];
 
   let tableNames: string[];

@@ -14,7 +14,7 @@ export const backupComplianceCheckHandler = async (
   rawParams: BackupComplianceCheckParams,
   ctx: ToolContext<DynamoDBProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as BackupComplianceCheckParams;
+  const params = rawParams;
 
   let tableNames: string[];
   if (params.table_name) {

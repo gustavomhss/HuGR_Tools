@@ -7,7 +7,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/o
 import { LookupEventsCommand, type LookupAttribute, type LookupAttributeKey } from "@aws-sdk/client-cloudtrail";
 
 export const securityEventInvestigationHandler = async (rawParams: SecurityEventInvestigationParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as SecurityEventInvestigationParams;
+  const params = rawParams;
   const hours = Math.min(params.hours ?? 24, 168);
   const startTime = new Date(Date.now() - hours * 60 * 60 * 1000);
 

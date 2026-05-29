@@ -13,7 +13,7 @@ export const imageCatalogHandler = async (
   const params = rawParams;
 
   const images: Image[] = [];
-  let nextToken: string | undefined;
+  let nextToken: string | undefined = params.cursor;
   const MAX_PAGES = 10;
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
@@ -81,8 +81,12 @@ export const imageCatalogHandler = async (
     ...(publicCount > 0 ? [`WARNING: ${publicCount} AMI(s) are publicly shared`] : []),
   ];
   const hints = truncated
-    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    ? [...baseHints, `Output truncated — ${images.length} AMIs processed. Pass cursor="${nextToken}" to continue from this point.`]
     : baseHints;
 
-  return { content: trimmed, hints };
+  const finalPagination = truncated && nextToken
+    ? { ...pagination, hasMore: true, nextCursor: nextToken }
+    : pagination;
+
+  return { content: trimmed, hints, pagination: finalPagination };
 };

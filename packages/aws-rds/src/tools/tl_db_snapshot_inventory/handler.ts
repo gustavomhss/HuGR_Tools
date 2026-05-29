@@ -15,12 +15,12 @@ export const dbSnapshotInventoryHandler = async (
   rawParams: DbSnapshotInventoryParams,
   ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as DbSnapshotInventoryParams;
+  const params = rawParams;
   const MAX_PAGES = 10;
 
-  // Paginate DB instance snapshots
+  // Paginate DB instance snapshots (primary stream; cursor applies here)
   const dbSnapshots: DBSnapshot[] = [];
-  let nextMarkerDb: string | undefined;
+  let nextMarkerDb: string | undefined = params.cursor;
   let truncatedDb = false;
   for (let page = 0; page < MAX_PAGES; page++) {
     const resp = await ctx.provider.rds.send(new DescribeDBSnapshotsCommand({
@@ -117,11 +117,14 @@ export const dbSnapshotInventoryHandler = async (
     "Use tl_db_backup_compliance for a compliance-focused backup review",
     "Manual snapshots do not auto-delete — review storage costs periodically",
     "Use tl_db_instance_health to check backup retention settings per instance",
+    ...(truncatedDb ? ["Note: cursor applies to DB instance snapshots only; cluster snapshots are fetched independently and may be incomplete if their stream also exceeded the page cap."] : []),
   ];
   const hints = truncated
-    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    ? [...baseHints, `Output truncated — ${dbSnapshots.length} DB instance snapshots processed. Pass cursor="${nextMarkerDb}" to continue the DB instance snapshot stream.`]
     : baseHints;
 
-  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  const finalPagination = truncatedDb && nextMarkerDb
+    ? { ...pagination, hasMore: true, nextCursor: nextMarkerDb }
+    : pagination;
   return { content: trimmed, hints, pagination: finalPagination };
 };

@@ -19,7 +19,7 @@ export const glueCatalogAuditHandler = async (rawParams: GlueCatalogAuditParams,
   if (params.database_name) {
     // Show tables in a specific database with pagination
     const tables: any[] = [];
-    let nextToken: string | undefined;
+    let nextToken: string | undefined = params.cursor;
     let truncated = false;
     for (let page = 0; page < MAX_PAGES; page++) {
       const resp = await ctx.provider.glue.send(
@@ -86,16 +86,18 @@ export const glueCatalogAuditHandler = async (rawParams: GlueCatalogAuditParams,
       `Database has ${tables.length} tables across ${Object.keys(formatCounts).length} storage formats`,
     ];
     const hints = truncated
-      ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+      ? [...baseHints, `Output truncated — ${tables.length} tables processed. Pass cursor="${nextToken}" to continue from this point.`]
       : baseHints;
 
-    const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+    const finalPagination = truncated && nextToken
+      ? { ...pagination, hasMore: true, nextCursor: nextToken }
+      : pagination;
     return { content: trimmed, hints, pagination: finalPagination };
   }
 
   // List all databases with pagination
   const databases: Database[] = [];
-  let nextToken: string | undefined;
+  let nextToken: string | undefined = params.cursor;
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
     const resp = await ctx.provider.glue.send(new GetDatabasesCommand({ MaxResults: 100, NextToken: nextToken }));
@@ -144,9 +146,11 @@ export const glueCatalogAuditHandler = async (rawParams: GlueCatalogAuditParams,
     "Use tl_athena_data_catalog to see Athena-specific catalog configuration",
   ];
   const hints = truncated
-    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    ? [...baseHints, `Output truncated — ${databases.length} databases processed. Pass cursor="${nextToken}" to continue from this point.`]
     : baseHints;
 
-  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  const finalPagination = truncated && nextToken
+    ? { ...pagination, hasMore: true, nextCursor: nextToken }
+    : pagination;
   return { content: trimmed, hints, pagination: finalPagination };
 };

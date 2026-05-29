@@ -57,7 +57,7 @@ export const rolePermissionBlastRadiusHandler = async (
   rawParams: RolePermissionBlastRadiusParams,
   ctx: ToolContext<IAMProvider>,
 ) => {
-  const params = rawParams as unknown as RolePermissionBlastRadiusParams;
+  const params = rawParams;
   validateRequiredString(rawParams, "role_name", "role_name");
   const roleName = params.role_name;
 

@@ -13,7 +13,7 @@ export const globalTableTopologyHandler = async (
   rawParams: GlobalTableTopologyParams,
   ctx: ToolContext<DynamoDBProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as GlobalTableTopologyParams;
+  const params = rawParams;
 
   if (params.table_name) {
     const resp = await ctx.provider.dynamodb.send(new DescribeGlobalTableCommand({ GlobalTableName: params.table_name })).catch((err: Error) => {

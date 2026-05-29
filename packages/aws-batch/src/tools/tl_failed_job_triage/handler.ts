@@ -4,7 +4,7 @@ import type { FailedJobTriageParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { ListJobsCommand, DescribeJobsCommand } from "@aws-sdk/client-batch";
+import { ListJobsCommand, DescribeJobsCommand, type JobDetail } from "@aws-sdk/client-batch";
 
 export const failedJobTriageHandler = async (
   params: FailedJobTriageParams,
@@ -26,13 +26,13 @@ export const failedJobTriageHandler = async (
 
   // Get detailed info for up to 10 jobs
   const jobIds = jobSummaries.slice(0, 10).map(j => j.jobId!).filter(Boolean);
-  let detailedJobs: Array<{ statusReason?: string }> = [];
+  let detailedJobs: JobDetail[] = [];
 
   if (jobIds.length > 0) {
     const descResponse = await ctx.provider.batch.send(new DescribeJobsCommand({
       jobs: jobIds,
     }));
-    detailedJobs = (descResponse.jobs ?? []) as unknown as Array<{ statusReason?: string }>;
+    detailedJobs = descResponse.jobs ?? [];
   }
 
   // Aggregate failure reasons

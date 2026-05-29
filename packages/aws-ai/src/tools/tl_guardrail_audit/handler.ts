@@ -7,7 +7,7 @@ import { noDataError } from "../../formatter/errors.js";
 import { ListGuardrailsCommand, GetGuardrailCommand } from "@aws-sdk/client-bedrock";
 
 export const guardrailAuditHandler = async (rawParams: GuardrailAuditParams, ctx: ToolContext<AwsAiProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as GuardrailAuditParams;
+  const params = rawParams;
   const limit = params.limit ?? 20;
 
   const response = await ctx.provider.bedrock.send(new ListGuardrailsCommand({ maxResults: Math.min(limit, 100) }));

@@ -7,7 +7,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/o
 import { DescribeComplianceByConfigRuleCommand, type ComplianceType } from "@aws-sdk/client-config-service";
 
 export const complianceDashboardHandler = async (rawParams: ComplianceDashboardParams, ctx: ToolContext<AwsAuditProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as ComplianceDashboardParams;
+  const params = rawParams;
 
   const complianceTypes: ComplianceType[] | undefined = params.filter_compliant ? ["NON_COMPLIANT" as ComplianceType] : undefined;
   const resp = await ctx.provider.config.send(new DescribeComplianceByConfigRuleCommand({

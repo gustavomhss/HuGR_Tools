@@ -15,7 +15,7 @@ export const mskBrokerStatusHandler = async (
 ): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "cluster_arn");
-  const params = rawParams as unknown as MskBrokerStatusParams;
+  const params = rawParams;
 
   const [nodesResp, bootstrapResp] = await Promise.allSettled([
     ctx.provider.kafka.send(new ListNodesCommand({ ClusterArn: params.cluster_arn, MaxResults: 100 })),
