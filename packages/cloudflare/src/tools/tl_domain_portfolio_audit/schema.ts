@@ -4,7 +4,7 @@ export const DomainPortfolioAuditInput = z.object({
   account_id: z.string().describe(
     "Cloudflare account ID scoping the registrar domain inventory and zone cross-reference",
   ),
-  audit_mode: z.string().describe(
+  audit_mode: z.enum(["transfer", "renewal"]).describe(
     "Operating mode for the audit: 'transfer' for tracking in-progress domain transfers against a deadline, or 'renewal' for quarterly renewal audit with expiration risk and orphan detection",
   ),
   domain_names: z.array(z.string()).optional().describe(

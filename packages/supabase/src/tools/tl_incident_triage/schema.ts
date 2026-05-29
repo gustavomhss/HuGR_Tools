@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const IncidentTriageInput = z.object({
-  project_ref: z.string().describe(
+  project_ref: projectRefSchema.describe(
     "Supabase project reference (ref) identifying the project under incident investigation",
   ),
-  mode: z.string().optional().default("api_error").describe(
+  mode: z.enum(["api_error", "edge_function"]).optional().default("api_error").describe(
     "Investigation mode: 'api_error' for API error spike triage or 'edge_function' for edge function performance degradation (default: 'api_error')",
   ),
   time_window_minutes: z.number().optional().default(60).describe(

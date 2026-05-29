@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const BatchIntelligenceEnrichmentInput = z.object({
-  mode: z.string().describe(
+  mode: z.enum(["ioc_enrichment", "brand_monitoring"]).describe(
     "Operation mode: 'ioc_enrichment' for batch IP/domain indicator processing or 'brand_monitoring' for false positive pattern analysis"
   ),
   indicators: z.array(z.string()).optional().default([]).describe(

@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const UserMfaProfileInput = z.object({
-  project_ref: z.string().describe("Supabase project reference identifier used to scope all auth API calls to the correct project"),
+  project_ref: projectRefSchema.describe("Supabase project reference identifier used to scope all auth API calls to the correct project"),
   user_id: z.string().optional().describe("UUID of the specific user to investigate; triggers INDIVIDUAL mode when provided"),
   email: z.string().optional().describe("Email address to search for the target user; used in INDIVIDUAL mode when user_id is absent"),
   page: z.number().optional().default(1).describe("Page number for paginated user listing in AUDIT mode"),

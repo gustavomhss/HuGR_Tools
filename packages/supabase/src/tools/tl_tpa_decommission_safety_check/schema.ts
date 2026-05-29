@@ -1,11 +1,10 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const TpaDecommissionSafetyCheckInput = z.object({
-  project_ref: z
-    .string()
-    .describe(
-      "The Supabase project reference string (e.g., 'abcdefghijklmnop') used to scope all project-level API calls. Found in the project URL or Supabase dashboard settings.",
-    ),
+  project_ref: projectRefSchema.describe(
+    "The Supabase project reference string (e.g., 'abcdefghijklmnop') used to scope all project-level API calls. Found in the project URL or Supabase dashboard settings.",
+  ),
   tpa_id: z
     .string()
     .describe(

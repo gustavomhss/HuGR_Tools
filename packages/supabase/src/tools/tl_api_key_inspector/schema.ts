@@ -1,11 +1,10 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const ApiKeyInspectorInput = z.object({
-  project_ref: z
-    .string()
-    .describe(
-      "The Supabase project reference (short alphanumeric identifier, e.g. 'abcdefghijklmnop') used to scope the API key lookup.",
-    ),
+  project_ref: projectRefSchema.describe(
+    "The Supabase project reference (short alphanumeric identifier, e.g. 'abcdefghijklmnop') used to scope the API key lookup.",
+  ),
   key_id: z
     .string()
     .optional()

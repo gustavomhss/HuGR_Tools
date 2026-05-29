@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const FleetCostAuditInput = z.object({
-  mode: z.string().describe(
+  mode: z.enum(["addon_audit", "idle_classification"]).describe(
     "Audit mode: 'addon_audit' for quarterly compute right-sizing (lists billing add-ons per active project to identify over-provisioning candidates), or 'idle_classification' for end-of-month project pausing (classifies projects by org environment type to scope pause candidates)",
   ),
   org_slugs: z.array(z.string()).optional().describe(

@@ -7,7 +7,7 @@ export const PeriodRevenueExportInput = z.object({
   period_end: z.number().describe(
     "Unix timestamp (seconds) for the end of the billing period to export. Inclusive. Maps to created[lte] on Invoice and CreditNote list endpoints.",
   ),
-  mode: z.string().describe(
+  mode: z.enum(["reconciliation", "tax_audit"]).describe(
     "Export mode: 'reconciliation' for net revenue computation (Invoice + CreditNote only), or 'tax_audit' for full tax rate breakdown (Invoice + CreditNote + Tax settings + Tax rate detail).",
   ),
   status: z.string().optional().default("paid").describe(

@@ -1,11 +1,10 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const PgsodiumEncryptionAuditInput = z.object({
-  project_ref: z
-    .string()
-    .describe(
-      "The unique project reference identifier (ref) for the Supabase project to audit",
-    ),
+  project_ref: projectRefSchema.describe(
+    "The unique project reference identifier (ref) for the Supabase project to audit",
+  ),
 });
 
 export type PgsodiumEncryptionAuditParams = z.infer<typeof PgsodiumEncryptionAuditInput>;

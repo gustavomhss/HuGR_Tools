@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const JwtSigningKeyAuditInput = z.object({
-  project_ref: z.string().describe(
+  project_ref: projectRefSchema.describe(
     "The Supabase project reference ID (short alphanumeric string) that uniquely identifies the project whose JWT signing keys will be audited.",
   ),
-  rotation_mode: z.string().describe(
+  rotation_mode: z.enum(["planned", "emergency"]).describe(
     "The rotation scenario driving this audit. Use 'planned' for quarterly scheduled rotation compliance checks, or 'emergency' for incident response when a key may be compromised.",
   ),
   key_id: z.string().optional().describe(

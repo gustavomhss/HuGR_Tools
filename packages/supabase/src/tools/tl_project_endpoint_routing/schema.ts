@@ -1,13 +1,12 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const ProjectEndpointRoutingInput = z.object({
-  project_ref: z
-    .string()
-    .describe(
-      "The Supabase project reference identifier (e.g. abcdefghijkl) used to scope endpoint routing queries to a specific project",
-    ),
+  project_ref: projectRefSchema.describe(
+    "The Supabase project reference identifier (e.g. abcdefghijkl) used to scope endpoint routing queries to a specific project",
+  ),
   mode: z
-    .string()
+    .enum(["investigation", "audit"])
     .optional()
     .default("investigation")
     .describe(

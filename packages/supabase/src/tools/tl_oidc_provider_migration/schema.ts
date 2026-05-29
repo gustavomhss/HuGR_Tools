@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const OidcProviderMigrationInput = z.object({
   custom_provider_identifier: z.string().describe(
     "The identifier (slug or name) of the existing CustomOAuthProvider OIDC workaround to migrate. Used to locate and retrieve the full OIDC configuration blueprint.",
   ),
-  project_ref: z.string().describe(
+  project_ref: projectRefSchema.describe(
     "The Supabase project reference ID (short alphanumeric string) that uniquely identifies the project whose SSO providers will be checked for domain conflicts.",
   ),
   customer_domain: z.string().describe(

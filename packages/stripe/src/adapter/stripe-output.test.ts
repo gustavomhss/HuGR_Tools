@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatCSV, getTokenBudget, getMaxResults, enforceTokenBudget } from "./stripe-output.js";
+import { formatCSV, getTokenBudget, getMaxResults, enforceTokenBudget, detectLivemodeMix, livemodeMixWarning } from "./stripe-output.js";
 
 describe("formatCSV", () => {
   it("formats headers and rows", () => {
@@ -88,5 +88,60 @@ describe("enforceTokenBudget", () => {
     expect(result.pagination?.hasMore).toBe(true);
     expect(result.pagination?.totalItems).toBe(200);
     expect(result.pagination?.shownItems).toBe(50);
+  });
+});
+
+// ─── N6 — livemode mix detection ─────────────────────────────────
+
+describe("detectLivemodeMix (N6)", () => {
+  it("returns true when records contain both livemode:true and livemode:false", () => {
+    const records = [
+      { id: "ch_1", livemode: true, amount: 1000 },
+      { id: "ch_2", livemode: false, amount: 500 },
+    ];
+    expect(detectLivemodeMix(records)).toBe(true);
+  });
+
+  it("returns false when all records are live (livemode:true only)", () => {
+    const records = [
+      { id: "ch_1", livemode: true },
+      { id: "ch_2", livemode: true },
+    ];
+    expect(detectLivemodeMix(records)).toBe(false);
+  });
+
+  it("returns false when all records are test (livemode:false only)", () => {
+    const records = [
+      { id: "ch_1", livemode: false },
+      { id: "ch_2", livemode: false },
+    ];
+    expect(detectLivemodeMix(records)).toBe(false);
+  });
+
+  it("returns false for an empty array", () => {
+    expect(detectLivemodeMix([])).toBe(false);
+  });
+
+  it("returns false for records without livemode field", () => {
+    const records = [{ id: "ch_1", amount: 100 }, { id: "ch_2", amount: 200 }];
+    expect(detectLivemodeMix(records)).toBe(false);
+  });
+});
+
+describe("livemodeMixWarning (N6)", () => {
+  it("returns a warning string when mix detected", () => {
+    const records = [
+      { id: "ch_1", livemode: true },
+      { id: "ch_2", livemode: false },
+    ];
+    const warning = livemodeMixWarning(records);
+    expect(warning).not.toBeNull();
+    expect(warning).toContain("livemode:false");
+    expect(warning).toContain("livemode:true");
+  });
+
+  it("returns null when no mix detected", () => {
+    const records = [{ id: "ch_1", livemode: true }];
+    expect(livemodeMixWarning(records)).toBeNull();
   });
 });
