@@ -4,7 +4,7 @@ import type { NatGatewayOverviewParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import { DescribeNatGatewaysCommand, type Filter } from "@aws-sdk/client-ec2";
+import { DescribeNatGatewaysCommand, type Filter, type NatGateway } from "@aws-sdk/client-ec2";
 
 export const natGatewayOverviewHandler = async (
   rawParams: NatGatewayOverviewParams,
@@ -17,12 +17,22 @@ export const natGatewayOverviewHandler = async (
     filter.push({ Name: "vpc-id", Values: [params.vpc_id] });
   }
 
-  const response = await ctx.provider.ec2.send(new DescribeNatGatewaysCommand({
-    Filter: filter.length > 0 ? filter : undefined,
-    MaxResults: 100,
-  }));
+  const ngws: NatGateway[] = [];
+  let nextToken: string | undefined;
+  const MAX_PAGES = 10;
+  let truncated = false;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const resp = await ctx.provider.ec2.send(new DescribeNatGatewaysCommand({
+      Filter: filter.length > 0 ? filter : undefined,
+      MaxResults: 100,
+      NextToken: nextToken,
+    }));
+    ngws.push(...(resp.NatGateways ?? []));
+    nextToken = resp.NextToken;
+    if (!nextToken) break;
+  }
+  if (nextToken) truncated = true;
 
-  const ngws = response.NatGateways ?? [];
   if (ngws.length === 0) {
     throw noDataError("NAT gateways", params.vpc_id ? `vpc=${params.vpc_id}` : "this account/region");
   }
@@ -64,12 +74,15 @@ export const natGatewayOverviewHandler = async (
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, ngws.length, ngws.length, 0);
 
   const failed = ngws.filter(n => n.State === "failed").length;
-  const hints: string[] = [
+  const baseHints: string[] = [
     "Use tl_route_table_analysis to verify routes point to these NAT gateways",
     "Use tl_elastic_ip_inventory to check EIPs used by NAT gateways",
     `NAT gateways cost ~$0.045/hr + data processing charges`,
     ...(failed > 0 ? [`CRITICAL: ${failed} NAT gateway(s) in failed state`] : []),
   ];
+  const hints = truncated
+    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    : baseHints;
 
   return { content: trimmed, hints };
 };

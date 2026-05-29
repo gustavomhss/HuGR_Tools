@@ -4,7 +4,7 @@ import type { ImageCatalogParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import { DescribeImagesCommand } from "@aws-sdk/client-ec2";
+import { DescribeImagesCommand, type Image } from "@aws-sdk/client-ec2";
 
 export const imageCatalogHandler = async (
   rawParams: ImageCatalogParams,
@@ -12,12 +12,23 @@ export const imageCatalogHandler = async (
 ): Promise<ToolResult> => {
   const params = rawParams;
 
-  const response = await ctx.provider.ec2.send(new DescribeImagesCommand({
-    ImageIds: params.image_ids,
-    Owners: [params.owner ?? "self"],
-  }));
+  const images: Image[] = [];
+  let nextToken: string | undefined;
+  const MAX_PAGES = 10;
+  let truncated = false;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const resp = await ctx.provider.ec2.send(new DescribeImagesCommand({
+      ImageIds: params.image_ids,
+      Owners: [params.owner ?? "self"],
+      MaxResults: 100,
+      NextToken: nextToken,
+    }));
+    images.push(...(resp.Images ?? []));
+    nextToken = resp.NextToken;
+    if (!nextToken) break;
+  }
+  if (nextToken) truncated = true;
 
-  const images = response.Images ?? [];
   if (images.length === 0) {
     throw noDataError("AMIs", `owner=${params.owner ?? "self"}`);
   }
@@ -65,10 +76,13 @@ export const imageCatalogHandler = async (
   const budget = getTokenBudget("concise");
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, images.length, shown.length, 0);
 
-  const hints: string[] = [
+  const baseHints: string[] = [
     "Use tl_instance_inventory to see which instances use these AMIs",
     ...(publicCount > 0 ? [`WARNING: ${publicCount} AMI(s) are publicly shared`] : []),
   ];
+  const hints = truncated
+    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    : baseHints;
 
   return { content: trimmed, hints };
 };

@@ -14,10 +14,19 @@ export const ecsClusterOverviewHandler = async (
   ctx: ToolContext<AwsContainersProvider>,
 ): Promise<ToolResult> => {
   const params = rawParams as unknown as EcsClusterOverviewParams;
-  const maxItems = params.limit ?? 50;
 
-  const listResp = await ctx.provider.ecs.send(new ListClustersCommand({ maxResults: Math.min(maxItems, 100) }));
-  const clusterArns = listResp.clusterArns ?? [];
+  // Paginate ListClusters to collect all cluster ARNs
+  const clusterArns: string[] = [];
+  let nextToken: string | undefined;
+  const MAX_PAGES = 10;
+  let truncated = false;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const resp = await ctx.provider.ecs.send(new ListClustersCommand({ maxResults: 100, nextToken }));
+    clusterArns.push(...(resp.clusterArns ?? []));
+    nextToken = resp.nextToken;
+    if (!nextToken) break;
+  }
+  if (nextToken) truncated = true;
 
   if (clusterArns.length === 0) {
     throw noDataError("ECS clusters", "this account/region");
@@ -79,11 +88,15 @@ export const ecsClusterOverviewHandler = async (
   const budget = getTokenBudget("concise");
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, clusters.length, shown.length, 0);
 
-  const hints: string[] = [
+  const baseHints: string[] = [
     "Use tl_ecs_service_health for deep inspection of services in a cluster",
     "Use tl_ecs_capacity_audit to check container instance utilization",
     "Use tl_ecs_task_failure_triage to investigate failed tasks",
   ];
+  const hints = truncated
+    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    : baseHints;
 
-  return { content: trimmed, hints, pagination };
+  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  return { content: trimmed, hints, pagination: finalPagination };
 };

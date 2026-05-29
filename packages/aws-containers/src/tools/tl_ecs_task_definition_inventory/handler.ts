@@ -14,19 +14,28 @@ export const ecsTaskDefinitionInventoryHandler = async (
   ctx: ToolContext<AwsContainersProvider>,
 ): Promise<ToolResult> => {
   const params = rawParams as unknown as EcsTaskDefinitionInventoryParams;
-  const limit = params.limit ?? 20;
 
-  const listOpts: Record<string, unknown> = {
-    maxResults: Math.min(limit, 100),
-    sort: "DESC",
-    status: "ACTIVE",
-  };
-  if (params.family) {
-    listOpts["familyPrefix"] = params.family;
+  // Paginate ListTaskDefinitions
+  const tdArns: string[] = [];
+  let nextToken: string | undefined;
+  const MAX_PAGES = 10;
+  let truncated = false;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const listOpts: Record<string, unknown> = {
+      maxResults: 100,
+      nextToken,
+      sort: "DESC",
+      status: "ACTIVE",
+    };
+    if (params.family) {
+      listOpts["familyPrefix"] = params.family;
+    }
+    const listResp = await ctx.provider.ecs.send(new ListTaskDefinitionsCommand(listOpts as any));
+    tdArns.push(...(listResp.taskDefinitionArns ?? []));
+    nextToken = listResp.nextToken;
+    if (!nextToken) break;
   }
-
-  const listResp = await ctx.provider.ecs.send(new ListTaskDefinitionsCommand(listOpts as any));
-  const tdArns = listResp.taskDefinitionArns ?? [];
+  if (nextToken) truncated = true;
 
   if (tdArns.length === 0) {
     throw noDataError("task definitions", params.family ? `family '${params.family}'` : "this account/region");
@@ -88,10 +97,14 @@ export const ecsTaskDefinitionInventoryHandler = async (
   const budget = getTokenBudget("detailed");
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, tdArns.length, taskDefs.length, 0);
 
-  const hints: string[] = [
+  const baseHints: string[] = [
     "Use tl_container_security_scan to audit secrets and network modes in these definitions",
     "Use tl_ecs_service_health to see which services use these task definitions",
   ];
+  const hints = truncated
+    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    : baseHints;
 
-  return { content: trimmed, hints, pagination };
+  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  return { content: trimmed, hints, pagination: finalPagination };
 };

@@ -63,4 +63,22 @@ describe("ecsTaskDefinitionInventoryHandler", () => {
     const result = await ecsTaskDefinitionInventoryHandler({ family: "web" }, ctx);
     expect(result.content).toContain("web:3");
   });
+
+  it("paginates ListTaskDefinitions via nextToken and emits truncation hint when cap hit", async () => {
+    const ctx = makeCtx();
+    // 10 pages each returning nextToken
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.ecs.send.mockResolvedValueOnce({ taskDefinitionArns: [`arn:td/svc:${i}`], nextToken: "more" });
+    }
+    // DescribeTaskDefinition calls — one for each of the up-to-maxResults ARNs collected
+    const td = { family: "svc", revision: 0, cpu: "256", memory: "512", networkMode: "awsvpc", requiresCompatibilities: ["FARGATE"], containerDefinitions: [] };
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.ecs.send.mockResolvedValueOnce({ taskDefinition: td });
+    }
+
+    const result = await ecsTaskDefinitionInventoryHandler({}, ctx);
+    // At least 10 list calls + at least 1 describe
+    expect(ctx.provider.ecs.send.mock.calls.length).toBeGreaterThanOrEqual(11);
+    expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
+  });
 });

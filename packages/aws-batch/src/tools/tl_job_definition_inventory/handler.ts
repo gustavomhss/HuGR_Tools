@@ -4,20 +4,30 @@ import type { JobDefinitionInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import { DescribeJobDefinitionsCommand } from "@aws-sdk/client-batch";
+import { DescribeJobDefinitionsCommand, type JobDefinition } from "@aws-sdk/client-batch";
 import type { JobDefFinding } from "./types.js";
 
 export const jobDefinitionInventoryHandler = async (
   params: JobDefinitionInventoryParams,
   ctx: ToolContext<BatchProvider>,
 ): Promise<ToolResult> => {
-  const response = await ctx.provider.batch.send(new DescribeJobDefinitionsCommand({
-    jobDefinitionName: params.job_definition_name,
-    status: params.status ?? "ACTIVE",
-    maxResults: 100,
-  }));
+  const defs: JobDefinition[] = [];
+  let nextToken: string | undefined;
+  const MAX_PAGES = 10;
+  let truncated = false;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const resp = await ctx.provider.batch.send(new DescribeJobDefinitionsCommand({
+      jobDefinitionName: params.job_definition_name,
+      status: params.status ?? "ACTIVE",
+      maxResults: 100,
+      nextToken,
+    }));
+    defs.push(...(resp.jobDefinitions ?? []));
+    nextToken = resp.nextToken;
+    if (!nextToken) break;
+  }
+  if (nextToken) truncated = true;
 
-  const defs = response.jobDefinitions ?? [];
   if (defs.length === 0) {
     throw noDataError("job definitions", params.job_definition_name ? `name=${params.job_definition_name}` : "this account/region");
   }
@@ -77,11 +87,15 @@ export const jobDefinitionInventoryHandler = async (
   const budget = getTokenBudget("concise");
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, defs.length, shown.length, 0);
 
-  const hints: string[] = [
+  const baseHints: string[] = [
     "Use tl_failed_job_triage to see which job definitions have recent failures",
     "Use tl_job_queue_health to see which queues accept these definitions",
     ...(findings.length > 0 ? [`${findings.length} security finding(s) in job definitions`] : []),
   ];
+  const hints = truncated
+    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    : baseHints;
 
-  return { content: trimmed, hints, pagination };
+  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  return { content: trimmed, hints, pagination: finalPagination };
 };

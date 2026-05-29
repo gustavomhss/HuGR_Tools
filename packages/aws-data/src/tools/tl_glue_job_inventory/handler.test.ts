@@ -72,4 +72,22 @@ describe("glueJobInventoryHandler", () => {
     expect(result.content).toContain("test-job");
     expect(result.content).toContain("NEVER_RUN");
   });
+
+  it("paginates GetJobs via NextToken and emits truncation hint when cap hit", async () => {
+    const ctx = makeCtx();
+    const job = { Name: "job-pg", Command: { Name: "glueetl" }, GlueVersion: "4.0" };
+    // 10 pages of GetJobs all returning NextToken (1 job per page = 10 jobs total)
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.glue.send.mockResolvedValueOnce({ Jobs: [job], NextToken: "more" });
+    }
+    // GetJobRuns calls — one per job (10 jobs collected)
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.glue.send.mockResolvedValueOnce({ JobRuns: [] });
+    }
+
+    const result = await glueJobInventoryHandler({}, ctx);
+    // 10 GetJobs pages + 10 GetJobRuns calls
+    expect(ctx.provider.glue.send).toHaveBeenCalledTimes(20);
+    expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
+  });
 });

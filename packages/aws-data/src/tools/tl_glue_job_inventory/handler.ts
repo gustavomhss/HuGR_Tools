@@ -7,14 +7,26 @@ import { noDataError } from "../../formatter/errors.js";
 import {
   GetJobsCommand,
   GetJobRunsCommand,
+  type Job,
 } from "@aws-sdk/client-glue";
 
 export const glueJobInventoryHandler = async (rawParams: GlueJobInventoryParams, ctx: ToolContext<AwsDataProvider>): Promise<ToolResult> => {
   const params = rawParams;
-  const maxItems = params.limit ?? 50;
 
-  const response = await ctx.provider.glue.send(new GetJobsCommand({ MaxResults: Math.min(maxItems, 100) }));
-  let jobs = response.Jobs ?? [];
+  // Paginate GetJobs
+  const allJobs: Job[] = [];
+  let nextToken: string | undefined;
+  const MAX_PAGES = 10;
+  let truncated = false;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const resp = await ctx.provider.glue.send(new GetJobsCommand({ MaxResults: 100, NextToken: nextToken }));
+    allJobs.push(...(resp.Jobs ?? []));
+    nextToken = resp.NextToken;
+    if (!nextToken) break;
+  }
+  if (nextToken) truncated = true;
+
+  let jobs = allJobs;
 
   if (jobs.length === 0) {
     throw noDataError("Glue jobs", "this account/region");
@@ -96,12 +108,16 @@ export const glueJobInventoryHandler = async (rawParams: GlueJobInventoryParams,
   const budget = getTokenBudget("concise");
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, jobs.length, shown.length, 0);
 
-  const hints: string[] = [
+  const baseHints: string[] = [
     "Use tl_glue_etl_failure_triage to investigate failed job runs",
     "Use tl_glue_crawler_status to check crawler health",
     "Use tl_glue_catalog_audit to review the Data Catalog",
     ...(failedRuns.length > 0 ? [`${failedRuns.length} job(s) failed — use tl_glue_etl_failure_triage for root cause`] : []),
   ];
+  const hints = truncated
+    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    : baseHints;
 
-  return { content: trimmed, hints, pagination };
+  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  return { content: trimmed, hints, pagination: finalPagination };
 };

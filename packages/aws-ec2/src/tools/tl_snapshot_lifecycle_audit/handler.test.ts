@@ -36,4 +36,16 @@ describe("snapshotLifecycleAuditHandler", () => {
     ctx.provider.ec2.send.mockResolvedValueOnce({ Snapshots: [] });
     await expect(snapshotLifecycleAuditHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("paginates via NextToken and emits truncation hint when cap hit", async () => {
+    const ctx = makeCtx();
+    const snap = { SnapshotId: "snap-pg", VolumeId: "vol-001", VolumeSize: 20, State: "completed", Encrypted: true, StartTime: new Date(), Description: "" };
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.ec2.send.mockResolvedValueOnce({ Snapshots: [snap], NextToken: "more" });
+    }
+
+    const result = await snapshotLifecycleAuditHandler({}, ctx);
+    expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(10);
+    expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
+  });
 });

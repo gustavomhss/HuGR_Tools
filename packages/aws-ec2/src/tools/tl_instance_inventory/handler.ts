@@ -4,7 +4,7 @@ import type { InstanceInventoryParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import { DescribeInstancesCommand, type Filter } from "@aws-sdk/client-ec2";
+import { DescribeInstancesCommand, type Filter, type Instance } from "@aws-sdk/client-ec2";
 
 export const instanceInventoryHandler = async (
   rawParams: InstanceInventoryParams,
@@ -18,13 +18,22 @@ export const instanceInventoryHandler = async (
     filters.push({ Name: "instance-state-name", Values: [params.state_filter] });
   }
 
-  const response = await ctx.provider.ec2.send(new DescribeInstancesCommand({
-    InstanceIds: params.instance_ids,
-    Filters: filters.length > 0 ? filters : undefined,
-    MaxResults: Math.min(maxItems, 1000),
-  }));
-
-  const instances = (response.Reservations ?? []).flatMap(r => r.Instances ?? []);
+  const instances: Instance[] = [];
+  let nextToken: string | undefined;
+  const MAX_PAGES = 10;
+  let truncated = false;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const resp = await ctx.provider.ec2.send(new DescribeInstancesCommand({
+      InstanceIds: params.instance_ids,
+      Filters: filters.length > 0 ? filters : undefined,
+      MaxResults: Math.min(maxItems, 1000),
+      NextToken: nextToken,
+    }));
+    instances.push(...(resp.Reservations ?? []).flatMap(r => r.Instances ?? []));
+    nextToken = resp.NextToken;
+    if (!nextToken) break;
+  }
+  if (nextToken) truncated = true;
 
   if (instances.length === 0) {
     throw noDataError("instances", params.state_filter ? `state=${params.state_filter}` : "this account/region");
@@ -85,11 +94,14 @@ export const instanceInventoryHandler = async (
   const budget = getTokenBudget("concise");
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, instances.length, shown.length, 0);
 
-  const hints: string[] = [
+  const baseHints: string[] = [
     "Use tl_instance_health_triage with an instance_id for deep health inspection",
     "Use tl_security_group_audit to check security group rules",
     "Use tl_ebs_volume_health to audit attached volumes",
   ];
+  const hints = truncated
+    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 1000} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    : baseHints;
 
   return { content: trimmed, hints };
 };
