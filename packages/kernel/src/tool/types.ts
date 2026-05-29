@@ -33,6 +33,12 @@ export interface ToolContext<TProvider = unknown> {
   user: User;
   provider: TProvider;
   clock: Clock;
+  /**
+   * Optional host environment (CF Workers env, Node process.env analog, etc.).
+   * Handlers may read deployment-time configuration (e.g. HUGR_TOKEN_BUDGET)
+   * to thread into adapter formatters. May be undefined for tests / stdio dev.
+   */
+  env?: Record<string, unknown>;
   extras?: Record<string, unknown>;
 }
 

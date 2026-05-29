@@ -327,6 +327,7 @@ export function createServer<TProvider>(
             user,
             provider,
             clock: systemClock,
+            env,  // pass through host env so handlers can thread HUGR_* vars
             extras: undefined,
           });
         } catch (handlerErr) {
