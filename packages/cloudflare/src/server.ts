@@ -11,13 +11,13 @@ import { tools } from "./manifest.js";
 
 const identity = inlineJwtIdentity({
   headerName: "Authorization",
-  devModeEnvKey: "HUGR_DEV_MODE",
   providerTokenHeader: "CF-API-TOKEN",
   trialGating: true,
 });
 
 export const server = createServer<CloudflareClient>({
   name: MCP_SERVER_NAME,
+  corsOrigins: [],
   version: MCP_SERVER_VERSION,
   identity,
   tools,

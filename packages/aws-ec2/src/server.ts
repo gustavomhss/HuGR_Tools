@@ -6,11 +6,11 @@ import { tools } from "./manifest.js";
 
 const identity = inlineJwtIdentity({
   headerName: "Authorization",
-  devModeEnvKey: "HUGR_DEV_MODE",
 });
 
 export const server = createServer<EC2Client>({
   name: MCP_SERVER_NAME,
+  corsOrigins: [],
   version: MCP_SERVER_VERSION,
   identity,
   tools,

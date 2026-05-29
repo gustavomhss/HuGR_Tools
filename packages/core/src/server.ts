@@ -9,11 +9,11 @@ import { tools } from "./manifest.js";
 
 const identity = inlineJwtIdentity({
   headerName: "Authorization",
-  devModeEnvKey: "HUGR_DEV_MODE",
 });
 
 export const server = createServer<DatadogClient>({
   name: "hugr-datadog-core",
+  corsOrigins: [],
   version: "1.0.0",
   identity,
   tools,

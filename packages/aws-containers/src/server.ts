@@ -9,11 +9,11 @@ import { tools } from "./manifest.js";
 
 const identity = inlineJwtIdentity({
   headerName: "Authorization",
-  devModeEnvKey: "HUGR_DEV_MODE",
 });
 
 export const server = createServer<AwsContainersProvider>({
   name: MCP_SERVER_NAME,
+  corsOrigins: [],
   version: MCP_SERVER_VERSION,
   identity,
   tools,
