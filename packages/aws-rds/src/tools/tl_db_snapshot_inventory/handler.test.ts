@@ -60,6 +60,8 @@ describe("dbSnapshotInventoryHandler", () => {
   it("accepts cursor input and emits nextCursor for the primary DB instance snapshot stream", async () => {
     const ctx = makeCtx();
     const snap = { DBSnapshotIdentifier: "snap-cur", DBInstanceIdentifier: "db-cur", Engine: "mysql", Status: "available", SnapshotType: "manual", Encrypted: false, AllocatedStorage: 20, SnapshotCreateTime: new Date("2026-02-01") };
+    // Encode a cursor that only has a DB marker (simulating a previous DB-only truncation)
+    const inputCursor = Buffer.from(JSON.stringify({ db: "cursor-page-1" })).toString("base64");
     // All 10 pages return Marker to trigger truncation
     for (let i = 0; i < 10; i++) {
       ctx.provider.rds.send.mockResolvedValueOnce({ DBSnapshots: [snap], Marker: "cursor-next" });
@@ -67,14 +69,38 @@ describe("dbSnapshotInventoryHandler", () => {
     // Cluster snapshots stream (independent)
     ctx.provider.rds.send.mockResolvedValueOnce({ DBClusterSnapshots: [] });
 
-    const result = await dbSnapshotInventoryHandler({ cursor: "cursor-page-1" }, ctx);
+    const result = await dbSnapshotInventoryHandler({ cursor: inputCursor }, ctx);
     // 10 DescribeDBSnapshots pages + 1 DescribeDBClusterSnapshots call
     expect(ctx.provider.rds.send).toHaveBeenCalledTimes(11);
     expect(result.pagination?.hasMore).toBe(true);
-    expect(result.pagination?.nextCursor).toBe("cursor-next");
+    // nextCursor is now base64-encoded JSON with only db marker (cluster completed)
+    const decoded = JSON.parse(Buffer.from(result.pagination!.nextCursor!, "base64").toString("utf-8"));
+    expect(decoded.db).toBe("cursor-next");
+    expect(decoded.cluster).toBeUndefined();
     expect(result.hints.some(h => h.includes("cursor"))).toBe(true);
     // Dual-stream limitation documented in hints
     expect(result.hints.some(h => h.includes("cursor applies to DB instance snapshots only"))).toBe(true);
+  });
+
+  it("when only cluster stream is truncated, cursor encodes only cluster marker; db marker absent", async () => {
+    const ctx = makeCtx();
+    const snap = { DBSnapshotIdentifier: "snap-c", DBInstanceIdentifier: "db-c", Engine: "postgres", Status: "available", SnapshotType: "automated", Encrypted: true, AllocatedStorage: 50, SnapshotCreateTime: new Date("2026-01-01") };
+    // DB instance snapshots complete in one page (no Marker)
+    ctx.provider.rds.send.mockResolvedValueOnce({ DBSnapshots: [snap] });
+    // Cluster snapshots hit cap: 10 pages all returning Marker
+    const csnap = { DBClusterSnapshotIdentifier: "csnap-trunc", DBClusterIdentifier: "cluster-1", Engine: "aurora-postgresql", Status: "available", SnapshotType: "automated", StorageEncrypted: true };
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.rds.send.mockResolvedValueOnce({ DBClusterSnapshots: [csnap], Marker: "cluster-marker-next" });
+    }
+
+    const result = await dbSnapshotInventoryHandler({}, ctx);
+    expect(result.pagination?.hasMore).toBe(true);
+    // Cursor must be defined and encode ONLY the cluster marker — no "undefined" literal
+    expect(result.pagination?.nextCursor).toBeDefined();
+    expect(result.pagination?.nextCursor).not.toContain("undefined");
+    const decoded = JSON.parse(Buffer.from(result.pagination!.nextCursor!, "base64").toString("utf-8"));
+    expect(decoded.cluster).toBe("cluster-marker-next");
+    expect(decoded.db).toBeUndefined();
   });
 
   it("HUGR_MAX_PAGES env overrides the default cap", async () => {

@@ -20,6 +20,20 @@ function resolveMaxPages(env?: Record<string, unknown>): number {
   return 10;
 }
 
+function encodeCursor(db?: string, cluster?: string): string | undefined {
+  if (!db && !cluster) return undefined;
+  return Buffer.from(JSON.stringify({ db, cluster })).toString("base64");
+}
+
+function decodeCursor(cursor?: string): { db?: string; cluster?: string } {
+  if (!cursor) return {};
+  try {
+    return JSON.parse(Buffer.from(cursor, "base64").toString("utf-8"));
+  } catch {
+    return {};
+  }
+}
+
 export const dbSnapshotInventoryHandler = async (
   rawParams: DbSnapshotInventoryParams,
   ctx: ToolContext<RDSProvider>,
@@ -27,9 +41,11 @@ export const dbSnapshotInventoryHandler = async (
   const params = rawParams;
   const MAX_PAGES = resolveMaxPages(ctx.env);
 
-  // Paginate DB instance snapshots (primary stream; cursor applies here)
+  const { db: initialDbMarker, cluster: initialClusterMarker } = decodeCursor(params.cursor);
+
+  // Paginate DB instance snapshots
   const dbSnapshots: DBSnapshot[] = [];
-  let nextMarkerDb: string | undefined = params.cursor;
+  let nextMarkerDb: string | undefined = initialDbMarker;
   let truncatedDb = false;
   for (let page = 0; page < MAX_PAGES; page++) {
     const resp = await ctx.provider.rds.send(new DescribeDBSnapshotsCommand({
@@ -46,7 +62,7 @@ export const dbSnapshotInventoryHandler = async (
 
   // Paginate DB cluster snapshots
   const clusterSnapshots: DBClusterSnapshot[] = [];
-  let nextMarkerCluster: string | undefined;
+  let nextMarkerCluster: string | undefined = initialClusterMarker;
   let truncatedCluster = false;
   for (let page = 0; page < MAX_PAGES; page++) {
     const resp = await ctx.provider.rds.send(new DescribeDBClusterSnapshotsCommand({
@@ -122,18 +138,23 @@ export const dbSnapshotInventoryHandler = async (
   const budget = getTokenBudget("detailed");
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, total, total, 0);
 
+  const nextCursor = encodeCursor(
+    truncatedDb ? nextMarkerDb : undefined,
+    truncatedCluster ? nextMarkerCluster : undefined,
+  );
+
   const baseHints: string[] = [
     "Use tl_db_backup_compliance for a compliance-focused backup review",
     "Manual snapshots do not auto-delete — review storage costs periodically",
     "Use tl_db_instance_health to check backup retention settings per instance",
-    ...(truncatedDb ? ["Note: cursor applies to DB instance snapshots only; cluster snapshots are fetched independently and may be incomplete if their stream also exceeded the page cap."] : []),
+    ...(truncated ? ["Note: cursor applies to DB instance snapshots only; cluster snapshots are fetched independently and may be incomplete if their stream also exceeded the page cap."] : []),
   ];
-  const hints = truncated
-    ? [...baseHints, `Output truncated — ${dbSnapshots.length} DB instance snapshots processed. Pass cursor="${nextMarkerDb}" to continue the DB instance snapshot stream.`]
+  const hints = truncated && nextCursor
+    ? [...baseHints, `Output truncated — ${dbSnapshots.length} DB instance snapshots processed. Pass cursor="${nextCursor}" to continue.`]
     : baseHints;
 
-  const finalPagination = truncatedDb && nextMarkerDb
-    ? { ...pagination, hasMore: true, nextCursor: nextMarkerDb }
+  const finalPagination = nextCursor
+    ? { ...pagination, hasMore: true, nextCursor }
     : pagination;
   return { content: trimmed, hints, pagination: finalPagination };
 };

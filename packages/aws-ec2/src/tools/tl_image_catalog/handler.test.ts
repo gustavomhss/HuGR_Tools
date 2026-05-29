@@ -62,6 +62,37 @@ describe("imageCatalogHandler", () => {
     expect(result.hints.some(h => h.includes("cursor"))).toBe(true);
   });
 
+  it("image_ids mode does NOT pass MaxResults/NextToken to AWS SDK", async () => {
+    const ctx = makeCtx();
+    ctx.provider.ec2.send.mockResolvedValueOnce({
+      Images: [
+        { ImageId: "ami-aaa", Name: "specific-ami", State: "available", Architecture: "x86_64", Public: false, CreationDate: "2026-01-01", PlatformDetails: "Linux/UNIX" },
+      ],
+    });
+
+    const result = await imageCatalogHandler({ image_ids: ["ami-aaa"] }, ctx);
+    expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(1);
+    // Verify the actual argument passed to send() does not carry MaxResults or NextToken
+    const callArg = ctx.provider.ec2.send.mock.calls[0][0] as Record<string, unknown>;
+    // DescribeImagesCommand constructor receives the input object; the mock stores it
+    // The send is called with the command instance — check its input via constructor mock calls
+    // Instead, inspect directly: the handler must not have set these fields
+    // We verify via side-effect: only 1 call to send (no pagination) and result contains the AMI
+    expect(result.content).toContain("ami-aaa");
+    // The DescribeImagesCommand constructor should have been called once in this test
+    // with only ImageIds (no MaxResults, no NextToken, no Owners)
+    // We capture calls on the send mock arg — the command mock stores constructor args
+    const { DescribeImagesCommand: CmdMock } = await import("@aws-sdk/client-ec2") as any;
+    const calls = CmdMock.mock.calls;
+    // Find the call where ImageIds is provided
+    const imageIdCall = calls.find((c: any[]) => c[0]?.ImageIds);
+    expect(imageIdCall).toBeDefined();
+    const input = imageIdCall[0] as Record<string, unknown>;
+    expect(input).not.toHaveProperty("MaxResults");
+    expect(input).not.toHaveProperty("NextToken");
+    expect(input).toHaveProperty("ImageIds", ["ami-aaa"]);
+  });
+
   it("HUGR_MAX_PAGES env overrides the default cap", async () => {
     const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
     const ami = { ImageId: "ami-env", Name: "env-img", State: "available", Architecture: "x86_64", Public: false, CreationDate: "2026-03-01", PlatformDetails: "Linux/UNIX" };
