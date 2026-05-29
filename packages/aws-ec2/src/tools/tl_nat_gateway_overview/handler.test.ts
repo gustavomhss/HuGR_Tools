@@ -44,4 +44,15 @@ describe("natGatewayOverviewHandler", () => {
     expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(10);
     expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const ngw = { NatGatewayId: "nat-env", State: "available", VpcId: "vpc-002", SubnetId: "subnet-002", ConnectivityType: "public", NatGatewayAddresses: [], CreateTime: new Date(), Tags: [] };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.ec2.send.mockResolvedValueOnce({ NatGateways: [ngw], NextToken: "more" });
+    }
+
+    await natGatewayOverviewHandler({}, ctx);
+    expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(2);
+  });
 });

@@ -61,4 +61,15 @@ describe("subnetCapacityOverviewHandler", () => {
     expect(result.pagination?.nextCursor).toBe("cursor-next");
     expect(result.hints.some(h => h.includes("cursor"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const subnet = { SubnetId: "subnet-env", CidrBlock: "10.2.1.0/24", AvailabilityZone: "us-east-1a", AvailableIpAddressCount: 100, MapPublicIpOnLaunch: false, VpcId: "vpc-003", Tags: [] };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.ec2.send.mockResolvedValueOnce({ Subnets: [subnet], NextToken: "more" });
+    }
+
+    await subnetCapacityOverviewHandler({}, ctx);
+    expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(2);
+  });
 });

@@ -11,6 +11,15 @@ import {
   type ClusterSummary,
 } from "@aws-sdk/client-emr";
 
+function resolveMaxPages(env?: Record<string, unknown>): number {
+  const raw = env?.["HUGR_MAX_PAGES"];
+  if (typeof raw === "string") {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n >= 1 && n <= 200) return Math.floor(n);
+  }
+  return 10;
+}
+
 export const emrClusterHealthHandler = async (rawParams: EmrClusterHealthParams, ctx: ToolContext<AwsDataProvider>): Promise<ToolResult> => {
   const params = rawParams;
   const clusterStates = (params.cluster_states ?? ["STARTING", "BOOTSTRAPPING", "RUNNING", "WAITING", "TERMINATING"]) as ClusterState[];
@@ -18,7 +27,7 @@ export const emrClusterHealthHandler = async (rawParams: EmrClusterHealthParams,
   // Paginate ListClusters with hard cap of 10 pages, supporting cursor continuation
   const allClusters: ClusterSummary[] = [];
   let listMarker: string | undefined = params.cursor;
-  const MAX_PAGES = 10;
+  const MAX_PAGES = resolveMaxPages(ctx.env);
   for (let page = 0; page < MAX_PAGES; page++) {
     const listResp = await ctx.provider.emr.send(
       new ListClustersCommand({ ClusterStates: clusterStates, Marker: listMarker }),

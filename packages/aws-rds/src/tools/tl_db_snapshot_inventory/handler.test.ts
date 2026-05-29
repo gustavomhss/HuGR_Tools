@@ -76,4 +76,17 @@ describe("dbSnapshotInventoryHandler", () => {
     // Dual-stream limitation documented in hints
     expect(result.hints.some(h => h.includes("cursor applies to DB instance snapshots only"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const snap = { DBSnapshotIdentifier: "snap-env", DBInstanceIdentifier: "db-env", Engine: "postgres", Status: "available", SnapshotType: "automated", Encrypted: true, AllocatedStorage: 50, SnapshotCreateTime: new Date("2026-01-01") };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.rds.send.mockResolvedValueOnce({ DBSnapshots: [snap], Marker: "more" });
+    }
+    ctx.provider.rds.send.mockResolvedValueOnce({ DBClusterSnapshots: [] });
+
+    await dbSnapshotInventoryHandler({}, ctx);
+    // 2 DescribeDBSnapshots pages + 1 DescribeDBClusterSnapshots + 1 more for cluster stream
+    expect(ctx.provider.rds.send).toHaveBeenCalledTimes(3);
+  });
 });

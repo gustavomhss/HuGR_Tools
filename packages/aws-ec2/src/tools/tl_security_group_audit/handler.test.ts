@@ -66,4 +66,15 @@ describe("securityGroupAuditHandler", () => {
     expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(10);
     expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const makePage = (id: string) => ({ SecurityGroups: [{ GroupId: id, GroupName: `sg-${id}`, IpPermissions: [], IpPermissionsEgress: [] }], NextToken: "more" });
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.ec2.send.mockResolvedValueOnce(makePage(`sg-env${i}`));
+    }
+
+    await securityGroupAuditHandler({}, ctx);
+    expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(2);
+  });
 });

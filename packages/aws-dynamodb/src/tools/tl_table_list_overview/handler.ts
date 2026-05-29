@@ -9,6 +9,15 @@ import {
   DescribeTableCommand,
 } from "@aws-sdk/client-dynamodb";
 
+function resolveMaxPages(env?: Record<string, unknown>): number {
+  const raw = env?.["HUGR_MAX_PAGES"];
+  if (typeof raw === "string") {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n >= 1 && n <= 200) return Math.floor(n);
+  }
+  return 10;
+}
+
 export const tableListOverviewHandler = async (
   rawParams: TableListOverviewParams,
   ctx: ToolContext<DynamoDBProvider>,
@@ -18,7 +27,7 @@ export const tableListOverviewHandler = async (
   // Paginate ListTables with hard cap of 10 pages
   const allTableNames: string[] = [];
   let lastEvaluatedTableName: string | undefined = params.cursor;
-  const MAX_PAGES = 10;
+  const MAX_PAGES = resolveMaxPages(ctx.env);
   for (let page = 0; page < MAX_PAGES; page++) {
     const listResp = await ctx.provider.dynamodb.send(
       new ListTablesCommand({ Limit: 100, ExclusiveStartTableName: lastEvaluatedTableName }),

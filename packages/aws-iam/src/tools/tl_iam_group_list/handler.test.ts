@@ -47,4 +47,15 @@ describe("iamGroupListHandler", () => {
     expect(ctx.provider.iam.send).toHaveBeenCalledTimes(10);
     expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const group = { GroupName: "grp-env", GroupId: "AGPA88", Path: "/", CreateDate: new Date("2024-01-01"), Arn: "arn:aws:iam::123:group/grp-env" };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.iam.send.mockResolvedValueOnce({ Groups: [group], Marker: "next-page" });
+    }
+
+    await iamGroupListHandler({}, ctx);
+    expect(ctx.provider.iam.send).toHaveBeenCalledTimes(2);
+  });
 });

@@ -6,6 +6,15 @@ import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "..
 import { noDataError } from "../../formatter/errors.js";
 import { ListGroupsCommand, type Group } from "@aws-sdk/client-iam";
 
+function resolveMaxPages(env?: Record<string, unknown>): number {
+  const raw = env?.["HUGR_MAX_PAGES"];
+  if (typeof raw === "string") {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n >= 1 && n <= 200) return Math.floor(n);
+  }
+  return 10;
+}
+
 export const iamGroupListHandler = async (
   rawParams: IamGroupListParams,
   ctx: ToolContext<IAMProvider>,
@@ -14,7 +23,7 @@ export const iamGroupListHandler = async (
 
   const groups: Group[] = [];
   let marker: string | undefined = params.cursor;
-  const MAX_PAGES = 10;
+  const MAX_PAGES = resolveMaxPages(ctx.env);
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
     const command: ConstructorParameters<typeof ListGroupsCommand>[0] = { MaxItems: 100, Marker: marker };

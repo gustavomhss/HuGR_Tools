@@ -103,4 +103,19 @@ describe("glueCatalogAuditHandler", () => {
     expect(result.pagination?.nextCursor).toBe("cursor-next");
     expect(result.hints.some(h => h.includes("cursor"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const db = { Name: "db-env", LocationUri: "s3://bucket/", CreateTime: new Date("2025-01-01"), Description: "" };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.glue.send.mockResolvedValueOnce({ DatabaseList: [db], NextToken: "more" });
+    }
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.glue.send.mockResolvedValueOnce({ TableList: [] });
+    }
+
+    await glueCatalogAuditHandler({}, ctx);
+    // 2 GetDatabases pages + 2 GetTables probes
+    expect(ctx.provider.glue.send).toHaveBeenCalledTimes(4);
+  });
 });

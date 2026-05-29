@@ -65,4 +65,15 @@ describe("snapshotLifecycleAuditHandler", () => {
     expect(result.pagination?.nextCursor).toBe("cursor-page-2");
     expect(result.hints.some(h => h.includes("cursor"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const snap = { SnapshotId: "snap-env", VolumeId: "vol-003", VolumeSize: 10, State: "completed", Encrypted: true, StartTime: new Date(), Description: "" };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.ec2.send.mockResolvedValueOnce({ Snapshots: [snap], NextToken: "more" });
+    }
+
+    await snapshotLifecycleAuditHandler({}, ctx);
+    expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(2);
+  });
 });

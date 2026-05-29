@@ -90,4 +90,19 @@ describe("glueJobInventoryHandler", () => {
     expect(ctx.provider.glue.send).toHaveBeenCalledTimes(20);
     expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
   });
+
+  it("HUGR_MAX_PAGES env overrides the default cap", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const job = { Name: "job-env", Command: { Name: "glueetl" }, GlueVersion: "4.0" };
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.glue.send.mockResolvedValueOnce({ Jobs: [job], NextToken: "more" });
+    }
+    for (let i = 0; i < 2; i++) {
+      ctx.provider.glue.send.mockResolvedValueOnce({ JobRuns: [] });
+    }
+
+    await glueJobInventoryHandler({}, ctx);
+    // 2 GetJobs pages + 2 GetJobRuns calls
+    expect(ctx.provider.glue.send).toHaveBeenCalledTimes(4);
+  });
 });
