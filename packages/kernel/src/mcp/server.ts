@@ -235,6 +235,31 @@ export function createServer<TProvider>(
           );
         }
 
+        // Step 6.5: Scope check — required_scope is enforced if present on the tool.
+        // Subset semantics: every entry in required_scope must appear in user.scopes.
+        if (tool.required_scope && tool.required_scope.length > 0) {
+          const userScopes = new Set(user.scopes);
+          const missing = tool.required_scope.filter((s) => !userScopes.has(s));
+          if (missing.length > 0) {
+            const toolError = handleError(
+              new ToolExecutionError(
+                "forbidden",
+                `Tool '${tool.name}' requires scopes not granted to this caller.`,
+                `Missing scopes: ${missing.join(", ")}.`,
+              ),
+            );
+            return jsonResponse(
+              {
+                jsonrpc: "2.0",
+                id: body.id,
+                error: { code: -32000, message: toolError.message, data: toolError },
+              },
+              403,
+              corsHeaders,
+            );
+          }
+        }
+
         // Step 7: Rate limit — always applied; uses default policy when config omits it.
         checkRateLimit(user.id, rateLimit.windowMs, rateLimit.maxRequests);
 
@@ -278,7 +303,7 @@ export function createServer<TProvider>(
             id: body.id,
             result: {
               content: [{ type: "text", text: result.content }],
-              isError: false,
+              isError: callStatus === "error",
             },
           },
           200,
