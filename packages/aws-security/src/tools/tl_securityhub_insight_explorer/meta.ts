@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_securityhub_insight_explorer" as const,
-  description: `Explores Security Hub custom insights to surface aggregated security findings across accounts. Use during security reviews to query curated insight views and track trends in finding categories.`,
+  description: `Lists Security Hub insight definitions with name, group-by attribute, and filter count. Does not return finding results or trend data. Use to enumerate available insights before drilling into findings.`,
 };

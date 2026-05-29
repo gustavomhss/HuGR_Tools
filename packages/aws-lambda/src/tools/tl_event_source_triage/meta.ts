@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "lambda_event_source_triage" as const,
-  description: `Lists Lambda event source mappings and checks their state and filter configuration. Use during incident response to identify disabled or misconfigured event sources causing missed trigger invocations.`,
+  description: `Lists Lambda event source mappings with source type, function, state, batch size, last processing result, and failure-destination presence. Does not report filter criteria. Use to triage disabled or error-state event sources.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_guardduty_finding_details" as const,
-  description: `Retrieves GuardDuty threat findings with full details including resource, threat intelligence, and recommended action. Use during security investigations to analyze specific threats detected in the environment.`,
+  description: `Lists GuardDuty findings for a detector filtered by minimum severity, returning severity score, type, title, resource type, and last-updated timestamp. Does not include threat intelligence details or recommended remediation actions.`,
 };

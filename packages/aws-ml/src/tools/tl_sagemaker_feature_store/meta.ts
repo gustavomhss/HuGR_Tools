@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_ml_sagemaker_feature_store" as const,
-  description: `Lists SageMaker Feature Store feature groups with their record identifier and online store status. Use during ML platform reviews to audit feature availability and verify online store is enabled for real-time serving.`,
+  description: `Lists SageMaker feature groups with name, status, and creation date. With feature_group_name, returns deep detail: record identifier, event-time feature, feature definitions, and online/offline store config.`,
 };
