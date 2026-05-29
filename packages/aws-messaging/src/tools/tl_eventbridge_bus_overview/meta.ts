@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_messaging_eventbridge_bus_overview" as const,
-  description: `Lists EventBridge event buses with their policy and archive configuration. Use during event-driven architecture reviews to audit bus ownership and verify cross-account routing policies.`,
+  description: `Lists EventBridge event buses and counts rules per bus (enabled vs total). Does not retrieve bus policies, archive configuration, or rule targets. Use to get a rule-count summary across buses.`,
 };

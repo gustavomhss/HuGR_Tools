@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_security_posture_score" as const,
-  description: `Calculates an aggregate security posture score from Security Hub, GuardDuty, and Inspector finding counts. Use during security reviews to get a single-pane view of overall AWS security health.`,
+  description: `Scores AWS security posture by checking whether GuardDuty, Security Hub standards, Inspector, KMS, and Secrets Manager are enabled/present. Returns a presence-based numeric score and letter grade. Does not aggregate finding counts or severities.`,
 };

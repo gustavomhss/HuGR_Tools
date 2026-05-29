@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_networking_cdn_origin_shield_review" as const,
-  description: `Reviews CloudFront Origin Shield configuration across distributions. Use during performance and cost reviews to verify origin shield is enabled for high-cache-miss or geographically distant origins.`,
+  description: `Reports Origin Shield enabled/disabled status and region for each origin of a single CloudFront distribution (distribution_id required). Does not operate across multiple distributions at once.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_data_emr_cluster_health" as const,
-  description: `Reports Amazon EMR cluster status, instance fleet composition, and step execution state. Use during big data workload reviews to identify failed clusters and underprovisioned instance groups.`,
+  description: `Lists EMR clusters filtered by state with name, release label, normalized instance hours, auto-terminate flag, and creation time. Warns on running clusters without auto-terminate. Does not report fleet composition or step states.`,
 };
