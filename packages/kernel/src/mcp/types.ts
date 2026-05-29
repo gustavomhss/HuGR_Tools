@@ -2,6 +2,8 @@
 
 import type { IdentityProvider, User } from "../ports/identity.js";
 import type { ToolModule } from "../tool/types.js";
+import type { LogSink } from "./logging.js";
+import type { MetricsSink } from "./metrics.js";
 
 export interface RateLimitPolicy {
   windowMs: number;
@@ -62,6 +64,20 @@ export interface ServerConfig<TProvider> {
    * @example auditSink: (e) => analyticsEngine.writeDataPoint({ ... })
    */
   auditSink?: (event: AuditEvent) => void;
+  /**
+   * Structured log sink for tool-call events. Default is `nullLogSink` (no-op).
+   * Each tool/call dispatch emits one `ToolCallLogEntry`.
+   *
+   * @example logSink: { write: (e) => console.log(JSON.stringify(e)) }
+   */
+  logSink?: LogSink;
+  /**
+   * Metrics sink for tool-call counters and histograms. Default is `nullMetricsSink` (no-op).
+   * Emits: tool_calls counter, tool_errors counter (on error), tool_duration_ms histogram.
+   *
+   * @example metricsSink: { inc: (m, l) => ..., observe: (m, v, l) => ... }
+   */
+  metricsSink?: MetricsSink;
 }
 
 export interface ServerInstance {

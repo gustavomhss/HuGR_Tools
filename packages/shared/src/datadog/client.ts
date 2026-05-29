@@ -4,7 +4,7 @@
 
 import { API_CALL_TIMEOUT_MS } from "../constants.js";
 import { withRetry, type RetryOptions } from "./retry.js";
-import { CircuitBreaker } from "./circuitBreaker.js";
+import { CircuitBreaker, sharedCircuitBreaker } from "./circuitBreaker.js";
 
 const DD_API_BASE_DEFAULT = "https://api.datadoghq.com/api";
 
@@ -18,6 +18,12 @@ export interface DatadogClientConfig {
    * waits when exercising retryable error paths (BUG-2 fix).
    */
   retry?: RetryOptions;
+  /**
+   * Optional CircuitBreaker instance.  Defaults to `sharedCircuitBreaker` — a
+   * module-level singleton so cross-request failure isolation actually works.
+   * Override with `new CircuitBreaker()` in tests or isolated contexts.
+   */
+  circuitBreaker?: CircuitBreaker;
 }
 
 // Internal interface for methods mixin to access HTTP primitives
@@ -27,11 +33,14 @@ export interface DatadogClientHttp {
 }
 
 export class DatadogClient implements DatadogClientHttp {
-  private circuitBreaker = new CircuitBreaker();
+  private circuitBreaker: CircuitBreaker;
   private apiBase: string;
 
   constructor(private config: DatadogClientConfig) {
     validateApiKeyFormat(config.apiKey, config.appKey);
+    // Use injected breaker when provided; otherwise fall back to the module-level
+    // singleton so that failures accumulate across requests (F8 fix).
+    this.circuitBreaker = config.circuitBreaker ?? sharedCircuitBreaker;
     // Derive API base from site (e.g. "us5.datadoghq.com" → "https://api.us5.datadoghq.com/api")
     this.apiBase = config.site
       ? `https://api.${config.site}/api`

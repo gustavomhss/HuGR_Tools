@@ -1,20 +1,10 @@
 // Pedagogic error handler for AWS Backup/Glacier/FSx
 // INVARIANT: never exposes stack trace, internal paths, or AWS credentials (INV-S005)
 
+export { ToolExecutionError } from "@hugr/kernel/formatter";
+import { ToolExecutionError } from "@hugr/kernel/formatter";
 import type { ToolError } from "../types/index.js";
 import { sanitizeForOutput } from "./sanitize.js";
-
-export class ToolExecutionError extends Error {
-  constructor(
-    public readonly code: string,
-    message: string,
-    public readonly hint: string,
-    public readonly suggestions?: string[],
-  ) {
-    super(message);
-    this.name = "ToolExecutionError";
-  }
-}
 
 export function handleError(error: unknown): ToolError {
   if (error instanceof ToolExecutionError) {
