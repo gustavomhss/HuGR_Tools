@@ -6,7 +6,7 @@ import { CloudWatchLogsClient, type CloudWatchLogsClientConfig } from "@aws-sdk/
 import { AWS_DEFAULT_REGION } from "../constants.js";
 
 export interface AwsClientConfig {
-  /** AWS region. Defaults to AWS_REGION env var, then "us-east-1". */
+  /** AWS region. Resolved from buildProvider env["AWS_REGION"]; falls back to AWS_DEFAULT_REGION constant when env does not provide it. */
   region?: string;
   /** Explicit access key ID. If omitted, SDK uses default credential chain. */
   accessKeyId?: string;
