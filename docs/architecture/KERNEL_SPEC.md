@@ -100,8 +100,15 @@ Providers extend `BaseHttpClient` and override `request` *only if* they have a n
 ```ts
 // @hugr/kernel/formatter
 export class ToolExecutionError extends Error {
-  constructor(code: ErrorCode, message: string, public hint: string);
-  code: ErrorCode;
+  constructor(
+    // Typed as string so packages can use domain-specific codes (e.g.
+    // "validation_error", "zone_not_found") without being restricted to
+    // the kernel ErrorCode union.  W3 widened this from ErrorCode to string.
+    public readonly code: string,  // domain codes allowed (validation_error, zone_not_found, etc.)
+    message: string,
+    public readonly hint: string,
+    public readonly suggestions?: string[],
+  );
 }
 
 export type ErrorCode =
@@ -113,6 +120,7 @@ export interface ToolError {
   error: ErrorCode;
   message: string;
   hint: string;
+  suggestions?: string[];
 }
 
 export function handleError(err: unknown): ToolError;
@@ -124,6 +132,16 @@ export function enforceTokenBudget(text: string, budget: number): string;
 export function getTokenBudget(env?: Record<string, unknown>): number;
 export function getMaxResults(env?: Record<string, unknown>): number;
 ```
+
+### Single `ToolExecutionError` class identity contract
+
+**All packages must re-export `ToolExecutionError` from `@hugr/kernel/formatter`, never declare a local copy.**
+
+The kernel's `createServer` uses `instanceof ToolExecutionError` to classify errors and route them to `handleError`. If a package declares its own `class ToolExecutionError extends Error`, that class has a different object identity — `instanceof` checks fail, errors fall through to the catch-all path, and the structured `code`/`hint` fields are lost.
+
+This rule extends to all files that throw error objects: handlers, identity providers, `buildProvider` factories, and any utility shared between tools. Importing from `@hugr/kernel/formatter` is the only conformant path.
+
+L2 migration agents enforce this during package audits: `grep -r "class ToolExecutionError" packages/` must return empty outside `packages/kernel/`.
 
 ## Tool contract
 
@@ -189,6 +207,8 @@ export interface ToolModule<TInput = Record<string, unknown>, TProvider = unknow
 // @hugr/kernel/mcp
 import type { IdentityProvider } from "../ports";
 import type { ToolModule } from "../tool";
+import type { LogSink } from "./logging";
+import type { MetricsSink } from "./metrics";
 
 export interface ServerConfig<TProvider> {
   name: string;              // e.g. "hugr-cloudflare"
@@ -197,7 +217,7 @@ export interface ServerConfig<TProvider> {
   tools: ToolModule<any, TProvider>[];
   /** Builds the provider client from the authenticated user + env. */
   buildProvider: (user: User, env: Record<string, unknown>) => TProvider;
-  /** Optional rate-limit policy (defaults to 100 req / 60 s). */
+  /** Optional rate-limit policy (defaults to 100 req / 60 s per user). */
   rateLimit?: RateLimitPolicy;
   /** CORS headers that the host accepts in addition to the defaults. */
   corsHeaders?: string[];
@@ -212,6 +232,22 @@ export interface ServerConfig<TProvider> {
    * Each authenticated tool call emits one `AuditEvent` after the handler returns.
    */
   auditSink?: (event: AuditEvent) => void;
+  /**
+   * Structured log sink for tool-call events. Default is `nullLogSink` (no-op).
+   * Each tool/call dispatch emits one `ToolCallLogEntry`.
+   * Added in Wave 3.
+   *
+   * @example logSink: { write: (e) => console.log(JSON.stringify(e)) }
+   */
+  logSink?: LogSink;        // W3-added
+  /**
+   * Metrics sink for tool-call counters and histograms. Default is `nullMetricsSink` (no-op).
+   * Emits: tool_calls counter, tool_errors counter (on error), tool_duration_ms histogram.
+   * Added in Wave 3.
+   *
+   * @example metricsSink: { inc: (m, l) => ..., observe: (m, v, l) => ... }
+   */
+  metricsSink?: MetricsSink; // W3-added
 }
 
 export interface ServerInstance {
@@ -221,6 +257,32 @@ export interface ServerInstance {
 
 export function createServer<TProvider>(config: ServerConfig<TProvider>): ServerInstance;
 ```
+
+### Module-level state
+
+`createServer` in `packages/kernel/src/mcp/server.ts` owns two module-level singletons shared across all requests processed by the same Worker instance:
+
+| Name | Type | Semantics |
+|---|---|---|
+| `rateLimitStore` | `Map<string, RateLimitEntry>` | Per-user sliding-window counters. Key = `"rl:{userId}"`. Entries are lazily evicted (up to 50 per reset event) to bound memory in long-lived Workers. Resets to empty on cold-start. |
+| `sharedCircuitBreaker` | `CircuitBreaker` (singleton, `packages/shared`) | Shared across all `DatadogClient` instances that do not inject their own breaker. Ensures cross-request failure isolation works (a Datadog endpoint that accumulates failures opens for all subsequent requests, not just the one that triggered the last failure). Resets are available via `sharedCircuitBreaker.resetAll()` — used in tests. |
+
+Neither is accessible outside the module. Hosts that need persistent state beyond a single Worker instance must inject it via `extras`.
+
+### JSON Schema output
+
+`tools/list` serialises each tool's Zod schema via **`z.toJSONSchema(tool.schema)`** (Zod's built-in `toJSONSchema` helper, draft 2020-12). The `$schema` field is **stripped** from every emitted schema — the manifest build pipeline also omits it — so consumers receive clean `{ type, properties, required, ... }` objects without the meta-schema URI. This matches the output of `scripts/build-manifests.ts`.
+
+### Supported MCP methods
+
+| Method | Supported | Notes |
+|---|---|---|
+| `initialize` | Yes | Returns `{ protocolVersion, serverInfo, capabilities }` |
+| `tools/list` | Yes | Returns all registered tools with JSON Schema `inputSchema` |
+| `tools/call` | Yes | Full lifecycle: tier check → scope check → rate limit → validate → handler |
+| `notifications/initialized` | Yes (accepted) | Received but not actioned; the server returns a 400 for unrecognised methods, so clients must not send this as a blocking call |
+
+**Not supported:** `shutdown`, `ping`, `logging/setLevel`, `resources/*`, `prompts/*`. The kernel server is a stateless HTTP request handler — it has no concept of persistent sessions.
 
 `createServer` is responsible for the whole HTTP/JSON-RPC lifecycle:
 
