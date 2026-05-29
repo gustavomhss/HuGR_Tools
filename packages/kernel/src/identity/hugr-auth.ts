@@ -41,6 +41,19 @@ interface CacheEntry {
   expiresAt: number;
 }
 
+/**
+ * Hash a bearer token with SHA-256 before using it as a cache key.
+ * Raw tokens must never land in the in-memory cache.
+ * Compatible with CF Workers and Node (both expose crypto.subtle).
+ */
+async function hashBearer(bearer: string): Promise<string> {
+  const data = new TextEncoder().encode(bearer);
+  const buf = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 function parsePlan(value: unknown): Plan {
   if (value === "free" || value === "pro" || value === "team" || value === "enterprise") {
     return value;
@@ -99,8 +112,11 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig): IdentityProvid
       const now = Date.now();
 
       // 2. Cache lookup — return cached User if still valid.
+      // Hash the bearer before using it as a cache key so raw tokens
+      // never land in the in-memory Map.
+      const cacheKey = cacheTtlMs > 0 ? await hashBearer(bearer) : "";
       if (cacheTtlMs > 0) {
-        const entry = cache.get(bearer);
+        const entry = cache.get(cacheKey);
         if (entry !== undefined && now < entry.expiresAt) {
           return entry.user;
         }
@@ -167,6 +183,7 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig): IdentityProvid
       const user: User = { id, plan, scopes, extras: claims };
 
       // 6. Store in cache with TTL = min(cacheTtlMs, time-until-claim-expiry).
+      // cacheKey is the SHA-256 hash of the bearer — raw tokens never enter the Map.
       if (cacheTtlMs > 0) {
         let cacheExpiry = now + cacheTtlMs;
         if (expiresAt !== null) {
@@ -174,7 +191,7 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig): IdentityProvid
         }
         // Only cache if the entry is not already expired by claims.expires_at.
         if (cacheExpiry > now) {
-          cache.set(bearer, { user, expiresAt: cacheExpiry });
+          cache.set(cacheKey, { user, expiresAt: cacheExpiry });
         }
       }
 

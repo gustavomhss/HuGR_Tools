@@ -113,11 +113,15 @@ export function createServer<TProvider>(
   warnIfWildcardInProduction(corsOrigins, isProduction);
 
   function listTools(): Array<{ name: string; description: string; inputSchema: unknown }> {
-    return tools.map((tool) => ({
-      name: tool.name,
-      description: tool.description,
-      inputSchema: z.toJSONSchema(tool.schema as any),
-    }));
+    return tools.map((tool) => {
+      const jsonSchema = z.toJSONSchema(tool.schema as any) as Record<string, unknown>;
+      delete jsonSchema["$schema"];
+      return {
+        name: tool.name,
+        description: tool.description,
+        inputSchema: jsonSchema,
+      };
+    });
   }
 
   async function handleRequest(
@@ -193,6 +197,9 @@ export function createServer<TProvider>(
 
       // Step 4: Dispatch
       if (body.method === "initialize") {
+        // Apply rate-limit with a higher cap to prevent DoS on init, while still
+        // allowing the burst of repeated initializations legitimate clients may send.
+        checkRateLimit(user.id, rateLimit.windowMs, Math.max(100, rateLimit.maxRequests * 5));
         return jsonResponse(
           {
             jsonrpc: "2.0",
@@ -203,6 +210,17 @@ export function createServer<TProvider>(
               capabilities: { tools: {} },
             },
           },
+          200,
+          corsHeaders,
+          respOriginHeaders,
+        );
+      }
+
+      // MCP spec: notifications/initialized is sent by the client after initialization.
+      // Server must accept it and return an empty success response.
+      if (body.method === "notifications/initialized") {
+        return jsonResponse(
+          { jsonrpc: "2.0", id: body.id ?? null, result: {} },
           200,
           corsHeaders,
           respOriginHeaders,
@@ -320,25 +338,41 @@ export function createServer<TProvider>(
         const durationMs = Date.now() - callStart;
 
         // Step 12: Emit audit event (no-op sink by default)
-        auditSink({
-          ts: new Date().toISOString(),
-          userId: user.id,
-          plan: user.plan,
-          toolName: tool.name,
-          status: callStatus,
-          durationMs,
-        });
+        // Sinks must NEVER break tool dispatch — wrap each independently.
+        try {
+          auditSink({
+            ts: new Date().toISOString(),
+            userId: user.id,
+            plan: user.plan,
+            toolName: tool.name,
+            status: callStatus,
+            durationMs,
+          });
+        } catch (sinkErr) {
+          // Sinks must never break tool dispatch.
+          console.warn("auditSink threw — dropped:", (sinkErr as Error).message);
+        }
 
         // Step 12b: Emit structured log + metrics (no-op sinks by default)
-        log({
-          requestId,
-          toolName: tool.name,
-          userId: user.id,
-          plan: user.plan,
-          durationMs,
-          status: callStatus,
-        });
-        recordToolMetrics(metricsSink, tool.name, user.plan, durationMs, callStatus);
+        try {
+          log({
+            requestId,
+            toolName: tool.name,
+            userId: user.id,
+            plan: user.plan,
+            durationMs,
+            status: callStatus,
+          });
+        } catch (sinkErr) {
+          // Sinks must never break tool dispatch.
+          console.warn("logSink threw — dropped:", (sinkErr as Error).message);
+        }
+        try {
+          recordToolMetrics(metricsSink, tool.name, user.plan, durationMs, callStatus);
+        } catch (sinkErr) {
+          // Sinks must never break tool dispatch.
+          console.warn("metricsSink threw — dropped:", (sinkErr as Error).message);
+        }
 
         // Step 13: Return result
         return jsonResponse(
@@ -446,4 +480,9 @@ export function createServer<TProvider>(
   }
 
   return { handleRequest, listTools };
+}
+
+/** Test-only — clears the in-memory rate-limit store. Production must never call this. */
+export function _resetRateLimitStore(): void {
+  rateLimitStore.clear();
 }
