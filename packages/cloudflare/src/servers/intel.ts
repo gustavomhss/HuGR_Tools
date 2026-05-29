@@ -27,13 +27,13 @@ const tools = TOOL_NAMES.map((n) => toolByName[n]).filter((t): t is NonNullable<
 
 const identity = inlineJwtIdentity({
   headerName: "Authorization",
-  devModeEnvKey: "HUGR_DEV_MODE",
   providerTokenHeader: "CF-API-TOKEN",
   trialGating: true,
 });
 
 export const intelServer = createServer<CloudflareClient>({
   name: "hugr-cloudflare-intel",
+  corsOrigins: [],
   version: MCP_SERVER_VERSION,
   identity,
   tools,
