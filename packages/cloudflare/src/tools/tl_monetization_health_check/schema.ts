@@ -10,6 +10,6 @@ export const MonetizationHealthCheckInput = z.object({
   zone_id: z.string().optional().describe(
     "Specific zone ID for detailed zone-level pay-per-crawl configuration review; defaults to first element of zone_ids if omitted",
   ),
-});
+}).strict();
 
 export type MonetizationHealthCheckParams = z.infer<typeof MonetizationHealthCheckInput>;

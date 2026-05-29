@@ -19,6 +19,6 @@ export const FeatureFlagDeploymentStateInput = z.object({
     .describe(
       "Team ID to scope all requests to a specific Vercel team. Uses personal account scope if omitted.",
     ),
-});
+}).strict();
 
 export type FeatureFlagDeploymentStateParams = z.infer<typeof FeatureFlagDeploymentStateInput>;

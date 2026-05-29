@@ -19,6 +19,6 @@ export const FeeChargeReconciliationInput = z.object({
   limit: z.number().optional().default(100).describe(
     "Maximum number of application fees to retrieve per page (1-100). Defaults to 100.",
   ),
-});
+}).strict();
 
 export type FeeChargeReconciliationParams = z.infer<typeof FeeChargeReconciliationInput>;

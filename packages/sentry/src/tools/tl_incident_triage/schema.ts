@@ -17,6 +17,6 @@ export const IncidentTriageInput = z.object({
     .describe(
       "Maximum number of active incidents to retrieve in the initial list query for context overview",
     ),
-});
+}).strict();
 
 export type IncidentTriageParams = z.infer<typeof IncidentTriageInput>;

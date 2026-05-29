@@ -13,6 +13,6 @@ export const PerformanceRegressionAnalysisInput = z.object({
   region: z.string().optional().nullable().default(null).describe(
     "Geographic region filter for Observatory speed tests (e.g. us-central1, eu-west1) to scope results to a specific PoP"
   ),
-});
+}).strict();
 
 export type PerformanceRegressionAnalysisParams = z.infer<typeof PerformanceRegressionAnalysisInput>;

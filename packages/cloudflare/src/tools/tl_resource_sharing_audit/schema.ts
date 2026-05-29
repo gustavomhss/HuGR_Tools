@@ -13,6 +13,6 @@ export const ResourceSharingAuditInput = z.object({
   recipient_account_ids: z.array(z.string()).optional().describe(
     "List of recipient account IDs to filter and validate organizational membership for a targeted audit scope"
   ),
-});
+}).strict();
 
 export type ResourceSharingAuditParams = z.infer<typeof ResourceSharingAuditInput>;

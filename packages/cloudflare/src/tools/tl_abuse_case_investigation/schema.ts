@@ -7,6 +7,6 @@ export const AbuseCaseInvestigationInput = z.object({
   report_id: z.string().describe(
     "The specific abuse report ID to investigate for case details, email thread, and mitigation history"
   ),
-});
+}).strict();
 
 export type AbuseCaseInvestigationParams = z.infer<typeof AbuseCaseInvestigationInput>;

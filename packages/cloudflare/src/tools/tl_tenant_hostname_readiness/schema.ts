@@ -7,6 +7,6 @@ export const TenantHostnameReadinessInput = z.object({
   hostname: z.string().describe(
     "The tenant's custom hostname to check for conflicts and SSL provisioning readiness (e.g. tenant1.customer.com)"
   ),
-});
+}).strict();
 
 export type TenantHostnameReadinessParams = z.infer<typeof TenantHostnameReadinessInput>;

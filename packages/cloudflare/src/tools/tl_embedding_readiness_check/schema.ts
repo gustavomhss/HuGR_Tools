@@ -16,6 +16,6 @@ export const EmbeddingReadinessCheckInput = z.object({
   top_k: z.number().optional().default(3).describe(
     "Number of nearest-neighbor results to return when running the test similarity query"
   ),
-});
+}).strict();
 
 export type EmbeddingReadinessCheckParams = z.infer<typeof EmbeddingReadinessCheckInput>;

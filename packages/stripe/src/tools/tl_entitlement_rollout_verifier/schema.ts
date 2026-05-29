@@ -25,6 +25,6 @@ export const EntitlementRolloutVerifierInput = z.object({
     .describe(
       "Maximum number of records to fetch per paginated API call for subscriptions and active entitlements.",
     ),
-});
+}).strict();
 
 export type EntitlementRolloutVerifierParams = z.infer<typeof EntitlementRolloutVerifierInput>;

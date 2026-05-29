@@ -13,6 +13,6 @@ export const SpectrumProxyAuditInput = z.object({
   reference_app_id: z.string().optional().describe(
     "ID of an existing Spectrum app to use as reference configuration template. If omitted, the first app in the zone list is used automatically."
   ),
-});
+}).strict();
 
 export type SpectrumProxyAuditParams = z.infer<typeof SpectrumProxyAuditInput>;

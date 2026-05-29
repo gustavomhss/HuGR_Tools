@@ -6,6 +6,6 @@ export const SubscriptionPauseVerifierInput = z.object({
     .describe(
       "Stripe subscription ID (sub_xxx) to verify the pause state for on the live support call.",
     ),
-});
+}).strict();
 
 export type SubscriptionPauseVerifierParams = z.infer<typeof SubscriptionPauseVerifierInput>;

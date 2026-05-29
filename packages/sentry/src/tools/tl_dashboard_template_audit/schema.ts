@@ -13,6 +13,6 @@ export const DashboardTemplateAuditInput = z.object({
   project_filter: z.string().optional().describe(
     "Substring to filter the available projects list by name or slug. Case-insensitive client-side filter for scoping output.",
   ),
-});
+}).strict();
 
 export type DashboardTemplateAuditParams = z.infer<typeof DashboardTemplateAuditInput>;

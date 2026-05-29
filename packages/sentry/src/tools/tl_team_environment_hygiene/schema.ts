@@ -17,6 +17,6 @@ export const TeamEnvironmentHygieneInput = z.object({
     .optional()
     .default(false)
     .describe("When true, hidden environments are included in the inventory; when false they are excluded from output"),
-});
+}).strict();
 
 export type TeamEnvironmentHygieneParams = z.infer<typeof TeamEnvironmentHygieneInput>;

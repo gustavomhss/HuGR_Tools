@@ -12,6 +12,6 @@ export const EdgeDeployReadinessInput = z.object({
     .describe(
       "Slug identifier of a specific edge function to validate. When provided, activates single-function mode (mode 1) and calls GET_ONE. When omitted, activates project-wide sweep mode (mode 2) listing all functions.",
     ),
-});
+}).strict();
 
 export type EdgeDeployReadinessParams = z.infer<typeof EdgeDeployReadinessInput>;

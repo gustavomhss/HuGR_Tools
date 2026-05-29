@@ -13,6 +13,6 @@ export const DetectorHealthCheckInput = z.object({
     .describe(
       "Filter the organization-wide detector list by a specific environment name to narrow the scope comparison",
     ),
-});
+}).strict();
 
 export type DetectorHealthCheckParams = z.infer<typeof DetectorHealthCheckInput>;

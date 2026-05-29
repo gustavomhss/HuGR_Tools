@@ -38,6 +38,6 @@ export const TreasuryOutboundFailureAnalysisInput = z.object({
     .describe(
       "Maximum number of failed OutboundPayments to retrieve from the list endpoint. Must be between 1 and 100.",
     ),
-});
+}).strict();
 
 export type TreasuryOutboundFailureAnalysisParams = z.infer<typeof TreasuryOutboundFailureAnalysisInput>;

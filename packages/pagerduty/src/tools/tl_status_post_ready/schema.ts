@@ -11,6 +11,6 @@ export const StatusPostReadyInput = z.object({
     .optional()
     .default("initial_post")
     .describe("Operation mode: 'initial_post' for active incidents, 'postmortem' for resolved incident publication"),
-});
+}).strict();
 
 export type StatusPostReadyParams = z.infer<typeof StatusPostReadyInput>;

@@ -16,6 +16,6 @@ export const CancellationSpikeAnalysisInput = z.object({
     .string()
     .optional()
     .describe("Stripe Price ID to restrict the cancellation analysis to a specific subscription plan"),
-});
+}).strict();
 
 export type CancellationSpikeAnalysisParams = z.infer<typeof CancellationSpikeAnalysisInput>;

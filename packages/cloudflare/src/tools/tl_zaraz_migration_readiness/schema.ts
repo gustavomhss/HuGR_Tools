@@ -13,6 +13,6 @@ export const ZarazMigrationReadinessInput = z.object({
   history_limit: z.number().optional().default(5).describe(
     "Maximum number of configuration history entries to retrieve per zone from the Zaraz history/configs endpoint."
   ),
-});
+}).strict();
 
 export type ZarazMigrationReadinessParams = z.infer<typeof ZarazMigrationReadinessInput>;

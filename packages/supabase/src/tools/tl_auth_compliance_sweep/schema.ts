@@ -19,6 +19,6 @@ export const AuthComplianceSweepInput = z.object({
   audit_log_page_size: z.number().optional().default(100).describe(
     "Number of audit log events to fetch per page during SOC 2 pagination sweep",
   ),
-});
+}).strict();
 
 export type AuthComplianceSweepParams = z.infer<typeof AuthComplianceSweepInput>;

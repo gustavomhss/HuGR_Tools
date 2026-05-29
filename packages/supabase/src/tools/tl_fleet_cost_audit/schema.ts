@@ -10,6 +10,6 @@ export const FleetCostAuditInput = z.object({
   dev_staging_org_slugs: z.array(z.string()).optional().describe(
     "Pre-approved list of organization slugs classified as dev or staging environments. Used in idle_classification mode to identify which ACTIVE projects are eligible for pausing consideration and distinguish them from production orgs.",
   ),
-});
+}).strict();
 
 export type FleetCostAuditParams = z.infer<typeof FleetCostAuditInput>;

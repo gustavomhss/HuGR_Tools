@@ -19,6 +19,6 @@ export const IncidentAutomationTriageInput = z.object({
     .describe(
       "Override the service name used for filtering automation actions and workflows; auto-resolved from the incident if omitted",
     ),
-});
+}).strict();
 
 export type IncidentAutomationTriageParams = z.infer<typeof IncidentAutomationTriageInput>;

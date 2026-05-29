@@ -7,6 +7,6 @@ export const Web3GatewayReadinessInput = z.object({
   hostname: z.string().describe(
     "Target Web3 gateway subdomain hostname to assess readiness for (e.g. ipfs.example.com)"
   ),
-});
+}).strict();
 
 export type Web3GatewayReadinessParams = z.infer<typeof Web3GatewayReadinessInput>;

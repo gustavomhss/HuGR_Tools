@@ -7,6 +7,6 @@ export const GatewayRuleAuditInput = z.object({
   policy_reference: z.string().optional().describe(
     "Optional security policy document reference or name used to annotate compliance comparison in the audit report output",
   ),
-});
+}).strict();
 
 export type GatewayRuleAuditParams = z.infer<typeof GatewayRuleAuditInput>;

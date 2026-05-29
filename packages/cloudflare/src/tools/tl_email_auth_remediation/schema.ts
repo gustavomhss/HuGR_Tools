@@ -7,6 +7,6 @@ export const EmailAuthRemediationInput = z.object({
   auth_failure_report: z.string().optional().default("").describe(
     "Optional email authentication test report describing specific SPF, DKIM, or DMARC failures observed. Used as context for targeted analysis but does not alter API calls."
   ),
-});
+}).strict();
 
 export type EmailAuthRemediationParams = z.infer<typeof EmailAuthRemediationInput>;

@@ -21,6 +21,6 @@ export const PromotionCodeVerifierInput = z.object({
     .describe(
       "When true, lists only active promotion codes; when false, returns all codes including inactive ones",
     ),
-});
+}).strict();
 
 export type PromotionCodeVerifierParams = z.infer<typeof PromotionCodeVerifierInput>;

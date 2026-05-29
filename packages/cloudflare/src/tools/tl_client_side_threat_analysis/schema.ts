@@ -13,6 +13,6 @@ export const ClientSideThreatAnalysisInput = z.object({
   status: z.string().optional().default("active").describe(
     "Script status filter for the scripts list — active means detected in last 7 days, infrequent means not recently detected",
   ),
-});
+}).strict();
 
 export type ClientSideThreatAnalysisParams = z.infer<typeof ClientSideThreatAnalysisInput>;

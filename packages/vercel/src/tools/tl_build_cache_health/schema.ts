@@ -17,6 +17,6 @@ export const BuildCacheHealthInput = z.object({
     .describe(
       "Number of recent deployments to analyze for build time regression detection",
     ),
-});
+}).strict();
 
 export type BuildCacheHealthParams = z.infer<typeof BuildCacheHealthInput>;

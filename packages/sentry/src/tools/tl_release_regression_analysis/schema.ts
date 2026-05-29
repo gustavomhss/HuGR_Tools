@@ -30,6 +30,6 @@ export const ReleaseRegressionAnalysisInput = z.object({
     .describe(
       "Maximum number of new issues to retrieve for the regression table. Applies to the Issue LIST call.",
     ),
-});
+}).strict();
 
 export type ReleaseRegressionAnalysisParams = z.infer<typeof ReleaseRegressionAnalysisInput>;

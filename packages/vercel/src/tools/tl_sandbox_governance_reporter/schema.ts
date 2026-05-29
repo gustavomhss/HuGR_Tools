@@ -7,6 +7,6 @@ export const SandboxGovernanceReporterInput = z.object({
   template_id: z.string().optional().describe("Filter sandboxes to only those matching this specific template ID for focused analysis"),
   limit: z.number().optional().default(100).describe("Maximum number of sandboxes to retrieve per pagination page request"),
   status_filter: z.string().optional().default("all").describe("Filter sandboxes by status value: 'running', 'stopped', 'error', or 'all' to include all statuses"),
-});
+}).strict();
 
 export type SandboxGovernanceReporterParams = z.infer<typeof SandboxGovernanceReporterInput>;

@@ -20,6 +20,6 @@ export const StorageUsageAnalysisInput = z.object({
     .describe(
       "ISO 8601 date to include only videos created on or before this date (e.g. 2024-03-31)",
     ),
-});
+}).strict();
 
 export type StorageUsageAnalysisParams = z.infer<typeof StorageUsageAnalysisInput>;

@@ -8,6 +8,6 @@ export const AdvisorBriefInput = z.object({
   compare_ref: z.string().optional().describe(
     "A second Supabase project reference ID to compare advisor findings against, enabling dual-environment diff mode for pre-release audits.",
   ),
-});
+}).strict();
 
 export type AdvisorBriefParams = z.infer<typeof AdvisorBriefInput>;

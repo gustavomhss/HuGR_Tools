@@ -7,6 +7,6 @@ export const SecretInventoryInput = z.object({
   secret_name: z.string().optional().describe(
     "Filter the inventory to a specific secret by exact case-sensitive name match, simulating single-secret lookup",
   ),
-});
+}).strict();
 
 export type SecretInventoryParams = z.infer<typeof SecretInventoryInput>;

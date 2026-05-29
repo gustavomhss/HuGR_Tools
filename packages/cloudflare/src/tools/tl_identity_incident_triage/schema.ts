@@ -13,6 +13,6 @@ export const IdentityIncidentTriageInput = z.object({
   auth_log_limit: z.number().optional().default(25).describe(
     "Maximum number of recent authentication log entries to retrieve for failure timeline analysis",
   ),
-});
+}).strict();
 
 export type IdentityIncidentTriageParams = z.infer<typeof IdentityIncidentTriageInput>;

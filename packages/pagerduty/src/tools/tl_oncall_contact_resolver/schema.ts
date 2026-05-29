@@ -25,6 +25,6 @@ export const OncallContactResolverInput = z.object({
     .describe(
       "End of the time window for on-call resolution as ISO 8601 timestamp. Required for HANDOFF mode; defaults to since + 3600 seconds if omitted.",
     ),
-});
+}).strict();
 
 export type OncallContactResolverParams = z.infer<typeof OncallContactResolverInput>;

@@ -15,6 +15,6 @@ export const PaymentDeclineTriageInput = z.object({
     .describe(
       "Specific checkout session ID to investigate directly, bypassing session list lookup",
     ),
-});
+}).strict();
 
 export type PaymentDeclineTriageParams = z.infer<typeof PaymentDeclineTriageInput>;

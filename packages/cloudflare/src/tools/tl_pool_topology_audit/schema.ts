@@ -10,6 +10,6 @@ export const PoolTopologyAuditInput = z.object({
   pool_name_prefix: z.string().nullish().describe(
     "Name prefix to check for load balancer naming conflicts in the zone before deploying a new origin pool",
   ),
-});
+}).strict();
 
 export type PoolTopologyAuditParams = z.infer<typeof PoolTopologyAuditInput>;

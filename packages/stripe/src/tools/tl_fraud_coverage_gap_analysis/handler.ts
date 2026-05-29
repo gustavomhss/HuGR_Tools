@@ -17,7 +17,7 @@ import type {
   RuleRecommendation,
   GapSummary,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/stripe-output.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, livemodeMixWarning } from "../../adapter/stripe-output.js";
 import { noDataError } from "../../adapter/stripe-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
@@ -300,6 +300,9 @@ export const fraudCoverageGapAnalysisHandler = async (rawParams: Record<string, 
   const chargesResp = chargesResult.value;
   const efwResp = efwResult.value;
   const disputesResp = disputesResult.value;
+  if (!chargesResp?.data) {
+    throw noDataError("Charge", "analysis window — Stripe returned no data array");
+  }
   const charges = chargesResp.data;
 
   if (charges.length === 0) throw noDataError("Charge", "analysis window");
@@ -319,11 +322,13 @@ export const fraudCoverageGapAnalysisHandler = async (rawParams: Record<string, 
     content, budget, chargeMetrics.totalChargeCount, chargeMetrics.totalChargeCount, 0,
   );
 
-  const hints = buildHints(
+  const baseHints = buildHints(
     gapSummary, radarMetrics,
     chargesResp.has_more, efwResp.has_more, disputesResp.has_more,
     params.limit ?? 100, disputeMetrics,
   );
+  const livemodeWarn = livemodeMixWarning(chargesResp.data as unknown[]);
+  const hints = livemodeWarn ? [...baseHints, livemodeWarn] : baseHints;
 
   return { content: trimmed, hints, pagination };
 };

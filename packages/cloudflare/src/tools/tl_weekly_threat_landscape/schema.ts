@@ -27,6 +27,6 @@ export const WeeklyThreatLandscapeInput = z.object({
     .describe(
       "Maximum number of top attacked targets and BGP anomaly events to include in report sections.",
     ),
-});
+}).strict();
 
 export type WeeklyThreatLandscapeParams = z.infer<typeof WeeklyThreatLandscapeInput>;

@@ -30,6 +30,6 @@ export const TpaSetupVerificationInput = z.object({
     .describe(
       "Number of hours of audit log history to retrieve for post-creation authentication event confirmation (applied client-side)",
     ),
-});
+}).strict();
 
 export type TpaSetupVerificationParams = z.infer<typeof TpaSetupVerificationInput>;

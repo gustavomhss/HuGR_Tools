@@ -15,6 +15,6 @@ export const CustomerProfileVerifierInput = z.object({
     .optional()
     .default(5)
     .describe("Maximum number of customers to return from the email search (1–100)"),
-});
+}).strict();
 
 export type CustomerProfileVerifierParams = z.infer<typeof CustomerProfileVerifierInput>;

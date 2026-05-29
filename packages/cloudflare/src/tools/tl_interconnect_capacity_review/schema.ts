@@ -13,6 +13,6 @@ export const InterconnectCapacityReviewInput = z.object({
   include_unavailable_slots: z.boolean().optional().default(false).describe(
     "When true, includes slots that are not currently available in the slot listing",
   ),
-});
+}).strict();
 
 export type InterconnectCapacityReviewParams = z.infer<typeof InterconnectCapacityReviewInput>;

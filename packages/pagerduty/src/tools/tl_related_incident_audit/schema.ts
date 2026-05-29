@@ -13,6 +13,6 @@ export const RelatedIncidentAuditInput = z.object({
   limit: z.number().optional().default(20).describe(
     "Maximum number of related incident candidates to analyze from the ML-suggested list.",
   ),
-});
+}).strict();
 
 export type RelatedIncidentAuditParams = z.infer<typeof RelatedIncidentAuditInput>;

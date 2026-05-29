@@ -6,6 +6,6 @@ export const EscalationResolverInput = z.object({
     .describe(
       "The PagerDuty ID of the active incident for which to resolve the escalation chain",
     ),
-});
+}).strict();
 
 export type EscalationResolverParams = z.infer<typeof EscalationResolverInput>;

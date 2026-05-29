@@ -12,7 +12,7 @@ export const LogDrainConfigPreflightInput = z.object({
     .describe(
       "Existing log drain ID for post-creation verification — provide after creating the drain to confirm state",
     ),
-});
+}).strict();
 
 export type LogDrainConfigPreflightParams = z.infer<
   typeof LogDrainConfigPreflightInput

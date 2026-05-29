@@ -13,6 +13,6 @@ export const FleetVersionComplianceInput = z.object({
   os_filter: z.string().optional().describe(
     "Restrict compliance assessment to a single operating system (windows, macos, linux, ios, android). When set, only devices whose os_distro_name matches this value are counted",
   ),
-});
+}).strict();
 
 export type FleetVersionComplianceParams = z.infer<typeof FleetVersionComplianceInput>;

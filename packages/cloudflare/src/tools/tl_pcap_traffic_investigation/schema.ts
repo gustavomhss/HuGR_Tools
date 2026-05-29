@@ -13,6 +13,6 @@ export const PcapTrafficInvestigationInput = z.object({
   pcap_id: z.string().nullable().optional().default(null).describe(
     "Specific PCAP capture ID to retrieve full details for — overrides auto-selection of the most recent capture"
   ),
-});
+}).strict();
 
 export type PcapTrafficInvestigationParams = z.infer<typeof PcapTrafficInvestigationInput>;

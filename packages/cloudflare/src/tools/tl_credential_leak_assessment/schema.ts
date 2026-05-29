@@ -13,6 +13,6 @@ export const CredentialLeakAssessmentInput = z.object({
   per_page: z.number().optional().default(20).describe(
     "Number of leaked credential detection records to return per page (max 50)",
   ),
-});
+}).strict();
 
 export type CredentialLeakAssessmentParams = z.infer<typeof CredentialLeakAssessmentInput>;

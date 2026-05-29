@@ -24,6 +24,6 @@ export const ExternalLinkGovernanceInput = z.object({
     .describe(
       "Maximum number of issues to include in the audit. Higher values increase API call count linearly.",
     ),
-});
+}).strict();
 
 export type ExternalLinkGovernanceParams = z.infer<typeof ExternalLinkGovernanceInput>;

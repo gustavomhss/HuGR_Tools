@@ -11,6 +11,6 @@ export const ApiKeyInspectorInput = z.object({
     .describe(
       "Optional API key ID to filter results to a single specific key. If omitted, all project API keys are returned.",
     ),
-});
+}).strict();
 
 export type ApiKeyInspectorParams = z.infer<typeof ApiKeyInspectorInput>;

@@ -12,6 +12,6 @@ export const WebhookRegistrationCheckInput = z.object({
     .describe(
       "Vercel team ID or slug to scope the webhook lookup. Defaults to personal account if omitted.",
     ),
-});
+}).strict();
 
 export type WebhookRegistrationCheckParams = z.infer<typeof WebhookRegistrationCheckInput>;

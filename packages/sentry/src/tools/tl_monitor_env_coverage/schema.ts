@@ -17,6 +17,6 @@ export const MonitorEnvCoverageInput = z.object({
     .describe(
       "Filter monitor coverage check to a specific project slug; omit to check all projects in the organization",
     ),
-});
+}).strict();
 
 export type MonitorEnvCoverageParams = z.infer<typeof MonitorEnvCoverageInput>;

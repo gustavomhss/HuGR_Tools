@@ -15,6 +15,6 @@ export const InactiveLicenseHunterInput = z.object({
     .describe(
       "Number of future days to scan for on-call schedule entries when checking rotation conflicts for inactive candidates.",
     ),
-});
+}).strict();
 
 export type InactiveLicenseHunterParams = z.infer<typeof InactiveLicenseHunterInput>;

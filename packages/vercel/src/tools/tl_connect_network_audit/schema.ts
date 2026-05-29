@@ -9,6 +9,6 @@ export const ConnectNetworkAuditInput = z.object({
     .describe(
       "Number of days since network creation after which a network with no linked projects is classified as orphaned instead of stale",
     ),
-});
+}).strict();
 
 export type ConnectNetworkAuditParams = z.infer<typeof ConnectNetworkAuditInput>;

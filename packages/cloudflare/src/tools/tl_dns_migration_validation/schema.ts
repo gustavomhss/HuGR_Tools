@@ -7,6 +7,6 @@ export const DnsMigrationValidationInput = z.object({
   per_page: z.number().optional().default(100).describe(
     "Number of DNS records to return per page when listing records for each zone. Higher values reduce pagination calls for large zones."
   ),
-});
+}).strict();
 
 export type DnsMigrationValidationParams = z.infer<typeof DnsMigrationValidationInput>;

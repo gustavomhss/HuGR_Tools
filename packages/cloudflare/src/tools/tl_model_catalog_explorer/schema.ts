@@ -22,6 +22,6 @@ export const ModelCatalogExplorerInput = z.object({
   page: z.number().optional().default(1).describe(
     "Page number for paginating through model search results starting at 1",
   ),
-});
+}).strict();
 
 export type ModelCatalogExplorerParams = z.infer<typeof ModelCatalogExplorerInput>;

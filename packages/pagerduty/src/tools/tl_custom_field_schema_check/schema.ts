@@ -27,6 +27,6 @@ export const CustomFieldSchemaCheckInput = z.object({
     .describe(
       "Filter the service list to a specific team to narrow visibility context for field deployment planning",
     ),
-});
+}).strict();
 
 export type CustomFieldSchemaCheckParams = z.infer<typeof CustomFieldSchemaCheckInput>;

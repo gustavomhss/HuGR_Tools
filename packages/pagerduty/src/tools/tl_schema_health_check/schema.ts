@@ -32,6 +32,6 @@ export const SchemaHealthCheckInput = z.object({
     .describe(
       "Filter templates by template_type string for TEMPLATE_AUDIT mode (e.g. 'status_update', 'postmortem'). If omitted, all template types are included.",
     ),
-});
+}).strict();
 
 export type SchemaHealthCheckParams = z.infer<typeof SchemaHealthCheckInput>;

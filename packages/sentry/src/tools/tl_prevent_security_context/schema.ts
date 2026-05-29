@@ -6,6 +6,6 @@ export const PreventSecurityContextInput = z.object({
   finding_id: z.string().nullable().optional().default(null).describe("Sentry Prevent finding ID to investigate. When provided, activates critical-finding mode and resolves blast-radius analysis path via c2"),
   repository: z.string().nullable().optional().default(null).describe("Repository slug or name within the VCS owner scope. Required for onboarding mode when no finding_id is provided to identify the specific repository to profile"),
   provider: z.string().optional().default("github").describe("VCS integration provider key used to filter the integration health gate (e.g., 'github', 'gitlab')"),
-});
+}).strict();
 
 export type PreventSecurityContextParams = z.infer<typeof PreventSecurityContextInput>;

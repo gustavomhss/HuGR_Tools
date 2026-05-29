@@ -18,6 +18,6 @@ export const MeetingIncidentTriageInput = z.object({
     .describe(
       "List of participant IDs reported as disconnected from webhook events or real-time monitoring alerts",
     ),
-});
+}).strict();
 
 export type MeetingIncidentTriageParams = z.infer<typeof MeetingIncidentTriageInput>;

@@ -19,6 +19,6 @@ export const ExtractionMethodEvaluationInput = z.object({
   json_prompt: z.string().optional().describe(
     "Natural language prompt describing what structured data to extract for the JSON method (e.g. 'Extract product title, price, description, and features')"
   ),
-});
+}).strict();
 
 export type ExtractionMethodEvaluationParams = z.infer<typeof ExtractionMethodEvaluationInput>;

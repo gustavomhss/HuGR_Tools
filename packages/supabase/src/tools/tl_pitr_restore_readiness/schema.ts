@@ -12,6 +12,6 @@ export const PitrRestoreReadinessInput = z.object({
     .describe(
       "ISO 8601 timestamp for the desired PITR restore target (e.g. '2026-03-18T10:00:00Z'). When provided, validated against the available backup window.",
     ),
-});
+}).strict();
 
 export type PitrRestoreReadinessParams = z.infer<typeof PitrRestoreReadinessInput>;

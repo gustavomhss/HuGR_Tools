@@ -18,6 +18,6 @@ export const TeamProvisioningReadinessInput = z.object({
     .describe(
       "List of PagerDuty tag IDs to associate with the new team, validated for existence before provisioning",
     ),
-});
+}).strict();
 
 export type TeamProvisioningReadinessParams = z.infer<typeof TeamProvisioningReadinessInput>;

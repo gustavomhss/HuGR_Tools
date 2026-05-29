@@ -16,6 +16,6 @@ export const AccountSecurityInvestigationInput = z.object({
   actor_ip: z.string().optional().describe(
     "IP address flagged in a SIEM alert to filter audit log entries by the acting source IP address"
   ),
-});
+}).strict();
 
 export type AccountSecurityInvestigationParams = z.infer<typeof AccountSecurityInvestigationInput>;

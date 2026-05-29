@@ -16,6 +16,6 @@ export const PreviewAliasStatusInput = z.object({
     .optional()
     .default(10)
     .describe("Maximum number of deployments to retrieve when searching for the branch deployment"),
-});
+}).strict();
 
 export type PreviewAliasStatusParams = z.infer<typeof PreviewAliasStatusInput>;

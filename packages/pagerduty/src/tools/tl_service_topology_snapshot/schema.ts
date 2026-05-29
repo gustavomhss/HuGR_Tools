@@ -14,6 +14,6 @@ export const ServiceTopologySnapshotInput = z.object({
     .describe(
       "Filter business services and technical services to those owned by a specific PagerDuty team ID",
     ),
-});
+}).strict();
 
 export type ServiceTopologySnapshotParams = z.infer<typeof ServiceTopologySnapshotInput>;

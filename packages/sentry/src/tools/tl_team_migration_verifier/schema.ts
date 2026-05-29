@@ -14,6 +14,6 @@ export const TeamMigrationVerifierInput = z.object({
     .optional()
     .default("preflight")
     .describe("Execution mode: 'preflight' runs source team baseline and conflict check only (c1–c3); 'verify' additionally runs post-migration count validation and decommission check (c4, c5). Defaults to 'preflight'."),
-});
+}).strict();
 
 export type TeamMigrationVerifierParams = z.infer<typeof TeamMigrationVerifierInput>;

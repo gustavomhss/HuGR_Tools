@@ -22,6 +22,6 @@ export const StrategicSecurityReportInput = z.object({
   rfi_status_filter: z.string().optional().describe(
     "Filter RFI/PIR portfolio by request status for intel_portfolio mode (e.g. 'open', 'accepted', 'completed')",
   ),
-});
+}).strict();
 
 export type StrategicSecurityReportParams = z.infer<typeof StrategicSecurityReportInput>;

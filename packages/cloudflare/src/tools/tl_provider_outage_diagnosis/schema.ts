@@ -19,6 +19,6 @@ export const ProviderOutageDiagnosisInput = z.object({
   recovery_window_start: z.string().optional().describe(
     "ISO 8601 timestamp marking when failover or recovery action was taken; used for post-change log verification"
   ),
-});
+}).strict();
 
 export type ProviderOutageDiagnosisParams = z.infer<typeof ProviderOutageDiagnosisInput>;

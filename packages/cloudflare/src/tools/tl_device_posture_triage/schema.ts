@@ -13,6 +13,6 @@ export const DevicePostureTriageInput = z.object({
   os_version_filter: z.string().optional().describe(
     "Optional OS version prefix to narrow the device list to devices running a specific OS version (e.g. '14.' for macOS Sonoma)",
   ),
-});
+}).strict();
 
 export type DevicePostureTriageParams = z.infer<typeof DevicePostureTriageInput>;

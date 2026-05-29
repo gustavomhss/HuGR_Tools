@@ -29,6 +29,6 @@ export const PaymentFailureTriageInput = z.object({
     .describe(
       "ISO 4217 lowercase currency code (e.g. 'usd', 'eur') to restrict charges and payment_intents to a single currency.",
     ),
-});
+}).strict();
 
 export type PaymentFailureTriageParams = z.infer<typeof PaymentFailureTriageInput>;

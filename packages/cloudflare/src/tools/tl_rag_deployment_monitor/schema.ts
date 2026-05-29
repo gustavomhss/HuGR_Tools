@@ -15,6 +15,6 @@ export const RagDeploymentMonitorInput = z.object({
   max_jobs: z.number().optional().default(10).describe(
     "Maximum number of recent indexing jobs to retrieve and display in the report"
   ),
-});
+}).strict();
 
 export type RagDeploymentMonitorParams = z.infer<typeof RagDeploymentMonitorInput>;

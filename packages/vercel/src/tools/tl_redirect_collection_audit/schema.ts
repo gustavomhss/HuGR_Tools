@@ -31,6 +31,6 @@ export const RedirectCollectionAuditInput = z.object({
     .describe(
       "Expected total redirect count for reconciliation mode. When provided, output flags any mismatch between this value and the API-reported count.",
     ),
-});
+}).strict();
 
 export type RedirectCollectionAuditParams = z.infer<typeof RedirectCollectionAuditInput>;

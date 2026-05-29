@@ -25,6 +25,6 @@ export const PaymentRecordInspectorInput = z.object({
     .describe(
       "Specific payment record ID (pr_xxx) to inspect field structure. If omitted, resolved automatically from the first result in the attempt records list.",
     ),
-});
+}).strict();
 
 export type PaymentRecordInspectorParams = z.infer<typeof PaymentRecordInspectorInput>;

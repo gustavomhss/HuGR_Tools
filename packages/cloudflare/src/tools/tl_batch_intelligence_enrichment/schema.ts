@@ -16,6 +16,6 @@ export const BatchIntelligenceEnrichmentInput = z.object({
   page_size: z.number().optional().default(50).describe(
     "Maximum number of events and alerts to retrieve per page from Cloudforce One and Brand Protection endpoints"
   ),
-});
+}).strict();
 
 export type BatchIntelligenceEnrichmentParams = z.infer<typeof BatchIntelligenceEnrichmentInput>;

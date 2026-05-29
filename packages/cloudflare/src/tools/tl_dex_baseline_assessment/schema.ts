@@ -16,6 +16,6 @@ export const DexBaselineAssessmentInput = z.object({
   per_page: z.number().optional().default(50).describe(
     "Number of records to return per page; controls data volume per request for tests and fleet devices",
   ),
-});
+}).strict();
 
 export type DexBaselineAssessmentParams = z.infer<typeof DexBaselineAssessmentInput>;

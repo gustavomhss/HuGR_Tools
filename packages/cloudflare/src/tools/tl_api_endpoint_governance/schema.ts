@@ -10,6 +10,6 @@ export const ApiEndpointGovernanceInput = z.object({
   schema_id: z.string().optional().describe(
     "Identifier of the user-uploaded OpenAPI schema to retrieve for schema enforcement rollout planning; required when governance_mode is 'schema_enforcement'",
   ),
-});
+}).strict();
 
 export type ApiEndpointGovernanceParams = z.infer<typeof ApiEndpointGovernanceInput>;

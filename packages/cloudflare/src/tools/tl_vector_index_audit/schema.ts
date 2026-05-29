@@ -12,6 +12,6 @@ export const VectorIndexAuditInput = z.object({
     .describe(
       "Dimension count at or below which an index is flagged as using a deprecated embedding model configuration",
     ),
-});
+}).strict();
 
 export type VectorIndexAuditParams = z.infer<typeof VectorIndexAuditInput>;

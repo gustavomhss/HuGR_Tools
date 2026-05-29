@@ -19,6 +19,12 @@ export const PeriodRevenueExportInput = z.object({
   limit: z.number().optional().default(100).describe(
     "Maximum number of invoices and credit notes to retrieve per page. Must be between 1 and 100. Stripe maximum is 100.",
   ),
-});
+  starting_after: z.string().optional().describe(
+    "Stripe pagination cursor — the ID of the last invoice from the previous page. Pass the ID returned in the truncation hint to fetch the next page.",
+  ),
+  ending_before: z.string().optional().describe(
+    "Stripe pagination cursor — the ID of the first invoice of the next page, for reverse pagination.",
+  ),
+}).strict();
 
 export type PeriodRevenueExportParams = z.infer<typeof PeriodRevenueExportInput>;

@@ -19,6 +19,6 @@ export const LivestreamReadinessInput = z.object({
   rtmp_destinations: z.array(z.string()).optional().describe(
     "External platform RTMP endpoint URLs for simultaneous streaming output; included in the coordination checklist for AV team configuration",
   ),
-});
+}).strict();
 
 export type LivestreamReadinessParams = z.infer<typeof LivestreamReadinessInput>;

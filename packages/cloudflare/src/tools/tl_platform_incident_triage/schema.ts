@@ -16,6 +16,6 @@ export const PlatformIncidentTriageInput = z.object({
   worker_name: z.string().optional().describe(
     "Specific Worker script name to target for deployment correlation; if omitted, the first Worker in the blast radius is used",
   ),
-});
+}).strict();
 
 export type PlatformIncidentTriageParams = z.infer<typeof PlatformIncidentTriageInput>;

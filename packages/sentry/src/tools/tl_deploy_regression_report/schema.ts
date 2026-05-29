@@ -30,7 +30,7 @@ export const DeployRegressionReportInput = z.object({
     .describe(
       "Maximum number of regression issues to include in the ranked output list.",
     ),
-});
+}).strict();
 
 export type DeployRegressionReportParams = z.infer<
   typeof DeployRegressionReportInput

@@ -16,6 +16,6 @@ export const NetworkInfrastructureAssessmentInput = z.object({
   ip_ranges: z.array(z.string()).nullable().optional().describe(
     "List of CIDR notation IP ranges assigned to the new branch office (e.g. ['10.20.0.0/24', '192.168.5.0/24'])",
   ),
-});
+}).strict();
 
 export type NetworkInfrastructureAssessmentParams = z.infer<typeof NetworkInfrastructureAssessmentInput>;

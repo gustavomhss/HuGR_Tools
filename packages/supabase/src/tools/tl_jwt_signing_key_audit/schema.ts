@@ -20,6 +20,6 @@ export const JwtSigningKeyAuditInput = z.object({
   compromise_window_end: z.string().optional().describe(
     "ISO 8601 timestamp marking the end of the suspected key compromise window. Defaults to current invocation time if omitted during emergency mode.",
   ),
-});
+}).strict();
 
 export type JwtSigningKeyAuditParams = z.infer<typeof JwtSigningKeyAuditInput>;

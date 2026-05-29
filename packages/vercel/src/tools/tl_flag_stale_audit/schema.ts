@@ -34,6 +34,6 @@ export const FlagStaleAuditInput = z.object({
     .describe(
       "Maximum number of projects to scan in one invocation. Caps API call volume on large teams with many projects.",
     ),
-});
+}).strict();
 
 export type FlagStaleAuditParams = z.infer<typeof FlagStaleAuditInput>;

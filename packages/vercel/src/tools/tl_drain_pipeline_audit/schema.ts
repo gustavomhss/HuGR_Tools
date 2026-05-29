@@ -20,6 +20,6 @@ export const DrainPipelineAuditInput = z.object({
     .describe(
       "Maximum number of drains to retrieve per list request for pagination control.",
     ),
-});
+}).strict();
 
 export type DrainPipelineAuditParams = z.infer<typeof DrainPipelineAuditInput>;

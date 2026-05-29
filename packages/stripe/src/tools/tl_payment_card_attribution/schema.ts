@@ -13,6 +13,6 @@ export const PaymentCardAttributionInput = z.object({
   limit: z.number().optional().default(20).describe(
     "Number of recent charges to include in the context timeline table (1–100)",
   ),
-});
+}).strict();
 
 export type PaymentCardAttributionParams = z.infer<typeof PaymentCardAttributionInput>;

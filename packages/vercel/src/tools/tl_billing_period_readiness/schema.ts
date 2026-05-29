@@ -14,6 +14,6 @@ export const BillingPeriodReadinessInput = z.object({
     .describe(
       "Maximum number of installations to retrieve per request (1-100); reduce for large teams with many marketplace installations",
     ),
-});
+}).strict();
 
 export type BillingPeriodReadinessParams = z.infer<typeof BillingPeriodReadinessInput>;

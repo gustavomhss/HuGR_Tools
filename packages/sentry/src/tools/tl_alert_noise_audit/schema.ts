@@ -13,6 +13,6 @@ export const AlertNoiseAuditInput = z.object({
   project_ids: z.array(z.string()).optional().default([]).describe(
     "Array of project slugs or IDs to filter alert rules by project scope; omit to include all projects",
   ),
-});
+}).strict();
 
 export type AlertNoiseAuditParams = z.infer<typeof AlertNoiseAuditInput>;

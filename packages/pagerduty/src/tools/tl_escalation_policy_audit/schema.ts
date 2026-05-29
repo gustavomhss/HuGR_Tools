@@ -10,6 +10,6 @@ export const EscalationPolicyAuditInput = z.object({
   query: z.string().optional().describe(
     "Filter services by name substring to narrow the audit scope.",
   ),
-});
+}).strict();
 
 export type EscalationPolicyAuditParams = z.infer<typeof EscalationPolicyAuditInput>;

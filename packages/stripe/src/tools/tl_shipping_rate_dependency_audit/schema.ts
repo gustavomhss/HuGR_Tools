@@ -20,6 +20,6 @@ export const ShippingRateDependencyAuditInput = z.object({
     .describe(
       "When true, inactive PaymentLinks are included in the dependency scan to surface orphaned rate references on deactivated links.",
     ),
-});
+}).strict();
 
 export type ShippingRateDependencyAuditParams = z.infer<typeof ShippingRateDependencyAuditInput>;

@@ -13,6 +13,6 @@ export const Payment3dsDiagnosisInput = z.object({
     .describe(
       "Maximum number of sibling stuck PaymentIntents to surface for context (same customer)",
     ),
-});
+}).strict();
 
 export type Payment3dsDiagnosisParams = z.infer<typeof Payment3dsDiagnosisInput>;

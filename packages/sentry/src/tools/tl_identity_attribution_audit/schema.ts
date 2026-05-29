@@ -23,6 +23,6 @@ export const IdentityAttributionAuditInput = z.object({
     .describe(
       "Include members with pending invitation status in the member roster when computing coverage delta",
     ),
-});
+}).strict();
 
 export type IdentityAttributionAuditParams = z.infer<typeof IdentityAttributionAuditInput>;

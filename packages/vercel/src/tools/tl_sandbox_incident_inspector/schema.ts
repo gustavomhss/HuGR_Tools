@@ -19,6 +19,6 @@ export const SandboxIncidentInspectorInput = z.object({
   limit: z.number().optional().default(50).describe(
     "Maximum number of sandboxes to retrieve from all 37 workers list endpoint",
   ),
-});
+}).strict();
 
 export type SandboxIncidentInspectorParams = z.infer<typeof SandboxIncidentInspectorInput>;

@@ -18,6 +18,6 @@ export const PaymentLinkSetupCheckerInput = z.object({
     .describe(
       "Maximum number of payment links to scan when checking for duplicates",
     ),
-});
+}).strict();
 
 export type PaymentLinkSetupCheckerParams = z.infer<typeof PaymentLinkSetupCheckerInput>;

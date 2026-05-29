@@ -13,6 +13,6 @@ export const WebhookTeamScopeInput = z.object({
     .describe(
       "Planned webhook delivery URL to check whether a subscription to this endpoint already exists for the team. Used only in transformation for duplicate URL detection.",
     ),
-});
+}).strict();
 
 export type WebhookTeamScopeParams = z.infer<typeof WebhookTeamScopeInput>;

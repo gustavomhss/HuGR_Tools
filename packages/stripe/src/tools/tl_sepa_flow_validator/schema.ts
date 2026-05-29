@@ -17,6 +17,6 @@ export const SepaFlowValidatorInput = z.object({
     .describe(
       "Maximum number of SetupIntents to retrieve in the list call and PaymentIntents to scan for off-session usage",
     ),
-});
+}).strict();
 
 export type SepaFlowValidatorParams = z.infer<typeof SepaFlowValidatorInput>;

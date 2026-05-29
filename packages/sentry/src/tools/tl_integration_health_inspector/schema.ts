@@ -18,6 +18,6 @@ export const IntegrationHealthInspectorInput = z.object({
     .describe(
       "The specific integration ID to retrieve full authentication state and configuration details. When omitted, the first integration matching provider_name filter from the list is used.",
     ),
-});
+}).strict();
 
 export type IntegrationHealthInspectorParams = z.infer<typeof IntegrationHealthInspectorInput>;

@@ -13,6 +13,6 @@ export const InvoiceDisputeAnalyzerInput = z.object({
     .optional()
     .default(20)
     .describe("Maximum number of customer invoices to retrieve when scanning for duplicates (max 100)"),
-});
+}).strict();
 
 export type InvoiceDisputeAnalyzerParams = z.infer<typeof InvoiceDisputeAnalyzerInput>;

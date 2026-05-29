@@ -32,6 +32,6 @@ export const FraudEntityChargeEnrichmentInput = z.object({
     .describe(
       "When true, activates EFW mode: computes a fraud_type frequency breakdown from EFW signals for risk_ops_manager block-list verification against Radar value list categories.",
     ),
-});
+}).strict();
 
 export type FraudEntityChargeEnrichmentParams = z.infer<typeof FraudEntityChargeEnrichmentInput>;

@@ -13,6 +13,6 @@ export const BuildPipelineInvestigationInput = z.object({
   environment: z.string().optional().default("production").describe(
     "Deployment environment to scope the investigation: 'production' or 'preview'",
   ),
-});
+}).strict();
 
 export type BuildPipelineInvestigationParams = z.infer<typeof BuildPipelineInvestigationInput>;

@@ -35,6 +35,6 @@ export const PerformanceReportInput = z.object({
     .describe(
       "Maximum number of records to return per reporting dimension (services, teams, responders)",
     ),
-});
+}).strict();
 
 export type PerformanceReportParams = z.infer<typeof PerformanceReportInput>;

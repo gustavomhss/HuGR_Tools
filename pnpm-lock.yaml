@@ -1491,6 +1491,9 @@ importers:
 
   packages/shared:
     dependencies:
+      '@hugr/kernel':
+        specifier: workspace:*
+        version: link:../kernel
       zod:
         specifier: ^4.3.6
         version: 4.3.6

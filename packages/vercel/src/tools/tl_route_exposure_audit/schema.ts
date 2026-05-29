@@ -15,6 +15,6 @@ export const RouteExposureAuditInput = z.object({
     .string()
     .optional()
     .describe("Filter audited routes by type: redirect, rewrite, or header; omit to audit all route types"),
-});
+}).strict();
 
 export type RouteExposureAuditParams = z.infer<typeof RouteExposureAuditInput>;

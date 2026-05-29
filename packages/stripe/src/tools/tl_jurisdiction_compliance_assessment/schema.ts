@@ -7,6 +7,6 @@ export const JurisdictionComplianceAssessmentInput = z.object({
   customer_limit: z.number().optional().default(100).describe(
     "Maximum number of customers to retrieve for billing exposure assessment in the target jurisdiction.",
   ),
-});
+}).strict();
 
 export type JurisdictionComplianceAssessmentParams = z.infer<typeof JurisdictionComplianceAssessmentInput>;

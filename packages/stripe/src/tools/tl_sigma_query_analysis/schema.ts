@@ -25,6 +25,6 @@ export const SigmaQueryAnalysisInput = z.object({
     .describe(
       "Maximum number of recent Sigma scheduled query runs to retrieve for template discovery.",
     ),
-});
+}).strict();
 
 export type SigmaQueryAnalysisParams = z.infer<typeof SigmaQueryAnalysisInput>;

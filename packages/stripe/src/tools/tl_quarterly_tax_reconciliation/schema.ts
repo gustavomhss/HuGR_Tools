@@ -19,6 +19,6 @@ export const QuarterlyTaxReconciliationInput = z.object({
   limit: z.number().optional().default(100).describe(
     "Number of records to fetch per page for list calls (1–100). Defaults to 100 for bulk reconciliation performance.",
   ),
-});
+}).strict();
 
 export type QuarterlyTaxReconciliationParams = z.infer<typeof QuarterlyTaxReconciliationInput>;

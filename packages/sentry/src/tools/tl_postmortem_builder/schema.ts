@@ -14,6 +14,6 @@ export const PostmortemBuilderInput = z.object({
     .describe(
       "When true, includes system-generated activity entries (user: null) in addition to human responder actions in the timeline",
     ),
-});
+}).strict();
 
 export type PostmortemBuilderParams = z.infer<typeof PostmortemBuilderInput>;

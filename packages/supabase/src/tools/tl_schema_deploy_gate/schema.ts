@@ -12,6 +12,6 @@ export const SchemaDeployGateInput = z.object({
     .describe(
       "Specific migration version timestamp (e.g. '20240101120000') to retrieve full SQL body and detailed status for. If omitted, only the migration list summary is evaluated.",
     ),
-});
+}).strict();
 
 export type SchemaDeployGateParams = z.infer<typeof SchemaDeployGateInput>;

@@ -17,6 +17,6 @@ export const CanaryRollbackContextInput = z.object({
     .describe(
       "Maximum number of recent READY production deployments to scan when locating the pre-canary stable deployment",
     ),
-});
+}).strict();
 
 export type CanaryRollbackContextParams = z.infer<typeof CanaryRollbackContextInput>;

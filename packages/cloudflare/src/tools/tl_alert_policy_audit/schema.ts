@@ -27,6 +27,6 @@ export const AlertPolicyAuditInput = z.object({
     .describe(
       "Number of days of alert delivery history to analyze for silent failure detection. Valid range 1–90. Defaults to 30 days.",
     ),
-});
+}).strict();
 
 export type AlertPolicyAuditParams = z.infer<typeof AlertPolicyAuditInput>;

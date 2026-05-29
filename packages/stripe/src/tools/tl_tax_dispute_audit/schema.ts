@@ -9,6 +9,6 @@ export const TaxDisputeAuditInput = z.object({
     .describe(
       "The Stripe Tax transaction ID associated with the disputed invoice (e.g. tax_1ABCDef...)",
     ),
-});
+}).strict();
 
 export type TaxDisputeAuditParams = z.infer<typeof TaxDisputeAuditInput>;

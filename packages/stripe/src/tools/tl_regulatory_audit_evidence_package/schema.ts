@@ -7,6 +7,6 @@ export const RegulatoryAuditEvidencePackageInput = z.object({
   registration_status: z.string().optional().default("active").describe("Filter tax registrations by lifecycle status: active, scheduled, or expired"),
   customer_limit: z.number().optional().default(100).describe("Maximum number of customers to retrieve for VAT ID exposure assessment (1–100)"),
   include_rate_history: z.boolean().optional().default(true).describe("Whether to include tax rate history and methodology sample sections in the evidence package"),
-});
+}).strict();
 
 export type RegulatoryAuditEvidencePackageParams = z.infer<typeof RegulatoryAuditEvidencePackageInput>;

@@ -41,6 +41,18 @@ export const AuthorizationPatternAnalysisInput = z.object({
     .describe(
       "Maximum number of authorizations to retrieve (1–100). Defaults to 100 for comprehensive pattern analysis across the time window.",
     ),
-});
+  starting_after: z
+    .string()
+    .optional()
+    .describe(
+      "Stripe pagination cursor — the ID of the last authorization from the previous page. Pass to continue past a truncation hint.",
+    ),
+  ending_before: z
+    .string()
+    .optional()
+    .describe(
+      "Stripe pagination cursor — the ID of the first authorization of the next page, for reverse pagination.",
+    ),
+}).strict();
 
 export type AuthorizationPatternAnalysisParams = z.infer<typeof AuthorizationPatternAnalysisInput>;

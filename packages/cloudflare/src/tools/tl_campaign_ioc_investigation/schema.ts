@@ -13,6 +13,6 @@ export const CampaignIocInvestigationInput = z.object({
   max_ip_iocs: z.number().optional().default(10).describe(
     "Maximum number of IP IOCs to enrich to prevent rate limiting on large campaigns"
   ),
-});
+}).strict();
 
 export type CampaignIocInvestigationParams = z.infer<typeof CampaignIocInvestigationInput>;

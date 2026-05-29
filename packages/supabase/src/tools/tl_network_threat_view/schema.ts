@@ -11,6 +11,6 @@ export const NetworkThreatViewInput = z.object({
     .describe(
       "Optional list of specific IP addresses or CIDR ranges to filter network bans. Omit to retrieve all active bans.",
     ),
-});
+}).strict();
 
 export type NetworkThreatViewParams = z.infer<typeof NetworkThreatViewInput>;

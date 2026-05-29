@@ -13,6 +13,6 @@ export const DeploymentActionDebuggerInput = z.object({
   limit: z.number().optional().default(20).describe(
     "Maximum number of deployment actions to retrieve from the installation's deployment-actions endpoint",
   ),
-});
+}).strict();
 
 export type DeploymentActionDebuggerParams = z.infer<typeof DeploymentActionDebuggerInput>;

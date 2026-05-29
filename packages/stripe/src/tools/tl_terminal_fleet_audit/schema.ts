@@ -24,6 +24,6 @@ export const TerminalFleetAuditInput = z.object({
     .describe(
       "Maximum number of locations and readers to return per list API call (1-100). Defaults to 100 to capture all readers at the location.",
     ),
-});
+}).strict();
 
 export type TerminalFleetAuditParams = z.infer<typeof TerminalFleetAuditInput>;

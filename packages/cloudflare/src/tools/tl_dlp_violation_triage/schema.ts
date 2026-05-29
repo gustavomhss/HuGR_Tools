@@ -10,6 +10,6 @@ export const DlpViolationTriageInput = z.object({
   user_email: z.string().nullable().default(null).describe(
     "Email of the user associated with the violation to filter enrolled devices for source attribution",
   ),
-});
+}).strict();
 
 export type DlpViolationTriageParams = z.infer<typeof DlpViolationTriageInput>;

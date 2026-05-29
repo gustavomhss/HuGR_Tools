@@ -353,7 +353,7 @@ describe("accountCapabilityAuditHandler", () => {
 
     const result = await accountCapabilityAuditHandler({}, makeCtx());
     expect(result.hints.some((h) => h.includes("Scan was limited"))).toBe(true);
-    expect(result.hints.some((h) => h.includes("pagination"))).toBe(true);
+    expect(result.hints.some((h) => h.includes("starting_after"))).toBe(true);
   });
 
   it("returns informational response when account list is empty", async () => {

@@ -13,6 +13,6 @@ export const RequiredFieldAuditInput = z.object({
     .describe(
       "Partial name search string to filter which services are included in the audit.",
     ),
-});
+}).strict();
 
 export type RequiredFieldAuditParams = z.infer<typeof RequiredFieldAuditInput>;

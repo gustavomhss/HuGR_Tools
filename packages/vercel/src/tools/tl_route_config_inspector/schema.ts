@@ -12,6 +12,6 @@ export const RouteConfigInspectorInput = z.object({
     .string()
     .optional()
     .describe("Team ID or slug to scope the request to a specific Vercel team"),
-});
+}).strict();
 
 export type RouteConfigInspectorParams = z.infer<typeof RouteConfigInspectorInput>;

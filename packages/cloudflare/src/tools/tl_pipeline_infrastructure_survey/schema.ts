@@ -10,6 +10,6 @@ export const PipelineInfrastructureSurveyInput = z.object({
   per_page: z.number().optional().default(50).describe(
     "Maximum number of resources to return per entity type during LIST calls. Controls pagination depth for large accounts."
   ),
-});
+}).strict();
 
 export type PipelineInfrastructureSurveyParams = z.infer<typeof PipelineInfrastructureSurveyInput>;

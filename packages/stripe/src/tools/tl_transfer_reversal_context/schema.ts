@@ -11,6 +11,6 @@ export const TransferReversalContextInput = z.object({
     .describe(
       "Maximum number of existing reversals to retrieve from the transfer reversals sub-resource.",
     ),
-});
+}).strict();
 
 export type TransferReversalContextParams = z.infer<typeof TransferReversalContextInput>;
