@@ -1,0 +1,103 @@
+// Metrics hooks for MCP tool calls.
+// Provides an abstract MetricsSink interface + a null (no-op) implementation.
+// Hosts inject Analytics Engine, Datadog, Prometheus, etc.
+
+/**
+ * Named metric counters emitted per tool call.
+ * - "tool_calls" — every tool/call dispatch attempt.
+ * - "tool_errors" — dispatches that resulted in an error (any error code).
+ */
+export type CounterMetric = "tool_calls" | "tool_errors";
+
+/**
+ * Named metric histograms emitted per tool call.
+ * - "tool_duration_ms" — wall-clock duration of the handler execution.
+ */
+export type HistogramMetric = "tool_duration_ms";
+
+/**
+ * Label key-value pairs attached to every metric event.
+ * Consumers should treat unknown keys as opaque.
+ */
+export type MetricLabels = Record<string, string>;
+
+/**
+ * Abstract sink for MCP tool-call metrics.
+ *
+ * Implement this interface and pass it to `ServerConfig.metricsSink`
+ * to ship metrics to any backend.
+ *
+ * @example
+ * // Cloudflare Analytics Engine example:
+ * const sink: MetricsSink = {
+ *   inc: (m, labels) => env.ANALYTICS.writeDataPoint({ indexes: [m], blobs: [labels.tool_name] }),
+ *   observe: (m, v, labels) => env.ANALYTICS.writeDataPoint({ doubles: [v], blobs: [labels.tool_name] }),
+ * };
+ */
+export interface MetricsSink {
+  /**
+   * Increment a counter metric by 1.
+   * @param metric - The counter name.
+   * @param labels - Dimensions to associate with this event (e.g. tool_name, plan).
+   */
+  inc(metric: CounterMetric, labels: MetricLabels): void;
+
+  /**
+   * Record a histogram/gauge value.
+   * @param metric - The histogram name.
+   * @param value - The observed value (e.g. duration in ms).
+   * @param labels - Dimensions to associate with this observation.
+   */
+  observe(metric: HistogramMetric, value: number, labels: MetricLabels): void;
+}
+
+/** No-op implementation — zero cost; safe for production when no sink is needed. */
+export const nullMetricsSink: MetricsSink = {
+  inc: () => undefined,
+  observe: () => undefined,
+};
+
+/**
+ * Standard label set emitted for every tool call.
+ * @param toolName - The resolved tool name.
+ * @param plan - The user's billing plan.
+ * @param status - "ok" or "error".
+ * @returns A flat label map suitable for MetricsSink methods.
+ */
+export function toolCallLabels(
+  toolName: string,
+  plan: string,
+  status: "ok" | "error",
+): MetricLabels {
+  return { tool_name: toolName, plan, status };
+}
+
+/**
+ * Records the standard 3-event metric burst for a single tool call:
+ * 1. `tool_calls` counter (always).
+ * 2. `tool_errors` counter (on error path only).
+ * 3. `tool_duration_ms` histogram.
+ *
+ * @param sink - The MetricsSink to write to.
+ * @param toolName - Resolved tool name.
+ * @param plan - Authenticated user's plan.
+ * @param durationMs - Handler wall-clock duration.
+ * @param status - Outcome of the call.
+ *
+ * @example
+ * recordToolMetrics(sink, "cf_zones", "pro", 342, "ok");
+ */
+export function recordToolMetrics(
+  sink: MetricsSink,
+  toolName: string,
+  plan: string,
+  durationMs: number,
+  status: "ok" | "error",
+): void {
+  const labels = toolCallLabels(toolName, plan, status);
+  sink.inc("tool_calls", labels);
+  if (status === "error") {
+    sink.inc("tool_errors", labels);
+  }
+  sink.observe("tool_duration_ms", durationMs, labels);
+}
