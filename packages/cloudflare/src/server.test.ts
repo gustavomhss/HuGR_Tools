@@ -2,8 +2,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { handleRequest } from "./server.js";
 
 // Helper: build a mock Request
-// Dev mode auth: any Bearer token works (HUGR_DEV_MODE=true in TEST_ENV)
-const DEV_AUTH = { Authorization: "Bearer dev-token" };
+// Test auth: base64-encoded JSON fixture for a pro user (no dev-mode bypass needed).
+// btoa(JSON.stringify({ sub: "test-user", email: "test@example.com", plan: "pro", scopes: ["hugr:tools"] }))
+const PRO_USER_TOKEN = "eyJzdWIiOiJ0ZXN0LXVzZXIiLCJlbWFpbCI6InRlc3RAZXhhbXBsZS5jb20iLCJwbGFuIjoicHJvIiwic2NvcGVzIjpbImh1Z3I6dG9vbHMiXX0=";
+const DEV_AUTH = { Authorization: `Bearer ${PRO_USER_TOKEN}` };
 
 function mockRequest(
   body: unknown,
@@ -28,16 +30,19 @@ async function parseResponse(response: Response): Promise<unknown> {
 
 const TEST_ENV = {
   CLOUDFLARE_API_TOKEN: "test-token-that-is-at-least-40-characters-long",
-  HUGR_DEV_MODE: "true",  // bypass auth for tests — accepts any Bearer token as pro user
+  // No HUGR_DEV_MODE — auth is exercised via the PRO_USER_TOKEN fixture above.
 };
 
 describe("handleRequest — MCP protocol", () => {
-  it("responds to OPTIONS with CORS headers", async () => {
-    const req = new Request("https://localhost/mcp", { method: "OPTIONS" });
+  it("responds to OPTIONS with 403 (corsOrigins:[] blocks all cross-origin preflight)", async () => {
+    // corsOrigins:[] — server-to-server worker, no browser callers allowed.
+    // Any Origin header (or missing Origin) is rejected at preflight.
+    const req = new Request("https://localhost/mcp", {
+      method: "OPTIONS",
+      headers: { "Origin": "https://attacker.example.com" },
+    });
     const res = await handleRequest(req, {});
-    expect(res.status).toBe(204);
-    expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
-    expect(res.headers.get("Access-Control-Allow-Methods")).toBe("POST, OPTIONS");
+    expect(res.status).toBe(403);
   });
 
   it("handles 'initialize' method", async () => {
@@ -82,7 +87,7 @@ describe("handleRequest — MCP protocol", () => {
 });
 
 describe("handleRequest — auth", () => {
-  it("accepts dev mode auth with any Bearer token", async () => {
+  it("accepts valid pro user token", async () => {
     const req = mockRequest({ method: "initialize", id: 1 });
     const res = await handleRequest(req, TEST_ENV);
     expect(res.status).toBe(200);

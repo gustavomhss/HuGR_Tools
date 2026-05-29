@@ -63,9 +63,12 @@ function mockCloudflareApi() {
   });
 }
 
+// Pro user test fixture — base64(JSON.stringify({sub, email, plan, scopes}))
+const PRO_USER_TOKEN = "eyJzdWIiOiJ0ZXN0LXVzZXIiLCJlbWFpbCI6InRlc3RAZXhhbXBsZS5jb20iLCJwbGFuIjoicHJvIiwic2NvcGVzIjpbImh1Z3I6dG9vbHMiXX0=";
+
 const TEST_ENV = {
   CLOUDFLARE_API_TOKEN: "test-token-that-is-at-least-40-characters-long-yes",
-  HUGR_DEV_MODE: "true",
+  // No HUGR_DEV_MODE — auth is exercised via PRO_USER_TOKEN fixture.
 };
 
 describe("E2E: Full MCP tools/call flow", () => {
@@ -83,7 +86,7 @@ describe("E2E: Full MCP tools/call flow", () => {
   it("complete flow: tools/call → handler → API → formatted response", async () => {
     const request = new Request("https://localhost/mcp", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer dev-token" },
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${PRO_USER_TOKEN}` },
       body: JSON.stringify({
         jsonrpc: "2.0",
         method: "tools/call",
@@ -135,7 +138,7 @@ describe("E2E: Full MCP tools/call flow", () => {
   it("handler enriches models with finetune data", async () => {
     const request = new Request("https://localhost/mcp", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer dev-token" },
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${PRO_USER_TOKEN}` },
       body: JSON.stringify({
         jsonrpc: "2.0",
         method: "tools/call",
@@ -188,7 +191,7 @@ describe("E2E: Full MCP tools/call flow", () => {
 
     const request = new Request("https://localhost/mcp", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer dev-token" },
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${PRO_USER_TOKEN}` },
       body: JSON.stringify({
         jsonrpc: "2.0",
         method: "tools/call",
@@ -223,7 +226,7 @@ describe("E2E: Full MCP tools/call flow", () => {
 
     const request = new Request("https://localhost/mcp", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer dev-token" },
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${PRO_USER_TOKEN}` },
       body: JSON.stringify({
         jsonrpc: "2.0",
         method: "tools/call",
