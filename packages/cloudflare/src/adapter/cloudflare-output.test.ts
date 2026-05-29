@@ -68,7 +68,7 @@ describe("enforceTokenBudget", () => {
     const result = enforceTokenBudget("short text", 5_000, 100, 10, 0);
     expect(result.truncated).toBe(false);
     expect(result.pagination).toEqual({
-      offset: 0, limit: 10, total: 100, hasMore: true,
+      offset: 0, shownItems: 10, totalItems: 100, hasMore: true,
     });
   });
 
@@ -107,6 +107,24 @@ describe("enforceTokenBudget", () => {
     const result = enforceTokenBudget("hello\nworld", 0, 2, 2, 0);
     expect(result.truncated).toBe(true);
     expect(result.content).toContain("Showing"); // has pagination hint
+  });
+
+  it("pagination shape matches kernel PaginationInfo", () => {
+    const result = enforceTokenBudget("short text", 5_000, 50, 10, 0);
+    expect(result.pagination).toMatchObject({
+      totalItems: 50,
+      shownItems: 10,
+      offset: 0,
+      hasMore: true,
+    });
+    expect(result.pagination).not.toHaveProperty("total");
+    expect(result.pagination).not.toHaveProperty("limit");
+  });
+
+  it("hasMore false on last page even when offset > 0", () => {
+    // Page 2 of 2: offset=10, shown=10, total=20 → offset+shown == total → hasMore=false
+    const result = enforceTokenBudget("short text", 5_000, 20, 10, 10);
+    expect(result.pagination).toBeUndefined();
   });
 
   it("reserves space for pagination hint", () => {

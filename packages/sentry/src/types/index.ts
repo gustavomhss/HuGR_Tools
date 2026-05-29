@@ -7,10 +7,16 @@ export interface ToolResult {
 }
 
 export interface PaginationInfo {
-  offset: number;
-  limit: number;
-  total: number;
-  hasMore: boolean;
+  /** Total items available across all pages (if known). */
+  totalItems?: number;
+  /** Items included in this response. */
+  shownItems?: number;
+  /** Current offset/cursor. */
+  offset?: number | string;
+  /** Cursor / token to request the next page. */
+  nextCursor?: string;
+  /** Whether more items exist after this page. */
+  hasMore?: boolean;
 }
 
 export interface ToolError {

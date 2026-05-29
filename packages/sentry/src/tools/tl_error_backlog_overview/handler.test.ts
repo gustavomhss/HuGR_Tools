@@ -1716,10 +1716,10 @@ describe("errorBacklogOverviewHandler", () => {
     // total = 12 + 8 = 20, shown = min(12,10) + min(8,10) = 10 + 8 = 18
     // since total(20) > shown(18), pagination must exist
     expect(result.pagination).toBeDefined();
-    expect(result.pagination!.total).toBe(20);
-    // limit = shownP1.length + shownP2.length = 10 + 8 = 18
-    expect(result.pagination!.limit).toBe(18);
-    // If mutated to subtraction: total=4, limit=2 — these assertions fail
+    expect(result.pagination!.totalItems).toBe(20);
+    // shownItems = shownP1.length + shownP2.length = 10 + 8 = 18
+    expect(result.pagination!.shownItems).toBe(18);
+    // If mutated to subtraction: totalItems=4, shownItems=2 — these assertions fail
   });
 
   it("pagination is undefined when total equals shown (sum check)", async () => {

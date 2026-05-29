@@ -18,12 +18,21 @@ function escapeCSVField(field: string): string {
   return s;
 }
 
-export function formatCSV(rows: Array<Record<string, unknown>>): string {
-  if (rows.length === 0) return "";
-  const headers = Object.keys(rows[0]!);
-  const headerLine = headers.map(escapeCSVField).join(CSV_DELIMITER);
+export function formatCSV(
+  rows: Array<Record<string, unknown>>,
+  headers?: string[],
+): string {
+  if (rows.length === 0) {
+    // If explicit headers are provided and there are no rows, emit the header line only.
+    if (headers && headers.length > 0) {
+      return headers.map(escapeCSVField).join(CSV_DELIMITER);
+    }
+    return "";
+  }
+  const effectiveHeaders = headers ?? Object.keys(rows[0]!);
+  const headerLine = effectiveHeaders.map(escapeCSVField).join(CSV_DELIMITER);
   const dataLines = rows.map((row) =>
-    headers.map((h) => escapeCSVField(String(row[h] ?? ""))).join(CSV_DELIMITER),
+    effectiveHeaders.map((h) => escapeCSVField(String(row[h] ?? ""))).join(CSV_DELIMITER),
   );
   return [headerLine, ...dataLines].join("\n");
 }
