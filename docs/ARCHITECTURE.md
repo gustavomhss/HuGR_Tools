@@ -8,7 +8,7 @@ This is the navigation hub. Read the documents below in the order that matches y
 
 A monorepo of 37 MCP toolkit packages + 1 shared kernel, all on Cloudflare Workers. Each toolkit package exposes a set of `ToolModule` entries (name, description, Zod schema, handler) via a `manifest.ts`. The kernel handles everything else: HTTP, auth, rate limiting, JSON-RPC dispatch, error formatting.
 
-**The numbers:** 552 tools, 5,978 tests, 38 packages (37 toolkits + kernel), 0 fails.
+**The numbers:** 630 tools, 5,978 tests, 38 packages (37 toolkits + kernel), 0 fails.
 
 ---
 

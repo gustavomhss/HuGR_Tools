@@ -1,6 +1,6 @@
 # hugr-toolkits
 
-**552 tools. 5,978 tests. 38 packages. 0 fails.**
+**630 tools. 5,978 tests. 38 packages. 0 fails.**
 
 A production-ready monorepo of MCP toolkits for Cloudflare Workers, built on a shared `@hugr/kernel`. Each toolkit is an independent JSON-RPC 2.0 server that plugs into any MCP host — including the host via HTTP federation (Strategy B, see [`docs/handoff/HOST_INTEGRATION.md`](docs/handoff/HOST_INTEGRATION.md)).
 
@@ -54,7 +54,7 @@ hugr-toolkits/
 │   ├── pagerduty/           # 34 tools
 │   ├── supabase/            # 35 tools
 │   ├── aws-* (26 packages)  # 295 tools across the AWS surface
-│   ├── apm, logs, monitors, dashboards, core  # 5 Datadog packages, 83 tools
+│   ├── apm, logs, monitors, dashboards, core  # 5 Datadog packages, 78 tools
 │   ├── shared/              # @hugr-datadog/shared (Datadog family internal)
 │   ├── forge/               # OpenAPI->MCP code-gen pipeline (internal)
 │   └── ci/                  # CI helpers

@@ -174,6 +174,12 @@ export interface ToolContext<TProvider = unknown> {
   user: User;
   provider: TProvider;
   clock: Clock;
+  /**
+   * Optional host environment (CF Workers env, Node process.env analog, etc.).
+   * Handlers may read deployment-time configuration (e.g. HUGR_TOKEN_BUDGET)
+   * to thread into adapter formatters. May be undefined for tests / stdio dev.
+   */
+  env?: Record<string, unknown>;
   // host extras (e.g. KV bindings) — opaque, off the hot path
   extras?: Record<string, unknown>;
 }
@@ -260,14 +266,14 @@ export function createServer<TProvider>(config: ServerConfig<TProvider>): Server
 
 ### Module-level state
 
-`createServer` in `packages/kernel/src/mcp/server.ts` owns two module-level singletons shared across all requests processed by the same Worker instance:
+Two module-level singletons are shared across all requests processed by the same Worker instance:
 
-| Name | Type | Semantics |
-|---|---|---|
-| `rateLimitStore` | `Map<string, RateLimitEntry>` | Per-user sliding-window counters. Key = `"rl:{userId}"`. Entries are lazily evicted (up to 50 per reset event) to bound memory in long-lived Workers. Resets to empty on cold-start. |
-| `sharedCircuitBreaker` | `CircuitBreaker` (singleton, `packages/shared`) | Shared across all `DatadogClient` instances that do not inject their own breaker. Ensures cross-request failure isolation works (a Datadog endpoint that accumulates failures opens for all subsequent requests, not just the one that triggered the last failure). Resets are available via `sharedCircuitBreaker.resetAll()` — used in tests. |
+| Name | Type | Home | Semantics |
+|---|---|---|---|
+| `rateLimitStore` | `Map<string, RateLimitEntry>` | `packages/kernel/src/mcp/server.ts` | Per-user sliding-window counters. Key = `"rl:{userId}"`. Entries are lazily evicted (up to 50 per reset event) to bound memory in long-lived Workers. Resets to empty on cold-start. |
+| `sharedCircuitBreaker` | `CircuitBreaker` (singleton) | `packages/shared/src/datadog/circuitBreaker.ts` | Shared across all `DatadogClient` instances that do not inject their own breaker. Ensures cross-request failure isolation works (a Datadog endpoint that accumulates failures opens for all subsequent requests, not just the one that triggered the last failure). Resets are available via `sharedCircuitBreaker.resetAll()` — used in tests. |
 
-Neither is accessible outside the module. Hosts that need persistent state beyond a single Worker instance must inject it via `extras`.
+`rateLimitStore` is not accessible outside `packages/kernel/src/mcp/server.ts`. `sharedCircuitBreaker` is exported from `@hugr-datadog/shared` and consumed by `DatadogClient` — it is not part of the kernel module. Hosts that need persistent state beyond a single Worker instance must inject it via `extras`.
 
 ### JSON Schema output
 
