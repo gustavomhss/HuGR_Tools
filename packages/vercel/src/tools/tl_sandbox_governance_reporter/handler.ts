@@ -11,9 +11,9 @@ import type {
   SandboxListResponse,
   SandboxTemplateListResponse,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError, validateRequiredString, isVercelFeatureError, featureNotAvailableResult } from "../../formatter/errors.js";
-import { sanitizeForOutput } from "../../formatter/sanitize.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/vercel-output.js";
+import { noDataError, validateRequiredString, isVercelFeatureError, featureNotAvailableResult } from "../../adapter/vercel-errors.js";
+import { sanitizeForOutput } from "../../adapter/vercel-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

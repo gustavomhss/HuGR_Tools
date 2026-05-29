@@ -12,7 +12,7 @@ import type {
   EnrichedGrant,
   GrantSummary,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/supabase-output.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

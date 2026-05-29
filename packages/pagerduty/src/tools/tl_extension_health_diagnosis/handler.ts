@@ -9,8 +9,8 @@ import type {
   EnrichedExtension,
   Diagnosis,
 } from "./types.js";
-import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
-import { noDataError, validateRequiredString } from "../../formatter/errors.js";
+import { enforceTokenBudget, getTokenBudget } from "../../adapter/pagerduty-output.js";
+import { noDataError, validateRequiredString } from "../../adapter/pagerduty-errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 

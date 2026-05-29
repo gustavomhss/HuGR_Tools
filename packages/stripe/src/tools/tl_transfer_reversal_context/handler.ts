@@ -13,8 +13,8 @@ import type {
   PlatformBalance,
   FeasibilityAssessment,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError, validateRequiredString} from "../../formatter/errors.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/stripe-output.js";
+import { noDataError, validateRequiredString} from "../../adapter/stripe-errors.js";
 
 // ─── Static hints ─────────────────────────────────────────────────
 

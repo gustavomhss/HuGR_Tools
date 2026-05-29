@@ -12,7 +12,7 @@ import type {
   EnrichedBan,
   ThreatSummary,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/supabase-output.js";
 
 // ─── CIDR helpers ─────────────────────────────────────────────────
 

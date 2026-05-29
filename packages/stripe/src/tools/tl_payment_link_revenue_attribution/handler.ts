@@ -9,8 +9,8 @@ import type {
   AttributedRow,
   DirectSummary,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
-import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { formatCSV } from "../../adapter/stripe-output.js";
+import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/stripe-output.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

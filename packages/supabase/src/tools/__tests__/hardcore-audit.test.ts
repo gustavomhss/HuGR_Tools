@@ -22,7 +22,7 @@ import { SupabaseManagementClient } from "../../adapter/client.js";
 import { GoTrueAdminClient } from "../../adapter/gotrue.js";
 import type { ToolContext } from "@hugr/kernel/tool";
 import type { SupabaseProvider } from "../../adapter/client.js";
-import { ToolExecutionError } from "../../formatter/errors.js";
+import { ToolExecutionError } from "../../adapter/supabase-errors.js";
 
 // ─── Handler imports (all 28 working tools) ─────────────────────
 

@@ -11,8 +11,8 @@ import type {
   AvailablePrefixItem,
   SiteDesignBaseline,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
-import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
+import { formatCSV } from "../../adapter/cloudflare-output.js";
+import { enforceTokenBudget, getTokenBudget } from "../../adapter/cloudflare-output.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────
 

@@ -10,8 +10,8 @@ import type {
   ActionItem,
   VerificationResult,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError, validateRequiredString, isVercelFeatureError, featureNotAvailableResult } from "../../formatter/errors.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/vercel-output.js";
+import { noDataError, validateRequiredString, isVercelFeatureError, featureNotAvailableResult } from "../../adapter/vercel-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

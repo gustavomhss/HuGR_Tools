@@ -35,14 +35,14 @@ export {
 } from "./adapter/client.js";
 export type { VercelClientConfig } from "./adapter/client.js";
 
-// Formatter
+// Formatter (adapter — provider-specific output conventions)
 export {
   formatCSV,
   enforceTokenBudget,
   getTokenBudget,
   getMaxResults,
-} from "./formatter/output.js";
-export type { EnforceBudgetResult } from "./formatter/output.js";
+} from "./adapter/vercel-output.js";
+export type { EnforceBudgetResult } from "./adapter/vercel-output.js";
 export {
   ToolExecutionError,
   handleError,
@@ -50,13 +50,9 @@ export {
   teamNotFoundError,
   projectNotFoundError,
   validationError,
-} from "./formatter/errors.js";
-
-// Sanitize
-export {
   sanitizeForOutput,
   sanitizePathSegments,
-} from "./formatter/sanitize.js";
+} from "./adapter/vercel-errors.js";
 
 // Server
 export {

@@ -3,7 +3,7 @@ import type { StripeClient } from "../../adapter/client.js";
 import { FraudEntityChargeEnrichmentInput } from "./schema.js";
 import type { FraudEntityChargeEnrichmentParams } from "./types.js";
 import type { DisputeItem, EFWItem, ReviewItem, ChargeDetail, EnrichedDispute, SummaryData, ValueListEntry } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/stripe-output.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

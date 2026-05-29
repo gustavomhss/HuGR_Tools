@@ -12,9 +12,9 @@ import {
   enforceTokenBudget,
   getTokenBudget,
   getMaxResults,
-} from "../../formatter/output.js";
-import { formatCSV } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+} from "../../adapter/cloudflare-output.js";
+import { formatCSV } from "../../adapter/cloudflare-output.js";
+import { noDataError } from "../../adapter/cloudflare-errors.js";
 
 // ─── Raw API response shapes ─────────────────────────────────────
 

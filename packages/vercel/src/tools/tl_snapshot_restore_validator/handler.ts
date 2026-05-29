@@ -18,8 +18,8 @@ import {
   enforceTokenBudget,
   getTokenBudget,
   getMaxResults,
-} from "../../formatter/output.js";
-import { validateRequiredString, isVercelFeatureError, featureNotAvailableResult } from "../../formatter/errors.js";
+} from "../../adapter/vercel-output.js";
+import { validateRequiredString, isVercelFeatureError, featureNotAvailableResult } from "../../adapter/vercel-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

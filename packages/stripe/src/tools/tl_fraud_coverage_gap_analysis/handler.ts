@@ -17,8 +17,8 @@ import type {
   RuleRecommendation,
   GapSummary,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/stripe-output.js";
+import { noDataError } from "../../adapter/stripe-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

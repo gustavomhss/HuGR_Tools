@@ -22,7 +22,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import * as fc from "fast-check";
 import { StripeClient } from "../../adapter/client.js";
-import { ToolExecutionError } from "../../formatter/errors.js";
+import { ToolExecutionError } from "../../adapter/stripe-errors.js";
 import type { ToolContext } from "@hugr/kernel/tool";
 
 // ─── Handler imports (all 50 tools) ──────────────────────────────

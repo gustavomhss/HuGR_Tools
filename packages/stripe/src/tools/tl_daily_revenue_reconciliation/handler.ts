@@ -13,8 +13,8 @@ import type {
   NetRevenueEntry,
   GapRecord,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { validateRequiredString } from "../../formatter/errors.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/stripe-output.js";
+import { validateRequiredString } from "../../adapter/stripe-errors.js";
 
 // ─── Date / format helpers ────────────────────────────────────────
 

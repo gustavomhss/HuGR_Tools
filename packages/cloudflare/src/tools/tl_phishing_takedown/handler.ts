@@ -7,8 +7,8 @@ import type {
   ScanEvidence,
   RegistrarInfo,
 } from "./types.js";
-import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+import { enforceTokenBudget, getTokenBudget } from "../../adapter/cloudflare-output.js";
+import { noDataError } from "../../adapter/cloudflare-errors.js";
 
 // ─── Internal API response types ─────────────────────────────────
 

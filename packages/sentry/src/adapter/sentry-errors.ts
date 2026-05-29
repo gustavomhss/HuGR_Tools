@@ -1,20 +1,52 @@
-// Pedagogic error handler for Sentry
+// Sentry-specific error handling.
 // INVARIANT: never exposes stack trace, internal paths, or API tokens (INV-S005)
+//
+// Generic error primitives (ToolExecutionError, sanitizeForError) are consumed
+// from @hugr/kernel/formatter.  This file only keeps Sentry-specific logic.
 
+export { ToolExecutionError, sanitizeForError } from "@hugr/kernel/formatter";
+import { ToolExecutionError } from "@hugr/kernel/formatter";
 import type { ToolError } from "../types/index.js";
-import { sanitizeForOutput } from "./sanitize.js";
 
-export class ToolExecutionError extends Error {
-  constructor(
-    public readonly code: string,
-    message: string,
-    public readonly hint: string,
-    public readonly suggestions?: string[],
-  ) {
-    super(message);
-    this.name = "ToolExecutionError";
-  }
+// ─── Output sanitizer (Sentry-specific — broader than sanitizeForError) ───────
+
+const SQL_KEYWORDS = /\b(DROP|ALTER|DELETE|INSERT|UPDATE|TRUNCATE|EXEC|EXECUTE|UNION|SELECT)\s+(TABLE|DATABASE|INDEX|FROM|INTO|SET)\b/gi;
+
+export function sanitizeForOutput(input: unknown): string {
+  if (input === null || input === undefined) return "";
+  const str = String(input);
+  const firstCrlf = str.search(/[\r\n]/);
+  const noCrlf = firstCrlf >= 0 ? str.slice(0, firstCrlf) : str;
+  return noCrlf
+    .replace(/\x00/g, "")
+    .replace(/\.\.\//g, "")
+    .replace(SQL_KEYWORDS, "[FILTERED]")
+    .replace(/[^a-zA-Z0-9 \-_.:@,=\/#+]/g, "")
+    .replace(/  +/g, " ")
+    .trim()
+    .slice(0, 200);
 }
+
+export function sanitizePathSegments(path: string): string {
+  return path
+    .split("/")
+    .map((segment) => {
+      if (segment === "") return segment;
+      return segment
+        .replace(/\x00/g, "")
+        .replace(/[\r\n][\s\S]*/g, "")
+        .replace(/[<>]/g, "")
+        .replace(/\.\./g, "")
+        .replace(/[;'"]/g, "")
+        .replace(/[#?]/g, "")
+        // Strip zero-width, bidi, and invisible control characters
+        .replace(/[\u200B-\u200F\u2028-\u202F\u2060-\u206F\uFEFF\u0300-\u036F]/gu, "")
+        .slice(0, 128);
+    })
+    .join("/");
+}
+
+// ─── Provider-specific handleError ────────────────────────────────────────────
 
 export function handleError(error: unknown): ToolError {
   if (error instanceof ToolExecutionError) {
@@ -27,7 +59,6 @@ export function handleError(error: unknown): ToolError {
   }
 
   if (error instanceof Error) {
-    // Classify known Sentry error patterns
     if (error.message.includes("429") || error.message.includes("rate limit")) {
       return {
         error: "rate_limited",
@@ -54,7 +85,7 @@ export function handleError(error: unknown): ToolError {
 
     if (error.message.includes("timeout") || error.message.includes("Timeout")) {
       return {
-        error: "timeout",
+        error: "provider_error",
         message: "Request to Sentry API timed out.",
         hint: "Try a more specific query or reduce the scope of the request.",
       };
@@ -62,7 +93,7 @@ export function handleError(error: unknown): ToolError {
 
     if (error.message.includes("ECONNREFUSED") || error.message.includes("fetch failed")) {
       return {
-        error: "network_error",
+        error: "provider_error",
         message: "Could not reach Sentry API.",
         hint: "Check network connectivity. Sentry API may be experiencing issues — check https://status.sentry.io/",
       };
@@ -70,31 +101,29 @@ export function handleError(error: unknown): ToolError {
 
     if (error.message.includes("Circuit breaker open")) {
       return {
-        error: "circuit_open",
+        error: "provider_error",
         message: "Too many recent failures for this endpoint. Circuit breaker engaged.",
         hint: "Wait 60 seconds for the circuit breaker to reset, then retry.",
       };
     }
 
-    // Sentry API 5xx errors (after retries exhausted)
     if (/\b5\d{2}\b/.test(error.message)) {
       return {
-        error: "upstream_error",
+        error: "provider_error",
         message: "Sentry API returned a server error after retries.",
         hint: "This is a Sentry-side issue. Check https://status.sentry.io/ and retry later.",
       };
     }
   }
 
-  // Catch-all: never expose internals
   return {
-    error: "internal_error",
+    error: "internal",
     message: "An unexpected error occurred while processing your request.",
     hint: "Please retry. If the issue persists, check your parameters.",
   };
 }
 
-// Pre-built error factories
+// ─── Pre-built error factories ────────────────────────────────────────────────
 
 export function noDataError(
   resource: string,
@@ -111,7 +140,7 @@ export function organizationNotFoundError(
   slug: string,
 ): ToolExecutionError {
   return new ToolExecutionError(
-    "organization_not_found",
+    "no_data",
     `Organization '${sanitizeForOutput(slug)}' not found.`,
     "Check the organization slug. Use sentry_list_organizations to see available organizations.",
   );
@@ -121,7 +150,7 @@ export function projectNotFoundError(
   slug: string,
 ): ToolExecutionError {
   return new ToolExecutionError(
-    "project_not_found",
+    "no_data",
     `Project '${sanitizeForOutput(slug)}' not found.`,
     "Check the project slug. Use sentry_list_projects to see available projects.",
   );
@@ -132,17 +161,14 @@ export function validationError(
   message: string,
 ): ToolExecutionError {
   return new ToolExecutionError(
-    "validation_error",
+    "invalid_params",
     `Invalid parameter '${sanitizeForOutput(field)}': ${sanitizeForOutput(message)}`,
     "Check the parameter values and try again.",
   );
 }
 
-// ─── Input validation helpers ───────────────────────────────────
-
 /**
  * Validate that a required string parameter is present and is a non-empty string.
- * Throws ToolExecutionError if missing or wrong type.
  */
 export function validateRequiredString(
   params: Record<string, unknown> | null | undefined,
@@ -156,8 +182,7 @@ export function validateRequiredString(
 }
 
 /**
- * Validate that a required string array parameter is present and is a non-empty array of strings.
- * Throws ToolExecutionError if missing or wrong type.
+ * Validate that a required string array parameter is present and non-empty.
  */
 export function validateRequiredStringArray(
   params: Record<string, unknown> | null | undefined,

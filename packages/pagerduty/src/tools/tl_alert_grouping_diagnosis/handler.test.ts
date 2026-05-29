@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { alertGroupingDiagnosisHandler } from "./handler.js";
 import { PagerDutyClient } from "../../adapter/client.js";
 import type { ToolContext } from "@hugr/kernel/tool";
-import { ToolExecutionError } from "../../formatter/errors.js";
+import { ToolExecutionError } from "../../adapter/pagerduty-errors.js";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {

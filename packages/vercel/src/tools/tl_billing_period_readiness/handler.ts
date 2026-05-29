@@ -9,9 +9,9 @@ import type {
   EnrichedInstallation,
   InstallationsResponse,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
-import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { isVercelFeatureError, featureNotAvailableResult } from "../../formatter/errors.js";
+import { formatCSV } from "../../adapter/vercel-output.js";
+import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/vercel-output.js";
+import { isVercelFeatureError, featureNotAvailableResult } from "../../adapter/vercel-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

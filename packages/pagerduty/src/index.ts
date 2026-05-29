@@ -40,14 +40,14 @@ export { withRetry } from "./pagerduty/retry.js";
 export type { RetryOptions } from "./pagerduty/retry.js";
 export { CircuitBreaker } from "./pagerduty/circuitBreaker.js";
 
-// Formatter
+// Formatter (adapter — provider-specific output conventions)
 export {
   formatCSV,
   enforceTokenBudget,
   getTokenBudget,
   getMaxResults,
-} from "./formatter/output.js";
-export type { EnforceBudgetResult } from "./formatter/output.js";
+} from "./adapter/pagerduty-output.js";
+export type { EnforceBudgetResult } from "./adapter/pagerduty-output.js";
 export {
   ToolExecutionError,
   handleError,
@@ -55,13 +55,9 @@ export {
   serviceNotFoundError,
   incidentNotFoundError,
   validationError,
-} from "./formatter/errors.js";
-
-// Sanitize
-export {
   sanitizeForOutput,
   sanitizePathSegments,
-} from "./formatter/sanitize.js";
+} from "./adapter/pagerduty-errors.js";
 
 // Server
 export {

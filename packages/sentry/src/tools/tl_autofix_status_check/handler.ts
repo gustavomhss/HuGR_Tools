@@ -1,7 +1,7 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { SentryClient } from "../../adapter/client.js";
 import { AutofixStatusCheckInput } from "./schema.js";
-import { validateRequiredString } from "../../formatter/errors.js";
+import { validateRequiredString } from "../../adapter/sentry-errors.js";
 import type {
   AutofixStatusCheckParams,
   IssueResponse,
@@ -10,8 +10,8 @@ import type {
   AutofixFix,
   FinalOutput,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/sentry-output.js";
+import { noDataError } from "../../adapter/sentry-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

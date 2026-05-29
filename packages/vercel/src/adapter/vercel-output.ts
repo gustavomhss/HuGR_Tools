@@ -1,4 +1,4 @@
-// Output formatter — CSV (RFC 4180), YAML, token budget
+// Vercel output formatting adapter.
 
 import {
   CSV_DELIMITER,
@@ -39,11 +39,15 @@ function estimateTokens(text: string): number {
 }
 
 export function getTokenBudget(detail: DetailLevel): number {
-  return detail === "detailed" ? TOKEN_BUDGET_DETAILED : TOKEN_BUDGET_CONCISE;
+  if (detail === "detailed") return TOKEN_BUDGET_DETAILED;
+  if (detail === "concise") return TOKEN_BUDGET_CONCISE;
+  throw new Error(`Invalid detail level: ${JSON.stringify(detail)}`);
 }
 
 export function getMaxResults(detail: DetailLevel): number {
-  return detail === "detailed" ? MAX_RESULTS_DETAILED : MAX_RESULTS_DEFAULT;
+  if (detail === "detailed") return MAX_RESULTS_DETAILED;
+  if (detail === "concise") return MAX_RESULTS_DEFAULT;
+  throw new Error(`Invalid detail level: ${JSON.stringify(detail)}`);
 }
 
 export interface EnforceBudgetResult {
@@ -73,7 +77,6 @@ export function enforceTokenBudget(
     };
   }
 
-  // Truncate: keep lines within budget, reserving space for pagination hint
   const PAGINATION_HINT_RESERVE = 120;
   const maxChars = Math.max(0, effectiveBudget * CHARS_PER_TOKEN - PAGINATION_HINT_RESERVE);
   const lines = content.split("\n");
@@ -81,7 +84,7 @@ export function enforceTokenBudget(
   let keptLines = 0;
 
   for (const line of lines) {
-    const addition = keptLines > 0 ? line.length + 1 : line.length; // +1 for \n
+    const addition = keptLines > 0 ? line.length + 1 : line.length;
     if (result.length + addition > maxChars) break;
     result += (keptLines > 0 ? "\n" : "") + line;
     keptLines++;

@@ -23,7 +23,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import * as fc from "fast-check";
 import { SentryClient } from "../../adapter/client.js";
 import type { ToolContext } from "@hugr/kernel/tool";
-import { ToolExecutionError } from "../../formatter/errors.js";
+import { ToolExecutionError } from "../../adapter/sentry-errors.js";
 
 // ─── Handler imports (all 24 tools) ──────────────────────────────
 

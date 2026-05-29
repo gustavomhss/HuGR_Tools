@@ -7,13 +7,13 @@ import type {
   IssueResult,
   BaselineRow,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
+import { formatCSV } from "../../adapter/sentry-output.js";
 import {
   enforceTokenBudget,
   getTokenBudget,
   getMaxResults,
-} from "../../formatter/output.js";
-import { noDataError, validateRequiredString, validateRequiredStringArray } from "../../formatter/errors.js";
+} from "../../adapter/sentry-output.js";
+import { noDataError, validateRequiredString, validateRequiredStringArray } from "../../adapter/sentry-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

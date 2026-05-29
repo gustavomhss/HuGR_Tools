@@ -3,8 +3,8 @@ import type { ToolResult } from "../../types/index.js";
 import type { SupabaseProvider } from "../../adapter/client.js";
 import { SchemaDeployGateInput } from "./schema.js";
 import type { SchemaDeployGateParams, MigrationItem, PoolerConfig, BlockerItem, WarningItem } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/supabase-output.js";
+import { noDataError } from "../../adapter/supabase-errors.js";
 
 // ─── Internal types ───────────────────────────────────────────────
 

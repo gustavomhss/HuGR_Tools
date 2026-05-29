@@ -13,13 +13,13 @@ import type {
   StackFrame,
   Breadcrumb,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
+import { formatCSV } from "../../adapter/sentry-output.js";
 import {
   enforceTokenBudget,
   getTokenBudget,
   getMaxResults,
-} from "../../formatter/output.js";
-import { noDataError, validateRequiredString } from "../../formatter/errors.js";
+} from "../../adapter/sentry-output.js";
+import { noDataError, validateRequiredString } from "../../adapter/sentry-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

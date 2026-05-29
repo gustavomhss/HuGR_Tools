@@ -22,7 +22,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { SentryClient } from "../../adapter/client.js";
 import type { ToolContext } from "@hugr/kernel/tool";
-import { ToolExecutionError } from "../../formatter/errors.js";
+import { ToolExecutionError } from "../../adapter/sentry-errors.js";
 
 // Handler imports
 import { issueTriageAndForensicsHandler } from "../tl_issue_triage_and_forensics/handler.js";

@@ -1,11 +1,49 @@
-// Supabase formatter/errors — re-exports kernel ToolExecutionError so instanceof checks
-// in tests and handlers resolve to the same class as the adapter's kernel imports.
+// Supabase-specific error handling.
 // INVARIANT: never exposes stack trace, internal paths, or API tokens (INV-S005)
+//
+// Generic error primitives (ToolExecutionError, sanitizeForError) are consumed
+// from @hugr/kernel/formatter.  This file only keeps Supabase-specific logic.
 
-export { ToolExecutionError } from "@hugr/kernel/formatter";
+export { ToolExecutionError, sanitizeForError } from "@hugr/kernel/formatter";
 import { ToolExecutionError } from "@hugr/kernel/formatter";
 import type { ToolError } from "../types/index.js";
-import { sanitizeForOutput } from "./sanitize.js";
+
+// ─── Output sanitizer (Supabase-specific) ─────────────────────────────────────
+
+const SQL_KEYWORDS = /\b(DROP|ALTER|DELETE|INSERT|UPDATE|TRUNCATE|EXEC|EXECUTE|UNION|SELECT)\s+(TABLE|DATABASE|INDEX|FROM|INTO|SET)\b/gi;
+
+export function sanitizeForOutput(input: unknown): string {
+  if (input === null || input === undefined) return "";
+  const str = String(input);
+  const firstCrlf = str.search(/[\r\n]/);
+  const noCrlf = firstCrlf >= 0 ? str.slice(0, firstCrlf) : str;
+  return noCrlf
+    .replace(/\x00/g, "")
+    .replace(/\.\.\//g, "")
+    .replace(SQL_KEYWORDS, "[FILTERED]")
+    .replace(/[^a-zA-Z0-9 \-_.:@,=\/#+]/g, "")
+    .replace(/  +/g, " ")
+    .trim()
+    .slice(0, 200);
+}
+
+export function sanitizePathSegments(path: string): string {
+  return path
+    .split("/")
+    .map((segment) => {
+      if (segment === "") return segment;
+      return segment
+        .replace(/\x00/g, "")
+        .replace(/[\r\n][\s\S]*/g, "")
+        .replace(/[<>]/g, "")
+        .replace(/\.\./g, "")
+        .replace(/[;'"]/g, "")
+        .slice(0, 128);
+    })
+    .join("/");
+}
+
+// ─── Provider-specific handleError ────────────────────────────────────────────
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyCode = any;
@@ -21,7 +59,6 @@ export function handleError(error: unknown): ToolError {
   }
 
   if (error instanceof Error) {
-    // Classify known Supabase error patterns
     if (error.message.includes("429") || error.message.includes("rate limit")) {
       return {
         error: "rate_limited",
@@ -70,7 +107,6 @@ export function handleError(error: unknown): ToolError {
       };
     }
 
-    // Supabase API 5xx errors (after retries exhausted)
     if (/\b5\d{2}\b/.test(error.message)) {
       return {
         error: "provider_error",
@@ -80,7 +116,6 @@ export function handleError(error: unknown): ToolError {
     }
   }
 
-  // Catch-all: never expose internals
   return {
     error: "internal",
     message: "An unexpected error occurred while processing your request.",
@@ -88,7 +123,7 @@ export function handleError(error: unknown): ToolError {
   };
 }
 
-// Pre-built error factories
+// ─── Pre-built error factories ────────────────────────────────────────────────
 
 export function noDataError(
   resource: string,

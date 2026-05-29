@@ -1,61 +1,15 @@
-// Pedagogic error handler for Cloudflare
+// Cloudflare-specific error handling.
 // INVARIANT: never exposes stack trace, internal paths, or API tokens (INV-S005)
+//
+// Generic error primitives (ToolExecutionError, sanitizeForError) are consumed
+// from @hugr/kernel/formatter.  This file only keeps Cloudflare-specific logic:
+// provider-level handleError with CF error codes and pre-built error factories.
 
+export { ToolExecutionError, sanitizeForError } from "@hugr/kernel/formatter";
+import { ToolExecutionError, sanitizeForError } from "@hugr/kernel/formatter";
 import type { ToolError } from "../types/index.js";
 
-// ─── Input sanitizer ──────────────────────────────────────────────
-// Strips dangerous content from user-supplied values before embedding
-// in error messages. Prevents XSS, CRLF, SQLi, and path traversal
-// from leaking through error responses.
-
-export function sanitizeForError(input: string): string {
-  if (typeof input !== "string") return String(input ?? "");
-  let s = input;
-  // Strip HTML tags and their content for script tags (XSS)
-  s = s.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "");
-  s = s.replace(/<[^>]*>/g, "");
-  // Strip URL-encoded XSS variants
-  s = s.replace(/%3Cscript%3E/gi, "");
-  s = s.replace(/%3C\/script%3E/gi, "");
-  s = s.replace(/%3C[^%]*%3E/gi, "");
-  // Strip CRLF sequences and everything after them (header injection)
-  s = s.replace(/\r\n[\s\S]*/g, "");
-  s = s.replace(/[\r\n][\s\S]*/g, "");
-  // Strip URL-encoded CRLF and everything after
-  s = s.replace(/%0[dD]%0[aA][\s\S]*/g, "");
-  // Strip HTTP header injection patterns (including URL-encoded forms)
-  s = s.replace(/Injected-Header[^,)}\]"]*/gi, "[FILTERED]");
-  s = s.replace(/X-Injected[^,)}\]"]*/gi, "[FILTERED]");
-  // Strip SQL injection keywords
-  s = s.replace(/DROP\s+TABLE/gi, "[FILTERED]");
-  s = s.replace(/;\s*--/g, "");
-  // Strip path traversal (raw and URL-encoded)
-  s = s.replace(/\.\.\//g, "");
-  s = s.replace(/%2[eE]%2[eE]%2[fF]/g, "");
-  s = s.replace(/\/etc\/passwd/gi, "[FILTERED]");
-  s = s.replace(/%2[fF]etc%2[fF]passwd/gi, "[FILTERED]");
-  // Strip event handler attributes (XSS via attributes)
-  s = s.replace(/on(click|error|load|mouseover)\s*=/gi, "");
-  // Strip alert() calls
-  s = s.replace(/alert\s*\(/gi, "");
-  // Collapse whitespace
-  s = s.replace(/\s+/g, " ").trim();
-  // Truncate to prevent excessively long error messages
-  if (s.length > 120) s = s.slice(0, 120) + "...";
-  return s;
-}
-
-export class ToolExecutionError extends Error {
-  constructor(
-    public readonly code: string,
-    message: string,
-    public readonly hint: string,
-    public readonly suggestions?: string[],
-  ) {
-    super(message);
-    this.name = "ToolExecutionError";
-  }
-}
+// ─── Provider-specific handleError ────────────────────────────────────────────
 
 export function handleError(error: unknown): ToolError {
   if (error instanceof ToolExecutionError) {
@@ -135,7 +89,7 @@ export function handleError(error: unknown): ToolError {
   };
 }
 
-// Pre-built error factories
+// ─── Pre-built error factories ────────────────────────────────────────────────
 
 export function noDataError(
   resource: string,

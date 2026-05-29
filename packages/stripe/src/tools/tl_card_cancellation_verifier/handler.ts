@@ -10,8 +10,8 @@ import type {
   IssuingAuthListResponse,
   SummaryMetrics,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
-import { noDataError, validateRequiredString, isFeatureNotActivatedError, featureNotActivatedResult } from "../../formatter/errors.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../adapter/stripe-output.js";
+import { noDataError, validateRequiredString, isFeatureNotActivatedError, featureNotActivatedResult } from "../../adapter/stripe-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

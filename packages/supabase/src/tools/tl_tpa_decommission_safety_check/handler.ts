@@ -20,8 +20,8 @@ import {
   enforceTokenBudget,
   getTokenBudget,
   getMaxResults,
-} from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+} from "../../adapter/supabase-output.js";
+import { noDataError } from "../../adapter/supabase-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

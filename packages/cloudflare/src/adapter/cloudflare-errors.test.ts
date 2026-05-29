@@ -6,7 +6,7 @@ import {
   zoneNotFoundError,
   accountNotFoundError,
   validationError,
-} from "./errors.js";
+} from "./cloudflare-errors.js";
 
 describe("ToolExecutionError", () => {
   it("extends Error with code and hint", () => {

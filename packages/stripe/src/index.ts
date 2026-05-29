@@ -31,27 +31,23 @@ export type {
 export { StripeClient } from "./adapter/client.js";
 export type { StripeClientConfig } from "./adapter/client.js";
 
-// Formatter
+// Formatter (adapter — provider-specific output conventions)
 export {
   formatCSV,
   enforceTokenBudget,
   getTokenBudget,
   getMaxResults,
-} from "./formatter/output.js";
-export type { EnforceBudgetResult } from "./formatter/output.js";
+} from "./adapter/stripe-output.js";
+export type { EnforceBudgetResult } from "./adapter/stripe-output.js";
 export {
   ToolExecutionError,
   handleError,
   noDataError,
   resourceNotFoundError,
   validationError,
-} from "./formatter/errors.js";
-
-// Sanitize
-export {
   sanitizeForOutput,
   sanitizePathSegments,
-} from "./formatter/sanitize.js";
+} from "./adapter/stripe-errors.js";
 
 // Server
 export { handleRequest, listTools } from "./server.js";

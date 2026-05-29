@@ -19,7 +19,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { ToolContext } from "@hugr/kernel/tool";
 import type { ToolResult } from "../../types/index.js";
-import { ToolExecutionError } from "../../formatter/errors.js";
+import { ToolExecutionError } from "../../adapter/vercel-errors.js";
 
 import { connectNetworkAuditHandler } from "../tl_connect_network_audit/handler.js";
 import { connectNetworkProvisioningCheckHandler } from "../tl_connect_network_provisioning_check/handler.js";

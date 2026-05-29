@@ -13,13 +13,13 @@ import type {
   ProjectsListResponse,
   EnvVarDetail,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
+import { formatCSV } from "../../adapter/vercel-output.js";
 import {
   enforceTokenBudget,
   getTokenBudget,
   getMaxResults,
-} from "../../formatter/output.js";
-import { noDataError, validateRequiredString } from "../../formatter/errors.js";
+} from "../../adapter/vercel-output.js";
+import { noDataError, validateRequiredString } from "../../adapter/vercel-errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 

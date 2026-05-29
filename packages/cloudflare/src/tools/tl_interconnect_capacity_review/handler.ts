@@ -9,9 +9,9 @@ import type {
   CniSettings,
   EnrichedCniItem,
 } from "./types.js";
-import { formatCSV } from "../../formatter/output.js";
-import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
+import { formatCSV } from "../../adapter/cloudflare-output.js";
+import { enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/cloudflare-output.js";
+import { noDataError } from "../../adapter/cloudflare-errors.js";
 import type { CloudflareClient, CloudflareResponse } from "../../adapter/client";
 
 void InterconnectCapacityReviewInput;

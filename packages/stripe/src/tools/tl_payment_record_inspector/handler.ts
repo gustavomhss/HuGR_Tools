@@ -8,7 +8,7 @@ import type {
   AttemptListResponse,
   PaymentRecordDetail,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/stripe-output.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

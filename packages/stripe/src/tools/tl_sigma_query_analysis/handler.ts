@@ -12,14 +12,14 @@ import type {
   FieldCoverageItem,
   RunStatus,
 } from "./types.js";
-import { isFeatureNotActivatedError, featureNotActivatedResult } from "../../formatter/errors.js";
+import { isFeatureNotActivatedError, featureNotActivatedResult } from "../../adapter/stripe-errors.js";
 import {
   formatCSV,
   enforceTokenBudget,
   getTokenBudget,
   getMaxResults,
-} from "../../formatter/output.js";
-import { noDataError, validateRequiredString} from "../../formatter/errors.js";
+} from "../../adapter/stripe-output.js";
+import { noDataError, validateRequiredString} from "../../adapter/stripe-errors.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 

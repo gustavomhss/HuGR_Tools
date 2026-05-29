@@ -9,7 +9,7 @@ import type {
   ReasonBreakdownRow,
   MrrSummary,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/stripe-output.js";
 
 // ─── Response envelopes ───────────────────────────────────────────
 
