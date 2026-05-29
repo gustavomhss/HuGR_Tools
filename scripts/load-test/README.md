@@ -1,5 +1,110 @@
 # Load Test Framework
 
+Two harnesses are provided:
+
+1. **Node-native harness** (`worker-host.ts` + `runner.ts`) — zero extra install, self-contained. Boots a real kernel server with a mocked Cloudflare provider and hammers it with concurrent fetch loops. One command: `pnpm loadtest`.
+2. **k6 harness** (`k6-scenarios/`) — requires k6 install, richer metrics export. Targets a running `wrangler dev` or deployed Worker.
+
+---
+
+## Node-native harness (recommended for local runs)
+
+Local-only — runs a kernel server on `127.0.0.1:8787` backed by a mocked Cloudflare provider and hammers it with N concurrent users. No extra install beyond the repo's existing deps (`tsx`).
+
+### Run all scenarios (one command)
+
+```sh
+pnpm loadtest
+```
+
+### Run a single named scenario
+
+```sh
+pnpm loadtest -- --scenario "tools/call burst 1000 users"
+```
+
+### Point at an already-running server (skip worker-host)
+
+```sh
+pnpm loadtest -- --host http://127.0.0.1:8787
+```
+
+### What it measures
+
+For each scenario in `fixtures/scenarios.json`:
+
+| Metric | Description |
+|---|---|
+| **rps** | Requests per second (wall-clock) |
+| **p50 / p95 / p99** | Latency percentiles in ms |
+| **error rate** | Fraction of non-2xx / non-rate-limited responses |
+| **rate-limited count** | Requests that hit the kernel rate-limit (expected on the stress scenario) |
+| **RSS start/mid/end** | Process RSS in MB — reveals memory growth in rate-limit Map, CB state, manifest cache |
+
+### Scenarios (`fixtures/scenarios.json`)
+
+| Name | Connections | Duration | Purpose |
+|---|---|---|---|
+| `tools/list cold start` | 1 | 5 s | Manifest cache + Zod schema cold path |
+| `tools/call sustained 100 users` | 100 | 30 s | Full dispatch chain under sustained load |
+| `tools/call burst 1000 users` | 1000 | 10 s | Peak throughput + rate-limit Map growth |
+| `rate-limit stress (single user spam)` | 200 | 30 s | Rate-limit enforcement — single userId key |
+| `tools/list vs tools/call mixed` | 50 | 20 s | Mixed workload, hot manifest cache |
+
+### Pass/fail thresholds
+
+| Level | Condition |
+|---|---|
+| `PASS` | error rate < 1 % |
+| `WARN` | error rate 1–5 % |
+| `FAIL` | error rate > 5 % |
+
+The rate-limit stress scenario is excluded from the exit-1 check (rate-limited responses are expected and counted separately).
+
+### Adding a scenario
+
+Edit `fixtures/scenarios.json` — add an object following the schema of the existing entries:
+
+```json
+{
+  "name": "my new scenario",
+  "description": "What this tests",
+  "method": "tools/call",
+  "tool": "cf_zone_readiness_check",
+  "params": { "domain_name": "example.com" },
+  "connections": 50,
+  "duration": 15,
+  "token": "pro",
+  "expectStatus": 200
+}
+```
+
+Valid `method` values: `"tools/list"`, `"tools/call"`, `"mixed"` (alternates list/call per request).  
+Valid `token` values: `"pro"`, `"free"`, `"single-user"` (fixed userId — stresses rate-limit Map).
+
+### Architecture
+
+```
+pnpm loadtest
+  └─ runner.ts
+       ├─ spawns worker-host.ts (tsx/esm, port 8787)
+       │     ├─ imports @hugr/kernel/mcp createServer
+       │     ├─ imports @hugr/cloudflare tools (84 tools)
+       │     ├─ installs MockCloudflareClient (returns fixture data, no HTTP)
+       │     └─ wraps in node:http server (IncomingMessage ↔ Request adapter)
+       ├─ waits for "kernel server listening" stdout line
+       ├─ runs health check (tools/list)
+       ├─ for each scenario:
+       │     ├─ launches N concurrent fetch workers
+       │     ├─ each worker loops until deadline
+       │     └─ collects latencies, RSS samples
+       └─ prints per-scenario table + summary
+```
+
+---
+
+## k6 harness (CI / deeper metrics)
+
 k6-based load test for HuGR toolkit bundles. Targets 100 RPS sustained for 5 minutes with p99 < 2 s and error rate < 1 %.
 
 ## Prerequisites

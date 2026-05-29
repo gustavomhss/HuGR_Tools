@@ -1,0 +1,66 @@
+[
+  {
+    "name": "tools/list cold start",
+    "description": "Single concurrent user — measures cold-start cost of listing all 84 tools. Exercises manifest cache and Zod schema serialisation path.",
+    "method": "tools/list",
+    "params": {},
+    "connections": 1,
+    "duration": 5,
+    "token": "pro",
+    "expectStatus": 200
+  },
+  {
+    "name": "tools/call sustained 100 users",
+    "description": "100 concurrent users hitting cf_zone_readiness_check. Exercises the full kernel dispatch path: identity → rate-limit → Zod parse → mock provider → format → audit.",
+    "method": "tools/call",
+    "tool": "cf_zone_readiness_check",
+    "params": {
+      "domain_name": "loadtest.example.com",
+      "account_id": "acct-001"
+    },
+    "connections": 100,
+    "duration": 30,
+    "token": "pro",
+    "expectStatus": 200
+  },
+  {
+    "name": "tools/call burst 1000 users",
+    "description": "1000 concurrent users for 10 s — measures peak throughput before kernel degrades. Exercises rate-limit Map growth and circuit-breaker state under pressure.",
+    "method": "tools/call",
+    "tool": "cf_zone_readiness_check",
+    "params": {
+      "domain_name": "loadtest.example.com",
+      "account_id": "acct-001"
+    },
+    "connections": 1000,
+    "duration": 10,
+    "token": "pro",
+    "expectStatus": 200
+  },
+  {
+    "name": "rate-limit stress (single user spam)",
+    "description": "200 concurrent connections all using the same single user token. Demonstrates that the rate-limit Map correctly tracks one key and triggers 429-equivalent errors beyond the threshold.",
+    "method": "tools/call",
+    "tool": "cf_alert_policy_audit",
+    "params": {},
+    "connections": 200,
+    "duration": 30,
+    "token": "single-user",
+    "expectStatus": 200,
+    "notes": "Some responses will be rate-limited (error code rate_limited). runner.ts tracks both 2xx and rate-limit error counts separately."
+  },
+  {
+    "name": "tools/list vs tools/call mixed",
+    "description": "50 users alternating between tools/list and tools/call. Exercises both the manifest-cache hot path (list) and the full dispatch chain (call) concurrently.",
+    "method": "mixed",
+    "tool": "cf_dns_incident_triage",
+    "params": {
+      "domain": "loadtest.example.com",
+      "account_id": "acct-001"
+    },
+    "connections": 50,
+    "duration": 20,
+    "token": "pro",
+    "expectStatus": 200
+  }
+]
