@@ -25,7 +25,7 @@ export const securityGroupAuditHandler = async (
   }
 
   const groups: SecurityGroup[] = [];
-  let nextToken: string | undefined;
+  let nextToken: string | undefined = params.cursor;
   const MAX_PAGES = 10;
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
@@ -175,8 +175,9 @@ export const securityGroupAuditHandler = async (
     ...(high > 0 ? [`HIGH: ${high} security group(s) with dangerous ports (SSH/RDP/DB) open to the internet`] : []),
   ];
   const hints = truncated
-    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 1000} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    ? [...baseHints, `Output truncated — ${groups.length} groups processed. Pass cursor="${nextToken}" to continue from this point.`]
     : baseHints;
 
-  return { content: trimmed, hints };
+  const finalPagination = truncated ? { ...pagination, hasMore: true, nextCursor: nextToken } : pagination;
+  return { content: trimmed, hints, pagination: finalPagination };
 };

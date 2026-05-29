@@ -10,14 +10,14 @@ import {
 } from "@aws-sdk/client-ecs";
 
 export const ecsClusterOverviewHandler = async (
-  rawParams: Record<string, unknown>,
+  rawParams: EcsClusterOverviewParams,
   ctx: ToolContext<AwsContainersProvider>,
 ): Promise<ToolResult> => {
-  const params = rawParams as unknown as EcsClusterOverviewParams;
+  const params = rawParams;
 
   // Paginate ListClusters to collect all cluster ARNs
   const clusterArns: string[] = [];
-  let nextToken: string | undefined;
+  let nextToken: string | undefined = params.cursor;
   const MAX_PAGES = 10;
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
@@ -94,9 +94,9 @@ export const ecsClusterOverviewHandler = async (
     "Use tl_ecs_task_failure_triage to investigate failed tasks",
   ];
   const hints = truncated
-    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    ? [...baseHints, `Output truncated — ${clusterArns.length} clusters processed. Pass cursor="${nextToken}" to continue from this point.`]
     : baseHints;
 
-  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  const finalPagination = truncated ? { ...pagination, hasMore: true, nextCursor: nextToken } : pagination;
   return { content: trimmed, hints, pagination: finalPagination };
 };

@@ -17,7 +17,7 @@ export const tableListOverviewHandler = async (
 
   // Paginate ListTables with hard cap of 10 pages
   const allTableNames: string[] = [];
-  let lastEvaluatedTableName: string | undefined;
+  let lastEvaluatedTableName: string | undefined = params.cursor;
   const MAX_PAGES = 10;
   for (let page = 0; page < MAX_PAGES; page++) {
     const listResp = await ctx.provider.dynamodb.send(
@@ -72,9 +72,9 @@ export const tableListOverviewHandler = async (
   const hints: string[] = [
     "Use tl_table_health_snapshot for detailed info on a specific table",
     "Use tl_table_cost_optimizer for cost optimization recommendations",
-    ...(truncatedByPageCap ? ["Result truncated: more than 1000 tables exist — contact AWS support for pagination filtering options"] : []),
+    ...(truncatedByPageCap ? [`Result truncated — ${tableNames.length} tables processed. Pass cursor="${lastEvaluatedTableName}" to continue from this point.`] : []),
   ];
 
-  const finalPagination = truncatedByPageCap ? { ...pagination, hasMore: true } : pagination;
+  const finalPagination = truncatedByPageCap ? { ...pagination, hasMore: true, nextCursor: lastEvaluatedTableName } : pagination;
   return { content: trimmed, hints, pagination: finalPagination };
 };

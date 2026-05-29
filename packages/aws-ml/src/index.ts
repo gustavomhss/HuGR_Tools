@@ -27,12 +27,12 @@ export type {
   DetailLevel,
 } from "./types/index.js";
 
-// AWS client
+// AWS adapter
 export {
   createAwsClient,
   SageMakerClient,
-} from "./aws/client.js";
-export type { AwsClientConfig, SageMakerClientConfig } from "./aws/client.js";
+} from "./adapter/client.js";
+export type { AwsClientConfig, SageMakerProvider } from "./adapter/client.js";
 
 // Formatter
 export {
@@ -59,11 +59,7 @@ export {
 
 // Server
 export {
-  registerTool,
+  server,
   handleRequest,
-} from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
+  listTools,
 } from "./server.js";

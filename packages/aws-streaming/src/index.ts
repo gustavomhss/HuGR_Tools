@@ -27,21 +27,17 @@ export type {
   DetailLevel,
 } from "./types/index.js";
 
-// AWS clients
+// AWS adapter
 export {
-  createKinesisClient,
   createKafkaClient,
+  createKinesisClient,
   createMqClient,
-  KinesisClient,
+  createAwsStreamingProvider,
   KafkaClient,
+  KinesisClient,
   MqClient,
-} from "./aws/client.js";
-export type {
-  AwsClientConfig,
-  KinesisClientConfig,
-  KafkaClientConfig,
-  MqClientConfig,
-} from "./aws/client.js";
+} from "./adapter/client.js";
+export type { AwsClientConfig, AwsStreamingProvider } from "./adapter/client.js";
 
 // Formatter
 export {
@@ -68,11 +64,7 @@ export {
 
 // Server
 export {
-  registerTool,
+  server,
   handleRequest,
-} from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
+  listTools,
 } from "./server.js";

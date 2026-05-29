@@ -1,10 +1,11 @@
 import type { ToolContext } from "@hugr/kernel/tool";
 import type { AwsDevopsProvider } from "../../adapter/client.js";
+import type { BuildEnvironmentAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListProjectsCommand, BatchGetProjectsCommand } from "@aws-sdk/client-codebuild";
 
-export const buildEnvironmentAuditHandler = async (_rawParams: Record<string, unknown>, ctx: ToolContext<AwsDevopsProvider>) => {
+export const buildEnvironmentAuditHandler = async (_rawParams: BuildEnvironmentAuditParams, ctx: ToolContext<AwsDevopsProvider>) => {
   const listResp = await ctx.provider.codebuild.send(new ListProjectsCommand({}));
   const names = listResp.projects ?? [];
 

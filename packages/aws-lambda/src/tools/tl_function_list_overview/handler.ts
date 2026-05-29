@@ -17,7 +17,7 @@ export const functionListOverviewHandler = async (
 
   // Paginate ListFunctions with hard cap of 10 pages
   const allFunctions: FunctionConfiguration[] = [];
-  let nextMarker: string | undefined;
+  let nextMarker: string | undefined = params.cursor;
   const MAX_PAGES = 10;
   for (let page = 0; page < MAX_PAGES; page++) {
     const response = await ctx.provider.lambda.send(
@@ -94,9 +94,9 @@ export const functionListOverviewHandler = async (
     "Use tl_function_health_snapshot for deep inspection of a specific function",
     "Use tl_lambda_cold_start_diagnosis to identify cold start risks",
     "Use tl_lambda_security_posture for a security audit across all functions",
-    ...(truncatedByPageCap ? ["Result truncated: more than 500 functions exist — use runtime_filter to narrow results"] : []),
+    ...(truncatedByPageCap ? [`Result truncated — ${allFunctions.length} functions processed. Pass cursor="${nextMarker}" to continue from this point.`] : []),
   ];
 
-  const finalPagination = truncatedByPageCap ? { ...pagination, hasMore: true } : pagination;
+  const finalPagination = truncatedByPageCap ? { ...pagination, hasMore: true, nextCursor: nextMarker } : pagination;
   return { content: trimmed, hints, pagination: finalPagination };
 };

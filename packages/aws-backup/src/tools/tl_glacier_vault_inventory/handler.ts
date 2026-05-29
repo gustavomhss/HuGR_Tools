@@ -9,8 +9,8 @@ import {
   DescribeVaultCommand,
 } from "@aws-sdk/client-glacier";
 
-export const glacierVaultInventoryHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as GlacierVaultInventoryParams;
+export const glacierVaultInventoryHandler = async (rawParams: GlacierVaultInventoryParams, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
+  const params = rawParams;
   const accountId = params.account_id ?? "-";
 
   // Single vault deep-dive

@@ -27,21 +27,14 @@ export type {
   DetailLevel,
 } from "./types/index.js";
 
-// AWS clients
+// AWS adapter
 export {
-  createEc2Client,
-  createDirectConnectClient,
-  createGlobalAcceleratorClient,
+  createAwsNetworkExtProvider,
   EC2Client,
   DirectConnectClient,
   GlobalAcceleratorClient,
-} from "./aws/client.js";
-export type {
-  AwsClientConfig,
-  EC2ClientConfig,
-  DirectConnectClientConfig,
-  GlobalAcceleratorClientConfig,
-} from "./aws/client.js";
+} from "./adapter/client.js";
+export type { AwsClientConfig, AwsNetworkExtProvider } from "./adapter/client.js";
 
 // Formatter
 export {
@@ -68,11 +61,7 @@ export {
 
 // Server
 export {
-  registerTool,
+  server,
   handleRequest,
-} from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
+  listTools,
 } from "./server.js";

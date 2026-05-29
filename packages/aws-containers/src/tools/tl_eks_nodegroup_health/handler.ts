@@ -10,12 +10,11 @@ import {
 } from "@aws-sdk/client-eks";
 
 export const eksNodegroupHealthHandler = async (
-  rawParams: Record<string, unknown>,
+  rawParams: EksNodegroupHealthParams,
   ctx: ToolContext<AwsContainersProvider>,
 ): Promise<ToolResult> => {
-  const p = rawParams as Record<string, unknown> | null | undefined;
-  validateRequiredString(p, "cluster");
-  const params = rawParams as unknown as EksNodegroupHealthParams;
+  validateRequiredString(rawParams as Record<string, unknown>, "cluster");
+  const params = rawParams;
   const cluster = params.cluster;
 
   // Get nodegroup names

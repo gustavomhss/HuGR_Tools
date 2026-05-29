@@ -15,7 +15,7 @@ export const glueJobInventoryHandler = async (rawParams: GlueJobInventoryParams,
 
   // Paginate GetJobs
   const allJobs: Job[] = [];
-  let nextToken: string | undefined;
+  let nextToken: string | undefined = params.cursor;
   const MAX_PAGES = 10;
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
@@ -115,9 +115,9 @@ export const glueJobInventoryHandler = async (rawParams: GlueJobInventoryParams,
     ...(failedRuns.length > 0 ? [`${failedRuns.length} job(s) failed — use tl_glue_etl_failure_triage for root cause`] : []),
   ];
   const hints = truncated
-    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    ? [...baseHints, `Output truncated — ${allJobs.length} jobs processed. Pass cursor="${nextToken}" to continue from this point.`]
     : baseHints;
 
-  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  const finalPagination = truncated ? { ...pagination, hasMore: true, nextCursor: nextToken } : pagination;
   return { content: trimmed, hints, pagination: finalPagination };
 };

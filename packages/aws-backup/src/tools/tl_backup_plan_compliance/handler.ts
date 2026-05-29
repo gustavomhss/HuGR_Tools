@@ -9,8 +9,8 @@ import {
   GetBackupPlanCommand,
 } from "@aws-sdk/client-backup";
 
-export const backupPlanComplianceHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as BackupPlanComplianceParams;
+export const backupPlanComplianceHandler = async (rawParams: BackupPlanComplianceParams, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
+  const params = rawParams;
 
   // Single plan deep-dive
   if (params.plan_id) {

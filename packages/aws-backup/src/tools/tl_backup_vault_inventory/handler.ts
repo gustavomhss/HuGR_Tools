@@ -10,8 +10,8 @@ import {
   type BackupVaultListMember,
 } from "@aws-sdk/client-backup";
 
-export const backupVaultInventoryHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as BackupVaultInventoryParams;
+export const backupVaultInventoryHandler = async (rawParams: BackupVaultInventoryParams, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
+  const params = rawParams;
 
   // Single vault deep-dive
   if (params.vault_name) {
@@ -79,7 +79,7 @@ export const backupVaultInventoryHandler = async (rawParams: Record<string, unkn
 
   // List all vaults with pagination
   const vaults: BackupVaultListMember[] = [];
-  let nextToken: string | undefined;
+  let nextToken: string | undefined = params.cursor;
   const MAX_PAGES = 10;
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
@@ -138,9 +138,9 @@ export const backupVaultInventoryHandler = async (rawParams: Record<string, unkn
     "Use tl_recovery_point_audit to check recovery point expiry",
   ];
   const hints = truncated
-    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    ? [...baseHints, `Output truncated — ${vaults.length} vaults processed. Pass cursor="${nextToken}" to continue from this point.`]
     : baseHints;
 
-  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  const finalPagination = truncated ? { ...pagination, hasMore: true, nextCursor: nextToken } : pagination;
   return { content: trimmed, hints, pagination: finalPagination };
 };

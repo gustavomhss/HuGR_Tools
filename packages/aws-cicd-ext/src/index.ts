@@ -27,24 +27,19 @@ export type {
   DetailLevel,
 } from "./types/index.js";
 
-// AWS clients
+// AWS adapter
 export {
-  createCodeDeployClient,
-  createCodeCommitClient,
   createCodeArtifactClient,
+  createCodeCommitClient,
+  createCodeDeployClient,
   createProtonClient,
-  CodeDeployClient,
-  CodeCommitClient,
+  createAwsCicdExtProvider,
   CodeartifactClient,
+  CodeCommitClient,
+  CodeDeployClient,
   ProtonClient,
-} from "./aws/client.js";
-export type {
-  AwsClientConfig,
-  CodeDeployClientConfig,
-  CodeCommitClientConfig,
-  CodeartifactClientConfig,
-  ProtonClientConfig,
-} from "./aws/client.js";
+} from "./adapter/client.js";
+export type { AwsClientConfig, AwsCicdExtProvider } from "./adapter/client.js";
 
 // Formatter
 export {
@@ -71,11 +66,7 @@ export {
 
 // Server
 export {
-  registerTool,
+  server,
   handleRequest,
-} from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
+  listTools,
 } from "./server.js";

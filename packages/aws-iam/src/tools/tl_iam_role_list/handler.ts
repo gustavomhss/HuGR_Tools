@@ -14,7 +14,7 @@ export const iamRoleListHandler = async (
 
   // Paginate ListRoles with hard cap of 10 pages
   const allRoles: Role[] = [];
-  let marker: string | undefined;
+  let marker: string | undefined = params.cursor;
   const MAX_PAGES = 10;
   for (let page = 0; page < MAX_PAGES; page++) {
     const command: ConstructorParameters<typeof ListRolesCommand>[0] = { MaxItems: 100, Marker: marker };
@@ -89,9 +89,9 @@ export const iamRoleListHandler = async (
     "Use tl_iam_role_detail for in-depth info on a specific role",
     "Use tl_role_permission_blast_radius to analyze a role's effective permissions",
     "Use tl_service_role_inventory for a full service role breakdown",
-    ...(truncatedByPageCap ? ["Result truncated: more than 1000 roles exist — use path_prefix to narrow results"] : []),
+    ...(truncatedByPageCap ? [`Result truncated — ${roles.length} roles processed. Pass cursor="${marker}" to continue from this point.`] : []),
   ];
 
-  const finalPagination = truncatedByPageCap ? { ...pagination, hasMore: true } : pagination;
+  const finalPagination = truncatedByPageCap ? { ...pagination, hasMore: true, nextCursor: marker } : pagination;
   return { content: trimmed, hints, pagination: finalPagination };
 };

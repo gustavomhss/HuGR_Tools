@@ -14,7 +14,7 @@ export const dbInstanceListHandler = async (
 
   // Paginate DescribeDBInstances with hard cap of 10 pages
   const allInstances: DBInstance[] = [];
-  let marker: string | undefined;
+  let marker: string | undefined = params.cursor;
   const MAX_PAGES = 10;
   for (let page = 0; page < MAX_PAGES; page++) {
     const response = await ctx.provider.rds.send(
@@ -95,9 +95,9 @@ export const dbInstanceListHandler = async (
     "Use tl_db_instance_health for deep inspection of a specific instance",
     "Use tl_db_security_audit for a security audit across all instances",
     "Use tl_db_cost_optimizer for right-sizing and reserved instance recommendations",
-    ...(truncatedByPageCap ? ["Result truncated: more than 1000 instances exist — use engine_filter to narrow results"] : []),
+    ...(truncatedByPageCap ? [`Result truncated — ${allInstances.length} instances processed. Pass cursor="${marker}" to continue from this point.`] : []),
   ];
 
-  const finalPagination = truncatedByPageCap ? { ...pagination, hasMore: true } : pagination;
+  const finalPagination = truncatedByPageCap ? { ...pagination, hasMore: true, nextCursor: marker } : pagination;
   return { content: trimmed, hints, pagination: finalPagination };
 };

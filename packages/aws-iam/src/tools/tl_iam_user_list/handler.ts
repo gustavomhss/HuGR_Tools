@@ -13,7 +13,7 @@ export const iamUserListHandler = async (
   const params = rawParams as unknown as IamUserListParams;
 
   const users: User[] = [];
-  let marker: string | undefined;
+  let marker: string | undefined = params.cursor;
   const MAX_PAGES = 10;
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
@@ -60,9 +60,9 @@ export const iamUserListHandler = async (
     "Use tl_mfa_compliance_report to check MFA enrollment",
   ];
   const hints = truncated
-    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    ? [...baseHints, `Output truncated — ${users.length} users processed. Pass cursor="${marker}" to continue from this point.`]
     : baseHints;
 
-  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  const finalPagination = truncated ? { ...pagination, hasMore: true, nextCursor: marker } : pagination;
   return { content: trimmed, hints, pagination: finalPagination };
 };

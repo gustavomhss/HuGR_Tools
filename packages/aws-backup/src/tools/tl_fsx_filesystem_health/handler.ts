@@ -9,8 +9,8 @@ import {
   DescribeBackupsCommand,
 } from "@aws-sdk/client-fsx";
 
-export const fsxFilesystemHealthHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
-  const params = rawParams as unknown as FsxFilesystemHealthParams;
+export const fsxFilesystemHealthHandler = async (rawParams: FsxFilesystemHealthParams, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
+  const params = rawParams;
 
   // Fetch file systems
   const fsParams: { FileSystemIds?: string[]; MaxResults?: number } = {};
