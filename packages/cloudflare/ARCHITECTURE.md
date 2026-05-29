@@ -54,7 +54,7 @@ packages/cloudflare/
 |   +-- index.ts                    # Worker entry point — path-based router to domain servers + mega server
 |   +-- manifest.ts                 # All 84 ToolModules + toolByName lookup map
 |   +-- server.ts                   # Mega server (all 84 tools, backward-compatible root path)
-|   +-- server.test.ts              # Protocol, auth, validation, error tests (11 tests)
+|   +-- server.test.ts              # Protocol, auth, validation, error tests (13 tests)
 |   +-- e2e.test.ts                 # Full MCP flow test with mocked CF API (4 tests)
 |   +-- constants.ts                # Budgets, timeouts, pagination, tier system, FREE_TOOLS
 |   |
@@ -146,7 +146,7 @@ packages/cloudflare/
   [8] Tool handler execution: handler(parsedParams, ctx)
         |
         |  Handler internals (typical pattern):
-        |  a. Fetch helpers call ctx.cloudflare.get<T>(path, params)
+        |  a. Fetch helpers call ctx.provider.get<T>(path, params)
         |  b. Promise.allSettled for parallel API calls (resilient)
         |  c. Transform raw API data into domain objects
         |  d. Format as CSV (RFC 4180) via formatCSV()
@@ -155,7 +155,7 @@ packages/cloudflare/
         |  g. Return { content, hints, pagination }
         |
         v
-  [9] CloudflareClient.request() (called by handler via ctx.cloudflare)
+  [9] CloudflareClient.request() (called by handler via ctx.provider)
         |  - URL construction: CF_API_BASE + path + query params
         |  - Circuit breaker check (per-endpoint)
         |  - withRetry() wrapper:
@@ -390,7 +390,7 @@ interface User {
 
 ### Unit tests (infrastructure)
 
-Files: `cloudflare/*.test.ts`, `formatter/*.test.ts`, `middleware/*.test.ts`
+Files: `src/adapter/cloudflare-errors.test.ts`, `src/adapter/cloudflare-output.test.ts`, `src/index.test.ts`
 
 These test the infrastructure in isolation:
 - Client URL construction, error handling, `success:false` behavior
@@ -424,7 +424,7 @@ Tests the full MCP flow: HTTP request -> auth -> parse -> handler -> API mock ->
 
 ### Server protocol tests
 
-File: `src/server.test.ts` (11 tests)
+File: `src/server.test.ts` (13 tests)
 
 Tests MCP protocol compliance:
 - CORS handling
@@ -437,10 +437,11 @@ Tests MCP protocol compliance:
 
 ### Test totals
 
-| Category | Files | Tests |
-|----------|-------|-------|
-| Infrastructure | 7 | ~82 |
-| Handler smoke | 84 | 84 |
-| E2E | 1 | 4 |
-| Server protocol | 1 | 11 |
-| **Total** | **91** | **177** |
+| Category | Files | Tests | Location |
+|----------|-------|-------|---------|
+| Infrastructure (adapter + index) | 3 | ~49 | `src/adapter/*.test.ts`, `src/index.test.ts` |
+| Audit + integration suites | 2 | ~117 | `src/tools/__tests__/*.test.ts` |
+| Handler smoke | 84 | 84 | `src/tools/tl_*/handler.test.ts` |
+| E2E | 1 | 4 | `src/e2e.test.ts` |
+| Server protocol | 1 | 13 | `src/server.test.ts` |
+| **Total** | **91** | **~267** | — |
