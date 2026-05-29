@@ -21,7 +21,8 @@
     "bridge:smoke": "tsx scripts/bridge-reference/smoke.ts",
     "validate:wrangler": "tsx scripts/validate-wrangler.ts",
     "check:node18": "tsx scripts/node18-compat-check.ts",
-    "loadtest": "tsx scripts/load-test/runner.ts"
+    "loadtest": "tsx scripts/load-test/runner.ts",
+    "check:bundles": "tsx scripts/bundle-check.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.27.1",
