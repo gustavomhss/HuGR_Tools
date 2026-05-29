@@ -4,6 +4,47 @@ Technical architecture for the Cloudflare MCP server.
 
 ---
 
+## Deployment Architecture: Single Worker with Internal Routing
+
+This package deploys as **one Cloudflare Worker** using a single `wrangler.toml`
+that points to `src/index.ts`. There are **no subdomain wrangler configs** and
+**no separate per-domain Workers**.
+
+### Why single-Worker?
+
+`src/servers/{dns,security,workers,network,intel,platform}.ts` export named
+server objects (e.g., `export const dnsServer = createServer(...)`) — they are
+not standalone CF Worker entry points. They are sub-modules consumed by the
+unified `src/index.ts` entry point.
+
+`src/index.ts` implements path-based routing over these sub-modules:
+
+| Path | Domain server | Tools |
+|------|---------------|-------|
+| `/dns` | `dnsServer` | 12 |
+| `/security` | `securityServer` | 16 |
+| `/workers` | `workersServer` | 14 |
+| `/network` | `networkServer` | 14 |
+| `/intel` | `intelServer` | 13 |
+| `/platform` | `platformServer` | 15 |
+| `/` (default) | mega server | 84 |
+
+### How to deploy
+
+```sh
+# Deploy the single Worker (all 84 tools, all domain routes)
+wrangler deploy
+```
+
+There is intentionally no `wrangler-dns.toml`, `wrangler-security.toml`, etc.
+If a future requirement demands separate Workers per domain (for independent
+billing, isolation, or caching), create thin `src/entry/{domain}.ts` glue files
+that re-export each server as a CF Worker default export, and add matching
+per-domain `wrangler-{domain}.toml` configs. Until then, a single Worker
+deployment is simpler, cheaper, and fully sufficient.
+
+---
+
 ## Directory Structure
 
 ```
