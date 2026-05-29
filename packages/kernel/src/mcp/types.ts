@@ -8,6 +8,35 @@ export interface RateLimitPolicy {
   maxRequests: number;
 }
 
+/**
+ * Default rate-limit policy applied when `config.rateLimit` is absent.
+ * 100 requests per user per 60-second sliding window.
+ * Override via `config.rateLimit` to loosen or tighten per-host.
+ */
+export const DEFAULT_RATE_LIMIT_POLICY: RateLimitPolicy = {
+  windowMs: 60_000,
+  maxRequests: 100,
+};
+
+/**
+ * Shape of one audit-log event emitted after each authenticated tool call.
+ * Hosts inject a real sink (Datadog, Analytics Engine, etc.) via `auditSink`.
+ */
+export interface AuditEvent {
+  /** ISO-8601 timestamp of the event. */
+  ts: string;
+  /** Authenticated user id. */
+  userId: string;
+  /** User billing plan at call time. */
+  plan: string;
+  /** Tool that was invoked. */
+  toolName: string;
+  /** "ok" | "error" — whether the handler returned successfully. */
+  status: "ok" | "error";
+  /** Wall-clock time the handler took, in milliseconds. */
+  durationMs: number;
+}
+
 export interface ServerConfig<TProvider> {
   name: string;
   version: string;
@@ -16,6 +45,23 @@ export interface ServerConfig<TProvider> {
   buildProvider: (user: User, env: Record<string, unknown>) => TProvider;
   rateLimit?: RateLimitPolicy;
   corsHeaders?: string[];
+  /**
+   * Allowed CORS origins. Use `"*"` (the default) for development.
+   * In production-like environments (NODE_ENV=production or CF Workers),
+   * passing `"*"` emits a `console.warn`. Hosts must supply an explicit
+   * allow-list for production deployments.
+   *
+   * @example corsOrigins: ["https://app.example.com", "https://staging.example.com"]
+   */
+  corsOrigins?: string[] | "*";
+  /**
+   * Sink for post-call audit events. Default is a no-op.
+   * Each successful authenticated tool call emits one `AuditEvent`.
+   * Inject a real sink to forward events to Datadog, Analytics Engine, etc.
+   *
+   * @example auditSink: (e) => analyticsEngine.writeDataPoint({ ... })
+   */
+  auditSink?: (event: AuditEvent) => void;
 }
 
 export interface ServerInstance {
