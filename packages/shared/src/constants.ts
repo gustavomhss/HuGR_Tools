@@ -3,7 +3,7 @@
 import type { DatadogApiName } from "./types/index.js";
 
 // === SYSTEM ===
-export const MCP_SERVER_NAME = "hugr-datadog-toolkit";
+export const MCP_SERVER_NAME = "hugr-toolkits";
 export const MCP_SERVER_VERSION = "1.0.0";
 
 // === TOKEN BUDGETS ===
