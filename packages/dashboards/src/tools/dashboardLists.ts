@@ -4,7 +4,7 @@
 
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { DatadogClient } from "../adapter/client.js";
-import type { DashboardListsParams } from "../schemas/index.js";
+import type { DashboardListsParams } from "../manifest.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
 import { formatTimestamp, truncate } from "./helpers.js";

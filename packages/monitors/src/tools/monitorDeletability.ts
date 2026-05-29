@@ -4,7 +4,7 @@
 
 import type { ToolContext, ToolResult } from "/kernel/tool";
 import type { DatadogClient } from "../adapter/client.js";
-import type { MonitorDeletabilityParams } from "../schemas/index.js";
+import type { MonitorDeletabilityParams } from "../manifest.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
 

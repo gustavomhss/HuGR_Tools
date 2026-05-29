@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { TOOL_SCHEMAS } from "../src/schemas/index.js";
+import { TOOL_SCHEMAS } from "../src/manifest.js";
 
 describe("Logs schemas", () => {
   it("exports 18 tool schemas", () => {

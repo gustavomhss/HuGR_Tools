@@ -4,7 +4,7 @@
 
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { DatadogClient } from "../adapter/client.js";
-import type { LatencyBreakdownParams } from "../schemas/index.js";
+import type { LatencyBreakdownParams } from "../manifest.js";
 import {
   formatYAML,
   enforceTokenBudget,

@@ -4,7 +4,7 @@
 
 import type { ToolContext, ToolResult } from "/kernel/tool";
 import type { DatadogClient } from "../adapter/client.js";
-import type { SloHistoryParams } from "../schemas/index.js";
+import type { SloHistoryParams } from "../manifest.js";
 import { formatYAML, enforceTokenBudget, getTokenBudget, noDataError } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
 import { SLO_TIMEFRAME_MS } from "./helpers.js";

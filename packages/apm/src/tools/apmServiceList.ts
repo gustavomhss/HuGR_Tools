@@ -4,7 +4,7 @@
 
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { DatadogClient } from "../adapter/client.js";
-import type { ApmServiceListParams } from "../schemas/index.js";
+import type { ApmServiceListParams } from "../manifest.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "@hugr-datadog/shared";
 import { ToolExecutionError } from "@hugr-datadog/shared";
 
