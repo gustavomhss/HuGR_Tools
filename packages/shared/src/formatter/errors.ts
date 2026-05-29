@@ -2,18 +2,13 @@
 // INVARIANT: never exposes stack trace, internal paths, or API keys (INV-S005)
 
 import type { ToolError } from "../types/index.js";
-
-export class ToolExecutionError extends Error {
-  constructor(
-    public readonly code: string,
-    message: string,
-    public readonly hint: string,
-    public readonly suggestions?: string[],
-  ) {
-    super(message);
-    this.name = "ToolExecutionError";
-  }
-}
+// Re-export ToolExecutionError from the kernel so all 5 datadog packages
+// share the SAME class identity as the kernel's instanceof check. Prior to
+// 2026-05-29 this file declared its own class, causing the kernel dispatch
+// loop to fall through to "internal" code mangling for any datadog handler
+// error — mirroring the AWS adapter bug that W3-KERNEL fixed for 26 pkgs.
+import { ToolExecutionError } from "@hugr/kernel/formatter";
+export { ToolExecutionError };
 
 export function handleError(error: unknown): ToolError {
   if (error instanceof ToolExecutionError) {

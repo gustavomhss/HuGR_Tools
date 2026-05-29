@@ -29,6 +29,7 @@
     "./cache/durableObjects": "./src/cache/durableObjects.ts"
   },
   "dependencies": {
+    "@hugr/kernel": "workspace:*",
     "zod": "^4.3.6"
   }
 }
