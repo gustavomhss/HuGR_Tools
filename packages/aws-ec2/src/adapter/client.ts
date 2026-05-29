@@ -34,7 +34,7 @@ export interface AwsClientConfig {
  *    - SSO credentials
  */
 export function createAwsClient(config?: AwsClientConfig): EC2Client {
-  const region = config?.region ?? process.env.AWS_REGION ?? AWS_DEFAULT_REGION;
+  const region = config?.region ?? AWS_DEFAULT_REGION;
 
   const clientConfig: EC2ClientConfig = { region };
 
