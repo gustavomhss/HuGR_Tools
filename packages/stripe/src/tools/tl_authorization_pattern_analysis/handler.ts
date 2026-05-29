@@ -262,6 +262,9 @@ export const authorizationPatternAnalysisHandler = async (rawParams: Record<stri
     throw r1.reason as Error;
   }
 
+  if (!r1.value?.data) {
+    throw noDataError("IssuingAuthorization", "authorization pattern analysis — Stripe returned no data array");
+  }
   const { data: rawAuths, has_more: hasMore } = r1.value;
   const lastAuthId = rawAuths[rawAuths.length - 1]?.id ?? "";
   const degraded: string[] = [];

@@ -322,6 +322,9 @@ export const opsChargeRefundResolverHandler = async (rawParams: Record<string, u
 
   // Step 1: Fetch c1 (list charges)
   const chargesResp = await fetchCharges(ctx, params);
+  if (!chargesResp?.data) {
+    throw noDataError("Charge", `customer ${params.customer_id} — Stripe returned no data array`);
+  }
   const allCharges = extractChargeItems(chargesResp.data);
 
   // t1: empty guard — throw only when no direct charge_id is provided
@@ -344,6 +347,13 @@ export const opsChargeRefundResolverHandler = async (rawParams: Record<string, u
 
   // Step 3: Fetch c3 (refunds for target charge) and compute t4
   const refundsResp = await fetchRefunds(ctx, targetCharge.id);
+  if (!refundsResp?.data) {
+    throw new ToolExecutionError(
+      "no_data",
+      "Stripe returned no refund data for the target charge.",
+      "Verify the charge ID exists and has associated refund records.",
+    );
+  }
   const refundAnalysis = computeRefundAnalysis(refundsResp.data);
 
   // t5: resolution context (adaptive branch on mode)

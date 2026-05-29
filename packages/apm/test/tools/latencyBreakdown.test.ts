@@ -58,4 +58,26 @@ describe("latency_breakdown", () => {
     const smallIdx = result.content.indexOf("small");
     expect(bigIdx).toBeLessThan(smallIdx);
   });
+
+  it("respects HUGR_TOKEN_BUDGET from ctx.env (W7 ctx.env threading)", async () => {
+    // Pass a very small env budget (1 token = ~4 chars) — content will be truncated
+    const ctx = createMockContext({ env: { HUGR_TOKEN_BUDGET: "1" } });
+    (ctx.provider.aggregateSpans as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: {
+        buckets: [
+          { by: { "@span.type": "web" }, computes: { c0: 500_000_000, c1: 100 } },
+        ],
+      },
+    });
+
+    const result = await latencyBreakdownHandler(
+      { service: "budget-test", timeframe: "1h", environment: "production" },
+      ctx,
+    );
+
+    // With budget=1 token, content must be truncated (pagination.hasMore should be true or content short)
+    const charCount = result.content.length;
+    // A full response without truncation would be hundreds of chars; budget=1 limits it to ~4 chars
+    expect(charCount).toBeLessThan(200);
+  });
 });

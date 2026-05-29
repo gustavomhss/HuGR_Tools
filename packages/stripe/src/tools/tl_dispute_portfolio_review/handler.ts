@@ -228,6 +228,9 @@ export const disputePortfolioReviewHandler = async (rawParams: Record<string, un
     if (activationMsg) return featureNotActivatedResult("Dispute Portfolio Review", activationMsg);
     throw err;
   }
+  if (!disputesResp?.data) {
+    throw noDataError("IssuingDispute", "dispute portfolio review — Stripe returned no data array");
+  }
   const disputes = disputesResp.data;
 
   // Pre-compute urgentId for c3 call (sort by deadline to find most urgent)

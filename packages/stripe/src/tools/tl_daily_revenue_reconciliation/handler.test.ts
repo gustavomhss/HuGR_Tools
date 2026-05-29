@@ -367,4 +367,15 @@ describe("dailyRevenueReconciliationHandler", () => {
     expect(r.hints.some((h: string) => h.includes("API response was truncated"))).toBe(true);
     expect(r.hints.some((h: string) => h.includes("starting_after"))).toBe(true);
   });
+
+  it("throws ToolExecutionError with no_data code when refundsResp.data is null", async () => {
+    globalThis.fetch = mockMultiResponse({
+      charges: { object: "list", has_more: false, data: [{ id: "ch_001", amount: 10000, amount_captured: 10000, amount_refunded: 0, currency: "usd", status: "succeeded", customer: "cus_AAA", payment_intent: "pi_001", created: 1705276800, failure_code: null }] },
+      refunds: { object: "list", has_more: false, data: null },
+      paymentRecords: { object: "list", has_more: false, data: [] },
+    });
+    await expect(
+      dailyRevenueReconciliationHandler({ date: "2024-01-15" }, makeCtx()),
+    ).rejects.toMatchObject({ code: "no_data", message: expect.stringContaining("refund data") });
+  });
 });

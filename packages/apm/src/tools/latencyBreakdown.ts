@@ -152,7 +152,7 @@ export const latencyBreakdownHandler = async (
   content += `\n\n## Hints\n${hints.map((h) => `- ${h}`).join("\n")}`;
 
   // Token budget enforcement
-  const budget = getTokenBudget(detail);
+  const budget = getTokenBudget(detail, ctx.env);
   const { content: finalContent, pagination } = enforceTokenBudget(
     content,
     budget,
