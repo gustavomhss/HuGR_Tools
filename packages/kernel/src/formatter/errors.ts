@@ -22,7 +22,12 @@ export interface ToolError {
 
 export class ToolExecutionError extends Error {
   constructor(
-    public readonly code: ErrorCode,
+    // Typed as string so that packages can use domain-specific codes (e.g.
+    // "validation_error", "zone_not_found") without being restricted to the
+    // kernel ErrorCode union.  The kernel instanceof check is the identity fix —
+    // the code value flows through to ToolError.error which per-package types
+    // define as string anyway.
+    public readonly code: string,
     message: string,
     public readonly hint: string,
     public readonly suggestions?: string[],
@@ -35,7 +40,7 @@ export class ToolExecutionError extends Error {
 export function handleError(err: unknown): ToolError {
   if (err instanceof ToolExecutionError) {
     return {
-      error: err.code,
+      error: err.code as ErrorCode,
       message: err.message,
       hint: err.hint,
       suggestions: err.suggestions,

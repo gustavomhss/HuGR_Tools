@@ -86,3 +86,17 @@ export class CircuitBreaker {
     this.circuits.clear();
   }
 }
+
+/**
+ * Module-level singleton CircuitBreaker shared across all DatadogClient instances
+ * that do not inject their own breaker.
+ *
+ * Using a shared instance ensures cross-request failure isolation actually works:
+ * if a given Datadog endpoint accumulates failures across multiple requests, the
+ * circuit opens for ALL subsequent requests rather than each request seeing a fresh
+ * (always-closed) breaker.
+ *
+ * Consumers that need isolated state (e.g. tests) can construct a new CircuitBreaker()
+ * and pass it via `DatadogClientConfig.circuitBreaker`.
+ */
+export const sharedCircuitBreaker = new CircuitBreaker();

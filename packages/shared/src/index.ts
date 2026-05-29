@@ -39,7 +39,7 @@ export type { DatadogClientConfig } from "./datadog/client.js";
 
 // Datadog resilience
 export { withRetry } from "./datadog/retry.js";
-export { CircuitBreaker } from "./datadog/circuitBreaker.js";
+export { CircuitBreaker, sharedCircuitBreaker } from "./datadog/circuitBreaker.js";
 export { RateLimitManager } from "./datadog/rateLimitManager.js";
 
 // Middleware

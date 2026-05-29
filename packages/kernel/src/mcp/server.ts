@@ -5,11 +5,13 @@
 import { ZodError, z } from "zod";
 import type { ServerConfig, ServerInstance, AuditEvent } from "./types.js";
 import { DEFAULT_RATE_LIMIT_POLICY } from "./types.js";
-import { corsPreflightResponse, warnIfWildcardInProduction } from "./cors.js";
+import { corsPreflightResponse, corsOriginHeaders, warnIfWildcardInProduction } from "./cors.js";
 import { jsonResponse, errorStatusCode } from "./jsonrpc.js";
 import { handleError, ToolExecutionError } from "../formatter/errors.js";
 import { systemClock } from "../ports/clock.js";
 import type { ToolResult } from "../tool/types.js";
+import { createLogger, nullLogSink } from "./logging.js";
+import { recordToolMetrics, nullMetricsSink } from "./metrics.js";
 
 // In-memory rate limit store — per-user sliding window.
 interface RateLimitEntry {
@@ -28,6 +30,17 @@ function checkRateLimit(
   let entry = rateLimitStore.get(key);
 
   if (!entry || now - entry.windowStart >= windowMs) {
+    // Lazily evict expired entries (cap at 50 per call to avoid CPU spikes).
+    // Only run eviction when we would reset the current user's window anyway.
+    let evicted = 0;
+    for (const [k, e] of rateLimitStore) {
+      if (evicted >= 50) break;
+      if (now - e.windowStart >= windowMs) {
+        rateLimitStore.delete(k);
+        evicted++;
+      }
+    }
+
     entry = { count: 0, windowStart: now };
     rateLimitStore.set(key, entry);
   }
@@ -87,6 +100,10 @@ export function createServer<TProvider>(
   // Audit sink — default is a no-op so existing callers pay zero cost.
   const auditSink: (event: AuditEvent) => void = config.auditSink ?? (() => undefined);
 
+  // Observability sinks — default to no-ops (zero cost).
+  const log = createLogger(config.logSink ?? nullLogSink);
+  const metricsSink = config.metricsSink ?? nullMetricsSink;
+
   // Warn once on server creation when wildcard CORS is used in production.
   // Detection: check Node-style process.env (Node/Bun); CF Workers don't have process,
   // so isProduction stays false unless the host explicitly sets NODE_ENV.
@@ -113,6 +130,14 @@ export function createServer<TProvider>(
     if (request.method === "OPTIONS") {
       return corsPreflightResponse(requestOrigin, corsOrigins, corsHeaders);
     }
+
+    // Compute origin-aware response headers once per request.
+    // All jsonResponse() calls below use these headers so the response body
+    // reflects the correct Access-Control-Allow-Origin (not the old wildcard
+    // fallback from corsJsonHeaders()).  When corsOrigins is "*", this returns
+    // "*"; when an allow-list is configured, it echoes the requesting origin
+    // (or omits the header for blocked origins).
+    const respOriginHeaders = corsOriginHeaders(requestOrigin, corsOrigins, corsHeaders);
 
     // Reject disallowed origins before doing any further processing.
     // Only applies when an explicit allow-list is configured (corsOrigins !== "*").
@@ -154,6 +179,7 @@ export function createServer<TProvider>(
           },
           status,
           corsHeaders,
+          respOriginHeaders,
         );
       }
 
@@ -179,6 +205,7 @@ export function createServer<TProvider>(
           },
           200,
           corsHeaders,
+          respOriginHeaders,
         );
       }
 
@@ -191,6 +218,7 @@ export function createServer<TProvider>(
           },
           200,
           corsHeaders,
+          respOriginHeaders,
         );
       }
 
@@ -212,6 +240,7 @@ export function createServer<TProvider>(
             },
             400,
             corsHeaders,
+            respOriginHeaders,
           );
         }
 
@@ -232,6 +261,7 @@ export function createServer<TProvider>(
             },
             403,
             corsHeaders,
+            respOriginHeaders,
           );
         }
 
@@ -256,6 +286,7 @@ export function createServer<TProvider>(
               },
               403,
               corsHeaders,
+              respOriginHeaders,
             );
           }
         }
@@ -286,6 +317,8 @@ export function createServer<TProvider>(
           result = errorToToolResult(handlerErr, tool.name);
         }
 
+        const durationMs = Date.now() - callStart;
+
         // Step 12: Emit audit event (no-op sink by default)
         auditSink({
           ts: new Date().toISOString(),
@@ -293,8 +326,19 @@ export function createServer<TProvider>(
           plan: user.plan,
           toolName: tool.name,
           status: callStatus,
-          durationMs: Date.now() - callStart,
+          durationMs,
         });
+
+        // Step 12b: Emit structured log + metrics (no-op sinks by default)
+        log({
+          requestId,
+          toolName: tool.name,
+          userId: user.id,
+          plan: user.plan,
+          durationMs,
+          status: callStatus,
+        });
+        recordToolMetrics(metricsSink, tool.name, user.plan, durationMs, callStatus);
 
         // Step 13: Return result
         return jsonResponse(
@@ -310,6 +354,7 @@ export function createServer<TProvider>(
           },
           200,
           corsHeaders,
+          respOriginHeaders,
         );
       }
 
@@ -322,6 +367,7 @@ export function createServer<TProvider>(
         },
         400,
         corsHeaders,
+        respOriginHeaders,
       );
     } catch (error) {
       // Zod validation errors
@@ -343,6 +389,7 @@ export function createServer<TProvider>(
           },
           400,
           corsHeaders,
+          respOriginHeaders,
         );
       }
 
@@ -364,6 +411,7 @@ export function createServer<TProvider>(
           },
           400,
           corsHeaders,
+          respOriginHeaders,
         );
       }
 
@@ -378,6 +426,7 @@ export function createServer<TProvider>(
           },
           errorStatusCode(toolError),
           corsHeaders,
+          respOriginHeaders,
         );
       }
 
@@ -391,6 +440,7 @@ export function createServer<TProvider>(
         },
         500,
         corsHeaders,
+        respOriginHeaders,
       );
     }
   }
