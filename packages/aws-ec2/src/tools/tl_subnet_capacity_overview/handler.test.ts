@@ -33,4 +33,16 @@ describe("subnetCapacityOverviewHandler", () => {
     ctx.provider.ec2.send.mockResolvedValueOnce({ Subnets: [] });
     await expect(subnetCapacityOverviewHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("paginates via NextToken and emits truncation hint when cap hit", async () => {
+    const ctx = makeCtx();
+    const subnet = { SubnetId: "subnet-pg", CidrBlock: "10.0.1.0/24", AvailabilityZone: "us-east-1a", AvailableIpAddressCount: 100, MapPublicIpOnLaunch: false, VpcId: "vpc-001", Tags: [] };
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.ec2.send.mockResolvedValueOnce({ Subnets: [subnet], NextToken: "more" });
+    }
+
+    const result = await subnetCapacityOverviewHandler({}, ctx);
+    expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(10);
+    expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
+  });
 });

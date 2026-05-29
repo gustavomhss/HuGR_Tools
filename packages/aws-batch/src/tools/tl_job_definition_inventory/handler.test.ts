@@ -46,4 +46,16 @@ describe("jobDefinitionInventoryHandler", () => {
     ctx.provider.batch.send.mockResolvedValueOnce({ jobDefinitions: [] });
     await expect(jobDefinitionInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("paginates via nextToken and emits truncation hint when cap hit", async () => {
+    const ctx = makeCtx();
+    const def = { jobDefinitionName: "def-pg", revision: 1, type: "container", status: "ACTIVE", containerProperties: { image: "img", vcpus: 2, memory: 4096 }, platformCapabilities: ["EC2"] };
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.batch.send.mockResolvedValueOnce({ jobDefinitions: [def], nextToken: "more" });
+    }
+
+    const result = await jobDefinitionInventoryHandler({}, ctx);
+    expect(ctx.provider.batch.send).toHaveBeenCalledTimes(10);
+    expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
+  });
 });

@@ -7,20 +7,29 @@ import { noDataError } from "../../formatter/errors.js";
 import {
   GetDatabasesCommand,
   GetTablesCommand,
+  type Database,
 } from "@aws-sdk/client-glue";
 
 export const glueCatalogAuditHandler = async (rawParams: GlueCatalogAuditParams, ctx: ToolContext<AwsDataProvider>): Promise<ToolResult> => {
   const params = rawParams;
-  const maxItems = params.limit ?? 50;
+  const MAX_PAGES = 10;
 
   const sections: string[] = [];
 
   if (params.database_name) {
-    // Show tables in a specific database
-    const tablesResp = await ctx.provider.glue.send(
-      new GetTablesCommand({ DatabaseName: params.database_name, MaxResults: Math.min(maxItems, 100) }),
-    );
-    const tables = tablesResp.TableList ?? [];
+    // Show tables in a specific database with pagination
+    const tables: any[] = [];
+    let nextToken: string | undefined;
+    let truncated = false;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const resp = await ctx.provider.glue.send(
+        new GetTablesCommand({ DatabaseName: params.database_name, MaxResults: 100, NextToken: nextToken }),
+      );
+      tables.push(...(resp.TableList ?? []));
+      nextToken = resp.NextToken;
+      if (!nextToken) break;
+    }
+    if (nextToken) truncated = true;
 
     if (tables.length === 0) {
       throw noDataError("tables", `database=${params.database_name}`);
@@ -71,18 +80,30 @@ export const glueCatalogAuditHandler = async (rawParams: GlueCatalogAuditParams,
     const budget = getTokenBudget("detailed");
     const { content: trimmed, pagination } = enforceTokenBudget(content, budget, tables.length, shown.length, 0);
 
-    const hints: string[] = [
+    const baseHints: string[] = [
       "Use tl_glue_crawler_status to check crawlers populating this database",
       "Use tl_athena_query_performance to see query patterns on these tables",
       `Database has ${tables.length} tables across ${Object.keys(formatCounts).length} storage formats`,
     ];
+    const hints = truncated
+      ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+      : baseHints;
 
-    return { content: trimmed, hints, pagination };
+    const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+    return { content: trimmed, hints, pagination: finalPagination };
   }
 
-  // List all databases
-  const dbResp = await ctx.provider.glue.send(new GetDatabasesCommand({ MaxResults: Math.min(maxItems, 100) }));
-  const databases = dbResp.DatabaseList ?? [];
+  // List all databases with pagination
+  const databases: Database[] = [];
+  let nextToken: string | undefined;
+  let truncated = false;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const resp = await ctx.provider.glue.send(new GetDatabasesCommand({ MaxResults: 100, NextToken: nextToken }));
+    databases.push(...(resp.DatabaseList ?? []));
+    nextToken = resp.NextToken;
+    if (!nextToken) break;
+  }
+  if (nextToken) truncated = true;
 
   if (databases.length === 0) {
     throw noDataError("Glue databases", "this account/region");
@@ -117,11 +138,15 @@ export const glueCatalogAuditHandler = async (rawParams: GlueCatalogAuditParams,
   const budget = getTokenBudget("concise");
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, databases.length, shown.length, 0);
 
-  const hints: string[] = [
+  const baseHints: string[] = [
     "Use tl_glue_catalog_audit with database_name to inspect tables in a specific database",
     "Use tl_glue_crawler_status to check crawlers populating the catalog",
     "Use tl_athena_data_catalog to see Athena-specific catalog configuration",
   ];
+  const hints = truncated
+    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    : baseHints;
 
-  return { content: trimmed, hints, pagination };
+  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  return { content: trimmed, hints, pagination: finalPagination };
 };

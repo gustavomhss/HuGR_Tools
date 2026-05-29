@@ -54,4 +54,16 @@ describe("securityGroupAuditHandler", () => {
     ctx.provider.ec2.send.mockResolvedValueOnce({ SecurityGroups: [] });
     await expect(securityGroupAuditHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("paginates via NextToken and emits truncation hint when cap hit", async () => {
+    const ctx = makeCtx();
+    const makePage = (id: string) => ({ SecurityGroups: [{ GroupId: id, GroupName: `sg-${id}`, IpPermissions: [], IpPermissionsEgress: [] }], NextToken: "more" });
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.ec2.send.mockResolvedValueOnce(makePage(`sg-page${i}`));
+    }
+
+    const result = await securityGroupAuditHandler({}, ctx);
+    expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(10);
+    expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
+  });
 });

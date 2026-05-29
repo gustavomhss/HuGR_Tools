@@ -4,22 +4,30 @@ import type { IamPolicyListParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import { ListPoliciesCommand } from "@aws-sdk/client-iam";
+import { ListPoliciesCommand, type Policy } from "@aws-sdk/client-iam";
 
 export const iamPolicyListHandler = async (
   rawParams: IamPolicyListParams,
   ctx: ToolContext<IAMProvider>,
 ) => {
   const params = rawParams as unknown as IamPolicyListParams;
-  const maxItems = params.limit ?? 50;
 
-  const response = await ctx.provider.iam.send(new ListPoliciesCommand({
-    MaxItems: maxItems,
-    Scope: params.scope ?? "Local",
-    OnlyAttached: params.only_attached ?? false,
-  }));
-
-  const policies = response.Policies ?? [];
+  const policies: Policy[] = [];
+  let marker: string | undefined;
+  const MAX_PAGES = 10;
+  let truncated = false;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const response = await ctx.provider.iam.send(new ListPoliciesCommand({
+      MaxItems: 100,
+      Marker: marker,
+      Scope: params.scope ?? "Local",
+      OnlyAttached: params.only_attached ?? false,
+    }));
+    policies.push(...(response.Policies ?? []));
+    marker = response.Marker;
+    if (!marker) break;
+  }
+  if (marker) truncated = true;
 
   if (policies.length === 0) {
     throw noDataError("IAM policies", `scope=${params.scope ?? "Local"}`);
@@ -53,11 +61,15 @@ export const iamPolicyListHandler = async (
   const budget = getTokenBudget("concise");
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, policies.length, shown.length, 0);
 
-  const hints: string[] = [
+  const baseHints: string[] = [
     "Use tl_policy_overprivilege_scan to detect wildcard (*) policies",
     "Unattached policies may be stale — consider cleanup",
     "Use scope=AWS to see AWS-managed policies, scope=All for both",
   ];
+  const hints = truncated
+    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    : baseHints;
 
-  return { content: trimmed, hints, pagination };
+  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  return { content: trimmed, hints, pagination: finalPagination };
 };

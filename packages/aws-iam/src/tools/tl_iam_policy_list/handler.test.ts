@@ -35,4 +35,16 @@ describe("iamPolicyListHandler", () => {
 
     await expect(iamPolicyListHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("paginates via Marker and emits truncation hint when cap hit", async () => {
+    const ctx = makeCtx();
+    const policy = { PolicyName: "pol-pg", Arn: "arn:aws:iam::123:policy/pol-pg", AttachmentCount: 0, DefaultVersionId: "v1", CreateDate: new Date("2024-01-01") };
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.iam.send.mockResolvedValueOnce({ Policies: [policy], Marker: "next-page" });
+    }
+
+    const result = await iamPolicyListHandler({}, ctx);
+    expect(ctx.provider.iam.send).toHaveBeenCalledTimes(10);
+    expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
+  });
 });

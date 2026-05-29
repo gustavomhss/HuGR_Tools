@@ -80,4 +80,16 @@ describe("backupVaultInventoryHandler", () => {
     expect(result.content).toContain("REVIEW NEEDED");
     expect(result.content).toContain("NOT locked");
   });
+
+  it("paginates via NextToken and emits truncation hint when cap hit", async () => {
+    const ctx = makeCtx();
+    const vault = { BackupVaultName: "vault-pg", NumberOfRecoveryPoints: 5, Locked: false, CreationDate: new Date("2026-01-01") };
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.backup.send.mockResolvedValueOnce({ BackupVaultList: [vault], NextToken: "more" });
+    }
+
+    const result = await backupVaultInventoryHandler({}, ctx);
+    expect(ctx.provider.backup.send).toHaveBeenCalledTimes(10);
+    expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
+  });
 });

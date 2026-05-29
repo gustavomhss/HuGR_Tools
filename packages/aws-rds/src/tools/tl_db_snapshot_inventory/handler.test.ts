@@ -41,4 +41,19 @@ describe("dbSnapshotInventoryHandler", () => {
       .mockResolvedValueOnce({ DBClusterSnapshots: [] });
     await expect(dbSnapshotInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("paginates DescribeDBSnapshots via Marker and emits truncation hint when cap hit", async () => {
+    const ctx = makeCtx();
+    const snap = { DBSnapshotIdentifier: "snap-pg", DBInstanceIdentifier: "db-1", Engine: "postgres", Status: "available", SnapshotType: "automated", Encrypted: true, AllocatedStorage: 50, SnapshotCreateTime: new Date("2026-01-01") };
+    // 10 pages of DescribeDBSnapshots all returning Marker
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.rds.send.mockResolvedValueOnce({ DBSnapshots: [snap], Marker: "next-page" });
+    }
+    // DescribeDBClusterSnapshots page with no marker
+    ctx.provider.rds.send.mockResolvedValueOnce({ DBClusterSnapshots: [] });
+
+    const result = await dbSnapshotInventoryHandler({}, ctx);
+    expect(ctx.provider.rds.send).toHaveBeenCalledTimes(11);
+    expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
+  });
 });

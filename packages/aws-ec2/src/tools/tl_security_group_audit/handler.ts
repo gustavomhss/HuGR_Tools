@@ -4,7 +4,7 @@ import type { SecurityGroupAuditParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import { DescribeSecurityGroupsCommand, type Filter } from "@aws-sdk/client-ec2";
+import { DescribeSecurityGroupsCommand, type Filter, type SecurityGroup } from "@aws-sdk/client-ec2";
 import type { SecurityFinding } from "./types.js";
 
 const DANGEROUS_PORTS = new Set([22, 3389, 3306, 5432, 1433, 6379, 27017, 9200, 11211]);
@@ -24,13 +24,23 @@ export const securityGroupAuditHandler = async (
     filters.push({ Name: "vpc-id", Values: [params.vpc_id] });
   }
 
-  const response = await ctx.provider.ec2.send(new DescribeSecurityGroupsCommand({
-    GroupIds: params.group_ids,
-    Filters: filters.length > 0 ? filters : undefined,
-    MaxResults: Math.min(params.limit ?? 50, 1000),
-  }));
+  const groups: SecurityGroup[] = [];
+  let nextToken: string | undefined;
+  const MAX_PAGES = 10;
+  let truncated = false;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const resp = await ctx.provider.ec2.send(new DescribeSecurityGroupsCommand({
+      GroupIds: params.group_ids,
+      Filters: filters.length > 0 ? filters : undefined,
+      MaxResults: Math.min(params.limit ?? 50, 1000),
+      NextToken: nextToken,
+    }));
+    groups.push(...(resp.SecurityGroups ?? []));
+    nextToken = resp.NextToken;
+    if (!nextToken) break;
+  }
+  if (nextToken) truncated = true;
 
-  const groups = response.SecurityGroups ?? [];
   if (groups.length === 0) {
     throw noDataError("security groups", params.vpc_id ? `vpc=${params.vpc_id}` : "this account/region");
   }
@@ -158,12 +168,15 @@ export const securityGroupAuditHandler = async (
   const critical = findings.filter(f => f.severity === "CRITICAL").length;
   const high = findings.filter(f => f.severity === "HIGH").length;
 
-  const hints: string[] = [
+  const baseHints: string[] = [
     "Use tl_instance_health_triage to see which instances use a specific security group",
     "Use tl_network_interface_diagnosis to see ENIs attached to risky groups",
     ...(critical > 0 ? [`CRITICAL: ${critical} security group(s) with all ports open to the internet`] : []),
     ...(high > 0 ? [`HIGH: ${high} security group(s) with dangerous ports (SSH/RDP/DB) open to the internet`] : []),
   ];
+  const hints = truncated
+    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 1000} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    : baseHints;
 
   return { content: trimmed, hints };
 };

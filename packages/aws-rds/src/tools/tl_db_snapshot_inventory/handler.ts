@@ -7,6 +7,8 @@ import { noDataError } from "../../formatter/errors.js";
 import {
   DescribeDBSnapshotsCommand,
   DescribeDBClusterSnapshotsCommand,
+  type DBSnapshot,
+  type DBClusterSnapshot,
 } from "@aws-sdk/client-rds";
 
 export const dbSnapshotInventoryHandler = async (
@@ -14,20 +16,41 @@ export const dbSnapshotInventoryHandler = async (
   ctx: ToolContext<RDSProvider>,
 ): Promise<ToolResult> => {
   const params = rawParams as unknown as DbSnapshotInventoryParams;
+  const MAX_PAGES = 10;
 
-  const [rSnapshots, rClusterSnapshots] = await Promise.allSettled([
-    ctx.provider.rds.send(new DescribeDBSnapshotsCommand({
+  // Paginate DB instance snapshots
+  const dbSnapshots: DBSnapshot[] = [];
+  let nextMarkerDb: string | undefined;
+  let truncatedDb = false;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const resp = await ctx.provider.rds.send(new DescribeDBSnapshotsCommand({
       DBInstanceIdentifier: params.db_instance_id,
       SnapshotType: params.snapshot_type,
-      MaxRecords: Math.min(params.limit ?? 20, 100),
-    })),
-    ctx.provider.rds.send(new DescribeDBClusterSnapshotsCommand({
-      MaxRecords: Math.min(params.limit ?? 20, 100),
-    })),
-  ]);
+      MaxRecords: 100,
+      Marker: nextMarkerDb,
+    }));
+    dbSnapshots.push(...(resp.DBSnapshots ?? []));
+    nextMarkerDb = resp.Marker;
+    if (!nextMarkerDb) break;
+  }
+  if (nextMarkerDb) truncatedDb = true;
 
-  const dbSnapshots = rSnapshots.status === "fulfilled" ? (rSnapshots.value.DBSnapshots ?? []) : [];
-  const clusterSnapshots = rClusterSnapshots.status === "fulfilled" ? (rClusterSnapshots.value.DBClusterSnapshots ?? []) : [];
+  // Paginate DB cluster snapshots
+  const clusterSnapshots: DBClusterSnapshot[] = [];
+  let nextMarkerCluster: string | undefined;
+  let truncatedCluster = false;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const resp = await ctx.provider.rds.send(new DescribeDBClusterSnapshotsCommand({
+      MaxRecords: 100,
+      Marker: nextMarkerCluster,
+    })).catch(() => ({ DBClusterSnapshots: [] as DBClusterSnapshot[], Marker: undefined }));
+    clusterSnapshots.push(...(resp.DBClusterSnapshots ?? []));
+    nextMarkerCluster = resp.Marker;
+    if (!nextMarkerCluster) break;
+  }
+  if (nextMarkerCluster) truncatedCluster = true;
+
+  const truncated = truncatedDb || truncatedCluster;
 
   if (dbSnapshots.length === 0 && clusterSnapshots.length === 0) {
     throw noDataError("snapshots", params.db_instance_id ?? "this account/region");
@@ -90,11 +113,15 @@ export const dbSnapshotInventoryHandler = async (
   const budget = getTokenBudget("detailed");
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, total, total, 0);
 
-  const hints: string[] = [
+  const baseHints: string[] = [
     "Use tl_db_backup_compliance for a compliance-focused backup review",
     "Manual snapshots do not auto-delete — review storage costs periodically",
     "Use tl_db_instance_health to check backup retention settings per instance",
   ];
+  const hints = truncated
+    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    : baseHints;
 
-  return { content: trimmed, hints, pagination };
+  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  return { content: trimmed, hints, pagination: finalPagination };
 };

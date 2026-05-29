@@ -7,6 +7,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "..
 import {
   ListBackupVaultsCommand,
   DescribeBackupVaultCommand,
+  type BackupVaultListMember,
 } from "@aws-sdk/client-backup";
 
 export const backupVaultInventoryHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
@@ -76,11 +77,20 @@ export const backupVaultInventoryHandler = async (rawParams: Record<string, unkn
     };
   }
 
-  // List all vaults
-  const response = await ctx.provider.backup.send(
-    new ListBackupVaultsCommand({ MaxResults: params.limit ?? 20 }),
-  );
-  const vaults = response.BackupVaultList ?? [];
+  // List all vaults with pagination
+  const vaults: BackupVaultListMember[] = [];
+  let nextToken: string | undefined;
+  const MAX_PAGES = 10;
+  let truncated = false;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const resp = await ctx.provider.backup.send(
+      new ListBackupVaultsCommand({ MaxResults: 100, NextToken: nextToken }),
+    );
+    vaults.push(...(resp.BackupVaultList ?? []));
+    nextToken = resp.NextToken;
+    if (!nextToken) break;
+  }
+  if (nextToken) truncated = true;
 
   if (vaults.length === 0) {
     throw noDataError("backup vaults", "this account/region");
@@ -122,13 +132,15 @@ export const backupVaultInventoryHandler = async (rawParams: Record<string, unkn
   const budget = getTokenBudget("concise");
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, vaults.length, shown.length, 0);
 
-  return {
-    content: trimmed,
-    hints: [
-      "Use tl_backup_vault_inventory with vault_name for deep inspection",
-      "Use tl_backup_plan_compliance to check backup plan compliance",
-      "Use tl_recovery_point_audit to check recovery point expiry",
-    ],
-    pagination,
-  };
+  const baseHints = [
+    "Use tl_backup_vault_inventory with vault_name for deep inspection",
+    "Use tl_backup_plan_compliance to check backup plan compliance",
+    "Use tl_recovery_point_audit to check recovery point expiry",
+  ];
+  const hints = truncated
+    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    : baseHints;
+
+  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  return { content: trimmed, hints, pagination: finalPagination };
 };

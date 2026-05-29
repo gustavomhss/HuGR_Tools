@@ -65,4 +65,22 @@ describe("glueCatalogAuditHandler", () => {
 
     await expect(glueCatalogAuditHandler({ database_name: "empty_db" }, ctx)).rejects.toThrow("No data found");
   });
+
+  it("paginates GetDatabases via NextToken and emits truncation hint when cap hit", async () => {
+    const ctx = makeCtx();
+    const db = { Name: "db-pg", LocationUri: "s3://bucket/", CreateTime: new Date("2025-01-01"), Description: "" };
+    // 10 pages of GetDatabases all returning NextToken (1 db per page = 10 dbs total)
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.glue.send.mockResolvedValueOnce({ DatabaseList: [db], NextToken: "more" });
+    }
+    // GetTables probe calls — one per database (10 dbs collected)
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.glue.send.mockResolvedValueOnce({ TableList: [] });
+    }
+
+    const result = await glueCatalogAuditHandler({}, ctx);
+    // 10 GetDatabases pages + 10 GetTables probes
+    expect(ctx.provider.glue.send).toHaveBeenCalledTimes(20);
+    expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
+  });
 });

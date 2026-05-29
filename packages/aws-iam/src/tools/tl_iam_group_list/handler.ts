@@ -4,22 +4,29 @@ import type { IamGroupListParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import { ListGroupsCommand } from "@aws-sdk/client-iam";
+import { ListGroupsCommand, type Group } from "@aws-sdk/client-iam";
 
 export const iamGroupListHandler = async (
   rawParams: IamGroupListParams,
   ctx: ToolContext<IAMProvider>,
 ) => {
   const params = rawParams as unknown as IamGroupListParams;
-  const maxItems = params.limit ?? 50;
 
-  const command: ConstructorParameters<typeof ListGroupsCommand>[0] = { MaxItems: maxItems };
-  if (params.path_prefix) {
-    command.PathPrefix = params.path_prefix;
+  const groups: Group[] = [];
+  let marker: string | undefined;
+  const MAX_PAGES = 10;
+  let truncated = false;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const command: ConstructorParameters<typeof ListGroupsCommand>[0] = { MaxItems: 100, Marker: marker };
+    if (params.path_prefix) {
+      command.PathPrefix = params.path_prefix;
+    }
+    const response = await ctx.provider.iam.send(new ListGroupsCommand(command));
+    groups.push(...(response.Groups ?? []));
+    marker = response.Marker;
+    if (!marker) break;
   }
-
-  const response = await ctx.provider.iam.send(new ListGroupsCommand(command));
-  const groups = response.Groups ?? [];
+  if (marker) truncated = true;
 
   if (groups.length === 0) {
     throw noDataError("IAM groups", "this account");
@@ -47,10 +54,14 @@ export const iamGroupListHandler = async (
   const budget = getTokenBudget("concise");
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, groups.length, shown.length, 0);
 
-  const hints: string[] = [
+  const baseHints: string[] = [
     "Use tl_group_membership_audit for members and policies of each group",
     "Groups simplify policy management — users inherit group policies",
   ];
+  const hints = truncated
+    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    : baseHints;
 
-  return { content: trimmed, hints, pagination };
+  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  return { content: trimmed, hints, pagination: finalPagination };
 };

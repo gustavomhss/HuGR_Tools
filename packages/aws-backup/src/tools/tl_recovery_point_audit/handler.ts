@@ -6,6 +6,7 @@ import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import {
   ListRecoveryPointsByBackupVaultCommand,
+  type RecoveryPointByBackupVault,
 } from "@aws-sdk/client-backup";
 
 export const recoveryPointAuditHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
@@ -13,14 +14,23 @@ export const recoveryPointAuditHandler = async (rawParams: Record<string, unknow
   validateRequiredString(p, "vault_name");
   const params = rawParams as unknown as RecoveryPointAuditParams;
 
-  const response = await ctx.provider.backup.send(
-    new ListRecoveryPointsByBackupVaultCommand({
-      BackupVaultName: params.vault_name,
-      MaxResults: params.limit ?? 20,
-    }),
-  );
-
-  const points = response.RecoveryPoints ?? [];
+  const points: RecoveryPointByBackupVault[] = [];
+  let nextToken: string | undefined;
+  const MAX_PAGES = 10;
+  let truncated = false;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const resp = await ctx.provider.backup.send(
+      new ListRecoveryPointsByBackupVaultCommand({
+        BackupVaultName: params.vault_name,
+        MaxResults: 100,
+        NextToken: nextToken,
+      }),
+    );
+    points.push(...(resp.RecoveryPoints ?? []));
+    nextToken = resp.NextToken;
+    if (!nextToken) break;
+  }
+  if (nextToken) truncated = true;
 
   if (points.length === 0) {
     throw noDataError("recovery points", `vault=${params.vault_name}`);
@@ -121,14 +131,16 @@ export const recoveryPointAuditHandler = async (rawParams: Record<string, unknow
   const budget = getTokenBudget("detailed");
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, points.length, shown.length, 0);
 
-  return {
-    content: trimmed,
-    hints: [
-      ...(expiringSoon.length > 0 ? [`${expiringSoon.length} recovery point(s) expiring within ${params.expiry_days_threshold ?? 7} days`] : []),
-      ...(expired.length > 0 ? [`${expired.length} recovery point(s) already expired`] : []),
-      "Use tl_backup_vault_inventory to check vault lock and encryption settings",
-      "Use tl_backup_plan_compliance to verify retention policies match requirements",
-    ],
-    pagination,
-  };
+  const baseHints = [
+    ...(expiringSoon.length > 0 ? [`${expiringSoon.length} recovery point(s) expiring within ${params.expiry_days_threshold ?? 7} days`] : []),
+    ...(expired.length > 0 ? [`${expired.length} recovery point(s) already expired`] : []),
+    "Use tl_backup_vault_inventory to check vault lock and encryption settings",
+    "Use tl_backup_plan_compliance to verify retention policies match requirements",
+  ];
+  const hints = truncated
+    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    : baseHints;
+
+  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  return { content: trimmed, hints, pagination: finalPagination };
 };

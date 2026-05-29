@@ -4,7 +4,7 @@ import type { SubnetCapacityOverviewParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import { DescribeSubnetsCommand, type Filter } from "@aws-sdk/client-ec2";
+import { DescribeSubnetsCommand, type Filter, type Subnet } from "@aws-sdk/client-ec2";
 
 export const subnetCapacityOverviewHandler = async (
   rawParams: SubnetCapacityOverviewParams,
@@ -17,11 +17,22 @@ export const subnetCapacityOverviewHandler = async (
     filters.push({ Name: "vpc-id", Values: [params.vpc_id] });
   }
 
-  const response = await ctx.provider.ec2.send(new DescribeSubnetsCommand({
-    Filters: filters.length > 0 ? filters : undefined,
-  }));
+  const subnets: Subnet[] = [];
+  let nextToken: string | undefined;
+  const MAX_PAGES = 10;
+  let truncated = false;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const resp = await ctx.provider.ec2.send(new DescribeSubnetsCommand({
+      Filters: filters.length > 0 ? filters : undefined,
+      MaxResults: 100,
+      NextToken: nextToken,
+    }));
+    subnets.push(...(resp.Subnets ?? []));
+    nextToken = resp.NextToken;
+    if (!nextToken) break;
+  }
+  if (nextToken) truncated = true;
 
-  const subnets = response.Subnets ?? [];
   if (subnets.length === 0) {
     throw noDataError("subnets", params.vpc_id ? `vpc=${params.vpc_id}` : "this account/region");
   }
@@ -72,11 +83,14 @@ export const subnetCapacityOverviewHandler = async (
   const budget = getTokenBudget("concise");
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, subnets.length, shown.length, 0);
 
-  const hints: string[] = [
+  const baseHints: string[] = [
     "Use tl_vpc_topology_snapshot for full VPC topology view",
     "Use tl_route_table_analysis to check routing for these subnets",
     ...(lowCapacity > 0 ? [`WARNING: ${lowCapacity} subnet(s) with fewer than 10 available IPs`] : []),
   ];
+  const hints = truncated
+    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    : baseHints;
 
   return { content: trimmed, hints };
 };

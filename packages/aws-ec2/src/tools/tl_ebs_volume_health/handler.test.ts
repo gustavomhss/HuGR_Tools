@@ -40,4 +40,19 @@ describe("ebsVolumeHealthHandler", () => {
       .mockResolvedValueOnce({ Snapshots: [] });
     await expect(ebsVolumeHealthHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("paginates DescribeVolumes via NextToken and emits truncation hint when cap hit", async () => {
+    const ctx = makeCtx();
+    const vol = { VolumeId: "vol-pg", Size: 50, VolumeType: "gp3", State: "in-use", Encrypted: true, AvailabilityZone: "us-east-1a", Attachments: [{ InstanceId: "i-001" }] };
+    // 10 pages of volumes all returning NextToken
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.ec2.send.mockResolvedValueOnce({ Volumes: [vol], NextToken: "more" });
+    }
+    // final DescribeSnapshots call
+    ctx.provider.ec2.send.mockResolvedValueOnce({ Snapshots: [] });
+
+    const result = await ebsVolumeHealthHandler({}, ctx);
+    expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(11);
+    expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
+  });
 });

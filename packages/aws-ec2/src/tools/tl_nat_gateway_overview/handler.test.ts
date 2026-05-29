@@ -32,4 +32,16 @@ describe("natGatewayOverviewHandler", () => {
     ctx.provider.ec2.send.mockResolvedValueOnce({ NatGateways: [] });
     await expect(natGatewayOverviewHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("paginates via NextToken and emits truncation hint when cap hit", async () => {
+    const ctx = makeCtx();
+    const ngw = { NatGatewayId: "nat-pg", State: "available", VpcId: "vpc-001", SubnetId: "subnet-001", ConnectivityType: "public", NatGatewayAddresses: [], CreateTime: new Date(), Tags: [] };
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.ec2.send.mockResolvedValueOnce({ NatGateways: [ngw], NextToken: "more" });
+    }
+
+    const result = await natGatewayOverviewHandler({}, ctx);
+    expect(ctx.provider.ec2.send).toHaveBeenCalledTimes(10);
+    expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
+  });
 });

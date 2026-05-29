@@ -47,4 +47,16 @@ describe("iamUserListHandler", () => {
     const result = await iamUserListHandler({ path_prefix: "/engineering/" }, ctx);
     expect(result.content).toContain("eng-user");
   });
+
+  it("paginates via Marker and emits truncation hint when cap hit", async () => {
+    const ctx = makeCtx();
+    const user = { UserName: "user-pg", UserId: "AIDA99", Path: "/", CreateDate: new Date("2024-01-01") };
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.iam.send.mockResolvedValueOnce({ Users: [user], Marker: "next-page" });
+    }
+
+    const result = await iamUserListHandler({}, ctx);
+    expect(ctx.provider.iam.send).toHaveBeenCalledTimes(10);
+    expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
+  });
 });

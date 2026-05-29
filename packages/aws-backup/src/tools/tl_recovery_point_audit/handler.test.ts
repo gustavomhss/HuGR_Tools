@@ -98,4 +98,16 @@ describe("recoveryPointAuditHandler", () => {
     const result = await recoveryPointAuditHandler({ vault_name: "safe-vault" }, ctx);
     expect(result.content).toContain("All clear");
   });
+
+  it("paginates via NextToken and emits truncation hint when cap hit", async () => {
+    const ctx = makeCtx();
+    const rp = { RecoveryPointArn: "arn:aws:backup:us-east-1:123:recovery-point/rp-pg", ResourceType: "EBS", Status: "COMPLETED", BackupSizeInBytes: 1024, IsEncrypted: true, CreationDate: new Date("2026-01-01") };
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.backup.send.mockResolvedValueOnce({ RecoveryPoints: [rp], NextToken: "more" });
+    }
+
+    const result = await recoveryPointAuditHandler({ vault_name: "test-vault" }, ctx);
+    expect(ctx.provider.backup.send).toHaveBeenCalledTimes(10);
+    expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
+  });
 });

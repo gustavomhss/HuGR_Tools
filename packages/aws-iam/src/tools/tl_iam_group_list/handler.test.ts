@@ -35,4 +35,16 @@ describe("iamGroupListHandler", () => {
 
     await expect(iamGroupListHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("paginates via Marker and emits truncation hint when cap hit", async () => {
+    const ctx = makeCtx();
+    const group = { GroupName: "grp-pg", GroupId: "AGPA99", Path: "/", CreateDate: new Date("2024-01-01"), Arn: "arn:aws:iam::123:group/grp-pg" };
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.iam.send.mockResolvedValueOnce({ Groups: [group], Marker: "next-page" });
+    }
+
+    const result = await iamGroupListHandler({}, ctx);
+    expect(ctx.provider.iam.send).toHaveBeenCalledTimes(10);
+    expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
+  });
 });

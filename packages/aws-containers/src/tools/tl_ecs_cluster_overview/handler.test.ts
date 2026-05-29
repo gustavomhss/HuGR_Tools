@@ -65,4 +65,20 @@ describe("ecsClusterOverviewHandler", () => {
     expect(result.content).toContain("staging");
     expect(result.content).toContain("Total Services: 4");
   });
+
+  it("paginates ListClusters via nextToken and emits truncation hint when cap hit", async () => {
+    const ctx = makeCtx();
+    // 10 pages each returning nextToken to trigger truncation
+    for (let i = 0; i < 10; i++) {
+      ctx.provider.ecs.send.mockResolvedValueOnce({ clusterArns: [`arn:pg${i}`], nextToken: "more" });
+    }
+    // DescribeClusters call after pagination
+    ctx.provider.ecs.send.mockResolvedValueOnce({
+      clusters: [{ clusterName: "cluster-pg", status: "ACTIVE", activeServicesCount: 1, runningTasksCount: 1, registeredContainerInstancesCount: 0, capacityProviders: [] }],
+    });
+
+    const result = await ecsClusterOverviewHandler({}, ctx);
+    expect(ctx.provider.ecs.send).toHaveBeenCalledTimes(11);
+    expect(result.hints.some(h => h.includes("truncated"))).toBe(true);
+  });
 });

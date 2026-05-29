@@ -4,7 +4,7 @@ import type { EbsVolumeHealthParams } from "./schema.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../formatter/output.js";
 import { noDataError } from "../../formatter/errors.js";
-import { DescribeVolumesCommand, DescribeSnapshotsCommand, type Filter } from "@aws-sdk/client-ec2";
+import { DescribeVolumesCommand, DescribeSnapshotsCommand, type Filter, type Volume } from "@aws-sdk/client-ec2";
 import type { VolumeFinding } from "./types.js";
 
 export const ebsVolumeHealthHandler = async (
@@ -18,26 +18,34 @@ export const ebsVolumeHealthHandler = async (
     filters.push({ Name: "status", Values: [params.state_filter] });
   }
 
-  const [rVolumes, rSnapshots] = await Promise.allSettled([
-    ctx.provider.ec2.send(new DescribeVolumesCommand({
+  // Paginate DescribeVolumes
+  const volumes: Volume[] = [];
+  let nextToken: string | undefined;
+  const MAX_PAGES = 10;
+  let truncated = false;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const resp = await ctx.provider.ec2.send(new DescribeVolumesCommand({
       VolumeIds: params.volume_ids,
       Filters: filters.length > 0 ? filters : undefined,
       MaxResults: Math.min(params.limit ?? 50, 500),
-    })),
-    ctx.provider.ec2.send(new DescribeSnapshotsCommand({
-      OwnerIds: ["self"],
-      MaxResults: 200,
-    })),
-  ]);
+      NextToken: nextToken,
+    }));
+    volumes.push(...(resp.Volumes ?? []));
+    nextToken = resp.NextToken;
+    if (!nextToken) break;
+  }
+  if (nextToken) truncated = true;
 
-  if (rVolumes.status === "rejected") throw rVolumes.reason;
-
-  const volumes = rVolumes.value.Volumes ?? [];
   if (volumes.length === 0) {
     throw noDataError("volumes", params.state_filter ? `state=${params.state_filter}` : "this account/region");
   }
 
-  const snapshots = rSnapshots.status === "fulfilled" ? (rSnapshots.value.Snapshots ?? []) : [];
+  const rSnapshots = await ctx.provider.ec2.send(new DescribeSnapshotsCommand({
+    OwnerIds: ["self"],
+    MaxResults: 200,
+  })).catch(() => null);
+
+  const snapshots = rSnapshots?.Snapshots ?? [];
 
   // Build snapshot lookup: volumeId -> latest snapshot date
   const latestSnapshotByVolume: Record<string, string> = {};
@@ -162,12 +170,15 @@ export const ebsVolumeHealthHandler = async (
   const budget = getTokenBudget("detailed");
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, volumes.length, shown.length, 0);
 
-  const hints: string[] = [
+  const baseHints: string[] = [
     "Use tl_snapshot_lifecycle_audit for detailed snapshot management",
     "Use tl_instance_health_triage to see volumes attached to a specific instance",
     ...(unattachedCount > 0 ? [`${unattachedCount} unattached volume(s) — consider deleting to save costs`] : []),
     ...(unencryptedCount > 0 ? [`${unencryptedCount} unencrypted volume(s) — enable encryption for compliance`] : []),
   ];
+  const hints = truncated
+    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 500} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    : baseHints;
 
   return { content: trimmed, hints };
 };
