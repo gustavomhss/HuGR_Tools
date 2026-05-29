@@ -109,7 +109,7 @@ function buildHostnameStatus(
       created_on: null,
     };
   }
-  if (!c3 || !c3.success) {
+  if (!c3) {
     return {
       found: true,
       id: targetIdentifier,
@@ -133,7 +133,7 @@ function buildHostnameStatus(
 }
 
 function buildContentListConfig(c4: CloudflareResponse<ContentListResult> | null): ContentListConfig {
-  if (!c4 || !c4.success || !c4.result) {
+  if (!c4 || !c4.result) {
     return { configured: false, action: null };
   }
   return { configured: true, action: c4.result.action };
