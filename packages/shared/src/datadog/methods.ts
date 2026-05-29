@@ -251,3 +251,8 @@ Object.assign(
   monitorSloMethods,
   dashboardMethods,
 );
+
+// Named export so consumers (especially tree-shaking-aware transformers like
+// vitest's oxc) keep this module in the graph instead of dropping it as a
+// dead side-effect-only import.
+export const METHODS_REGISTERED = true;

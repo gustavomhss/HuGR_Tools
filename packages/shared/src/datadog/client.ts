@@ -122,78 +122,84 @@ export class DatadogClient implements DatadogClientHttp {
     });
   }
 
-  // --- Domain API methods are mixed in from methods.ts ---
-  // Declarations to satisfy TypeScript (implementations added via Object.assign below)
-  queryMetrics!: (query: string, from: number, to: number) => Promise<unknown>;
-  searchEvents!: (filter: string, from: number, to: number) => Promise<unknown>;
-  getMonitors!: (tags?: string) => Promise<unknown>;
-  getSLOs!: (ids?: string) => Promise<unknown>;
-  querySpans!: (filter: string, from: number, to: number) => Promise<unknown>;
-  searchLogs!: (filter: string, from: number, to: number) => Promise<unknown>;
-  getServiceCatalog!: () => Promise<unknown>;
-  getIncidents!: (filter?: string) => Promise<unknown>;
-  getDORAMetrics!: (service: string, from: number, to: number) => Promise<unknown>;
-  getUsageMetering!: (from: number, to: number) => Promise<unknown>;
-  getApmServices!: (env: string) => Promise<unknown>;
-  searchSpansAdvanced!: (body: Record<string, unknown>) => Promise<unknown>;
-  aggregateSpans!: (body: Record<string, unknown>) => Promise<unknown>;
-  listSpansMetrics!: () => Promise<unknown>;
-  getSpansMetric!: (id: string) => Promise<unknown>;
-  listRetentionFilters!: () => Promise<unknown>;
-  getRetentionFilter!: (id: string) => Promise<unknown>;
-  searchLogsAdvanced!: (body: Record<string, unknown>) => Promise<unknown>;
-  aggregateLogs!: (body: Record<string, unknown>) => Promise<unknown>;
-  getLogArchiveOrder!: () => Promise<unknown>;
-  listLogArchives!: () => Promise<unknown>;
-  getLogArchive!: (id: string) => Promise<unknown>;
-  listLogArchiveRoles!: (archiveId: string) => Promise<unknown>;
-  listLogMetrics!: () => Promise<unknown>;
-  getLogMetric!: (id: string) => Promise<unknown>;
-  listLogCustomDestinations!: () => Promise<unknown>;
-  getLogCustomDestination!: (id: string) => Promise<unknown>;
-  listLogRestrictionQueries!: () => Promise<unknown>;
-  getLogRestrictionQuery!: (id: string) => Promise<unknown>;
-  listLogRestrictionQueryRoles!: (restrictionQueryId: string) => Promise<unknown>;
-  getLogRoleRestrictionQuery!: (roleId: string) => Promise<unknown>;
-  getLogUserRestrictionQueries!: (userId: string) => Promise<unknown>;
-  getLogIndexOrder!: () => Promise<unknown>;
-  listLogIndexes!: () => Promise<unknown>;
-  getLogIndex!: (name: string) => Promise<unknown>;
-  getLogPipelineOrder!: () => Promise<unknown>;
-  listLogPipelines!: () => Promise<unknown>;
-  getLogPipeline!: (id: string) => Promise<unknown>;
-  searchMonitors!: (query?: string, page?: number, perPage?: number) => Promise<unknown>;
-  searchMonitorGroups!: (query: string, page?: number, perPage?: number) => Promise<unknown>;
-  getMonitor!: (id: number) => Promise<unknown>;
-  checkCanDeleteMonitor!: (ids: number[]) => Promise<unknown>;
-  listMonitorNotificationRules!: () => Promise<unknown>;
-  getMonitorNotificationRule!: (id: string) => Promise<unknown>;
-  listMonitorConfigPolicies!: () => Promise<unknown>;
-  getMonitorConfigPolicy!: (id: string) => Promise<unknown>;
-  listMonitorTemplates!: () => Promise<unknown>;
-  getMonitorTemplate!: (id: string) => Promise<unknown>;
-  listDowntimes!: (currentOnly?: boolean) => Promise<unknown>;
-  getDowntime!: (id: string) => Promise<unknown>;
-  searchSLOs!: (query?: string, page?: number, perPage?: number) => Promise<unknown>;
-  getSLO!: (id: string) => Promise<unknown>;
-  getSLOHistory!: (id: string, from: number, to: number) => Promise<unknown>;
-  getSLOStatus!: (id: string, from: number, to: number) => Promise<unknown>;
-  checkCanDeleteSLO!: (ids: string) => Promise<unknown>;
-  listSLOCorrections!: (offset?: number, limit?: number) => Promise<unknown>;
-  getSLOCorrection!: (id: string) => Promise<unknown>;
-  getSLOCorrections!: (sloId: string) => Promise<unknown>;
-  getMonitorDowntimes!: (monitorId: number) => Promise<unknown>;
-  getSLOReportStatus!: (reportId: string) => Promise<unknown>;
-  listDashboards!: (options?: { filterShared?: boolean; filterDeleted?: boolean; count?: number; start?: number }) => Promise<unknown>;
-  getDashboard!: (id: string) => Promise<unknown>;
-  getSharedDashboard!: (token: string) => Promise<unknown>;
-  getSharedDashboardInvites!: (token: string, pageSize?: number, pageNumber?: number) => Promise<unknown>;
-  listDashboardLists!: () => Promise<unknown>;
-  getDashboardList!: (id: number) => Promise<unknown>;
-  getDashboardListItems!: (listId: number) => Promise<unknown>;
-  listEmbeds!: () => Promise<unknown>;
-  getEmbed!: (id: string) => Promise<unknown>;
 }
+
+// Declaration merging: domain methods live on DatadogClient.prototype via
+// methods.ts's Object.assign. They're declared here as an interface so TS
+// type-checks them WITHOUT emitting Object.defineProperty stubs in the
+// constructor (which would shadow the prototype methods).
+export interface DatadogClient {
+  queryMetrics(query: string, from: number, to: number): Promise<unknown>;
+  searchEvents(filter: string, from: number, to: number): Promise<unknown>;
+  getMonitors(tags?: string): Promise<unknown>;
+  getSLOs(ids?: string): Promise<unknown>;
+  querySpans(filter: string, from: number, to: number): Promise<unknown>;
+  searchLogs(filter: string, from: number, to: number): Promise<unknown>;
+  getServiceCatalog(): Promise<unknown>;
+  getIncidents(filter?: string): Promise<unknown>;
+  getDORAMetrics(service: string, from: number, to: number): Promise<unknown>;
+  getUsageMetering(from: number, to: number): Promise<unknown>;
+  getApmServices(env: string): Promise<unknown>;
+  searchSpansAdvanced(body: Record<string, unknown>): Promise<unknown>;
+  aggregateSpans(body: Record<string, unknown>): Promise<unknown>;
+  listSpansMetrics(): Promise<unknown>;
+  getSpansMetric(id: string): Promise<unknown>;
+  listRetentionFilters(): Promise<unknown>;
+  getRetentionFilter(id: string): Promise<unknown>;
+  searchLogsAdvanced(body: Record<string, unknown>): Promise<unknown>;
+  aggregateLogs(body: Record<string, unknown>): Promise<unknown>;
+  getLogArchiveOrder(): Promise<unknown>;
+  listLogArchives(): Promise<unknown>;
+  getLogArchive(id: string): Promise<unknown>;
+  listLogArchiveRoles(archiveId: string): Promise<unknown>;
+  listLogMetrics(): Promise<unknown>;
+  getLogMetric(id: string): Promise<unknown>;
+  listLogCustomDestinations(): Promise<unknown>;
+  getLogCustomDestination(id: string): Promise<unknown>;
+  listLogRestrictionQueries(): Promise<unknown>;
+  getLogRestrictionQuery(id: string): Promise<unknown>;
+  listLogRestrictionQueryRoles(restrictionQueryId: string): Promise<unknown>;
+  getLogRoleRestrictionQuery(roleId: string): Promise<unknown>;
+  getLogUserRestrictionQueries(userId: string): Promise<unknown>;
+  getLogIndexOrder(): Promise<unknown>;
+  listLogIndexes(): Promise<unknown>;
+  getLogIndex(name: string): Promise<unknown>;
+  getLogPipelineOrder(): Promise<unknown>;
+  listLogPipelines(): Promise<unknown>;
+  getLogPipeline(id: string): Promise<unknown>;
+  searchMonitors(query?: string, page?: number, perPage?: number): Promise<unknown>;
+  searchMonitorGroups(query: string, page?: number, perPage?: number): Promise<unknown>;
+  getMonitor(id: number): Promise<unknown>;
+  checkCanDeleteMonitor(ids: number[]): Promise<unknown>;
+  listMonitorNotificationRules(): Promise<unknown>;
+  getMonitorNotificationRule(id: string): Promise<unknown>;
+  listMonitorConfigPolicies(): Promise<unknown>;
+  getMonitorConfigPolicy(id: string): Promise<unknown>;
+  listMonitorTemplates(): Promise<unknown>;
+  getMonitorTemplate(id: string): Promise<unknown>;
+  listDowntimes(currentOnly?: boolean): Promise<unknown>;
+  getDowntime(id: string): Promise<unknown>;
+  searchSLOs(query?: string, page?: number, perPage?: number): Promise<unknown>;
+  getSLO(id: string): Promise<unknown>;
+  getSLOHistory(id: string, from: number, to: number): Promise<unknown>;
+  getSLOStatus(id: string, from: number, to: number): Promise<unknown>;
+  checkCanDeleteSLO(ids: string): Promise<unknown>;
+  listSLOCorrections(offset?: number, limit?: number): Promise<unknown>;
+  getSLOCorrection(id: string): Promise<unknown>;
+  getSLOCorrections(sloId: string): Promise<unknown>;
+  getMonitorDowntimes(monitorId: number): Promise<unknown>;
+  getSLOReportStatus(reportId: string): Promise<unknown>;
+  listDashboards(options?: { filterShared?: boolean; filterDeleted?: boolean; count?: number; start?: number }): Promise<unknown>;
+  getDashboard(id: string): Promise<unknown>;
+  getSharedDashboard(token: string): Promise<unknown>;
+  getSharedDashboardInvites(token: string, pageSize?: number, pageNumber?: number): Promise<unknown>;
+  listDashboardLists(): Promise<unknown>;
+  getDashboardList(id: number): Promise<unknown>;
+  getDashboardListItems(listId: number): Promise<unknown>;
+  listEmbeds(): Promise<unknown>;
+  getEmbed(id: string): Promise<unknown>;
+}
+
 
 // --- Key format validation (RF-SEC-002) ---
 

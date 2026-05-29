@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { DatadogClient } from "../../src/datadog/client.js";
+// Import via the package barrel (src/index.ts) — it chains the side-effect
+// import of methods.ts that registers all API methods on DatadogClient.prototype.
+// Direct client.ts imports leave the prototype empty under vitest's transformer.
+import { DatadogClient } from "../../src/index.js";
 
 const VALID_API_KEY = "a".repeat(32);
 const VALID_APP_KEY = "b".repeat(40);
