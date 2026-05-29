@@ -71,13 +71,18 @@ function estimateTokens(text: string): number {
   return Math.ceil(text.length / CHARS_PER_TOKEN);
 }
 
-export function getTokenBudget(detail: DetailLevel): number {
-  // Honour HUGR_TOKEN_BUDGET when present (Node smoke runs / local CLI).
-  // CF Workers don't have process.env, hence the typeof guard.
-  const envOverride =
+export function getTokenBudget(detail: DetailLevel, envObj?: Record<string, unknown>): number {
+  // 1. Explicit env object — CF Workers pass wrangler [vars] via this path.
+  const cfVal = envObj?.["HUGR_TOKEN_BUDGET"];
+  if (typeof cfVal === "string") {
+    const n = Number(cfVal);
+    if (Number.isFinite(n) && n > 0) return n;
+  }
+  // 2. process.env fallback — Node local CLI / smoke runs.
+  const nodeVal =
     typeof process !== "undefined" && process.env?.HUGR_TOKEN_BUDGET;
-  if (envOverride) {
-    const n = Number(envOverride);
+  if (nodeVal) {
+    const n = Number(nodeVal);
     if (Number.isFinite(n) && n > 0) return n;
   }
   if (detail === "detailed") return TOKEN_BUDGET_DETAILED;

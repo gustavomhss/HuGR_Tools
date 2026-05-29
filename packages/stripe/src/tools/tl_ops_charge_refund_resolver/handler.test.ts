@@ -189,6 +189,42 @@ describe("opsChargeRefundResolverHandler", () => {
     await expect(opsChargeRefundResolverHandler({}, makeCtx())).rejects.toThrow();
   });
 
+  // N2: resolveTargetChargeId null-guard — no crash on edge cases
+  it("N2: resolveTargetChargeId throws ToolExecutionError when allCharges is empty and no charge_id (refund_stuck mode)", async () => {
+    // refund_stuck mode skips duplicate path, falls through to allCharges[0] guard
+    globalThis.fetch = mockUrlResponses({ chargesList: { data: [], has_more: false }, chargeDetail: null, refunds: null });
+    await expect(
+      opsChargeRefundResolverHandler({ customer_id: "cus_empty", mode: "refund_stuck" }, makeCtx()),
+    ).rejects.toThrow();
+  });
+
+  // N4: livemode mix warning appended to hints when charges span live and test modes
+  it("N4: livemode mix warning is added to hints when charges contain both livemode:true and livemode:false", async () => {
+    const mixedChargesList = {
+      data: [
+        { ...c1Dup.data[0], livemode: true },
+        { ...c1Dup.data[1], livemode: false },
+      ],
+      has_more: false,
+    };
+    globalThis.fetch = mockUrlResponses({ chargesList: mixedChargesList, chargeDetail: c2Dup, refunds: c3Dup });
+    const result = await opsChargeRefundResolverHandler({ customer_id: "cus_abc", mode: "duplicate_charge" }, makeCtx());
+    expect(result.hints.some((h) => h.includes("livemode:false") || h.includes("livemode:true"))).toBe(true);
+  });
+
+  it("N4: no livemode warning when all charges share the same livemode flag", async () => {
+    const allLiveChargesList = {
+      data: [
+        { ...c1Dup.data[0], livemode: true },
+        { ...c1Dup.data[1], livemode: true },
+      ],
+      has_more: false,
+    };
+    globalThis.fetch = mockUrlResponses({ chargesList: allLiveChargesList, chargeDetail: c2Dup, refunds: c3Dup });
+    const result = await opsChargeRefundResolverHandler({ customer_id: "cus_abc", mode: "duplicate_charge" }, makeCtx());
+    expect(result.hints.every((h) => !h.includes("livemode:false"))).toBe(true);
+  });
+
   it("resolution summary shows Mode and Outstanding Amount fields", async () => { globalThis.fetch = mockUrlResponses({ chargesList: c1Dup, chargeDetail: c2Dup, refunds: c3Dup }); const r = await opsChargeRefundResolverHandler({ customer_id: "cus_abc", mode: "duplicate_charge" }, makeCtx()); expect(r.content).toContain("Mode: duplicate_charge"); expect(r.content).toContain("Outstanding Amount:"); expect(r.content).toContain("Verdict:"); expect(r.content).toContain("Recommended Action:"); });
   it("target charge CSV shows card brand and last4", async () => { globalThis.fetch = mockUrlResponses({ chargesList: c1Dup, chargeDetail: c2Dup, refunds: c3Dup }); const r = await opsChargeRefundResolverHandler({ customer_id: "cus_abc", mode: "duplicate_charge" }, makeCtx()); expect(r.content).toContain("visa"); expect(r.content).toContain("4242"); });
   it("duplicate table shows Same Card and Time Delta columns", async () => { globalThis.fetch = mockUrlResponses({ chargesList: c1Dup, chargeDetail: c2Dup, refunds: c3Dup }); const r = await opsChargeRefundResolverHandler({ customer_id: "cus_abc", mode: "duplicate_charge" }, makeCtx()); expect(r.content).toContain("Same Card"); expect(r.content).toContain("Time Delta (s)"); expect(r.content).toContain("Charge B Refunded"); });

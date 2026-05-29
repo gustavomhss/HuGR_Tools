@@ -54,6 +54,30 @@ describe("getTokenBudget", () => {
     expect(getTokenBudget("concise")).toBe(100);
     expect(getTokenBudget("detailed")).toBe(100);
   });
+
+  // N3.1: envObj (CF wrangler [vars]) takes precedence over process.env
+  it("N3.1: envObj wins over process.env when both present", () => {
+    vi.stubEnv("HUGR_TOKEN_BUDGET", "999");
+    expect(getTokenBudget("concise", { HUGR_TOKEN_BUDGET: "123" })).toBe(123);
+  });
+
+  it("N3.1: envObj wins over default when process.env is absent", () => {
+    expect(getTokenBudget("concise", { HUGR_TOKEN_BUDGET: "456" })).toBe(456);
+  });
+
+  it("N3.1: process.env wins over default when envObj absent", () => {
+    vi.stubEnv("HUGR_TOKEN_BUDGET", "777");
+    expect(getTokenBudget("detailed")).toBe(777);
+  });
+
+  it("N3.1: invalid envObj value falls through to process.env", () => {
+    vi.stubEnv("HUGR_TOKEN_BUDGET", "888");
+    expect(getTokenBudget("concise", { HUGR_TOKEN_BUDGET: "not-a-number" })).toBe(888);
+  });
+
+  it("N3.1: negative envObj value falls through to default", () => {
+    expect(getTokenBudget("detailed", { HUGR_TOKEN_BUDGET: "-5" })).toBe(5_000);
+  });
 });
 
 describe("getMaxResults", () => {

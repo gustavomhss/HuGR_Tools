@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { projectRefSchema } from "../../schemas/common.js";
 
 export const FleetDbAuditInput = z.object({
   project_refs: z
-    .array(z.string())
+    .array(projectRefSchema)
     .optional()
     .describe(
       "List of project refs to restrict the audit to. If omitted or empty, all projects across all 37 workers are audited.",
