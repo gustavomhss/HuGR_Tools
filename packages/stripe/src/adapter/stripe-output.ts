@@ -42,6 +42,14 @@ function estimateTokens(text: string): number {
 }
 
 export function getTokenBudget(detail: DetailLevel): number {
+  // Honour HUGR_TOKEN_BUDGET when present (Node smoke runs / local CLI).
+  // CF Workers don't have process.env, hence the typeof guard.
+  const envOverride =
+    typeof process !== "undefined" && process.env?.HUGR_TOKEN_BUDGET;
+  if (envOverride) {
+    const n = Number(envOverride);
+    if (Number.isFinite(n) && n > 0) return n;
+  }
   if (detail === "detailed") return TOKEN_BUDGET_DETAILED;
   if (detail === "concise") return TOKEN_BUDGET_CONCISE;
   throw new Error(`Invalid detail level: ${JSON.stringify(detail)}`);
