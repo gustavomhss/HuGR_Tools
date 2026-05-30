@@ -153,7 +153,7 @@ export const edgeConfigInvestigationHandler = async (rawParams: Record<string, u
   const insight = computeModeInsight(detail, mode);       // t4
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = projectList.length;
   const shownProjects = projectList.slice(0, maxResults);

@@ -261,7 +261,7 @@ export const sepaFlowValidatorHandler = async (rawParams: Record<string, unknown
   const validationResult = computeValidation(pmEnriched, linkedPIs);
 
   // Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = linkedPIs.length;
   const shown = Math.min(total, maxResults);

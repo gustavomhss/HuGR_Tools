@@ -256,7 +256,7 @@ export const canaryRollbackContextHandler = async (rawParams: Record<string, unk
   );
 
   // Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const activeStage = rollingRelease.stages.find((s) => s.id === rollingRelease.currentStage);
   const currentTraffic = activeStage?.traffic ?? 0;
   const contextLine = `Rollback context for project ${params.project_id_or_name} — stage ${rollingRelease.currentStage} at ${currentTraffic}% canary traffic`;

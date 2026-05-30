@@ -228,7 +228,7 @@ export const zarazMigrationReadinessHandler = async (
   const summary = computeMigrationSummary(per_zone_assessment, params.migration_context ?? "");
 
   // ── Step 5: Format output ────────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxZoneRows = getMaxResults("concise");
   const shownAssessments = per_zone_assessment.slice(0, maxZoneRows);
 

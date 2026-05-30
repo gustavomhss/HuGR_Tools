@@ -152,7 +152,7 @@ export const domainRegistrarOpsHandler = async (rawParams: Record<string, unknow
   }
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const shownDomains = portfolioDomains.slice(0, maxResults);
 

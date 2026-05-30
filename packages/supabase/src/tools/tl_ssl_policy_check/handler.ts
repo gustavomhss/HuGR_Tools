@@ -64,7 +64,7 @@ export const sslPolicyCheckHandler= async (rawParams: Record<string, unknown>, c
   const complianceState = computeComplianceState(enforced);
 
   // ── Step 3: Format output ───────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const contextLine = `SSL enforcement policy for project ${params.project_ref} — ${complianceState.status}`;
 
   const kvSection = [

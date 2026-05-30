@@ -176,7 +176,7 @@ export const advisorBriefHandler= async (rawParams: Record<string, unknown>, ctx
   const { primaryPerfSection, primarySecSection, compareSection, totalCount, perfCount, secCount, diffCount, highSecCount } = sections;
 
   // Step 5: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   const compareLine = params.compare_ref ? `, compare diff: ${diffCount} new in ${params.compare_ref}` : "";

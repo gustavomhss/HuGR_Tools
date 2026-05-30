@@ -47,7 +47,7 @@ export const apiKeyInspectorHandler= async (rawParams: Record<string, unknown>, 
   );
 
   // ── Step 3: Format output ────────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = sortedKeys.length;
   const shown = sortedKeys.slice(0, maxResults);

@@ -230,7 +230,7 @@ export const billingCostAnalysisHandler = async (
     settingsSection,
   ].join("\n");
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, totalUsage, shownUsage.length, 0,
   );

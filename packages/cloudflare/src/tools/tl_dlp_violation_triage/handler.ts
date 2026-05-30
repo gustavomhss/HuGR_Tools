@@ -340,7 +340,7 @@ export const dlpViolationTriageHandler = async (
   );
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxDeviceRows = getMaxResults("concise");
   const shownDevices = source_devices.slice(0, maxDeviceRows);
 

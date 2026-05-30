@@ -192,7 +192,7 @@ export const billingAnalysisHandler = async (rawParams: Record<string, unknown>,
   const enrichedCommitments = computeEnrichedCommitments(commitments);
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const chargeCount = charges.length;
   const commitmentCount = commitments.length;

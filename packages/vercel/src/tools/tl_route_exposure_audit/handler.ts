@@ -155,7 +155,7 @@ export const routeExposureAuditHandler = async (rawParams: Record<string, unknow
   const sortedRoutes = sortRoutes(classifiedRoutes);
 
   // Step 6: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = sortedRoutes.length;
   const shown = sortedRoutes.slice(0, maxResults);

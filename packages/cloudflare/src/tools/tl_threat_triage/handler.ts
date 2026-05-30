@@ -218,7 +218,7 @@ export const threatTriageHandler = async (
   };
 
   // Step 6: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxDetections = getMaxResults("concise");
   const shownDetections = detectionList.slice(0, maxDetections);
   const total = detectionList.length;

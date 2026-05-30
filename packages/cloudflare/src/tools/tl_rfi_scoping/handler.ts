@@ -208,7 +208,7 @@ export const rfiScopingHandler = async (
   const section3 = buildCoverageSection(coverageAnalysis);
   const section4 = buildRequestTypesSection(enrichedTypes, priorityLevels);
   const content = [contextLine, section1, section2, section3, section4].join("\n\n");
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, total, shown, 0,
   );

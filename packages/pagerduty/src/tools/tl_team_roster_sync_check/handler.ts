@@ -222,7 +222,7 @@ export const teamRosterSyncCheckHandler = async (
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 
   // Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = sortedMembers.length;
   const shownMembers = sortedMembers.slice(0, maxResults);

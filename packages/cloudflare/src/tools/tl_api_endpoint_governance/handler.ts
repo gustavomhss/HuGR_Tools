@@ -222,7 +222,7 @@ export const apiEndpointGovernanceHandler = async (
   );
 
   // Format output with token budget
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const shadowShown = shadowSorted.slice(0, maxResults);
   const regShown = registeredSorted.slice(0, maxResults);

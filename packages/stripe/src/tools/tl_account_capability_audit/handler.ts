@@ -195,7 +195,7 @@ export const accountCapabilityAuditHandler = async (rawParams: Record<string, un
   };
 
   // ── Step 3: Format output ─────────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = classifiedAccounts.length;
   const shown = classifiedAccounts.slice(0, maxResults);

@@ -227,7 +227,7 @@ export const redirectCollectionAuditHandler = async (rawParams: Record<string, u
   });
 
   // Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const max = getMaxResults("concise");
   const { content: raw, shown } = buildContent(summary, sorted, max);
   const { content: trimmed, pagination } = enforceTokenBudget(

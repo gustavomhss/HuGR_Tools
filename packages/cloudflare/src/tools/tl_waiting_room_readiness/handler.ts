@@ -249,7 +249,7 @@ export const waitingRoomReadinessHandler = async (
   const content = `${contextLine}\n\n${sections.join("\n\n")}`;
 
   // Step 5: Token budget
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const totalItems = allRooms.length + events.length;
   const shownItems = totalItems;
   const { content: trimmed, pagination } = enforceTokenBudget(

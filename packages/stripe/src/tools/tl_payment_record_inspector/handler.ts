@@ -76,7 +76,7 @@ export const paymentRecordInspectorHandler = async (rawParams: Record<string, un
   }
 
   // ── Step 3: Transform — t3 ─────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = attemptCount;
 

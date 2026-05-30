@@ -297,7 +297,7 @@ export const webhookHealthInvestigationHandler = async (rawParams: Record<string
   const healthSummary = aggregateHealthSummary(endpointConfig, endpointsData, metrics, accountData);
 
   // Step 5: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = enrichedEvents.length;
   const shown = enrichedEvents.slice(0, maxResults);

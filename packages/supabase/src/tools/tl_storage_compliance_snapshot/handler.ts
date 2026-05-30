@@ -149,7 +149,7 @@ export const storageComplianceSnapshotHandler= async (rawParams: Record<string, 
   const summary = computeSummary(processed);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = processed.length;
   const shown = processed.slice(0, maxResults);

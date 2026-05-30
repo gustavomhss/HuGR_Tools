@@ -335,7 +335,7 @@ async function handleVerifyPhase(
 export const oauthProviderSetupHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as OauthProviderSetupParams;
   const phase = params.phase ?? "snapshot";
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   if (phase === "snapshot") {
     return handleSnapshotPhase(ctx, params, budget);
   }

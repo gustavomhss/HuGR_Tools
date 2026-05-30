@@ -306,7 +306,7 @@ export const extractionMethodEvaluationHandler = async (
     recommendationLines,
   ].join("\n");
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, total, shown.length, 0,
   );

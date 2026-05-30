@@ -445,7 +445,7 @@ export const strategicSecurityReportHandler = async (
   const recommendations = computeStrategicRecommendations(correlatedIssues, rfiPortfolio);
 
   // ── Step 3: Format output ───────────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxIssues = getMaxResults("concise");
   const shownIssues = correlatedIssues.slice(0, maxIssues);
 

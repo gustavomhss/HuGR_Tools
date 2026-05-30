@@ -350,7 +350,7 @@ export const treasuryOutboundFailureAnalysisHandler = async (rawParams: Record<s
   const balanceContext = computeBalanceContext(financialAccount, entriesListRaw.data);
 
   // Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const total = failedPayments.length;
   const shownPayments = failedPayments.slice(0, Math.min(20, maxResults));

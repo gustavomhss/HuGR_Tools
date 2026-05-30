@@ -283,7 +283,7 @@ export const taxRateReadinessCheckHandler = async (rawParams: Record<string, unk
   const coverageStatus = computeCoverage(countryRegistrations, effectiveDate);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = countryRates.length;
   const shownRates = countryRates.slice(0, maxResults);

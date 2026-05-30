@@ -367,7 +367,7 @@ export const transactionDisputeEvidenceChainHandler: ToolHandler = async (
   );
 
   // ── Step 4: Format output ───────────────────────────────────
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const authId = authorizationRecord.id;
   const txId = transactionRecord.id;
   const dspId = disputeRecord?.id ?? "none";

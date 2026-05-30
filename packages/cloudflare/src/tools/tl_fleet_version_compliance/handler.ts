@@ -264,7 +264,7 @@ function buildOutputContent(
   ];
 
   const content = `${contextLine}\n\n${sections.join("\n\n")}`;
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   return enforceTokenBudget(content, budget, versionGroups.length, shown, 0);
 }
 

@@ -240,7 +240,7 @@ export const sigmaQueryAnalysisHandler = async (rawParams: Record<string, unknow
   const runStatus = c4Data ? extractRunStatus(c4Data) : null;
 
   // Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = priorRuns.length;
   const shownRuns = priorRuns.slice(0, maxResults);

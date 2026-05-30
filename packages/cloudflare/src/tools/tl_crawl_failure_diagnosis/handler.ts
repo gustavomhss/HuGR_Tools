@@ -221,7 +221,7 @@ export const crawlFailureDiagnosisHandler = async (
     contextLine, "", overviewSection, "", errorSection, "", configSection, "", rcaSection,
   ].join("\n");
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const totalItems = errorSummary.length;
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, totalItems, totalItems, 0,

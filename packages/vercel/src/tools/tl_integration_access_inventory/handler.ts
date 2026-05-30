@@ -119,7 +119,7 @@ export const integrationAccessInventoryHandler = async (rawParams: Record<string
   const sortedInventory = [...correlatedInventory].sort((a, b) => a.slug.localeCompare(b.slug));
 
   // ── Step 3: Format output ───────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = sortedInventory.length;
   const shown = sortedInventory.slice(0, maxResults);

@@ -129,7 +129,7 @@ export const logDrainHealthCheckHandler = async (rawParams: Record<string, unkno
     : deriveFleetContext(drains, params.drain_id);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   const configRows = buildConfigRows(drainDetail, maxResults);

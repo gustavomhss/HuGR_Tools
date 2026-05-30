@@ -294,7 +294,7 @@ export const workerDependencyDiagnosisHandler = async (
   const diagnosis = computeDiagnosis(bindingHealth, latestDeployment, rollbackTarget, params.timeframe ?? "1h");
 
   // ── Step 3: Format output ──────────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   const rcSection = buildKvSection("Root Cause Assessment", {

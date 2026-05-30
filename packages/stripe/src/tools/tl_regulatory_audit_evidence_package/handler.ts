@@ -183,7 +183,7 @@ export const regulatoryAuditEvidencePackageHandler = async (rawParams: Record<st
   const customerVatIds = buildCustomerVatIds(taxIdsResp.data, jurisdictionCustomers);
 
   // ── Step 3: Format output ───────────────────────────────────
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
 
   const unverifiedVatCount = customerVatIds.filter(

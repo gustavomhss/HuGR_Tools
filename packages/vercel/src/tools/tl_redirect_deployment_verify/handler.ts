@@ -166,7 +166,7 @@ export const redirectDeploymentVerifyHandler = async (rawParams: Record<string, 
   const sortedRedirects = deriveRedirectSample(allRedirects);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const { content, shownCount, total } = buildContent(deltaInfo, statusDist, sortedRedirects, maxResults);
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, total, shownCount, 0);

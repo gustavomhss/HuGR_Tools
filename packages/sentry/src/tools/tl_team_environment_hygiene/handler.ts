@@ -203,7 +203,7 @@ export const teamEnvironmentHygieneHandler = async (
   const nonStandardEnvRows = buildNonStandardRows(annotated);
 
   // Format output sections
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const { content: rawContent, shownCount } = formatOutput(
     params.team_slug, summary, perProjectSummary, nonStandardEnvRows, maxResults,

@@ -153,7 +153,7 @@ export const paymentDeclineTriageHandler = async (rawParams: Record<string, unkn
   };
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = sessionList.length;
   const shown = sessionList.slice(0, maxResults);

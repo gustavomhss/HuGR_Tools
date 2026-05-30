@@ -263,7 +263,7 @@ export const rulesetMigrationPlannerHandler = async (
   const stats = computeSummaryStats(migrationRows, candidateRulesets, orchestration);
 
   // Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = migrationRows.length;
   const shownRows = migrationRows.slice(0, maxResults);

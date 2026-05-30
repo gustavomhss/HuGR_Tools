@@ -154,7 +154,7 @@ export const customerProfileVerifierHandler = async (rawParams: Record<string, u
   const accountSettings = computeAccountSettings(customerRecord);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   const sections: string[] = [

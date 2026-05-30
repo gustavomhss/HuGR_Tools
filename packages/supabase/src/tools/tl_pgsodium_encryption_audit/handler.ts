@@ -97,7 +97,7 @@ export const pgsodiumEncryptionAuditHandler= async (rawParams: Record<string, un
   const auditSnapshot = buildAuditSnapshot(pgsodiumConfig, postgrestConfig, flags);
 
   // ── Step 3: Format output ────────────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   // KV_PAIRS: Pgsodium Encryption State

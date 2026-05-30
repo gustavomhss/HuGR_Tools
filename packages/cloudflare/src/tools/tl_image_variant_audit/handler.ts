@@ -235,7 +235,7 @@ export const imageVariantAuditHandler = async (
   const shownVariants = existingVariants.slice(0, maxResults);
 
   const content = buildAuditContent(params, shownVariants, namingConflictReport, signingKeys, capacityProjection);
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, totalVariants, shownVariants.length, 0);
 
   // Step 4: Hints

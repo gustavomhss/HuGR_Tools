@@ -277,7 +277,7 @@ export const asyncRunTrackerHandler= async (rawParams: Record<string, unknown>, 
   if (r6.status === "rejected" && params.branch_id) degraded.push("Branch");
 
   // Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const contextLine = `Project ${params.ref} | Run ${runDetail.id} | State: ${computedState} | Elapsed: ${elapsedSeconds}s | Logs: ${stall.logCount} entries`;
   const content = [

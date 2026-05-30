@@ -373,7 +373,7 @@ export const checkGatedPromotionHandler = async (rawParams: Record<string, unkno
   const aliasCtx = buildAliasContext(params, aliasInfo, deplAliases, deployment.id);
 
   // Step 5: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = enriched.blocking_list.length;
   const shownBlocking = enriched.blocking_list.slice(0, maxResults);

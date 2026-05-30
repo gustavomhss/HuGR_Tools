@@ -308,7 +308,7 @@ export const taxDisputeAuditHandler = async (rawParams: Record<string, unknown>,
   );
 
   // Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const total = taxLineItemsData.length;
   const shownCount = Math.min(total, maxResults);

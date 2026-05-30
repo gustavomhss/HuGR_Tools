@@ -279,7 +279,7 @@ export const fraudEntityChargeEnrichmentHandler = async (rawParams: Record<strin
   );
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const shownDisputes = sortedDisputes.slice(0, maxResults);
   const windowEnd = params.created_before ?? Math.floor(Date.now() / 1000);

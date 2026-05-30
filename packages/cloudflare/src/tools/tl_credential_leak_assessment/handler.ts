@@ -279,7 +279,7 @@ export const credentialLeakAssessmentHandler = async (
   ];
   const content = sections.join("\n");
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, total, shown.length, 0,
   );

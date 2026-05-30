@@ -252,7 +252,7 @@ export const planConfigVerifierHandler = async (rawParams: Record<string, unknow
   const verdict = computeReadinessVerdict(productStatus, productFeatures, priceDetails, params);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const featureShown = productFeatures.slice(0, maxResults);
 

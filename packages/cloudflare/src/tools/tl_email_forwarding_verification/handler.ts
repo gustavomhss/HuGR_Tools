@@ -85,7 +85,7 @@ export const emailForwardingVerificationHandler = async (
   );
 
   // Step 5: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxRules = getMaxResults("concise");
   const contextLine =
     `Email routing verification for zone ${zoneInfo.name} (${params.zone_id}): ` +

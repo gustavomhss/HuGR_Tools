@@ -283,7 +283,7 @@ export const performanceRegressionAnalysisHandler = async (
 
   const content = `${contextLine}\n\n${overviewSection}\n\n${metricsSection}\n\n${trendSection}\n\n${siteSection}`;
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, sorted.length, shownMetrics.length, 0,
   );

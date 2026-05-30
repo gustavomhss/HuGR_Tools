@@ -324,7 +324,7 @@ export const bgpAnomalyInvestigationHandler = async (
     `Recommendation: ${legitimacy.recommendation}`,
   ].join("\n");
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, prefixesWithRpki.length, shownPrefixes.length, 0,
   );

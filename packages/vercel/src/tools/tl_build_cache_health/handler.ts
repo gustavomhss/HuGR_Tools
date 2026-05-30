@@ -194,7 +194,7 @@ export const buildCacheHealthHandler = async (rawParams: Record<string, unknown>
   const regressionAnalysis = computeRegressionAnalysis(enrichedDeployments);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = enrichedDeployments.length;
   const shown = enrichedDeployments.slice(0, maxResults);

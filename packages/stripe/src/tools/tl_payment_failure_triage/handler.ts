@@ -321,7 +321,7 @@ export const paymentFailureTriageHandler = async (rawParams: Record<string, unkn
   }
 
   // Step 5: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const shownFailureCodes = failureCodeFrequency.slice(0, maxResults);
   const shownStuckPIs = stuckPIByStatus.slice(0, maxResults);

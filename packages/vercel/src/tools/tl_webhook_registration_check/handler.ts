@@ -123,7 +123,7 @@ export const webhookRegistrationCheckHandler = async (rawParams: Record<string, 
   }
 
   // ── Step 3: Format output ───────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const contextLine = `Webhook registration check for ${params.webhook_url} — ${assessment.eventCount} event subscription${assessment.eventCount === 1 ? "" : "s"} found`;
 
   const content = [

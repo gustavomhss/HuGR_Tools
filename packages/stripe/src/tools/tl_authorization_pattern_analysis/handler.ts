@@ -278,7 +278,7 @@ export const authorizationPatternAnalysisHandler = async (rawParams: Record<stri
   if (coerced.length === 0) {
     const contextLine = buildContextLine(params, 0, "0.00");
     const content = `${contextLine}\n\nNo IssuingAuthorization records found in the specified time window.`;
-    const budget = getTokenBudget("concise");
+    const budget = getTokenBudget("concise", ctx.env);
     const { content: trimmed, pagination } = enforceTokenBudget(content, budget, 0, 0, 0);
     return {
       content: trimmed,
@@ -322,7 +322,7 @@ export const authorizationPatternAnalysisHandler = async (rawParams: Record<stri
   }
 
   // Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const contextLine = buildContextLine(params, enriched.length, metrics.overall_decline_rate_pct);
   const summaryKV = buildSummaryKV(metrics, params.analysis_mode);

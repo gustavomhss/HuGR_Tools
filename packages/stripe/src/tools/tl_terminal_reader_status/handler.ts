@@ -224,7 +224,7 @@ export const terminalReaderStatusHandler = async (rawParams: Record<string, unkn
   const enriched = computeEnrichedStatus(readerResponse, locationReaders);
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = enriched.locationReaders.length;
   const shown = enriched.locationReaders.slice(0, maxResults);

@@ -174,7 +174,7 @@ export const extensionHealthDiagnosisHandler = async (
   const diagnosis = computeDiagnosis(enrichedExtension);
 
   // Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const contextLine = `Diagnosing extension '${enrichedExtension.name}' (ID: ${enrichedExtension.id}) attached to service ${params.service_id}`;
   const body = [
     formatExtensionSummary(enrichedExtension),

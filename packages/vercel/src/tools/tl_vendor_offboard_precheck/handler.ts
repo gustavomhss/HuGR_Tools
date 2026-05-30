@@ -232,7 +232,7 @@ export const vendorOffboardPrecheckHandler = async (rawParams: Record<string, un
   const deletionPlan = computeDeletionPlan(integrationConfig, allLogDrains, vendorInstallations);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const contextLine =
     `Vendor offboard pre-check for ${integrationConfig.slug}: ` +

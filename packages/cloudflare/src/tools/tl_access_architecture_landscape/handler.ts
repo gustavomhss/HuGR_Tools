@@ -301,7 +301,7 @@ export const accessArchitectureLandscapeHandler = async (
   const sortedIdps = [...idpsWithCounts].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
 
   // Step 5: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const appsToDisplay = filteredAppsByIdp ?? sortedApps;
   const contextLine = buildContextLine(accountId, counts, params.filter_idp_name);

@@ -237,7 +237,7 @@ export const releaseRegressionAnalysisHandler = async (
   const sortedNewIssues = sortNewIssues(newIssues);
 
   // Step 4: Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const total = sortedNewIssues.length;
   const shown = sortedNewIssues.slice(0, maxResults);

@@ -239,7 +239,7 @@ export const incidentAutomationTriageHandler = async (
   const runbookReadiness = computeRunbookReadiness(rankedActions, annotatedWorkflows);
 
   // Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const contextLine = `Triage for incident ${params.incident_id}: ${incidentContext.title} | urgency=${incidentContext.urgency} | service=${incidentContext.service_name} | mode=${mode}`;
 

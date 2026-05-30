@@ -204,7 +204,7 @@ export const dnsMigrationValidationHandler = async (
   if (bindSection) sections.push(`## BIND Zone Export (for diff comparison)\n\n${bindSection}`);
 
   const content = sections.join("\n\n");
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const totalItems = validationRows.length + recordRows.length;
   const shownItems = Math.min(validationRows.length, maxResults) + Math.min(recordRows.length, maxResults);
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, totalItems, shownItems, 0);

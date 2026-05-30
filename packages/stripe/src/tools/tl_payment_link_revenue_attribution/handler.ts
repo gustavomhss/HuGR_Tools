@@ -253,7 +253,7 @@ export const paymentLinkRevenueAttributionHandler = async (rawParams: Record<str
   const totalSessions = completeSessions.length;
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const contextLine = `Showing revenue attribution from ${String(params.created_gte)} to ${String(params.created_lte)} — ${String(totalSessions)} completed sessions, ${String(grandTotal)} cents total revenue`;
   const content = [

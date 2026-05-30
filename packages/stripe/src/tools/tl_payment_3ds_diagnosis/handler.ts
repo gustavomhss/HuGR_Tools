@@ -229,7 +229,7 @@ export const payment3dsDiagnosisHandler = async (rawParams: Record<string, unkno
   const testCardGuidance = computeTestCardGuidance(piDetails, pmData);
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const shownSiblings = siblingPis.slice(0, maxResults);
   const total = Math.max(siblingPis.length, 1);

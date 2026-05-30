@@ -446,7 +446,7 @@ export const ssoProviderStatusHandler= async (rawParams: Record<string, unknown>
   );
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const content = buildOutput(
     params, allProviders, conflictAnalysis, providerDetail, rawMetadata,

@@ -236,7 +236,7 @@ export const oauthChainInvestigationHandler= async (rawParams: Record<string, un
   const summary = computeChainSummary(sortedGrants, params.authorization_id);
 
   // Step 6: Format output sections
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = sortedGrants.length;
   const shown = sortedGrants.slice(0, maxResults);

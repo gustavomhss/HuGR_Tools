@@ -386,7 +386,7 @@ export const invoiceDisputeAnalyzerHandler = async (rawParams: Record<string, un
   const hasLineDetail = creditNoteDetail !== null;
 
   // Step 4: Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const shownSimilar = similar.slice(0, maxResults);
   const shownCredits = creditNoteList.data.slice(0, maxResults);

@@ -286,7 +286,7 @@ export const agentMemoryHygieneHandler = async (
   const summary = buildSummary(sorted, incidents);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = sorted.length;
   const sinceParsed = params.since ?? "30d";

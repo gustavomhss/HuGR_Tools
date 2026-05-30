@@ -248,7 +248,7 @@ export const authComplianceSweepHandler= async (rawParams: Record<string, unknow
   // Step 2: Transform common data (t1, t2)
   const snapshot = extractAuthSnapshot(authConfig);
   const keyInventory = computeSigningKeyInventory(rawKeys, maxAge);
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   // Step 3: Mode-specific fetching + transform

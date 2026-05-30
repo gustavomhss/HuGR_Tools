@@ -318,7 +318,7 @@ export const zoneReadinessCheckHandler = async (
   const overallStatus = zoneOk && checks.records_complete ? "READY" : "NOT_READY";
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content, total, shown } = buildContent(
     params, zoneInfo, dnsRecords, totalCount, checklist,
     dnssecInfo, secondaryDnsInfo, checks, overallStatus,

@@ -444,7 +444,7 @@ export const tpaSetupVerificationHandler= async (rawParams: Record<string, unkno
   const report = computeVerificationReport(conflicting, configCompat, credVerification, authEvts, params);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const contextLine = `TPA setup verification for project ${params.ref} — ${params.provider_type} mode — provider: ${params.provider_name ?? "(none)"}`;
 

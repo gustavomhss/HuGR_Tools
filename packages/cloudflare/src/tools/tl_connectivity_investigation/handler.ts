@@ -416,7 +416,7 @@ export const connectivityInvestigationHandler = async (
   const rawContent = `${contextLine}\n\n${buildOutputContent(activeTests, correlatedTimeline, changeEventsByColo, tunnelHealth, gatewaySettings, assessment)}`;
 
   // Step 4: Apply token budget
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const total = activeTests.length + correlatedTimeline.length + changeEventsByColo.length + tunnelHealth.length;
   const maxResults = getMaxResults("concise");
   const shown = Math.min(total, maxResults);

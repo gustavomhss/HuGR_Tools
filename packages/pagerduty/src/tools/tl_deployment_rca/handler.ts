@@ -398,7 +398,7 @@ export const deploymentRcaHandler = async (
   const eventCount = events.length;
 
   // Step 3: Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const contextLine = `Showing ${eventCount} change events for incident ${params.incident_id} (${params.mode} mode) — service: ${meta.service_name}`;
   const body = buildOutput(isCorrelation, meta, duration, ranked, timeline, mttr, verdict, maxResults);

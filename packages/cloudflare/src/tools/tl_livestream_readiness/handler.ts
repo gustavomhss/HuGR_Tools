@@ -242,7 +242,7 @@ export const livestreamReadinessHandler = async (
   ];
 
   const fullContent = `${contextLine}\n\n${sections.join("\n\n")}`;
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const totalItems = 1 + scoredPresets.length + webhooks.length + pastLivestreams.length;
   const { content: trimmed, pagination } = enforceTokenBudget(
     fullContent, budget, totalItems, totalItems, 0,

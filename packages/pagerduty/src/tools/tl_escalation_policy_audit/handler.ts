@@ -169,7 +169,7 @@ export const escalationPolicyAuditHandler = async (
   );
 
   // ── Step 4: Format output ───────────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const teamName = stalePolicy.teams[0]?.name ?? params.team_id ?? "unknown";
   const affectedCount = enrichedAffected.length;

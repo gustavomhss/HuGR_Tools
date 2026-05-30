@@ -327,7 +327,7 @@ export const accountSecurityInvestigationHandler = async (
   const flags = computeAssessmentFlags(matchedTokens, eventsWithActors, suspectActor, params);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxAuditRows = getMaxResults("concise");
   const content = buildOutputContent(matchedTokens, eventsWithActors, suspectActor, flags, params, maxAuditRows);
   const shownCount = Math.min(eventsWithActors.length, maxAuditRows);

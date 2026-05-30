@@ -226,7 +226,7 @@ export const firewallIncidentStateHandler = async (rawParams: Record<string, unk
   }
 
   // Step 3: Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
 
   const content = buildContent(params, attackMode, firewallConfig, bypassEntries, activeRules, detectedMode, maxResults);

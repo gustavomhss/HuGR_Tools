@@ -289,7 +289,7 @@ export const tenantHostnameReadinessHandler = async (
   const overallReadiness = deriveOverallReadiness(zonePlanInfo, conflictInfo, fallbackOriginInfo);
 
   // ── Step 6: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const allSslRows = sslValidationInfo ? buildSslValidationRows(sslValidationInfo) : [];
   const maxSslRows = getMaxResults("concise");
   const shownSslRows = allSslRows.slice(0, maxSslRows);

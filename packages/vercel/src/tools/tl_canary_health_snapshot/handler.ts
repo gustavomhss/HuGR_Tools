@@ -340,7 +340,7 @@ export const canaryHealthSnapshotHandler = async (rawParams: Record<string, unkn
     canaryId = resolveCanaryId(releaseState.stages, deploymentList.deployments ?? []);
   } catch {
     // No deployments found — return early with minimal info
-    const earlyBudget = getTokenBudget("detailed");
+    const earlyBudget = getTokenBudget("detailed", ctx.env);
     const earlyContent = `No canary deployment found for project ${params.project_id_or_name}. Rolling release enabled: ${releaseState.enabled}. No production deployments available to inspect.`;
     const { content: earlyTrimmed, pagination: earlyPagination } = enforceTokenBudget(earlyContent, earlyBudget, 0, 0, 0);
     return {
@@ -368,7 +368,7 @@ export const canaryHealthSnapshotHandler = async (rawParams: Record<string, unkn
   const approvalReadiness = computeApprovalReadiness(releaseState, canaryDeployment, checkSummary);
 
   // Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const shownFlags = activeFlags.slice(0, maxResults);
 

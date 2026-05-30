@@ -192,7 +192,7 @@ export const incidentTriageHandler = async (
     computeTriageFields(sortedIncidents, activeIncidents.length, incidentDetail, alertRuleDetail);
 
   // ── Step 3: Format output ──────────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = activeCount;
   const shownSummary = incidentListSummary.slice(0, maxResults);

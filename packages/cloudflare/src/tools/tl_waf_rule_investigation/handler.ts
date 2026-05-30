@@ -229,7 +229,7 @@ export const wafRuleInvestigationHandler = async (
   };
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxRows = getMaxResults("concise");
   const content = buildContent(
     packages,

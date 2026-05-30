@@ -240,7 +240,7 @@ export const automationCoverageAuditHandler = async (
   const teamCount = new Set(filteredServices.map((s) => s.team?.id).filter((id): id is string => id != null)).size;
   const contextLine = `Automation coverage audit | mode: ${params.mode} | ${filteredServices.length} services analyzed across ${teamCount} teams`;
 
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const output =
     params.mode === "routing_coverage"
       ? buildRoutingCoverageOutput(filteredServices, rulesetTeams, orchestrationTeams, teamMap, degraded)

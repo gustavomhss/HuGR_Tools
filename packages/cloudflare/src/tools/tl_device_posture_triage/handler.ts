@@ -382,7 +382,7 @@ export const devicePostureTriageHandler = async (
   const analysis = computeRootCause(referencedIntegration, enrichedDevices);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = enrichedDevices.length;
   const shown = enrichedDevices.slice(0, maxResults);

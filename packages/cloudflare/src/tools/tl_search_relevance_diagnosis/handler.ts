@@ -256,7 +256,7 @@ export const searchRelevanceDiagnosisHandler = async (
   );
 
   // ── Step 3: Format output ───────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
 
   // Section 1: Initial Query Results (TABLE)
   const initialRows: Record<string, string>[] = [

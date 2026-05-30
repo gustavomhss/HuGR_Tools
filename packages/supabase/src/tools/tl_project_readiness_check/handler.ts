@@ -224,7 +224,7 @@ function buildSchemaDiffTable(schemaValidation: SchemaValidation, expectedMigrat
 
 export const projectReadinessCheckHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as ProjectReadinessCheckParams;
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
 
   // ── Step 1: Fetch data ─────────────────────────────────────

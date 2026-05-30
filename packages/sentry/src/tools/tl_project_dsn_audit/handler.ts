@@ -182,7 +182,7 @@ export const projectDsnAuditHandler = async (
   );
 
   // ── Step 5: Format output ────────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = annotatedKeys.length;
   const shown = annotatedKeys.slice(0, maxResults);

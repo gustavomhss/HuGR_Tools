@@ -450,7 +450,7 @@ export const failedPaymentRecoveryHandler = async (rawParams: Record<string, unk
   const creditTransactions = sortCreditTransactions(rawTxData);
 
   // Step 5: Build output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const shownTxns = creditTransactions.slice(0, maxResults);
   const contextLine =

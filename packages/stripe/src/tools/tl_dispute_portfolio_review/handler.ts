@@ -260,7 +260,7 @@ export const disputePortfolioReviewHandler = async (rawParams: Record<string, un
   const finalDisputes = applyDetailEvidence(sorted, disputeDetail);
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = finalDisputes.length;
   const shown = finalDisputes.slice(0, maxResults);

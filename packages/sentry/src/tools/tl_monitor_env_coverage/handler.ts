@@ -165,7 +165,7 @@ export const monitorEnvCoverageHandler = async (
     total_monitors > 0 ? Math.round((covered_count / total_monitors) * 100) : 0;
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   const contextLine =

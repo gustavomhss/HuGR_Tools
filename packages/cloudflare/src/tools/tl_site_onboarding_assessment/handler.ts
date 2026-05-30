@@ -259,7 +259,7 @@ export const siteOnboardingAssessmentHandler = async (
   const sections = [...buildTopSections(baseline), ...buildBottomSections(baseline)].join("\n");
   const content = `${contextLine}\n\n${sections}`;
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const totalRows = baseline.existingSiteCount + baseline.connectorCount + baseline.routeCount
     + baseline.targetedInterconnectCount + baseline.availablePrefixCount;
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, totalRows, totalRows, 0);

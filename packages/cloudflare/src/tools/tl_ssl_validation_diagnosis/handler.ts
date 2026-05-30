@@ -336,7 +336,7 @@ export const sslValidationDiagnosisHandler = async (
   const sortedHostnames = sortHostnames(diagnosedHostnames);
 
   // Step 3: Format output with token budget
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = sortedHostnames.length;
   const shownCount = Math.min(total, maxResults);

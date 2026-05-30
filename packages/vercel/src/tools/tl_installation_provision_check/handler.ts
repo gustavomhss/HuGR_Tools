@@ -220,7 +220,7 @@ export const installationProvisionCheckHandler = async (rawParams: Record<string
   );
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const content = buildContent(params, installationMeta, activeResources, provisionVerdict, siblingInstallations, maxResults);
   const total = activeResources.length;

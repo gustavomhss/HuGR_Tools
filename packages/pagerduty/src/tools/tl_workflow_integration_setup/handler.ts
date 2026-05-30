@@ -179,7 +179,7 @@ export const workflowIntegrationSetupHandler = async (
   const triggers = workflowDetail.triggers ?? [];
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const content = buildOutputContent(params, matchedIntegration, connectionList, steps, triggers, maxResults);
   const total = 1 + connectionCount + stepCount + triggers.length;

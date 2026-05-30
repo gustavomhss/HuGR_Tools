@@ -304,7 +304,7 @@ export const oidcProviderMigrationHandler= async (rawParams: Record<string, unkn
   const phase = params.new_sso_provider_id != null ? "post_creation" : "pre_migration";
 
   // Step 5: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = allSsoProviders.length;
   const shownProviders = allSsoProviders.slice(0, maxResults);

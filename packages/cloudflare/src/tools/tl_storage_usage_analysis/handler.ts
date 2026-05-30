@@ -76,7 +76,7 @@ export const storageUsageAnalysisHandler = async (
   };
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const shown = Math.min(topVideos.length, maxResults);
   const content = buildOutputContent(report);

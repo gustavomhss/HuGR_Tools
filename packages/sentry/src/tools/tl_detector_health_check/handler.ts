@@ -147,7 +147,7 @@ export const detectorHealthCheckHandler = async (
   const detectorsByProject = computeDetectorsByProject(activeDetectors);
 
   // ── Step 3: Format output ─────────────────────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = detectorsByProject.length;
   const shown = detectorsByProject.slice(0, maxResults);

@@ -342,7 +342,7 @@ export const ragDeploymentMonitorHandler = async (
   const contextLine = `RAG deployment health for instance '${params.instance_identifier}' in account ${params.account_id} — overall status: ${overallHealth}`;
   const content = `${contextLine}\n\n${sectionsStr}`;
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const totalItems = recentJobs.length + searchResults.items.length;
   const shownItems = shownJobs.length + Math.min(searchResults.items.length, getMaxResults("concise"));
   const { content: trimmed, pagination } = enforceTokenBudget(

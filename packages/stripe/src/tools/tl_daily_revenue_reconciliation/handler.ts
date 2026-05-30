@@ -292,7 +292,7 @@ export const dailyRevenueReconciliationHandler = async (rawParams: Record<string
   const gaps = computeGapRecords(attempts, piSet);
 
   // Step 3: Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxR = getMaxResults("detailed");
   const shownRevenue = sorted.slice(0, maxR);
   const shownGaps = gaps.slice(0, maxR);

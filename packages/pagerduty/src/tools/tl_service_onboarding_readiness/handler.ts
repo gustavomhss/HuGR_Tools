@@ -183,7 +183,7 @@ export const serviceOnboardingReadinessHandler = async (
   }
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   const checklistRows: Record<string, string>[] = readinessChecklist.map((c) => ({

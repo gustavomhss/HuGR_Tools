@@ -225,7 +225,7 @@ export const shippingRateDependencyAuditHandler = async (rawParams: Record<strin
   const sortedDeps = sortDependencies(dependencyMap);
 
   // 3. Format
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const shownDeps = sortedDeps.slice(0, maxResults);
   const dependencyCount = sortedDeps.reduce((sum, e) => sum + e.linkedLinks.length, 0);

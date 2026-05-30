@@ -336,7 +336,7 @@ export const incidentContextHandler = async (
   const logEntryCount = assembledLE.length;
 
   // Step 3: Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const contextLine = [
     `Incident ${params.incident_id}`,

@@ -282,7 +282,7 @@ export const prefixOnboardingReadinessHandler = async (
 
   const total = conflicts.length + availableServices.length + bgpPatterns.length;
   const shown = Math.min(conflicts.length, maxRows) + Math.min(availableServices.length, maxRows) + Math.min(bgpPatterns.length, maxRows);
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, total, shown, 0);
 
   // ── Step 4: Hints ───────────────────────────────────────────

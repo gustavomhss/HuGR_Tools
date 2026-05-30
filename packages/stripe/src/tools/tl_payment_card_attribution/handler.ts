@@ -225,7 +225,7 @@ export const paymentCardAttributionHandler = async (rawParams: Record<string, un
   const contextCharges = deriveContextCharges(chargeListResp, chargeCore);
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   const contextLine = `Card attribution for customer ${params.customer_id} — charge ${params.charge_id} (${chargeCore.amount} ${chargeCore.currency}) processed at Unix ${chargeCore.created}`;

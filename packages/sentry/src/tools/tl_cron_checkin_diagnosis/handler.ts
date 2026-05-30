@@ -262,7 +262,7 @@ export const cronCheckinDiagnosisHandler = async (
   };
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   const contextLine = `Monitor ${diagnosisReport.monitorSlug} (${diagnosisReport.monitorName}) | Status: ${diagnosisReport.monitorStatus} | Diagnosis: ${diagnosisReport.diagnosis}${diagnosisReport.missedDurationMinutes !== null ? ` | Missed for: ${diagnosisReport.missedDurationMinutes}m` : ""}`;

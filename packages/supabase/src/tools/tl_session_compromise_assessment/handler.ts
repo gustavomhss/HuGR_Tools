@@ -192,7 +192,7 @@ export const sessionCompromiseAssessmentHandler= async (rawParams: Record<string
   const compromiseIndicators = computeCompromiseIndicators(userProfile, oauthGrants);
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = oauthGrants.length;
   const shown = oauthGrants.slice(0, maxResults);

@@ -345,7 +345,7 @@ export const feeChargeReconciliationHandler = async (rawParams: Record<string, u
   const accountData = accountResult.status === "fulfilled" ? accountResult.value : null;
   const fees = feesList.data;
 
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
 
   // Empty case: return no-data output without throwing

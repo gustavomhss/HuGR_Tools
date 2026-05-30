@@ -210,7 +210,7 @@ export const latencySpikeInvestigationHandler = async (
   }
 
   // Step 6: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const contextLine =
     `Investigating spike via dashboard '${dashCtx.title}' — ` +

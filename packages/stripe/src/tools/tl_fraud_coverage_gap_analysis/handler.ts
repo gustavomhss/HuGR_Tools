@@ -314,7 +314,7 @@ export const fraudCoverageGapAnalysisHandler = async (rawParams: Record<string, 
   const gapSummary = computeGapSummary(disputeMetrics, radarMetrics);
   const sortedRecs = sortRecommendations(gapSummary.ruleRecommendations);
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxRows = getMaxResults("concise");
   const content = buildContent(chargeMetrics, disputeMetrics, radarMetrics, gapSummary, sortedRecs, params, maxRows);
 

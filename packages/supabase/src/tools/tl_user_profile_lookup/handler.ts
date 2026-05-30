@@ -83,7 +83,7 @@ export const userProfileLookupHandler= async (rawParams: Record<string, unknown>
   };
 
   // ── Step 3: Format output ──────────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
 
   const contextLine = `User profile for ${params.user_id} — account status: ${account_status}`;
 

@@ -248,7 +248,7 @@ export const featureFlagDeploymentStateHandler = async (rawParams: Record<string
   const driftSummary = computeDriftSummary(flagMatrix);
 
   // Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const content = buildContent(projectMeta, deploymentMeta, flagMatrix, driftSummary, maxResults);
   const shown = Math.min(flagMatrix.length, maxResults);

@@ -334,7 +334,7 @@ export const oncallProgramHealthAuditHandler = async (
       .map((r) => r.value.escalation_policy);
   }
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   let content = "";

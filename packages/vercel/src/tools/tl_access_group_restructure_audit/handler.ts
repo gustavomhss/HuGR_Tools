@@ -331,7 +331,7 @@ export const accessGroupRestructureAuditHandler = async (
   );
 
   // Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = enrichedMembers.length + enrichedProjects.length;
   const shown =

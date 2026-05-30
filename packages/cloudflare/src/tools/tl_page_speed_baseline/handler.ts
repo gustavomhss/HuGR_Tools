@@ -272,7 +272,7 @@ export const pageSpeedBaselineHandler = async (
   ];
   const content = `${contextLine}\n\n${sections.join("\n\n")}`;
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, existingPages.matchingEntries.length, Math.min(existingPages.matchingEntries.length, maxTests), 0,
   );

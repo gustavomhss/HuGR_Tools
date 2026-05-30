@@ -255,7 +255,7 @@ export const projectBootstrapVerifyHandler = async (
   const duplicateCheck = computeDuplicateCheck(projectsList, projectMeta);
 
   // Step 5: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = coverageMatrix.length;
   const shownRows = coverageMatrix.slice(0, maxResults);

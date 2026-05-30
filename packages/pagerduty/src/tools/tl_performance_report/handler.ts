@@ -392,7 +392,7 @@ export const performanceReportHandler = async (
   const outlierResponderCount = sortedResponders.filter((m) => m.is_outlier).length;
 
   // ── Step 3: Format output ───────────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   const shownServices = sortedServices.slice(0, maxResults);

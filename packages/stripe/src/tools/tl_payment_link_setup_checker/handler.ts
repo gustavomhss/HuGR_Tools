@@ -279,7 +279,7 @@ export const paymentLinkSetupCheckerHandler = async (rawParams: Record<string, u
   );
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   const contextLine = [

@@ -168,7 +168,7 @@ export const networkThreatViewHandler= async (rawParams: Record<string, unknown>
   const threatSummary: ThreatSummary = { banCount, cidrCount, overlapsCount, c2Degraded };
 
   // ── Step 3: Format output ───────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = sortedBans.length;
   const shownBans = sortedBans.slice(0, maxResults);

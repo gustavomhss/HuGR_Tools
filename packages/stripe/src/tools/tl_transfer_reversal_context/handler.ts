@@ -294,7 +294,7 @@ export const transferReversalContextHandler = async (rawParams: Record<string, u
   const feasibility = computeFeasibility(transfer, reversals, account, balance);
 
   // Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const total = reversals.length;
   const shownReversals = reversals.slice(0, maxResults);

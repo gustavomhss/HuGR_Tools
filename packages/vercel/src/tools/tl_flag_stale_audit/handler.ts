@@ -243,7 +243,7 @@ export const flagStaleAuditHandler = async (rawParams: Record<string, unknown>, 
   const projectSummary = buildProjectSummary(allFlags, sorted, projects);
 
   // Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const staleCount = sorted.length;
   const projectCount = projects.length;

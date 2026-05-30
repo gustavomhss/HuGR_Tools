@@ -188,7 +188,7 @@ export const authConfigDriftCheckHandler= async (rawParams: Record<string, unkno
 
   // ── Step 3: Format output ───────────────────────────────────────
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const deployEndLabel = params.deploy_end ?? "now";
 

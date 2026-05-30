@@ -275,7 +275,7 @@ export const resourceSharingAuditHandler = async (
     complianceResult,
   );
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, totalShares, shownShares.length, 0,
   );
