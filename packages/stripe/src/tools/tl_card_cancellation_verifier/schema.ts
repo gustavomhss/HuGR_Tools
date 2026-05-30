@@ -2,12 +2,12 @@ import { z } from "zod";
 
 export const CardCancellationVerifierInput = z.object({
   cardholder_id: z
-    .string()
+    .string().max(1024)
     .describe(
       "Stripe cardholder ID (ich_xxx) of the terminated employee whose issued cards must be audited for cancellation compliance",
     ),
   card_id: z
-    .string()
+    .string().max(1024)
     .describe(
       "Stripe card ID (ic_xxx) of the specific issued card to verify for cancellation status and pending authorization clearance",
     ),

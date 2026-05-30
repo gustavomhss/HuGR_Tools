@@ -2,12 +2,12 @@ import { z } from "zod";
 
 export const TerminalEodReconciliationInput = z.object({
   location_id: z
-    .string()
+    .string().max(1024)
     .describe(
       "The Stripe Terminal location ID (loc_...) whose readers and transactions to reconcile for the given date",
     ),
   date: z
-    .string()
+    .string().max(1024)
     .describe(
       "The EOD date in YYYY-MM-DD format used to define the reconciliation window (midnight UTC to midnight UTC of the following day)",
     ),
@@ -17,7 +17,7 @@ export const TerminalEodReconciliationInput = z.object({
       "The POS register total in smallest currency unit (e.g., cents for USD) as reported by the in-store system for comparison against Stripe totals",
     ),
   currency: z
-    .string()
+    .string().max(256)
     .optional()
     .default("usd")
     .describe(

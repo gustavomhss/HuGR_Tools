@@ -13,13 +13,13 @@ export const AccountCapabilityAuditInput = z.object({
       "Unix timestamp to filter accounts created on or after this date. Useful for focusing the audit on recently onboarded accounts.",
     ),
   starting_after: z
-    .string()
+    .string().max(1024)
     .optional()
     .describe(
       "Stripe pagination cursor — the ID of the last connected account from the previous page. Pass this to continue scanning past the truncation point.",
     ),
   ending_before: z
-    .string()
+    .string().max(1024)
     .optional()
     .describe(
       "Stripe pagination cursor — the ID of the first account of the next page, for reverse pagination.",

@@ -6,7 +6,7 @@ export const PitrRestoreReadinessInput = z.object({
     "The Supabase project reference ID (e.g. 'abcdefghijkl'). Used as the scoping key for all three API calls.",
   ),
   target_restore_time: z
-    .string()
+    .string().max(1024)
     .nullable()
     .optional()
     .describe(

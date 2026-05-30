@@ -2,10 +2,10 @@ import { z } from "zod";
 
 export const DeploymentRcaInput = z.object({
   incident_id: z
-    .string()
+    .string().max(1024)
     .describe("The PagerDuty incident ID to analyze for root cause (e.g., 'Q1234ABCD')"),
   mode: z
-    .string()
+    .string().max(256)
     .describe(
       "Analysis mode: CORRELATION (ML change event correlation) or TIMELINE (deployment window reconstruction)",
     ),

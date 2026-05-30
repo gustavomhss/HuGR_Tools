@@ -1,10 +1,10 @@
 import { z } from "zod";
 
 export const CampaignIocInvestigationInput = z.object({
-  account_id: z.string().describe(
+  account_id: z.string().max(1024).describe(
     "Cloudflare account ID scoping all Cloudforce One and Intel API calls"
   ),
-  event_id: z.string().describe(
+  event_id: z.string().max(1024).describe(
     "Cloudforce One campaign event ID to investigate for IOC extraction and enrichment"
   ),
   max_domain_iocs: z.number().optional().default(10).describe(

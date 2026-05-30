@@ -1,10 +1,10 @@
 import { z } from "zod";
 
 export const IdentityIncidentTriageInput = z.object({
-  account_id: z.string().describe(
+  account_id: z.string().max(1024).describe(
     "The Cloudflare account ID to diagnose identity infrastructure for",
   ),
-  incident_type: z.string().optional().default("all").describe(
+  incident_type: z.string().max(1024).optional().default("all").describe(
     "Type of identity incident to focus triage on: 'sso_outage', 'token_expiration', 'scim_sync_failure', or 'all' for full diagnosis across all incident types",
   ),
   token_expiry_days: z.number().optional().default(30).describe(

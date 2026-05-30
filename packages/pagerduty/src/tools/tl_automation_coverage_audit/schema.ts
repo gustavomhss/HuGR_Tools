@@ -2,12 +2,12 @@ import { z } from "zod";
 
 export const AutomationCoverageAuditInput = z.object({
   mode: z
-    .string()
+    .string().max(256)
     .describe(
       "Audit mode: 'routing_coverage' maps services to Ruleset and EventOrchestration ownership by team; 'workflow_gap' identifies services with no incident workflow trigger associations.",
     ),
   team_id: z
-    .string()
+    .string().max(1024)
     .optional()
     .describe(
       "Restrict analysis to services and rulesets owned by this team ID. If omitted, all teams are included in the audit.",

@@ -40,6 +40,9 @@ function errorToToolResult(err: unknown, toolName?: string): ToolResult {
  * @returns `ServerInstance` exposing `handleRequest` and `listTools`.
  * @throws Never — all errors are serialised into JSON-RPC error responses.
  */
+/** Default maximum request body size: 1 MB. Configurable via `ServerConfig.maxRequestBodyBytes`. */
+const DEFAULT_MAX_REQUEST_BODY_BYTES = 1_048_576; // 1 MB
+
 export function createServer<TProvider>(
   config: ServerConfig<TProvider>,
 ): ServerInstance {
@@ -51,6 +54,12 @@ export function createServer<TProvider>(
     buildProvider,
     corsHeaders,
   } = config;
+
+  // Resolve body size limit — default 1 MB, configurable per host.
+  const maxRequestBodyBytes =
+    typeof config.maxRequestBodyBytes === "number" && config.maxRequestBodyBytes > 0
+      ? config.maxRequestBodyBytes
+      : DEFAULT_MAX_REQUEST_BODY_BYTES;
 
   // Per-instance rate-limit store — each createServer call gets its own Map.
   // W12-RL-CLOSURE: previously at module scope, which caused cross-server quota
@@ -163,6 +172,36 @@ export function createServer<TProvider>(
     // Step 1: CORS preflight — origin-aware (returns 403 for blocked origins).
     if (request.method === "OPTIONS") {
       return corsPreflightResponse(requestOrigin, corsOrigins, corsHeaders);
+    }
+
+    // Step 1.5: Body size guard — reject oversized payloads before any parsing.
+    // Only checked when Content-Length is present; runtime/proxy may strip it,
+    // but this blocks the common client-side abuse vector without reading the body.
+    const contentLength = request.headers.get("content-length");
+    if (contentLength !== null) {
+      const len = parseInt(contentLength, 10);
+      if (Number.isFinite(len) && len > maxRequestBodyBytes) {
+        // Compute CORS headers for the 413 response (origin may differ per request).
+        const earlyOriginHeaders = corsOriginHeaders(requestOrigin, corsOrigins, corsHeaders);
+        return jsonResponse(
+          {
+            jsonrpc: "2.0",
+            id: null,
+            error: {
+              code: -32000,
+              message: `Request body exceeds ${maxRequestBodyBytes} bytes.`,
+              data: {
+                error: "payload_too_large",
+                message: `Body too large (got ${len} bytes, max ${maxRequestBodyBytes}).`,
+                hint: "Trim payload or paginate your request.",
+              },
+            },
+          },
+          413,
+          corsHeaders,
+          earlyOriginHeaders,
+        );
+      }
     }
 
     // Compute origin-aware response headers once per request.

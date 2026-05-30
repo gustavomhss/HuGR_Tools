@@ -2,18 +2,18 @@ import { z } from "zod";
 
 export const TreasuryOutboundFailureAnalysisInput = z.object({
   financial_account_id: z
-    .string()
+    .string().max(1024)
     .describe(
       "The ID of the Treasury FinancialAccount to investigate (prefix: fa_). All failed OutboundPayments and transaction entries are scoped to this account.",
     ),
   outbound_payment_id: z
-    .string()
+    .string().max(1024)
     .optional()
     .describe(
       "Specific OutboundPayment ID to drill into for detailed analysis (prefix: obp_). When omitted, the most recently failed payment from the list is used.",
     ),
   status: z
-    .string()
+    .string().max(256)
     .optional()
     .default("returned")
     .describe(

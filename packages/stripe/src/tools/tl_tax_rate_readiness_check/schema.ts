@@ -2,12 +2,12 @@ import { z } from "zod";
 
 export const TaxRateReadinessCheckInput = z.object({
   country: z
-    .string()
+    .string().max(256)
     .describe(
       "ISO 3166-1 alpha-2 country code for the jurisdiction where the rate change will apply (e.g., 'DE' for Germany, 'FR' for France, 'US' for United States).",
     ),
   tax_rate_id: z
-    .string()
+    .string().max(1024)
     .optional()
     .describe(
       "Stripe tax rate ID (e.g., 'txr_xxx') of the existing rate to use as the creation template. If omitted, the first active rate found for the target country is used as the template source.",

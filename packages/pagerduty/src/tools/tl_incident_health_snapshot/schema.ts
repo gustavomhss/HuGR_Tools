@@ -2,10 +2,10 @@ import { z } from "zod";
 
 export const IncidentHealthSnapshotInput = z.object({
   dashboard_id: z
-    .string()
+    .string().max(1024)
     .describe("ID of the StatusDashboard to query for real-time service health and impact data"),
   mode: z
-    .string()
+    .string().max(256)
     .optional()
     .default("BLAST_RADIUS")
     .describe(

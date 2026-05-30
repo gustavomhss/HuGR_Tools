@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const KycSessionTriageInput = z.object({
-  session_id: z.string().describe(
+  session_id: z.string().max(1024).describe(
     "The Stripe VerificationSession ID to triage (e.g., vs_xxx). Obtained from the KYC compliance review queue.",
   ),
   limit: z.number().optional().default(5).describe(

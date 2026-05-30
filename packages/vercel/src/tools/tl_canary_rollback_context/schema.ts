@@ -2,12 +2,12 @@ import { z } from "zod";
 
 export const CanaryRollbackContextInput = z.object({
   project_id_or_name: z
-    .string()
+    .string().max(256)
     .describe(
       "The Vercel project ID or name that is currently running a canary rolling release",
     ),
   team_id: z
-    .string()
+    .string().max(1024)
     .optional()
     .describe("The Vercel team ID to scope the request to a specific team account"),
   deployment_limit: z

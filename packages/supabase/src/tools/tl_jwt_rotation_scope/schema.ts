@@ -6,7 +6,7 @@ export const JwtRotationScopeInput = z.object({
     "The Supabase project reference identifier (short alphanumeric string, e.g. abcdefghijkl) used to scope all API calls",
   ),
   secret_name_filter: z
-    .string()
+    .string().max(4096)
     .optional()
     .default("JWT")
     .describe(

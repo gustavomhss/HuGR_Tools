@@ -7,7 +7,7 @@ export const FraudEntityChargeEnrichmentInput = z.object({
       "Unix timestamp (seconds) defining the start of the fraud investigation window. All disputes, EFW signals, and reviews created on or after this timestamp are included in the result set.",
     ),
   charge_id: z
-    .string()
+    .string().max(1024)
     .optional()
     .describe(
       "Stripe charge ID (ch_xxx). If provided, narrows all queries to this specific charge and activates single-charge triage mode, bypassing the time window filter.",

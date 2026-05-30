@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 export const InvoiceDisputeAnalyzerInput = z.object({
-  invoice_id: z.string().describe("Stripe invoice ID (in_xxx) of the invoice the customer is disputing"),
-  customer_id: z.string().describe("Stripe customer ID (cus_xxx) of the customer who filed the dispute"),
+  invoice_id: z.string().max(1024).describe("Stripe invoice ID (in_xxx) of the invoice the customer is disputing"),
+  customer_id: z.string().max(1024).describe("Stripe customer ID (cus_xxx) of the customer who filed the dispute"),
   lookback_days: z
     .number()
     .optional()

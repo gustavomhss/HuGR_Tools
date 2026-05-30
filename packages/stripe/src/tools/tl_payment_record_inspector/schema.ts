@@ -20,7 +20,7 @@ export const PaymentRecordInspectorInput = z.object({
       "Maximum number of payment attempt records to retrieve for baseline count. Stripe maximum is 100.",
     ),
   payment_record_id: z
-    .string()
+    .string().max(1024)
     .optional()
     .describe(
       "Specific payment record ID (pr_xxx) to inspect field structure. If omitted, resolved automatically from the first result in the attempt records list.",

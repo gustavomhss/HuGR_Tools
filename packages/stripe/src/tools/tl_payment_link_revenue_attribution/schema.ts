@@ -10,7 +10,7 @@ export const PaymentLinkRevenueAttributionInput = z.object({
   active_only: z.boolean().optional().default(true).describe(
     "When true, fetches only active payment links for the attribution map. Inactive link IDs may still appear in session data.",
   ),
-  currency: z.string().optional().describe(
+  currency: z.string().max(256).optional().describe(
     "ISO 4217 lowercase currency code to filter checkout sessions (e.g. 'usd'). When null, all currencies are included.",
   ),
   limit: z.number().optional().default(100).describe(

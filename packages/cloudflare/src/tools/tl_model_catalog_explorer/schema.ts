@@ -1,16 +1,16 @@
 import { z } from "zod";
 
 export const ModelCatalogExplorerInput = z.object({
-  account_id: z.string().describe(
+  account_id: z.string().max(1024).describe(
     "Cloudflare account ID scoping all Workers AI API requests",
   ),
-  task_type: z.string().optional().describe(
+  task_type: z.string().max(1024).optional().describe(
     "Filter models by task name (e.g., 'Text Generation', 'Text Embeddings')",
   ),
-  search: z.string().optional().describe(
+  search: z.string().max(4096).optional().describe(
     "Free-text search term to filter models by name or description keyword",
   ),
-  author: z.string().optional().describe(
+  author: z.string().max(1024).optional().describe(
     "Filter models by author or vendor name (e.g., 'meta', 'mistral', 'baai')",
   ),
   hide_experimental: z.boolean().optional().default(false).describe(

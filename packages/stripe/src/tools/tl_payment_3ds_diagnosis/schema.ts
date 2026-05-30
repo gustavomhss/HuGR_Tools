@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const Payment3dsDiagnosisInput = z.object({
   payment_intent_id: z
-    .string()
+    .string().max(1024)
     .describe(
       "The ID of the PaymentIntent stuck in requires_action status to diagnose (e.g. pi_xxx)",
     ),

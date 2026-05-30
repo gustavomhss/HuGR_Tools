@@ -7,13 +7,13 @@ export const QuarterlyTaxReconciliationInput = z.object({
   period_end: z.number().describe(
     "Unix timestamp (seconds) for the end of the quarter to reconcile, e.g. 1711929599 for 2024-03-31T23:59:59Z",
   ),
-  reporting_currency: z.string().describe(
+  reporting_currency: z.string().max(1024).describe(
     "ISO 4217 lowercase currency code for normalization of all tax amounts into a single reporting currency, e.g. 'usd' or 'eur'",
   ),
-  jurisdiction: z.string().nullable().optional().default(null).describe(
+  jurisdiction: z.string().max(1024).nullable().optional().default(null).describe(
     "ISO 3166-1 alpha-2 country code to filter results to a single jurisdiction, e.g. 'DE' for Germany. When omitted, all active registrations are included.",
   ),
-  invoice_status: z.string().optional().default("paid").describe(
+  invoice_status: z.string().max(1024).optional().default("paid").describe(
     "Invoice status to include in reconciliation: 'paid', 'open', or 'void'. Defaults to 'paid' for confirmed tax revenue only.",
   ),
   limit: z.number().optional().default(100).describe(

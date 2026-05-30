@@ -2,10 +2,10 @@ import { z } from "zod";
 
 export const DeploymentFailureTriageInput = z.object({
   project_id_or_name: z
-    .string()
+    .string().max(256)
     .describe("The Vercel project ID or name to investigate for deployment failures in ERROR state"),
   team_id: z
-    .string()
+    .string().max(1024)
     .optional()
     .describe("Team ID to scope all API requests to a specific Vercel team"),
   limit: z

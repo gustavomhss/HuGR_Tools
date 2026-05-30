@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const DisputePortfolioReviewInput = z.object({
   status: z
-    .string()
+    .string().max(256)
     .nullable()
     .optional()
     .default(null)

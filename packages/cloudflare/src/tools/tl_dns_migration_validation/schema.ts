@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const DnsMigrationValidationInput = z.object({
-  domain_names: z.array(z.string()).describe(
+  domain_names: z.array(z.string().max(100)).describe(
     "List of domain names being migrated to validate (e.g., ['example.com', 'another.com']). Each domain must correspond to a zone already added to the Cloudflare account."
   ),
   per_page: z.number().optional().default(100).describe(

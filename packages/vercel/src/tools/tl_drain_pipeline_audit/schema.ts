@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const DrainPipelineAuditInput = z.object({
   team_id: z
-    .string()
+    .string().max(1024)
     .describe(
       "The Vercel team ID to scope the drain audit. All drain types will be enumerated for this team.",
     ),

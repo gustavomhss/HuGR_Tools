@@ -2,10 +2,10 @@ import { z } from "zod";
 
 export const IncidentContextInput = z.object({
   incident_id: z
-    .string()
+    .string().max(1024)
     .describe("PagerDuty incident ID (e.g., P1234AB) for which to assemble full context"),
   mode: z
-    .string()
+    .string().max(256)
     .optional()
     .default("TRIAGE")
     .describe(

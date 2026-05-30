@@ -2,17 +2,17 @@ import { z } from "zod";
 
 export const EntitlementRolloutVerifierInput = z.object({
   product_id: z
-    .string()
+    .string().max(1024)
     .describe(
       "Stripe product ID to verify entitlement propagation for (e.g., prod_xxx). Used to resolve the product and match subscriptions via items[].price.product.",
     ),
   feature_id: z
-    .string()
+    .string().max(1024)
     .describe(
       "Stripe entitlement feature ID to inspect for propagation coverage (e.g., feat_xxx). Used to fetch feature metadata and filter active entitlements.",
     ),
   subscription_status: z
-    .string()
+    .string().max(1024)
     .optional()
     .default("active")
     .describe(

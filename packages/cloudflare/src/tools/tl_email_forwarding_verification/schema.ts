@@ -1,16 +1,16 @@
 import { z } from "zod";
 
 const ForwardingRuleExpectation = z.object({
-  source: z.string().describe("Source email address to match"),
-  destination: z.string().describe("Destination email address to forward to"),
+  source: z.string().max(2048).describe("Source email address to match"),
+  destination: z.string().max(1024).describe("Destination email address to forward to"),
 });
 
 export const EmailForwardingVerificationInput = z.object({
-  zone_id: z.string().describe(
+  zone_id: z.string().max(1024).describe(
     "The Cloudflare Zone ID for the domain where email routing is being verified",
   ),
   expected_forwarding_rules: z
-    .array(ForwardingRuleExpectation)
+    .array(ForwardingRuleExpectation).max(100)
     .optional()
     .describe(
       'List of expected source-to-destination email address mappings to validate against configured routing rules (e.g., [{"source": "contact@example.com", "destination": "inbox@gmail.com"}])',

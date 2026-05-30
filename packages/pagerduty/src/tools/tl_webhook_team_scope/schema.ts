@@ -2,12 +2,12 @@ import { z } from "zod";
 
 export const WebhookTeamScopeInput = z.object({
   team_name: z
-    .string()
+    .string().max(256)
     .describe(
       "Name of the team to scope webhook subscriptions for. Used to resolve the team ID before querying existing subscriptions.",
     ),
   planned_delivery_url: z
-    .string()
+    .string().max(2048)
     .optional()
     .default("")
     .describe(
