@@ -26,3 +26,4 @@ parser-meta.json
 
 # OS
 .DS_Store
+.claude/worktrees/
