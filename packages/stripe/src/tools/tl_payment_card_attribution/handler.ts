@@ -11,7 +11,7 @@ import type {
   TimelineVerdict,
   ContextCharge,
 } from "./types.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/stripe-output.js";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, livemodeMixWarning } from "../../adapter/stripe-output.js";
 import { noDataError, validateRequiredString} from "../../adapter/stripe-errors.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────
@@ -242,7 +242,9 @@ export const paymentCardAttributionHandler = async (rawParams: Record<string, un
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, total, shown, 0);
 
   // Step 5: Hints
-  const hints = buildHints(verdict, degraded);
+  const baseHints = buildHints(verdict, degraded);
+  const livemodeWarn = livemodeMixWarning(chargeListResp ? (chargeListResp.data as unknown[]) : []);
+  const hints = livemodeWarn ? [...baseHints, livemodeWarn] : baseHints;
 
   return { content: trimmed, hints, pagination };
 };

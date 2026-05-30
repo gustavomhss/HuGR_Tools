@@ -6,7 +6,7 @@ import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { DatadogClient } from "../adapter/client.js";
 import type { TraceDetailParams } from "../manifest.js";
 import { formatYAML, enforceTokenBudget, getTokenBudget } from "@hugr-datadog/shared";
-import { ToolExecutionError } from "@hugr-datadog/shared";
+import { ToolExecutionError } from "@hugr/kernel/formatter";
 import { escapeQueryValue } from "./queryHelpers.js";
 
 interface SpanNode {
