@@ -1,0 +1,35 @@
+{
+  "scenario": "CH-07",
+  "timestampIso": "2026-05-30T18:56:24.118Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "n_requests": 10000,
+  "concurrency": 50,
+  "rl_max": 200,
+  "elapsed_ms": 35818.53889,
+  "rps": 279.1850340604443,
+  "latency": {
+    "p50": 175.2587410000051,
+    "p95": 361.74115300000267,
+    "p99": 450.4708019999962,
+    "min": 11.415852999998606,
+    "max": 784.9812510000002,
+    "avg": 178.28366458509888
+  },
+  "schema_errors": 200,
+  "rate_limited": 9800,
+  "server_errors": 0,
+  "network_errors": 0,
+  "error_code_distribution": {
+    "invalid_params": 200,
+    "rate_limited": 9800
+  },
+  "rl_kicked_in": true,
+  "schema_ratio": 0.02,
+  "rss_start_mb": 90.3515625,
+  "rss_end_mb": 128.90625,
+  "rss_growth_mb": 38.5546875,
+  "no_leak": true,
+  "result": "PASS",
+  "headline": "CH-07: 10000 schema-invalid reqs; schema_err=200; rl=9800; 5xx=0; RSS +38.6MB; rl_counts=true; result=PASS"
+}

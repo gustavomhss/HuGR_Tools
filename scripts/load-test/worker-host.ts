@@ -580,6 +580,16 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+// BENCH-CHAOS CH-06 finding: Node.js http.createServer has no request-body
+// timeout by default, making it susceptible to slow-loris attacks in direct
+// Node deployments. Set explicit timeouts for non-Cloudflare-Workers usage.
+// In production (CF Workers) the platform enforces its own connection limits.
+const REQUEST_TIMEOUT_MS = parseInt(process.env["REQUEST_TIMEOUT_MS"] ?? "0", 10);
+if (REQUEST_TIMEOUT_MS > 0) {
+  server.headersTimeout = REQUEST_TIMEOUT_MS;
+  server.requestTimeout = REQUEST_TIMEOUT_MS * 2;
+}
+
 server.listen(PORT, HOST, () => {
   console.log(`[worker-host] kernel server listening on http://${HOST}:${PORT}`);
   console.log(`[worker-host] tools loaded: ${loadTestTools.length}`);

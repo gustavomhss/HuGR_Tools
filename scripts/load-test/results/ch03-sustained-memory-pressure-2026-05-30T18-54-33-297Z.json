@@ -1,0 +1,144 @@
+{
+  "scenario": "CH-03",
+  "timestampIso": "2026-05-30T18:54:33.298Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "duration_ms": 60000,
+  "concurrency": 15,
+  "sizes_kb": [
+    100,
+    256,
+    512,
+    1024
+  ],
+  "total_requests": 2601,
+  "rps": 43.35,
+  "latency": {
+    "p50": 302.2951989999965,
+    "p95": 667.4424760000002,
+    "p99": 890.1070129999971,
+    "min": 13.34889099999964,
+    "max": 2403.320567999999,
+    "avg": 339.97860956478326
+  },
+  "per_size_stats": [
+    {
+      "size_kb": 100,
+      "count": 657,
+      "avg_latency_ms": 319.02826661187225
+    },
+    {
+      "size_kb": 256,
+      "count": 653,
+      "avg_latency_ms": 345.5639589601837
+    },
+    {
+      "size_kb": 512,
+      "count": 647,
+      "avg_latency_ms": 349.6578889196288
+    },
+    {
+      "size_kb": 1024,
+      "count": 644,
+      "avg_latency_ms": 345.96408848136684
+    }
+  ],
+  "rss_baseline_mb": 90.3203125,
+  "rss_final_mb": 96.01953125,
+  "rss_growth_mb": 5.69921875,
+  "rss_pre_gc_peak_mb": 126.94140625,
+  "rss_after_gc_mb": 106.43359375,
+  "rss_drop_after_gc_mb": 20.5078125,
+  "rss_slope_mb_per_min": -2.8238816179369697,
+  "rss_samples": [
+    {
+      "tSec": 0,
+      "rssMb": 90.3203125,
+      "heapUsedMb": 0,
+      "gcForced": false
+    },
+    {
+      "tSec": 5.106470252,
+      "rssMb": 100.72265625,
+      "heapUsedMb": 14.283828735351562,
+      "gcForced": false
+    },
+    {
+      "tSec": 10.106088365,
+      "rssMb": 126.94140625,
+      "heapUsedMb": 33.30805969238281,
+      "gcForced": false
+    },
+    {
+      "tSec": 15.106338622,
+      "rssMb": 123.46875,
+      "heapUsedMb": 32.82813262939453,
+      "gcForced": false
+    },
+    {
+      "tSec": 20.106268386999997,
+      "rssMb": 116.4765625,
+      "heapUsedMb": 31.281784057617188,
+      "gcForced": false
+    },
+    {
+      "tSec": 25.106541088999997,
+      "rssMb": 123.140625,
+      "heapUsedMb": 36.37091827392578,
+      "gcForced": false
+    },
+    {
+      "tSec": 30.106354123000006,
+      "rssMb": 106.43359375,
+      "heapUsedMb": 22.94732666015625,
+      "gcForced": true
+    },
+    {
+      "tSec": 35.106042101,
+      "rssMb": 104.8046875,
+      "heapUsedMb": 21.044281005859375,
+      "gcForced": false
+    },
+    {
+      "tSec": 40.105786831,
+      "rssMb": 113.59765625,
+      "heapUsedMb": 27.329116821289062,
+      "gcForced": false
+    },
+    {
+      "tSec": 45.16753010400001,
+      "rssMb": 106.98046875,
+      "heapUsedMb": 22.77630615234375,
+      "gcForced": false
+    },
+    {
+      "tSec": 50.171005538,
+      "rssMb": 111.7265625,
+      "heapUsedMb": 23.33502197265625,
+      "gcForced": false
+    },
+    {
+      "tSec": 55.17680748,
+      "rssMb": 120.24609375,
+      "heapUsedMb": 32.0404052734375,
+      "gcForced": false
+    },
+    {
+      "tSec": 60.178167838,
+      "rssMb": 102.171875,
+      "heapUsedMb": 18.563369750976562,
+      "gcForced": false
+    },
+    {
+      "tSec": 60.283908107,
+      "rssMb": 96.01953125,
+      "heapUsedMb": 12.340682983398438,
+      "gcForced": true
+    }
+  ],
+  "gc_forced_at_sec": 30.106354123000006,
+  "leak_suspected": false,
+  "gc_effective": true,
+  "result": "PASS",
+  "headline": "CH-03: 2601 reqs (100KB–1MB mix); p99=890.1ms; RSS slope=-2.82MB/min; GC drop=20.5MB; result=PASS"
+}

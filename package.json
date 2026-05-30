@@ -26,6 +26,7 @@
     "bench:evil-2": "tsx scripts/load-test/run-all-2.ts",
     "bench:sec": "tsx scripts/security-bench/runner.ts",
     "bench:mutation": "stryker run",
+    "bench:chaos": "tsx scripts/chaos-bench/runner.ts",
     "check:bundles": "tsx scripts/bundle-check.ts"
   },
   "dependencies": {
