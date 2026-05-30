@@ -1,0 +1,74 @@
+{
+  "scenario": "CH-06",
+  "timestampIso": "2026-05-30T18:55:33.440Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "slow_connections": 50,
+  "drip_interval_ms": 100,
+  "slow_duration_ms": 20000,
+  "elapsed_ms": 15465.616409000002,
+  "loris": {
+    "connected": 50,
+    "closed_by_server": 0,
+    "avg_bytes_sent": "143.8",
+    "sample": [
+      {
+        "id": 0,
+        "bytes": 143,
+        "closed": false,
+        "durationMs": "15265",
+        "error": null
+      },
+      {
+        "id": 1,
+        "bytes": 143,
+        "closed": false,
+        "durationMs": "15265",
+        "error": null
+      },
+      {
+        "id": 2,
+        "bytes": 143,
+        "closed": false,
+        "durationMs": "15264",
+        "error": null
+      },
+      {
+        "id": 3,
+        "bytes": 143,
+        "closed": false,
+        "durationMs": "15264",
+        "error": null
+      },
+      {
+        "id": 4,
+        "bytes": 143,
+        "closed": false,
+        "durationMs": "15256",
+        "error": null
+      }
+    ]
+  },
+  "normal_requests": {
+    "total": 200,
+    "ok": 200,
+    "errors": 0,
+    "ok_pct": "100.0",
+    "latency": {
+      "p50": 188.93281900000056,
+      "p95": 256.4294600000003,
+      "p99": 273.26001199999973,
+      "min": 6.307653000000755,
+      "max": 278.4863519999999,
+      "avg": 165.12282579999993
+    },
+    "not_blocked": true
+  },
+  "rss_start_mb": 88.015625,
+  "rss_end_mb": 94.8046875,
+  "rss_growth_mb": 6.7890625,
+  "rss_bounded": true,
+  "server_alive_post_test": true,
+  "result": "PASS",
+  "headline": "CH-06: 50 slow-loris; normal_ok=PASS (200/200); loris_closed=0/50; RSS +6.8MB; result=PASS"
+}

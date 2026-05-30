@@ -1,0 +1,42 @@
+{
+  "scenario": "CH-01",
+  "timestampIso": "2026-05-30T18:52:59.162Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "duration_ms": 5785.419404,
+  "target_rps": 20,
+  "actual_rps": 207.41797892307133,
+  "concurrency": 20,
+  "chaos_mode": "PROVIDER_CHAOS=1 (5-mode rotating: timeout/econnreset/500/malformed/partial)",
+  "total_requests": 1200,
+  "is_error_count": 1200,
+  "error_rate_pct": 100,
+  "hung_requests": 0,
+  "gc_events_triggered": 0,
+  "latency": {
+    "p50": 52.01192000000083,
+    "p95": 296.7580660000003,
+    "p99": 369.53546499999993,
+    "min": 3.477128000000448,
+    "max": 434.48760200000015,
+    "avg": 94.12826158499989
+  },
+  "error_code_distribution": {
+    "handler_error": 1200
+  },
+  "rss_start_mb": 94.61328125,
+  "rss_end_mb": 124.80078125,
+  "rss_growth_mb": 30.1875,
+  "rss_samples": [
+    {
+      "tSec": 0,
+      "rssMb": 94.61328125
+    },
+    {
+      "tSec": 5.798446811000001,
+      "rssMb": 124.80078125
+    }
+  ],
+  "result": "PASS",
+  "headline": "CH-01: 1200 reqs; 0 hung; p99=369.5ms; err_rate=100.0%; RSS +30.2MB; result=PASS"
+}

@@ -1,0 +1,42 @@
+{
+  "scenario": "CH-02",
+  "timestampIso": "2026-05-30T18:53:25.299Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "rl_reset_test": {
+    "phase1Ok": 5,
+    "phase1Rl": 2,
+    "afterResetOk": 5,
+    "afterResetRl": 1,
+    "resetClean": true
+  },
+  "gc_under_load": {
+    "gcCalls": 123,
+    "gcErrors": 0,
+    "requestsDuringGc": 500,
+    "requestErrors": 0,
+    "latency": {
+      "p50": 66.05713199999991,
+      "p95": 219.4969369999999,
+      "p99": 628.7625760000005,
+      "min": 2.9856919999992897,
+      "max": 752.439492,
+      "avg": 94.70927502599997
+    }
+  },
+  "post_storm": {
+    "requests": 200,
+    "errors": 0,
+    "latency": {
+      "p50": 33.582321000001684,
+      "p95": 194.56385600000067,
+      "p99": 325.2800300000017,
+      "min": 4.746985000001587,
+      "max": 326.1596900000004,
+      "avg": 64.17760587
+    },
+    "rss_mb": 90.5546875
+  },
+  "result": "PASS",
+  "headline": "CH-02: RL_reset_clean=true; GC_calls=123; load_errors=0; post_storm_errors=0; result=PASS"
+}

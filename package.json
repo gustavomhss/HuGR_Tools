@@ -24,6 +24,7 @@
     "loadtest": "tsx scripts/load-test/runner.ts",
     "bench:evil": "tsx scripts/load-test/run-all.ts",
     "bench:evil-2": "tsx scripts/load-test/run-all-2.ts",
+    "bench:chaos": "tsx scripts/chaos-bench/runner.ts",
     "check:bundles": "tsx scripts/bundle-check.ts"
   },
   "dependencies": {

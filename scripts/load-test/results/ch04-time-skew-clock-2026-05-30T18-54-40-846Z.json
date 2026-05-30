@@ -1,0 +1,43 @@
+{
+  "scenario": "CH-04",
+  "timestampIso": "2026-05-30T18:54:40.846Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "crashed": false,
+  "test_results": {
+    "test1_forward_jump": {
+      "pre_jump": {
+        "ok": 8,
+        "rl": 0
+      },
+      "post_jump": {
+        "ok": 5,
+        "rl": 0
+      },
+      "quota_reset": true,
+      "note": "After +1hr jump, RL window expiry means quota resets for new window"
+    },
+    "test2_backward_jump": {
+      "pre_jump": {
+        "ok": 5
+      },
+      "post_jump": {
+        "ok": 5,
+        "rl": 3,
+        "errors": 0
+      },
+      "no_crash": true,
+      "note": "Backward clock: RL must not produce NaN/negative durations; existing entries may appear un-expired"
+    },
+    "test3_oscillation": {
+      "requests": 20,
+      "ok": 10,
+      "rate_limited": 10,
+      "errors": 0,
+      "no_crash": true,
+      "note": "±5s oscillation: kernel must handle without crash or panic"
+    }
+  },
+  "result": "PASS",
+  "headline": "CH-04: forward_jump_quota_reset=true; backward_no_crash=true; oscillation_no_crash=true; result=PASS"
+}
