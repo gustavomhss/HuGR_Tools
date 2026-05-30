@@ -5,7 +5,7 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { DatadogClient } from "../adapter/client.js";
 import type { LogAnalyticsParams } from "../manifest.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, noDataError } from "@hugr-datadog/shared";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, noDataError, escapeQueryFilter } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
 import { escapeQueryValue, TIMEFRAME_MS } from "./queryHelpers.js";
 
@@ -26,8 +26,9 @@ export const logAnalyticsHandler = async (
   const detail = params.detail as DetailLevel;
   const env = params.environment;
 
-  // Build query — user-provided query may already include env, but we append for consistency
-  const query = `${params.query} env:${escapeQueryValue(env)}`;
+  // Build query — escape user-provided query to prevent DSL operator injection (R7 MEDIUM)
+  const safeUserQuery = escapeQueryFilter(params.query);
+  const query = `${safeUserQuery} env:${escapeQueryValue(env)}`;
 
   // Build compute — only include metric if provided and compute is not "count"
   const compute: Record<string, string>[] = [];

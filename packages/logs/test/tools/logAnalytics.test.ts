@@ -140,6 +140,40 @@ describe("log_analytics", () => {
 
     const call = (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls[0][0];
     expect(call.filter.query).toContain("env:staging");
-    expect(call.filter.query).toContain("status:error");
+    // user query is wrapped in quotes so its content is literal, not a bare DSL expression
+    expect(call.filter.query).toContain('"status:error"');
+  });
+
+  it("escapes DSL injection — OR operator in params.query does not expand scope", async () => {
+    const ctx = createMockContext();
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: { buckets: [{ by: { service: "api" }, computes: { c0: 1 } }] },
+    });
+
+    await logAnalyticsHandler(
+      { query: "error OR debug", group_by: "service", compute: "count", environment: "production", timeframe: "1h", detail: "concise" },
+      ctx,
+    );
+
+    const call = (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    // The injection attempt must be quoted — "error OR debug" — not a bare OR clause
+    expect(call.filter.query).toContain('"error OR debug"');
+    // Must NOT appear as bare: error OR debug env:production
+    expect(call.filter.query).not.toMatch(/^error OR debug /);
+  });
+
+  it('escapes DSL injection — embedded double quotes in params.query are escaped', async () => {
+    const ctx = createMockContext();
+    (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: { buckets: [{ by: { service: "api" }, computes: { c0: 1 } }] },
+    });
+
+    await logAnalyticsHandler(
+      { query: 'foo "bar" baz', group_by: "service", compute: "count", environment: "production", timeframe: "1h", detail: "concise" },
+      ctx,
+    );
+
+    const call = (ctx.provider.aggregateLogs as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    expect(call.filter.query).toContain('"foo \\"bar\\" baz"');
   });
 });
