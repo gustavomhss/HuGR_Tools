@@ -116,8 +116,8 @@ L60 / L83 belong to the W13 body-limit path and the W11 schema-cache eviction pa
 
 | ID | Severity | Title | Recommendation |
 |---|---|---|---|
-| F-MUT-01 | HIGH | `kernel/src/formatter/sanitize.ts` has zero tests (77 mutants, 100% NoCoverage) | Add a `sanitize.test.ts` covering the redaction rules end-to-end; this file gates what leaks to logs/sinks |
-| F-MUT-02 | HIGH | `shared/src/middleware/payment.ts` has zero tests (72 mutants, 100% NoCoverage) | Add a `payment.test.ts`; payment gating is part of the monetization layer and must not silently degrade |
+| F-MUT-01 | ~~HIGH~~ **CLOSED** | `kernel/src/formatter/sanitize.ts` has zero tests (77 mutants, 100% NoCoverage) | CLOSED by W14-MUT-COV-1 — `packages/kernel/test/formatter/sanitize.test.ts` added: 41 tests / 57 assertions covering all redaction rules (XSS, CRLF, SQL, path traversal, truncation). Note: `%3C%2Fscript%3E` double-encoded close-tag not stripped by current regex — documented as a source gap, not fixed. |
+| F-MUT-02 | ~~HIGH~~ **CLOSED** | `shared/src/middleware/payment.ts` has zero tests (72 mutants, 100% NoCoverage) | CLOSED by W14-MUT-COV-1 — `packages/shared/test/middleware/payment.test.ts` added: 29 tests / 34 assertions covering dev mode (all 4 tiers), cache TTL, Stripe tier mapping, graceful degradation (500, empty data, canceled, expired, network error). |
 | F-MUT-03 | MEDIUM | `shared/src/datadog/rateLimitManager.ts` has zero tests (41 mutants, 100% NoCoverage) | Add tests; the kernel already has independent rate-limit tests but this shared manager is also wired into DD adapters |
 | F-MUT-04 | MEDIUM | `shared/src/datadog/methods.ts` only 3.5% mutation score (246/258 NoCoverage) | Add a registry conformance test that iterates over the exposed methods and asserts shape; mass coverage gain |
 | F-MUT-05 | MEDIUM | `kernel/src/mcp/server.ts` body-limit / cache-eviction branches survived (W13 + W11) | Add tests that hit `maxRequestBodyBytes === 0`, `< 0`, NaN; and tests that fill the schema cache past its eviction threshold |
