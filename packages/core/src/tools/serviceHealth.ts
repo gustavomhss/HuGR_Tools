@@ -116,7 +116,7 @@ export const serviceHealthHandler = async (rawParams: Record<string, unknown>, c
 
   content += `\n\n## Hints\n${hints.map((h) => `- ${h}`).join("\n")}`;
 
-  const budget = getTokenBudget(detail);
+  const budget = getTokenBudget(detail, ctx.env);
   const { content: finalContent, pagination } = enforceTokenBudget(content, budget, 1, 1, 0);
 
   return { content: finalContent, hints, pagination };

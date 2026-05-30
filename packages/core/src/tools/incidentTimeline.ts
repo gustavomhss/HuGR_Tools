@@ -193,7 +193,7 @@ export const incidentTimelineHandler = async (rawParams: Record<string, unknown>
   const fullContent = `# incident_timeline response\n\n${yamlContent}`;
 
   // Token budget enforcement
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const { content, pagination } = enforceTokenBudget(
     fullContent,
     budget,

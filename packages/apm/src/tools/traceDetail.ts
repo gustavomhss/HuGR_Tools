@@ -135,7 +135,7 @@ export const traceDetailHandler = async (
   const fullContent = header + yaml + hintsSection;
 
   // Token budget enforcement (trace_detail has no detail param — use concise)
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content, pagination } = enforceTokenBudget(
     fullContent,
     budget,

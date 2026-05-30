@@ -141,7 +141,7 @@ export const whatChangedHandler = async (rawParams: Record<string, unknown>, ctx
   const fullContent = header + csv + hintsSection;
 
   // RF-WC-011: Token budget
-  const budget = getTokenBudget(detail);
+  const budget = getTokenBudget(detail, ctx.env);
   const { content, pagination } = enforceTokenBudget(
     fullContent,
     budget,

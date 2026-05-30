@@ -212,7 +212,7 @@ export const forecastRiskHandler = async (rawParams: Record<string, unknown>, ct
 
   content += `\n\n## Hints\n${hints.map((h) => `- ${h}`).join("\n")}`;
 
-  const budget = getTokenBudget(detail);
+  const budget = getTokenBudget(detail, ctx.env);
   const { content: finalContent, pagination } = enforceTokenBudget(
     content, budget, filteredRows.length, shownRows.length, 0,
   );

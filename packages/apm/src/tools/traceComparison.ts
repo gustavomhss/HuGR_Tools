@@ -128,7 +128,7 @@ export const traceComparisonHandler = async (
   const fullContent = header + yaml + hintsSection;
 
   // Token budget enforcement (no detail param — use concise)
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content, pagination } = enforceTokenBudget(
     fullContent,
     budget,

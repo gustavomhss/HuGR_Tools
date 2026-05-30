@@ -163,7 +163,7 @@ export const errorAnalysisHandler = async (rawParams: Record<string, unknown>, c
   content += `\n\n## Hints\n${hints.map((h) => `- ${h}`).join("\n")}`;
 
   // RF-EA-011: Token budget enforcement
-  const budget = getTokenBudget(detail);
+  const budget = getTokenBudget(detail, ctx.env);
   const { content: finalContent, pagination } = enforceTokenBudget(
     content, budget, rows.length, shownRows.length, 0,
   );

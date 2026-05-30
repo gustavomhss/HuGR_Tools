@@ -212,7 +212,7 @@ export const traceMapHandler = async (
   const fullContent = `# trace_map response\n\n${yamlContent}${hintsSection}`;
 
   // Token budget enforcement
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const totalItems = nodes.length + edges.length;
   const { content, pagination } = enforceTokenBudget(
     fullContent,

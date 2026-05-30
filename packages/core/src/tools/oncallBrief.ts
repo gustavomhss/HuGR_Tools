@@ -264,7 +264,7 @@ export const oncallBriefHandler = async (rawParams: Record<string, unknown>, ctx
   const shownItems = totalItems; // YAML shows all (truncated by token budget)
 
   // Token budget enforcement
-  const budget = getTokenBudget(detail);
+  const budget = getTokenBudget(detail, ctx.env);
   const { content, pagination } = enforceTokenBudget(
     yamlContent,
     budget,

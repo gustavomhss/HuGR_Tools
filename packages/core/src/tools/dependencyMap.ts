@@ -109,7 +109,7 @@ export const dependencyMapHandler = async (rawParams: Record<string, unknown>, c
   }
 
   const content = `# dependency_map response\n\n${yamlContent}`;
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const totalItems = totalUpstream + totalDownstream;
   const { content: finalContent, pagination } = enforceTokenBudget(
     content,
