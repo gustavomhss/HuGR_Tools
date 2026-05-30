@@ -7,9 +7,9 @@
 //  3. createServer fails fast at construction when a tool's schema cannot be serialised,
 //     rather than surfacing the error on the first tools/list call.
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { z } from "zod";
-import { createServer, _resetRateLimitStore } from "../../src/mcp/server.js";
+import { createServer } from "../../src/mcp/server.js";
 import type { ServerConfig } from "../../src/mcp/types.js";
 import type { ToolModule } from "../../src/tool/types.js";
 import type { IdentityProvider, User } from "../../src/ports/identity.js";
@@ -77,9 +77,6 @@ const anotherTool: ToolModule = {
 // ── Test 1: z.toJSONSchema computed once — verified via object identity of cached result ───
 
 describe("W11-SCHEMA-CACHE — inputSchema object is computed once and reused across calls", () => {
-  beforeEach(() => {
-    _resetRateLimitStore();
-  });
 
   it("listTools() returns the same inputSchema object reference on repeated calls (proves caching)", () => {
     // If the schema were recomputed on every listTools() call, we'd get a fresh
@@ -124,9 +121,6 @@ describe("W11-SCHEMA-CACHE — inputSchema object is computed once and reused ac
 // ── Test 2: tools/list response shape unchanged ───────────────────────────────
 
 describe("W11-SCHEMA-CACHE — tools/list response shape is unchanged after caching", () => {
-  beforeEach(() => {
-    _resetRateLimitStore();
-  });
 
   it("cached tools/list output contains correct name, description, and inputSchema for each tool", async () => {
     const server = createServer(makeConfig([simpleTool, anotherTool]));

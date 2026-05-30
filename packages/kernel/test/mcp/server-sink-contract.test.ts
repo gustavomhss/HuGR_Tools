@@ -3,9 +3,9 @@
 // dispatched via queueMicrotask AFTER the response is returned to the caller.
 // Sink latency must NOT inflate tools/call p99.
 
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { z } from "zod";
-import { createServer, _resetRateLimitStore } from "../../src/mcp/server.js";
+import { createServer } from "../../src/mcp/server.js";
 import type { ServerConfig } from "../../src/mcp/types.js";
 import type { ToolModule } from "../../src/tool/types.js";
 import type { IdentityProvider, User } from "../../src/ports/identity.js";
@@ -57,9 +57,6 @@ function makeConfig(
 // ── W11 Tests ──────────────────────────────────────────────────────────────────
 
 describe("W11 — Sink contract: sinks fire AFTER response is returned", () => {
-  beforeEach(() => {
-    _resetRateLimitStore();
-  });
 
   it("sinks fire via queueMicrotask: response is constructed before sink callbacks execute", async () => {
     // The W11 contract: the response object is BUILT inside handleRequest BEFORE

@@ -5,9 +5,9 @@
 // R2 N7   — notifications/initialized handled; initialize is rate-limited
 // R3 N5   — _resetRateLimitStore clears state
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { z } from "zod";
-import { createServer, _resetRateLimitStore } from "../../src/mcp/server.js";
+import { createServer } from "../../src/mcp/server.js";
 import type { ServerConfig } from "../../src/mcp/types.js";
 import type { ToolModule } from "../../src/tool/types.js";
 import type { IdentityProvider, User } from "../../src/ports/identity.js";
@@ -256,9 +256,6 @@ describe("R2 N7 — MCP protocol: notifications/initialized", () => {
 // ── R2 N7 — initialize is rate-limited ───────────────────────────────────────
 
 describe("R2 N7 — initialize is rate-limited with higher cap", () => {
-  beforeEach(() => {
-    _resetRateLimitStore();
-  });
 
   it("initialize is rate-limited (higher cap allows many initializations before rejection)", async () => {
     // rateLimit.maxRequests = 1, but init cap is Math.max(100, 1*5) = 100
@@ -299,8 +296,8 @@ describe("R3 N5 — _resetRateLimitStore clears state", () => {
     const rateLimited = await server.handleRequest(makeRequest("tools/call", { name: "echo", arguments: { message: "b" } }), {});
     expect(rateLimited.status).toBe(429);
 
-    // Reset and confirm the user can call again
-    _resetRateLimitStore();
+    // Reset via per-instance method and confirm the user can call again
+    server._resetRateLimitStore();
 
     const afterReset = await server.handleRequest(makeRequest("tools/call", { name: "echo", arguments: { message: "c" } }), {});
     expect(afterReset.status).toBe(200);

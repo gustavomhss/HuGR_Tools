@@ -4,9 +4,15 @@
 
 ## Implementation
 
-The kernel uses an in-memory `Map<userId, RateLimitEntry>` in
-`packages/kernel/src/mcp/server.ts`. Default policy: 100 requests / 60s
-per user.
+The kernel uses an in-memory `Map<userId, RateLimitEntry>` inside each
+`createServer` closure in `packages/kernel/src/mcp/server.ts`. Default
+policy: 100 requests / 60s per user.
+
+**W12-RL-CLOSURE**: the store was previously at module scope, causing
+cross-server quota collision when 2+ `createServer` instances ran in the
+same Node process (BENCH-EVIL-2 S13 HIGH). It is now declared inside the
+`createServer` function body: each `ServerInstance` has its own isolated
+`Map`. Production (CF Workers, single isolate) is unaffected.
 
 ## CF Worker isolate semantics — KNOWN LIMITATION
 
