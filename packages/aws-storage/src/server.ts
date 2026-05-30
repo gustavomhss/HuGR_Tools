@@ -1,7 +1,7 @@
 // hugr-aws-storage MCP server — thin composition over @hugr/kernel.
 // Lifecycle: CORS → identity → tool dispatch → handler → result.
 
-import { createServer } from "@hugr/kernel/mcp";
+import { createServer, createHealthHandler } from "@hugr/kernel/mcp";
 import { inlineJwtIdentity } from "@hugr/kernel/identity";
 import { createAwsClient, type EFSProvider } from "./adapter/client.js";
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from "./constants.js";
@@ -27,7 +27,21 @@ export const server = createServer<EFSProvider>({
 
 export const { handleRequest, listTools } = server;
 
+const health = createHealthHandler({
+  name: server.name,
+  version: server.version,
+  toolCount: 7,
+});
+
+async function routedFetch(request: Request, env: unknown, ctx?: unknown): Promise<Response> {
+  const url = new URL(request.url);
+  if (url.pathname === "/healthz" || url.pathname === "/health") {
+    return health(request);
+  }
+  return handleRequest(request, env as Record<string, unknown>);
+}
+
 // CF Worker default export — required by wrangler to bind the fetch handler.
 export default {
-  fetch: handleRequest,
+  fetch: routedFetch,
 };

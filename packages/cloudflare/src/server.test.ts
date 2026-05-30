@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { handleRequest } from "./server.js";
+import { handleRequest, health } from "./server.js";
 
 // Helper: build a mock Request
 // Test auth: base64-encoded JSON fixture for a pro user (no dev-mode bypass needed).
@@ -200,5 +200,30 @@ describe("handleRequest — error handling", () => {
     const body = await parseResponse(res) as { id?: number };
     // Zod error should preserve the id=42
     expect(body.id).toBe(42);
+  });
+});
+
+describe("GET /healthz — cloudflare server", () => {
+  it("returns 200 with expected JSON shape (shallow)", async () => {
+    const req = new Request("https://localhost/healthz");
+    const res = await health(req);
+    expect(res.status).toBe(200);
+    const body = await res.json() as Record<string, unknown>;
+    expect(body.status).toBe("ok");
+    expect(body.server).toBe("hugr-cloudflare");
+    expect(body.version).toBe("1.0.0");
+    expect(typeof body.toolCount).toBe("number");
+    expect(body.toolCount).toBe(84);
+    expect(typeof body.uptime_s).toBe("number");
+  });
+
+  it("returns 200 with providerPing skipped for deep=1 (no pingProvider configured)", async () => {
+    const req = new Request("https://localhost/healthz?deep=1");
+    const res = await health(req);
+    expect(res.status).toBe(200);
+    const body = await res.json() as Record<string, unknown>;
+    expect(body.status).toBe("ok");
+    // No pingProvider registered, so providerPing is absent
+    expect(body.providerPing).toBeUndefined();
   });
 });

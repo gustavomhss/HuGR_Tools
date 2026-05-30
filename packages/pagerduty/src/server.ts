@@ -1,7 +1,7 @@
 // hugr-pagerduty MCP server — thin composition over @hugr/kernel.
 // Lifecycle: CORS → identity → tool dispatch → handler → result.
 
-import { createServer } from "@hugr/kernel/mcp";
+import { createServer, createHealthHandler } from "@hugr/kernel/mcp";
 import { inlineJwtIdentity } from "@hugr/kernel/identity";
 import { ToolExecutionError } from "@hugr/kernel/formatter";
 import { PagerDutyClient } from "./adapter/client.js";
@@ -33,7 +33,21 @@ export const server = createServer<PagerDutyClient>({
 
 export const { handleRequest, listTools } = server;
 
+const health = createHealthHandler({
+  name: MCP_SERVER_NAME,
+  version: MCP_SERVER_VERSION,
+  toolCount: 34,
+});
+
+async function routedFetch(request: Request, env: unknown, ctx?: unknown): Promise<Response> {
+  const url = new URL(request.url);
+  if (url.pathname === "/healthz" || url.pathname === "/health") {
+    return health(request);
+  }
+  return handleRequest(request, env as Record<string, unknown>);
+}
+
 // CF Worker default export — required by wrangler to bind the fetch handler.
 export default {
-  fetch: handleRequest,
+  fetch: routedFetch,
 };
