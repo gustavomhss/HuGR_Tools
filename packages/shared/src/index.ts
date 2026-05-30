@@ -59,3 +59,6 @@ export { validateHints } from "./correlator/hintFilter.js";
 
 // Cache
 export { CacheStore } from "./cache/durableObjects.js";
+
+// AWS shared utilities
+export { resolveMaxPages } from "./aws/pagination.js";

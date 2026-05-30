@@ -165,6 +165,9 @@ importers:
       '@aws-sdk/client-glacier':
         specifier: ^3.800.0
         version: 3.1055.0
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@hugr/kernel':
         specifier: workspace:*
         version: link:../kernel
@@ -205,6 +208,9 @@ importers:
       '@aws-sdk/client-batch':
         specifier: ^3.800.0
         version: 3.1055.0
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@hugr/kernel':
         specifier: workspace:*
         version: link:../kernel
@@ -383,6 +389,9 @@ importers:
       '@aws-sdk/client-eks':
         specifier: ^3.800.0
         version: 3.1055.0
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@hugr/kernel':
         specifier: workspace:*
         version: link:../kernel
@@ -472,6 +481,9 @@ importers:
       '@aws-sdk/client-glue':
         specifier: ^3.800.0
         version: 3.1055.0
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@hugr/kernel':
         specifier: workspace:*
         version: link:../kernel
@@ -567,6 +579,9 @@ importers:
       '@aws-sdk/lib-dynamodb':
         specifier: ^3.800.0
         version: 3.1055.0(@aws-sdk/client-dynamodb@3.1055.0)
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@hugr/kernel':
         specifier: workspace:*
         version: link:../kernel
@@ -607,6 +622,9 @@ importers:
       '@aws-sdk/client-ec2':
         specifier: ^3.800.0
         version: 3.1055.0
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@hugr/kernel':
         specifier: workspace:*
         version: link:../kernel
@@ -647,6 +665,9 @@ importers:
       '@aws-sdk/client-iam':
         specifier: ^3.800.0
         version: 3.1055.0
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@hugr/kernel':
         specifier: workspace:*
         version: link:../kernel
@@ -687,6 +708,9 @@ importers:
       '@aws-sdk/client-lambda':
         specifier: ^3.800.0
         version: 3.1055.0
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@hugr/kernel':
         specifier: workspace:*
         version: link:../kernel
@@ -957,6 +981,9 @@ importers:
       '@aws-sdk/client-rds':
         specifier: ^3.800.0
         version: 3.1055.0
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@hugr/kernel':
         specifier: workspace:*
         version: link:../kernel
@@ -1101,6 +1128,9 @@ importers:
       '@aws-sdk/client-sso-admin':
         specifier: ^3.800.0
         version: 3.1055.0
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@hugr/kernel':
         specifier: workspace:*
         version: link:../kernel

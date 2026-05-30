@@ -6,15 +6,8 @@ import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "..
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeJobDefinitionsCommand, type JobDefinition } from "@aws-sdk/client-batch";
 import type { JobDefFinding } from "./types.js";
+import { resolveMaxPages } from "@hugr-datadog/shared/aws/pagination";
 
-function resolveMaxPages(env?: Record<string, unknown>): number {
-  const raw = env?.["HUGR_MAX_PAGES"];
-  if (typeof raw === "string") {
-    const n = Number(raw);
-    if (Number.isFinite(n) && n >= 1 && n <= 200) return Math.floor(n);
-  }
-  return 10;
-}
 
 export const jobDefinitionInventoryHandler = async (
   params: JobDefinitionInventoryParams,

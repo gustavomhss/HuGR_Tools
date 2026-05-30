@@ -8,22 +8,15 @@ import {
   ListRecoveryPointsByBackupVaultCommand,
   type RecoveryPointByBackupVault,
 } from "@aws-sdk/client-backup";
+import { resolveMaxPages } from "@hugr-datadog/shared/aws/pagination";
 
-function resolveMaxPages(env?: Record<string, unknown>): number {
-  const raw = env?.["HUGR_MAX_PAGES"];
-  if (typeof raw === "string") {
-    const n = Number(raw);
-    if (Number.isFinite(n) && n >= 1 && n <= 200) return Math.floor(n);
-  }
-  return 10;
-}
 
 export const recoveryPointAuditHandler = async (rawParams: RecoveryPointAuditParams, ctx: ToolContext<AwsBackupProvider>): Promise<ToolResult> => {
   validateRequiredString(rawParams as Record<string, unknown>, "vault_name");
   const params = rawParams;
 
   const points: RecoveryPointByBackupVault[] = [];
-  let nextToken: string | undefined;
+  let nextToken: string | undefined = params.cursor;
   const MAX_PAGES = resolveMaxPages(ctx.env);
   let truncated = false;
   for (let page = 0; page < MAX_PAGES; page++) {
@@ -146,9 +139,11 @@ export const recoveryPointAuditHandler = async (rawParams: RecoveryPointAuditPar
     "Use tl_backup_plan_compliance to verify retention policies match requirements",
   ];
   const hints = truncated
-    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Refine filters or paginate via the AWS console for the rest.`]
+    ? [...baseHints, `Output truncated — only first ${MAX_PAGES * 100} items processed. Pass cursor=${nextToken} to continue from this point.`]
     : baseHints;
 
-  const finalPagination = truncated ? { ...pagination, hasMore: true } : pagination;
+  const finalPagination = truncated && nextToken
+    ? { ...pagination, hasMore: true, nextCursor: nextToken }
+    : pagination;
   return { content: trimmed, hints, pagination: finalPagination };
 };

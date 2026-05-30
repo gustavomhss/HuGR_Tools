@@ -16,7 +16,8 @@
     "@aws-sdk/client-athena": "^3.800.0",
     "@aws-sdk/client-emr": "^3.800.0",
     "@modelcontextprotocol/sdk": "^1.27.1",
-    "zod": "^4.3.6"
+    "zod": "^4.3.6",
+    "@hugr-datadog/shared": "workspace:*"
   },
   "devDependencies": {
     "@stryker-mutator/core": "^9.6.0",

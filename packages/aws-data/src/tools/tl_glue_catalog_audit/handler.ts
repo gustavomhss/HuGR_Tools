@@ -9,15 +9,8 @@ import {
   GetTablesCommand,
   type Database,
 } from "@aws-sdk/client-glue";
+import { resolveMaxPages } from "@hugr-datadog/shared/aws/pagination";
 
-function resolveMaxPages(env?: Record<string, unknown>): number {
-  const raw = env?.["HUGR_MAX_PAGES"];
-  if (typeof raw === "string") {
-    const n = Number(raw);
-    if (Number.isFinite(n) && n >= 1 && n <= 200) return Math.floor(n);
-  }
-  return 10;
-}
 
 export const glueCatalogAuditHandler = async (rawParams: GlueCatalogAuditParams, ctx: ToolContext<AwsDataProvider>): Promise<ToolResult> => {
   const params = rawParams;

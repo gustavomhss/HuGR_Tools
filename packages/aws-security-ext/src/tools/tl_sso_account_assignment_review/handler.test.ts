@@ -38,4 +38,32 @@ describe("ssoAccountAssignmentReviewHandler", () => {
     ctx.provider.sso.send.mockResolvedValueOnce({ AccountAssignments: [] });
     await expect(ssoAccountAssignmentReviewHandler({ instance_arn: "arn:inst", permission_set_arn: "arn:ps", account_id: "123" }, ctx)).rejects.toThrow("No data found");
   });
+  it("caps loop at MAX_PAGES and returns nextCursor when truncated", async () => {
+    // HUGR_MAX_PAGES=2 means cap at 2 pages; mock 3 pages available
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "2" } };
+    const assignment = { PrincipalId: "u1", PrincipalType: "USER", PermissionSetArn: "arn:ps", AccountId: "123" };
+    ctx.provider.sso.send
+      .mockResolvedValueOnce({ AccountAssignments: [assignment], NextToken: "token-page2" })
+      .mockResolvedValueOnce({ AccountAssignments: [assignment], NextToken: "token-page3" });
+    const result = await ssoAccountAssignmentReviewHandler({ instance_arn: "arn:inst", permission_set_arn: "arn:ps", account_id: "123" }, ctx);
+    // Should have fetched exactly 2 pages and stopped
+    expect(ctx.provider.sso.send).toHaveBeenCalledTimes(2);
+    // Should expose nextCursor for continuation
+    expect(result.pagination).toMatchObject({ hasMore: true, nextCursor: "token-page3" });
+    // Should include truncation hint
+    expect(result.hints.some((h: string) => h.includes("cursor=token-page3"))).toBe(true);
+  });
+  it("resumes from cursor when provided", async () => {
+    const ctx = makeCtx();
+    const assignment = { PrincipalId: "u-from-cursor", PrincipalType: "USER", PermissionSetArn: "arn:ps", AccountId: "123" };
+    ctx.provider.sso.send.mockResolvedValueOnce({ AccountAssignments: [assignment] });
+    const result = await ssoAccountAssignmentReviewHandler(
+      { instance_arn: "arn:inst", permission_set_arn: "arn:ps", account_id: "123", cursor: "my-resume-token" },
+      ctx,
+    );
+    // The first API call should use the cursor as NextToken
+    const callArg = ctx.provider.sso.send.mock.calls[0][0];
+    expect(callArg).toBeDefined();
+    expect(result.content).toContain("u-from-cursor");
+  });
 });

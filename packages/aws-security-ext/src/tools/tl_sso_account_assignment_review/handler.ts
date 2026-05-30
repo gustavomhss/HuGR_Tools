@@ -4,6 +4,7 @@ import type { SSOAccountAssignmentReviewParams } from "./schema.js";
 import { validateRequiredString, noDataError } from "../../formatter/errors.js";
 import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
+import { resolveMaxPages } from "@hugr-datadog/shared/aws/pagination";
 import { ListAccountAssignmentsCommand } from "@aws-sdk/client-sso-admin";
 
 export const ssoAccountAssignmentReviewHandler = async (rawParams: SSOAccountAssignmentReviewParams, ctx: ToolContext<AwsSecurityExtProvider>): Promise<ToolResult> => {
@@ -13,9 +14,12 @@ export const ssoAccountAssignmentReviewHandler = async (rawParams: SSOAccountAss
   validateRequiredString(p, "account_id");
   const params = rawParams;
 
-  // Paginate through all assignments
+  // Paginate through assignments with page cap + cursor support
   const allAssignments: Array<{ PrincipalId?: string; PrincipalType?: string; PermissionSetArn?: string; AccountId?: string }> = [];
-  let nextToken: string | undefined;
+  const MAX_PAGES = resolveMaxPages(ctx.env);
+  let nextToken: string | undefined = params.cursor;
+  let truncated = false;
+  let page = 0;
 
   do {
     const resp = await ctx.provider.sso.send(new ListAccountAssignmentsCommand({
@@ -28,6 +32,8 @@ export const ssoAccountAssignmentReviewHandler = async (rawParams: SSOAccountAss
     const assignments = resp.AccountAssignments ?? [];
     allAssignments.push(...assignments);
     nextToken = resp.NextToken;
+    page++;
+    if (page >= MAX_PAGES && nextToken) { truncated = true; break; }
   } while (nextToken);
 
   if (allAssignments.length === 0) throw noDataError("account assignments", "IAM Identity Center");
@@ -51,12 +57,23 @@ export const ssoAccountAssignmentReviewHandler = async (rawParams: SSOAccountAss
 
   const budget = getTokenBudget("detailed");
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, rows.length, rows.length, 0);
+
+  const baseHints = [
+    "Use tl_sso_permission_set_audit to review all permission sets",
+    "Group-based assignments are preferred over direct user assignments for scalability",
+  ];
+  const hints = truncated
+    ? [...baseHints, `Output truncated at ${MAX_PAGES} pages — pass cursor=${nextToken} to continue.`]
+    : baseHints;
+
+  const finalPagination = {
+    ...pagination,
+    ...(truncated && nextToken ? { nextCursor: nextToken, hasMore: true } : { hasMore: false }),
+  };
+
   return {
     content: trimmed,
-    hints: [
-      "Use tl_sso_permission_set_audit to review all permission sets",
-      "Group-based assignments are preferred over direct user assignments for scalability",
-    ],
-    pagination,
+    hints,
+    pagination: finalPagination,
   };
 };

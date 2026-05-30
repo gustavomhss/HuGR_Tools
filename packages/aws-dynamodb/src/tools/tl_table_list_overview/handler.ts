@@ -8,15 +8,8 @@ import {
   ListTablesCommand,
   DescribeTableCommand,
 } from "@aws-sdk/client-dynamodb";
+import { resolveMaxPages } from "@hugr-datadog/shared/aws/pagination";
 
-function resolveMaxPages(env?: Record<string, unknown>): number {
-  const raw = env?.["HUGR_MAX_PAGES"];
-  if (typeof raw === "string") {
-    const n = Number(raw);
-    if (Number.isFinite(n) && n >= 1 && n <= 200) return Math.floor(n);
-  }
-  return 10;
-}
 
 export const tableListOverviewHandler = async (
   rawParams: TableListOverviewParams,

@@ -6,6 +6,7 @@ import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/o
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeSecurityGroupsCommand, type Filter, type SecurityGroup } from "@aws-sdk/client-ec2";
 import type { SecurityFinding } from "./types.js";
+import { resolveMaxPages } from "@hugr-datadog/shared/aws/pagination";
 
 const DANGEROUS_PORTS = new Set([22, 3389, 3306, 5432, 1433, 6379, 27017, 9200, 11211]);
 const DANGEROUS_PORT_NAMES: Record<number, string> = {
@@ -13,14 +14,6 @@ const DANGEROUS_PORT_NAMES: Record<number, string> = {
   1433: "MSSQL", 6379: "Redis", 27017: "MongoDB", 9200: "Elasticsearch", 11211: "Memcached",
 };
 
-function resolveMaxPages(env?: Record<string, unknown>): number {
-  const raw = env?.["HUGR_MAX_PAGES"];
-  if (typeof raw === "string") {
-    const n = Number(raw);
-    if (Number.isFinite(n) && n >= 1 && n <= 200) return Math.floor(n);
-  }
-  return 10;
-}
 
 export const securityGroupAuditHandler = async (
   rawParams: SecurityGroupAuditParams,
