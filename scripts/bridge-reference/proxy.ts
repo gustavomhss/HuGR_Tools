@@ -45,9 +45,10 @@ interface Manifest { endpoint: { url: string }; tools: ManifestTool[] }
 // ---------------------------------------------------------------------------
 
 const manifestCache = new Map<string, Manifest>();
+// In-flight promises prevent double-fetch on concurrent cold-start calls.
+const manifestInFlight = new Map<string, Promise<Manifest>>();
 
-async function loadManifest(url: string, fetchImpl: typeof fetch): Promise<Manifest> {
-  if (manifestCache.has(url)) return manifestCache.get(url)!;
+async function doLoadManifest(url: string, fetchImpl: typeof fetch): Promise<Manifest> {
   let raw: string;
   try {
     if (url.startsWith("file://")) {
@@ -61,8 +62,20 @@ async function loadManifest(url: string, fetchImpl: typeof fetch): Promise<Manif
   } catch (err) {
     throw new BridgeError("manifest_load_failed", `Failed to load manifest from ${url}: ${err}`, { cause: String(err) });
   }
-  try { const m = JSON.parse(raw) as Manifest; manifestCache.set(url, m); return m; }
+  try { return JSON.parse(raw) as Manifest; }
   catch { throw new BridgeError("manifest_load_failed", `Manifest at ${url} is not valid JSON`); }
+}
+
+async function loadManifest(url: string, fetchImpl: typeof fetch): Promise<Manifest> {
+  const cached = manifestCache.get(url);
+  if (cached) return cached;
+  const existing = manifestInFlight.get(url);
+  if (existing) return existing;
+  const promise = doLoadManifest(url, fetchImpl)
+    .then((m) => { manifestCache.set(url, m); return m; })
+    .finally(() => { manifestInFlight.delete(url); });
+  manifestInFlight.set(url, promise);
+  return promise;
 }
 
 // ---------------------------------------------------------------------------
@@ -166,4 +179,4 @@ export async function callBridgedTool(opts: CallBridgedToolOpts): Promise<Bridge
 }
 
 /** Clear process-lifetime manifest cache. Exposed for test isolation only. */
-export function _clearManifestCache(): void { manifestCache.clear(); }
+export function _clearManifestCache(): void { manifestCache.clear(); manifestInFlight.clear(); }

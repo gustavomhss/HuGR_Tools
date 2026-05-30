@@ -98,7 +98,7 @@ export function createServer<TProvider>(
   const rateLimit = config.rateLimit ?? DEFAULT_RATE_LIMIT_POLICY;
 
   // Audit sink — default is a no-op so existing callers pay zero cost.
-  const auditSink: (event: AuditEvent) => void = config.auditSink ?? (() => undefined);
+  const auditSink: (event: AuditEvent) => void | Promise<void> = config.auditSink ?? (() => undefined);
 
   // Observability sinks — default to no-ops (zero cost).
   const log = createLogger(config.logSink ?? nullLogSink);
@@ -228,6 +228,9 @@ export function createServer<TProvider>(
       }
 
       if (body.method === "tools/list") {
+        // Apply a light rate-limit to prevent DoS floods while not blocking legit MCP clients.
+        // Cap is 10× the tools/call max so routine tool-discovery is never throttled.
+        checkRateLimit(user.id, rateLimit.windowMs, Math.max(1000, rateLimit.maxRequests * 10));
         return jsonResponse(
           {
             jsonrpc: "2.0",
@@ -340,8 +343,9 @@ export function createServer<TProvider>(
 
         // Step 12: Emit audit event (no-op sink by default)
         // Sinks must NEVER break tool dispatch — wrap each independently.
+        // Handle both sync throws and async (Promise) rejections.
         try {
-          auditSink({
+          const maybePromise = auditSink({
             ts: new Date().toISOString(),
             userId: user.id,
             plan: user.plan,
@@ -349,6 +353,11 @@ export function createServer<TProvider>(
             status: callStatus,
             durationMs,
           });
+          if (maybePromise && typeof (maybePromise as Promise<void>).catch === "function") {
+            (maybePromise as Promise<void>).catch((sinkErr) => {
+              console.warn("auditSink async rejection — dropped:", sinkErr);
+            });
+          }
         } catch (sinkErr) {
           // Sinks must never break tool dispatch.
           console.warn("auditSink threw — dropped:", (sinkErr as Error).message);
@@ -356,7 +365,7 @@ export function createServer<TProvider>(
 
         // Step 12b: Emit structured log + metrics (no-op sinks by default)
         try {
-          log({
+          const maybePromise = log({
             requestId,
             toolName: tool.name,
             userId: user.id,
@@ -364,12 +373,22 @@ export function createServer<TProvider>(
             durationMs,
             status: callStatus,
           });
+          if (maybePromise && typeof (maybePromise as Promise<void>).catch === "function") {
+            (maybePromise as Promise<void>).catch((sinkErr) => {
+              console.warn("logSink async rejection — dropped:", sinkErr);
+            });
+          }
         } catch (sinkErr) {
           // Sinks must never break tool dispatch.
           console.warn("logSink threw — dropped:", (sinkErr as Error).message);
         }
         try {
-          recordToolMetrics(metricsSink, tool.name, user.plan, durationMs, callStatus);
+          const maybePromise = recordToolMetrics(metricsSink, tool.name, user.plan, durationMs, callStatus);
+          if (maybePromise && typeof (maybePromise as Promise<void>).catch === "function") {
+            (maybePromise as Promise<void>).catch((sinkErr) => {
+              console.warn("metricsSink async rejection — dropped:", sinkErr);
+            });
+          }
         } catch (sinkErr) {
           // Sinks must never break tool dispatch.
           console.warn("metricsSink threw — dropped:", (sinkErr as Error).message);
@@ -485,5 +504,9 @@ export function createServer<TProvider>(
 
 /** Test-only — clears the in-memory rate-limit store. Production must never call this. */
 export function _resetRateLimitStore(): void {
+  if (typeof process !== "undefined" && process.env?.NODE_ENV === "production") {
+    console.warn("_resetRateLimitStore called in production — ignoring");
+    return;
+  }
   rateLimitStore.clear();
 }

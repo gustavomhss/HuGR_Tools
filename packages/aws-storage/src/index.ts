@@ -32,7 +32,7 @@ export {
   createAwsClient,
   EFSClient,
 } from "./adapter/client.js";
-export type { AwsClientConfig, EFSClientConfig } from "./adapter/client.js";
+export type { AwsClientConfig, EFSClientConfig, EFSProvider } from "./adapter/client.js";
 
 // Formatter
 export {

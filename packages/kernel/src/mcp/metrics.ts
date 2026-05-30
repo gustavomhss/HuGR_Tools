@@ -37,18 +37,20 @@ export type MetricLabels = Record<string, string>;
 export interface MetricsSink {
   /**
    * Increment a counter metric by 1.
+   * May return a Promise — async rejections are caught and logged as warnings.
    * @param metric - The counter name.
    * @param labels - Dimensions to associate with this event (e.g. tool_name, plan).
    */
-  inc(metric: CounterMetric, labels: MetricLabels): void;
+  inc(metric: CounterMetric, labels: MetricLabels): void | Promise<void>;
 
   /**
    * Record a histogram/gauge value.
+   * May return a Promise — async rejections are caught and logged as warnings.
    * @param metric - The histogram name.
    * @param value - The observed value (e.g. duration in ms).
    * @param labels - Dimensions to associate with this observation.
    */
-  observe(metric: HistogramMetric, value: number, labels: MetricLabels): void;
+  observe(metric: HistogramMetric, value: number, labels: MetricLabels): void | Promise<void>;
 }
 
 /** No-op implementation — zero cost; safe for production when no sink is needed. */
@@ -93,11 +95,18 @@ export function recordToolMetrics(
   plan: string,
   durationMs: number,
   status: "ok" | "error",
-): void {
+): void | Promise<void> {
   const labels = toolCallLabels(toolName, plan, status);
-  sink.inc("tool_calls", labels);
+  const results: Array<void | Promise<void>> = [];
+  results.push(sink.inc("tool_calls", labels));
   if (status === "error") {
-    sink.inc("tool_errors", labels);
+    results.push(sink.inc("tool_errors", labels));
   }
-  sink.observe("tool_duration_ms", durationMs, labels);
+  results.push(sink.observe("tool_duration_ms", durationMs, labels));
+  // If any result is a Promise, return a combined promise so the caller can
+  // attach a .catch for async rejection handling.
+  const promises = results.filter(
+    (r): r is Promise<void> => r !== undefined && typeof (r as Promise<void>).catch === "function",
+  );
+  if (promises.length > 0) return Promise.all(promises).then(() => undefined);
 }

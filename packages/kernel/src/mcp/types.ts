@@ -60,10 +60,11 @@ export interface ServerConfig<TProvider> {
    * Sink for post-call audit events. Default is a no-op.
    * Each successful authenticated tool call emits one `AuditEvent`.
    * Inject a real sink to forward events to Datadog, Analytics Engine, etc.
+   * May return a Promise — async rejections are caught and logged as warnings.
    *
    * @example auditSink: (e) => analyticsEngine.writeDataPoint({ ... })
    */
-  auditSink?: (event: AuditEvent) => void;
+  auditSink?: (event: AuditEvent) => void | Promise<void>;
   /**
    * Structured log sink for tool-call events. Default is `nullLogSink` (no-op).
    * Each tool/call dispatch emits one `ToolCallLogEntry`.
