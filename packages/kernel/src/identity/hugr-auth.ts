@@ -84,6 +84,31 @@ function parseScopes(value: unknown): string[] {
  * export const server = createServer({ name, version, identity, tools, buildProvider });
  * ```
  */
+/**
+ * Validate `introspectUrl` at construction time.
+ * Accepts:
+ *   - any https:// URL
+ *   - http://localhost[:<port>][/...] (dev-only)
+ *   - http://127.0.0.1[:<port>][/...] (dev-only)
+ * Throws a plain Error (config-time, before kernel is ready) for everything else.
+ */
+function validateIntrospectUrl(raw: string): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error(`hugrAuthIdentity: introspectUrl must be https:// (got: ${raw})`);
+  }
+  if (parsed.protocol === "https:") return;
+  if (
+    parsed.protocol === "http:" &&
+    (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
+  ) {
+    return;
+  }
+  throw new Error(`hugrAuthIdentity: introspectUrl must be https:// (got: ${parsed.hostname})`);
+}
+
 export function hugrAuthIdentity(config: HugrAuthIdentityConfig): IdentityProvider {
   const {
     introspectUrl,
@@ -92,6 +117,9 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig): IdentityProvid
     timeoutMs = 5_000,
     fetch: fetchFn = fetch,
   } = config;
+
+  // Validate introspectUrl at construction time — must be https:// or http://localhost.
+  validateIntrospectUrl(introspectUrl);
 
   // Simple in-memory cache keyed by bearer token.
   const cache = new Map<string, CacheEntry>();

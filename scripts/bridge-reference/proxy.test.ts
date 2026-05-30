@@ -1,8 +1,8 @@
 /**
  * Unit tests for scripts/bridge-reference/proxy.ts — all fetch calls mocked.
  */
-import { describe, it, expect, beforeEach } from "vitest";
-import { callBridgedTool, BridgeError, _clearManifestCache, MAX_MANIFEST_CACHE_SIZE } from "./proxy.js";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { callBridgedTool, BridgeError, _clearManifestCache, MAX_MANIFEST_CACHE_SIZE, DEFAULT_MANIFEST_CACHE_TTL_MS } from "./proxy.js";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -277,6 +277,117 @@ describe("W11 — manifestCache LRU eviction", () => {
     });
     // Still total + 1 — the MRU entry was served from cache
     expect(callCount).toBe(total + 1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// FIX-3: endpoint.url scheme/host whitelist
+// ---------------------------------------------------------------------------
+describe("FIX-3 — endpoint.url scheme whitelist", () => {
+  it("throws Error for file:// endpoint.url", async () => {
+    const maliciousManifest = JSON.stringify({
+      bundle: "test", version: "1.0.0", tool_count: 1,
+      endpoint: { url: "file:///etc/passwd", auth: "bearer", scheme: "jsonrpc-2.0" },
+      tools: [{ name: "cf_zone_readiness_check", description: "Check zone", premium: false,
+                 required_scope: [] }],
+    });
+    const f: FetchFn = async (input, _init) => {
+      const url = typeof input === "string" ? input : (input instanceof URL ? input.href : (input as Request).url);
+      if (url === MANIFEST_URL) return new Response(maliciousManifest, { status: 200 });
+      return new Response("{}", { status: 200 });
+    };
+    await expect(
+      callBridgedTool({ ...baseOpts(f) }),
+    ).rejects.toThrow(/bridge: refusing endpoint\.url/);
+  });
+
+  it("throws Error for ftp:// endpoint.url", async () => {
+    const maliciousManifest = JSON.stringify({
+      bundle: "test", version: "1.0.0", tool_count: 1,
+      endpoint: { url: "ftp://x.com/tool", auth: "bearer", scheme: "jsonrpc-2.0" },
+      tools: [{ name: "cf_zone_readiness_check", description: "Check zone", premium: false,
+                 required_scope: [] }],
+    });
+    const f: FetchFn = async (input, _init) => {
+      const url = typeof input === "string" ? input : (input instanceof URL ? input.href : (input as Request).url);
+      if (url === MANIFEST_URL) return new Response(maliciousManifest, { status: 200 });
+      return new Response("{}", { status: 200 });
+    };
+    await expect(
+      callBridgedTool({ ...baseOpts(f) }),
+    ).rejects.toThrow(/bridge: refusing endpoint\.url/);
+  });
+
+  it("accepts https:// endpoint.url", async () => {
+    const manifest = JSON.stringify({
+      bundle: "test", version: "1.0.0", tool_count: 1,
+      endpoint: { url: "https://x.com/mcp", auth: "bearer", scheme: "jsonrpc-2.0" },
+      tools: [{ name: "cf_zone_readiness_check", description: "Check zone", premium: false,
+                 required_scope: [] }],
+    });
+    const f: FetchFn = async (input, _init) => {
+      const url = typeof input === "string" ? input : (input instanceof URL ? input.href : (input as Request).url);
+      if (url === MANIFEST_URL) return new Response(manifest, { status: 200 });
+      return new Response(JSON.stringify(rpcOk("ok")), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+    const result = await callBridgedTool({ ...baseOpts(f) });
+    expect(result.content).toBe("ok");
+  });
+
+  it("accepts http://localhost endpoint.url", async () => {
+    const manifest = JSON.stringify({
+      bundle: "test", version: "1.0.0", tool_count: 1,
+      endpoint: { url: "http://localhost:8080/mcp", auth: "bearer", scheme: "jsonrpc-2.0" },
+      tools: [{ name: "cf_zone_readiness_check", description: "Check zone", premium: false,
+                 required_scope: [] }],
+    });
+    const f: FetchFn = async (input, _init) => {
+      const url = typeof input === "string" ? input : (input instanceof URL ? input.href : (input as Request).url);
+      if (url === MANIFEST_URL) return new Response(manifest, { status: 200 });
+      return new Response(JSON.stringify(rpcOk("local ok")), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+    const result = await callBridgedTool({ ...baseOpts(f) });
+    expect(result.content).toBe("local ok");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// FIX-4: manifestCache per-entry TTL
+// ---------------------------------------------------------------------------
+describe("FIX-4 — manifestCache TTL eviction", () => {
+  it("evicts cached manifest after TTL expires and re-fetches", async () => {
+    let fetchCount = 0;
+    const f: FetchFn = async (input, _init) => {
+      const url = typeof input === "string" ? input : (input instanceof URL ? input.href : (input as Request).url);
+      if (url === MANIFEST_URL) {
+        fetchCount++;
+        return new Response(makeManifest(), { status: 200 });
+      }
+      return new Response(JSON.stringify(rpcOk()), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+
+    vi.useFakeTimers();
+
+    // First call — populates cache with TTL = 1000 ms.
+    await callBridgedTool({ ...baseOpts(f), manifestCacheTtlMs: 1_000 });
+    expect(fetchCount).toBe(1);
+
+    // Second call within TTL — served from cache.
+    await callBridgedTool({ ...baseOpts(f), manifestCacheTtlMs: 1_000 });
+    expect(fetchCount).toBe(1); // still 1, cache hit
+
+    // Advance time past the TTL.
+    vi.advanceTimersByTime(1_001);
+
+    // Third call after TTL — must re-fetch.
+    await callBridgedTool({ ...baseOpts(f), manifestCacheTtlMs: 1_000 });
+    expect(fetchCount).toBe(2); // re-fetched
+
+    vi.useRealTimers();
+  });
+
+  it("DEFAULT_MANIFEST_CACHE_TTL_MS is 600_000 (10 min)", () => {
+    expect(DEFAULT_MANIFEST_CACHE_TTL_MS).toBe(600_000);
   });
 });
 

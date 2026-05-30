@@ -258,11 +258,61 @@ export function createServer<TProvider>(
 
       // Step 3: Parse JSON-RPC body
       const body = (await request.json()) as {
+        jsonrpc?: unknown;
         method?: string;
         params?: { name?: string; arguments?: Record<string, unknown> };
-        id?: string | number | null;
+        id?: unknown;
       };
-      requestId = body.id ?? null;
+
+      // Step 3.1: Envelope validation — enforce JSON-RPC 2.0 spec.
+      // Reject requests with wrong or missing jsonrpc version.
+      if (body.jsonrpc !== "2.0") {
+        return jsonResponse(
+          {
+            jsonrpc: "2.0",
+            id: null,
+            error: {
+              code: -32600,
+              message: "Invalid Request: jsonrpc must be \"2.0\".",
+              data: { error: "invalid_request", hint: "Set jsonrpc: \"2.0\" in your request." },
+            },
+          },
+          400,
+          corsHeaders,
+          respOriginHeaders,
+        );
+      }
+      // Reject non-scalar ids (objects, arrays, booleans, etc.).
+      const rawId = body.id;
+      if (
+        rawId !== undefined &&
+        rawId !== null &&
+        typeof rawId !== "string" &&
+        typeof rawId !== "number"
+      ) {
+        return jsonResponse(
+          {
+            jsonrpc: "2.0",
+            id: null,
+            error: {
+              code: -32600,
+              message: "Invalid Request: id must be a string, number, or null.",
+              data: { error: "invalid_request", hint: "Provide a scalar id (string, number, or null)." },
+            },
+          },
+          400,
+          corsHeaders,
+          respOriginHeaders,
+        );
+      }
+      // Normalise id — cap string ids at 256 chars to prevent huge-id echo amplification.
+      let resolvedId: string | number | null;
+      if (typeof rawId === "string" && rawId.length > 256) {
+        resolvedId = rawId.slice(0, 256) + "…";
+      } else {
+        resolvedId = (rawId as string | number | null | undefined) ?? null;
+      }
+      requestId = resolvedId;
 
       // Step 4: Dispatch
       if (body.method === "initialize") {
@@ -272,7 +322,7 @@ export function createServer<TProvider>(
         return jsonResponse(
           {
             jsonrpc: "2.0",
-            id: body.id,
+            id: resolvedId,
             result: {
               protocolVersion: "2024-11-05",
               serverInfo: { name, version },
@@ -289,7 +339,7 @@ export function createServer<TProvider>(
       // Server must accept it and return an empty success response.
       if (body.method === "notifications/initialized") {
         return jsonResponse(
-          { jsonrpc: "2.0", id: body.id ?? null, result: {} },
+          { jsonrpc: "2.0", id: resolvedId, result: {} },
           200,
           corsHeaders,
           respOriginHeaders,
@@ -302,8 +352,8 @@ export function createServer<TProvider>(
         checkRateLimit(user.id, rateLimit.windowMs, Math.max(1000, rateLimit.maxRequests * 10));
         // W12-LIST-RESPONSE-CACHE: serve the precomputed inner result.tools JSON string.
         // The envelope is built via O(1) string concat — JSON.stringify is NOT called on
-        // the tools array here. Only body.id (a small scalar) is stringified per request.
-        const idJson = JSON.stringify(body.id ?? null);
+        // the tools array here. Only resolvedId (a small scalar) is stringified per request.
+        const idJson = JSON.stringify(resolvedId);
         const envelope = `{"jsonrpc":"2.0","id":${idJson},"result":${listToolsResultJson}}`;
         const listHeaders = respOriginHeaders ?? corsJsonHeaders(corsHeaders);
         return new Response(envelope, { status: 200, headers: listHeaders });
@@ -319,7 +369,7 @@ export function createServer<TProvider>(
           return jsonResponse(
             {
               jsonrpc: "2.0",
-              id: body.id,
+              id: resolvedId,
               error: {
                 code: -32601,
                 message: `Unknown tool: '${toolName}'. Available: ${tools.map((t) => t.name).join(", ")}`,
@@ -343,7 +393,7 @@ export function createServer<TProvider>(
           return jsonResponse(
             {
               jsonrpc: "2.0",
-              id: body.id,
+              id: resolvedId,
               error: { code: -32000, message: toolError.message, data: toolError },
             },
             403,
@@ -368,7 +418,7 @@ export function createServer<TProvider>(
             return jsonResponse(
               {
                 jsonrpc: "2.0",
-                id: body.id,
+                id: resolvedId,
                 error: { code: -32000, message: toolError.message, data: toolError },
               },
               403,
@@ -426,7 +476,7 @@ export function createServer<TProvider>(
         const response = jsonResponse(
           {
             jsonrpc: "2.0",
-            id: body.id,
+            id: resolvedId,
             result: {
               content: [{ type: "text", text: result.content }],
               isError: callStatus === "error",
@@ -503,7 +553,7 @@ export function createServer<TProvider>(
       return jsonResponse(
         {
           jsonrpc: "2.0",
-          id: body.id,
+          id: resolvedId,
           error: { code: -32601, message: `Method not found: ${body.method}` },
         },
         400,

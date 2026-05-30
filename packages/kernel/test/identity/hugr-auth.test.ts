@@ -26,6 +26,53 @@ function introspectActive(overrides: Record<string, unknown> = {}): unknown {
   };
 }
 
+// ---------------------------------------------------------------------------
+// FIX-1: introspectUrl validation at construction time
+// ---------------------------------------------------------------------------
+describe("hugrAuthIdentity — introspectUrl validation", () => {
+  it("accepts https:// introspectUrl", () => {
+    expect(() =>
+      hugrAuthIdentity({ introspectUrl: "https://auth.example.com/introspect", fetch: vi.fn() as unknown as typeof fetch }),
+    ).not.toThrow();
+  });
+
+  it("accepts http://localhost introspectUrl (dev-only)", () => {
+    expect(() =>
+      hugrAuthIdentity({ introspectUrl: "http://localhost:3000/introspect", fetch: vi.fn() as unknown as typeof fetch }),
+    ).not.toThrow();
+  });
+
+  it("accepts http://127.0.0.1 introspectUrl (dev-only)", () => {
+    expect(() =>
+      hugrAuthIdentity({ introspectUrl: "http://127.0.0.1/introspect", fetch: vi.fn() as unknown as typeof fetch }),
+    ).not.toThrow();
+  });
+
+  it("throws for http://attacker.com introspectUrl", () => {
+    expect(() =>
+      hugrAuthIdentity({ introspectUrl: "http://attacker.com/introspect", fetch: vi.fn() as unknown as typeof fetch }),
+    ).toThrow(/introspectUrl must be https/);
+  });
+
+  it("throws for ftp:// introspectUrl", () => {
+    expect(() =>
+      hugrAuthIdentity({ introspectUrl: "ftp://x/y", fetch: vi.fn() as unknown as typeof fetch }),
+    ).toThrow(/introspectUrl must be https/);
+  });
+
+  it("throws for non-URL introspectUrl", () => {
+    expect(() =>
+      hugrAuthIdentity({ introspectUrl: "not-a-url", fetch: vi.fn() as unknown as typeof fetch }),
+    ).toThrow(/introspectUrl must be https/);
+  });
+
+  it("throws for javascript: introspectUrl", () => {
+    expect(() =>
+      hugrAuthIdentity({ introspectUrl: "javascript:alert(1)", fetch: vi.fn() as unknown as typeof fetch }),
+    ).toThrow(/introspectUrl must be https/);
+  });
+});
+
 describe("hugrAuthIdentity", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
