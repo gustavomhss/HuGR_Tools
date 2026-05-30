@@ -12,7 +12,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { z } from "zod";
-import { createServer, _resetRateLimitStore } from "../../src/mcp/server.js";
+import { createServer } from "../../src/mcp/server.js";
 import type { ServerConfig } from "../../src/mcp/types.js";
 import type { ToolModule } from "../../src/tool/types.js";
 import type { IdentityProvider, User } from "../../src/ports/identity.js";
@@ -67,7 +67,6 @@ const toolB: ToolModule = {
 
 describe("W12-LIST-RESPONSE-CACHE — listTools() returns same precomputed array reference", () => {
   beforeEach(() => {
-    _resetRateLimitStore();
   });
 
   it("second call returns the exact same object reference as the first call (Object.is)", () => {
@@ -94,7 +93,6 @@ describe("W12-LIST-RESPONSE-CACHE — listTools() returns same precomputed array
 
 describe("W12-LIST-RESPONSE-CACHE — tools/list response body is byte-identical to fresh stringify", () => {
   beforeEach(() => {
-    _resetRateLimitStore();
   });
 
   it("response body from cached path equals JSON.stringify of the same tools object", async () => {
@@ -142,7 +140,6 @@ describe("W12-LIST-RESPONSE-CACHE — tools/list response body is byte-identical
 
 describe("W12-LIST-RESPONSE-CACHE — envelope id escaping", () => {
   beforeEach(() => {
-    _resetRateLimitStore();
   });
 
   it("string id is properly quoted and preserved in the envelope", async () => {
@@ -177,7 +174,6 @@ describe("W12-LIST-RESPONSE-CACHE — envelope id escaping", () => {
 
 describe("W12-LIST-RESPONSE-CACHE — numeric id in envelope", () => {
   beforeEach(() => {
-    _resetRateLimitStore();
   });
 
   it("numeric id is reflected as a number (not a string) in the response", async () => {
@@ -202,7 +198,6 @@ describe("W12-LIST-RESPONSE-CACHE — numeric id in envelope", () => {
 
 describe("W12-LIST-RESPONSE-CACHE — null id in envelope", () => {
   beforeEach(() => {
-    _resetRateLimitStore();
   });
 
   it("null id is reflected as JSON null in the response", async () => {
@@ -232,7 +227,6 @@ describe("W12-LIST-RESPONSE-CACHE — null id in envelope", () => {
 
 describe("W12-LIST-RESPONSE-CACHE — JSON.stringify not called on tools array per request", () => {
   beforeEach(() => {
-    _resetRateLimitStore();
   });
 
   afterEach(() => {
