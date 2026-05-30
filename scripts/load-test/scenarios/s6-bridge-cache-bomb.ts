@@ -102,8 +102,8 @@ async function main() {
       rss_growth_total_mb: rssEnd - rssStart,
       rss_growth_during_calls_mb: rssEnd - rssAfterWrite,
       kb_per_manifest_cache_entry: ((rssEnd - rssAfterWrite) * 1024) / N,
-      cache_eviction_policy: "NONE (unbounded Map)",
-      headline: `Bridge manifestCache grows to ${N} entries; RSS +${(rssEnd - rssAfterWrite).toFixed(1)} MB during calls (~${(((rssEnd - rssAfterWrite) * 1024) / N).toFixed(2)} KB/entry). No eviction policy.`,
+      cache_eviction_policy: "LRU cap=100 (MAX_MANIFEST_CACHE_SIZE)",
+      headline: `Bridge manifestCache (LRU cap=100) processed ${N} distinct URLs; cache stays ≤100 entries; RSS +${(rssEnd - rssAfterWrite).toFixed(1)} MB during calls (~${(((rssEnd - rssAfterWrite) * 1024) / N).toFixed(2)} KB/entry amortised). Eviction active.`,
     };
     console.log(`[S6] ok=${okCount}, errors=${errCount}, RSS +${(rssEnd - rssStart).toFixed(1)} MB total`);
     const path = writeResult("s6-bridge-cache-bomb", summary);

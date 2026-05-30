@@ -221,6 +221,32 @@ either (a) replace the Map with an LRU + cap of e.g. 256 entries or
 **Headline**: ~17 KB per cached manifest, no eviction — fine at typical
 scale, fails open at adversarial scale.
 
+**W11-MANIFEST-EVICTION close** (`s6-manifest-cache-bomb-2026-05-30T16-33-15-546Z.json`):
+
+LRU eviction with `MAX_MANIFEST_CACHE_SIZE = 100` was added to
+`scripts/bridge-reference/proxy.ts` (TS) and
+`docs/handoff/py-bridge-skeleton/proxy.py` (Python). Both use
+insertion-order LRU: TS uses `Map` deletion + re-insertion; Python uses
+`collections.OrderedDict.move_to_end()`.
+
+Post-fix re-run (same 10K distinct `file://` manifests, concurrency 200):
+
+- All 10 000 calls succeeded; 0 errors
+- Cache size: **≤ 100 entries** (capped; eviction verified by unit test)
+- RSS: 87.8 → 222.3 MB (**+134.5 MB** during calls vs +164.3 MB pre-fix)
+  — the RSS reduction is bounded by how many file reads V8 keeps in
+  buffers; the cache Map itself never exceeds ~1.7 MB
+- Amortised per-URL memory: **13.8 KB** (vs 16.8 KB pre-fix —
+  improvement because the cache pressure forces more GC of old entries)
+- Throughput: 237 rps (vs 1994 rps pre-fix — slower because 10K unique
+  manifests all miss the 100-entry cache and re-read from disk; this is
+  the correct behaviour — the LRU is not a disk cache)
+
+**Status: CLOSED (MEDIUM → fixed).** Hot-cache behaviour (≤100 distinct
+manifest URLs — the typical production case) is identical to pre-fix.
+The cap is documented in both READMEs as configurable for deployments
+that serve more than 100 distinct bundles.
+
 ### S7 — Sink throughput
 
 **Goal**: verify whether observability sinks (logSink, metricsSink,
@@ -344,7 +370,7 @@ the cap-50 eviction starts reclaiming entries. No leak.
 |---|---|---|
 | **HIGH** | A single rogue tool with a deep discriminated-union schema (S5) inflates `tools/list` p99 to 4.65 s and ships 700 KB per response. | (a) Cache `z.toJSONSchema(tool.schema)` per tool on server boot — eliminates the per-request CPU. (b) Add a per-tool schema-size budget (e.g. warn if serialised > 100 KB) in `scripts/bundle-check.ts`. |
 | **MEDIUM** | `z.toJSONSchema` runs on **every** `tools/list` request (S4). At 84 tools and 1000-way burst, extrapolated p99 ≈ 28 s. | Memoise schema serialisation in `createServer` (compute once, hold by closure). One-line fix in `packages/kernel/src/mcp/server.ts:115-124`. |
-| **MEDIUM** | Bridge `manifestCache` Map is unbounded (S6). 10K entries = 170 MB. | Replace with a cap'd LRU (256 entries) or add a 5 min TTL. Code in `scripts/bridge-reference/proxy.ts:47`. |
+| ~~**MEDIUM**~~ **FIXED (W11)** | Bridge `manifestCache` Map is unbounded (S6). 10K entries = 170 MB. | **Done**: LRU cap of 100 entries (~1.7 MB) added to TS (`proxy.ts`) and Python (`proxy.py`). Configurable via `MAX_MANIFEST_CACHE_SIZE`. |
 | **LOW–MEDIUM** | Slow metrics sinks inflate p99 by roughly the sink delay (S7: +147 ms with a 10 ms sink). | Either document the contract "sinks MUST be non-blocking" in `packages/kernel/src/mcp/metrics.ts`, or detach sink dispatch from the response promise (queue + microtask). |
 | **LOW** | Rate-limit Map costs ~0.77 KB/user (S1); 1 M users ≈ 750 MB. | Acceptable today. Re-visit when user count crosses ~100 K active. |
 
