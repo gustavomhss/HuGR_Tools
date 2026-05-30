@@ -1,0 +1,35 @@
+{
+  "scenario": "s8-error-path",
+  "timestampIso": "2026-05-30T16:10:34.579Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "n": 1000,
+  "configured_error_rate_pct": 50,
+  "observed_error_count": 500,
+  "observed_ok_count": 500,
+  "rate_limited": 0,
+  "observed_error_rate_pct": 50,
+  "elapsed_ms": 710.3614239999999,
+  "rps": 1407.734100155754,
+  "ok_latency": {
+    "p50": 62.26528199999996,
+    "p95": 135.29192899999998,
+    "p99": 158.76666299999988,
+    "min": 27.749739999999974,
+    "max": 186.620269,
+    "avg": 70.97655555200002
+  },
+  "error_latency": {
+    "p50": 56.65967499999988,
+    "p95": 147.77122000000008,
+    "p99": 163.23659399999997,
+    "min": 22.129474000000073,
+    "max": 173.98191000000008,
+    "avg": 66.76964935599999
+  },
+  "server_rss_start_mb": 91.984375,
+  "server_rss_end_mb": 116.32421875,
+  "server_rss_growth_mb": 24.33984375,
+  "error_path_is_cliff": false,
+  "headline": "Error path on par with success: error p99=163.2 ms vs ok p99=158.8 ms."
+}

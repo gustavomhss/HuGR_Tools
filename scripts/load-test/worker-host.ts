@@ -252,7 +252,88 @@ const identity = inlineJwtIdentity({
   trialGating: false, // skip trial-gating in load tests
 });
 
-const loadTestTools = [zoneReadinessTool, alertPolicyTool, dnsIncidentTool] as Parameters<typeof createServer>[0]["tools"];
+const loadTestTools: any[] = [zoneReadinessTool, alertPolicyTool, dnsIncidentTool];
+
+// Rate-limit and adversarial toggles are env-driven so individual scenarios
+// (see scripts/load-test/scenarios/) can boot a fresh kernel with the exact
+// policy they need without forking this file.
+const RL_MAX = parseInt(process.env["RL_MAX"] ?? "100000", 10);
+const RL_WINDOW_MS = parseInt(process.env["RL_WINDOW_MS"] ?? "60000", 10);
+// When set, the dispatch chain wires a metrics sink that sleeps SINK_DELAY_MS
+// per record call — exposes whether sinks block tool dispatch (S7).
+const SINK_DELAY_MS = parseInt(process.env["SINK_DELAY_MS"] ?? "0", 10);
+// When set, ERROR_RATE_PCT (0-100) fraction of tools/call handler invocations
+// throw a ToolExecutionError to exercise the error path (S8).
+const ERROR_RATE_PCT = parseInt(process.env["ERROR_RATE_PCT"] ?? "0", 10);
+// When PATHOLOGICAL_SCHEMA is "1", we register an additional tool whose Zod
+// schema is deeply nested with discriminated unions and refinements (S5).
+const PATHOLOGICAL_SCHEMA = process.env["PATHOLOGICAL_SCHEMA"] === "1";
+
+// Optionally wire an artificial-latency metrics sink for S7.
+const slowMetricsSink = SINK_DELAY_MS > 0
+  ? {
+      inc: async () => { await new Promise((r) => setTimeout(r, SINK_DELAY_MS)); },
+      observe: async () => { await new Promise((r) => setTimeout(r, SINK_DELAY_MS)); },
+    }
+  : undefined;
+
+// Optionally inject a tool that always throws — toggled via ERROR_RATE_PCT (S8).
+// We achieve a configurable error rate by wrapping the existing zoneReadinessTool's
+// handler so 50 % of calls throw without needing a new tool name.
+const zoneReadinessOriginalHandler = zoneReadinessTool.handler;
+if (ERROR_RATE_PCT > 0) {
+  let invocation = 0;
+  zoneReadinessTool.handler = async (input: ZoneReadinessInput, ctx: { provider: MockProvider }) => {
+    invocation++;
+    // Deterministic alternation — keeps measurements stable.
+    if (invocation % 100 < ERROR_RATE_PCT) {
+      throw new (await import("../../packages/kernel/src/formatter/errors.js")).ToolExecutionError(
+        "internal_error",
+        "Simulated handler failure (S8).",
+        "Adversarial benchmark — half the calls throw on purpose.",
+      );
+    }
+    return zoneReadinessOriginalHandler(input, ctx);
+  };
+}
+
+// Build the pathological zod schema for S5 if requested.
+let pathologicalTool: any = null;
+if (PATHOLOGICAL_SCHEMA) {
+  // 10-level nested discriminated union with refinements on each level.
+  const leaf = z.object({ k: z.string().min(1).max(64), v: z.number().int().min(0) }).strict();
+  let nested: any = leaf;
+  for (let i = 0; i < 10; i++) {
+    const branchA = z.object({
+      kind: z.literal(`a${i}`),
+      payload: nested,
+      tags: z.array(z.string()).optional(),
+    }).strict();
+    const branchB = z.object({
+      kind: z.literal(`b${i}`),
+      payload: nested,
+      meta: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+    }).strict();
+    nested = z.discriminatedUnion("kind", [branchA, branchB])
+      .refine((v: any) => v.kind.length > 0, { message: "kind required" });
+  }
+  const pathologicalSchema = z.object({
+    root: nested,
+    extra_string: z.string().max(10_000).optional(),
+    extra_records: z.array(z.object({ id: z.string(), n: z.number() })).max(100).optional(),
+  }).strict();
+  pathologicalTool = {
+    name: "loadtest_pathological_schema",
+    description: "Adversarial deeply-nested discriminated-union schema for benchmarking z.toJSONSchema cost.",
+    schema: pathologicalSchema,
+    premium: false,
+    handler: async (_input: unknown, _ctx: any) => ({
+      content: "pathological-tool-ack",
+      hints: [],
+    }),
+  };
+  loadTestTools.push(pathologicalTool);
+}
 
 const kernelServer = createServer({
   name: "hugr-loadtest",
@@ -262,9 +343,10 @@ const kernelServer = createServer({
   tools: loadTestTools,
   buildProvider: () => buildMockProvider(),
   rateLimit: {
-    windowMs: 60_000,
-    maxRequests: 100_000, // effectively unlimited — rate-limit stress scenario uses single-user fixed token
+    windowMs: RL_WINDOW_MS,
+    maxRequests: RL_MAX,
   },
+  ...(slowMetricsSink ? { metricsSink: slowMetricsSink } : {}),
 });
 
 // ─── Node HTTP adapter ─────────────────────────────────────────────────────
@@ -314,6 +396,29 @@ async function webResponseToNode(
 // ─── HTTP Server ───────────────────────────────────────────────────────────
 
 const server = http.createServer(async (req, res) => {
+  // Adversarial-benchmark introspection endpoint — exposes the kernel
+  // process's RSS so scripts that boot the server in a subprocess can
+  // observe server-side memory growth (the runner's RSS doesn't include it).
+  if (req.url === "/__bench/rss" && req.method === "GET") {
+    const mem = process.memoryUsage();
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({
+      rssMb: mem.rss / 1024 / 1024,
+      heapUsedMb: mem.heapUsed / 1024 / 1024,
+      heapTotalMb: mem.heapTotal / 1024 / 1024,
+      externalMb: mem.external / 1024 / 1024,
+      tsMs: Date.now(),
+    }));
+    return;
+  }
+  if (req.url === "/__bench/gc" && req.method === "POST") {
+    // Triggers global.gc if exposed (--expose-gc); silent otherwise.
+    if (typeof global.gc === "function") global.gc();
+    res.statusCode = 200;
+    res.end(JSON.stringify({ gced: typeof global.gc === "function" }));
+    return;
+  }
   try {
     const webReq = await nodeReqToWebRequest(req);
     const webRes = await kernelServer.handleRequest(webReq, {});
@@ -332,7 +437,11 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log(`[worker-host] kernel server listening on http://${HOST}:${PORT}`);
-  console.log(`[worker-host] tools loaded: ${loadTestTools.length} (cf_zone_readiness_check, cf_alert_policy_audit, cf_dns_incident_triage)`);
+  console.log(`[worker-host] tools loaded: ${loadTestTools.length}`);
+  console.log(`[worker-host] rateLimit: ${RL_MAX} req / ${RL_WINDOW_MS}ms`);
+  if (SINK_DELAY_MS > 0) console.log(`[worker-host] slow metrics sink: ${SINK_DELAY_MS}ms per record`);
+  if (ERROR_RATE_PCT > 0) console.log(`[worker-host] handler error rate: ${ERROR_RATE_PCT}%`);
+  if (PATHOLOGICAL_SCHEMA) console.log(`[worker-host] pathological schema tool: enabled`);
   console.log(`[worker-host] PRO_USER_TOKEN: Bearer ${PRO_USER_TOKEN}`);
   console.log(`[worker-host] send SIGTERM or CTRL-C to stop`);
 });

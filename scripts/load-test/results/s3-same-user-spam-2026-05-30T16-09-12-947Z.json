@@ -1,0 +1,33 @@
+{
+  "scenario": "s3-same-user-spam",
+  "timestampIso": "2026-05-30T16:09:12.949Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "n_requests": 5000,
+  "concurrency": 500,
+  "cap": 100,
+  "elapsed_ms": 3794.895066,
+  "rps": 1317.5594879544951,
+  "ok": 100,
+  "rate_limited": 4872,
+  "other_errors": 28,
+  "cap_respected": true,
+  "cap_overage": 0,
+  "latency_ok": {
+    "p50": 639.1492780000001,
+    "p95": 674.029499,
+    "p99": 677.6245119999999,
+    "min": 430.63871200000006,
+    "max": 678.400127,
+    "avg": 587.1231860600001
+  },
+  "latency_rate_limited": {
+    "p50": 272.303668,
+    "p95": 834.9365309999998,
+    "p99": 957.8619429999999,
+    "min": 118.38426499999969,
+    "max": 1188.3422530000003,
+    "avg": 359.0330350987276
+  },
+  "headline": "Cap enforced exactly: 100/100 OK, 4872 429."
+}
