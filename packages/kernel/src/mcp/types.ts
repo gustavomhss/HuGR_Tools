@@ -46,6 +46,17 @@ export interface ServerConfig<TProvider> {
   tools: ToolModule<any, TProvider>[];
   buildProvider: (user: User, env: Record<string, unknown>) => TProvider;
   rateLimit?: RateLimitPolicy;
+  /**
+   * Maximum allowed request body size in bytes. Default is 1 MB (1_048_576 bytes).
+   * Requests with a Content-Length header exceeding this limit are rejected with HTTP 413
+   * before any further processing (auth, JSON parse, schema validation).
+   *
+   * Layer 1 of the DoS hardening strategy (W13-SCHEMA-CAPS). Pair with per-field
+   * `.max()` caps on tool schemas (layer 2) for full coverage.
+   *
+   * @example maxRequestBodyBytes: 512_000  // 512 KB for strict environments
+   */
+  maxRequestBodyBytes?: number;
   corsHeaders?: string[];
   /**
    * Allowed CORS origins. Use `"*"` (the default) for development.

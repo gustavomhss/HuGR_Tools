@@ -13,7 +13,7 @@ export const CancellationSpikeAnalysisInput = z.object({
     .default(100)
     .describe("Maximum number of canceled subscriptions to retrieve (1–100) for the analysis"),
   plan_id: z
-    .string()
+    .string().max(1024)
     .optional()
     .describe("Stripe Price ID to restrict the cancellation analysis to a specific subscription plan"),
 }).strict();

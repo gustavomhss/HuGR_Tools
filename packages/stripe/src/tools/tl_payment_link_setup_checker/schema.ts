@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const PaymentLinkSetupCheckerInput = z.object({
   payment_link_id: z
-    .string()
+    .string().max(1024)
     .describe(
       "The ID of the payment link to validate before campaign launch (e.g., plink_xxx)",
     ),

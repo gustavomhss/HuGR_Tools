@@ -2,22 +2,22 @@ import { z } from "zod";
 
 export const ReleaseRegressionAnalysisInput = z.object({
   organization_slug: z
-    .string()
+    .string().max(1024)
     .describe("The slug of the Sentry organization to query (e.g., 'my-org')"),
   version: z
-    .string()
+    .string().max(256)
     .describe(
       "The release version string to analyze for regression (e.g., 'v1.2.3' or a commit SHA). Will be URL-encoded before use as path parameter.",
     ),
   project: z
-    .string()
+    .string().max(1024)
     .nullable()
     .optional()
     .describe(
       "Filter issues and release context to a specific project slug. If omitted, all projects in the org are included.",
     ),
   environment: z
-    .string()
+    .string().max(256)
     .nullable()
     .optional()
     .describe(

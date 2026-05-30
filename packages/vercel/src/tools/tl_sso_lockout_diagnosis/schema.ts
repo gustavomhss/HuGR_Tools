@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 export const SsoLockoutDiagnosisInput = z.object({
-  team_id: z.string().describe("The Vercel team ID to investigate for the SSO lockout incident"),
+  team_id: z.string().max(1024).describe("The Vercel team ID to investigate for the SSO lockout incident"),
   user_email: z
-    .string()
+    .string().max(320)
     .describe(
       "The email address of the user experiencing the SSO lockout to check membership and pending invitations",
     ),

@@ -2,12 +2,12 @@ import { z } from "zod";
 
 export const PromotionCodeVerifierInput = z.object({
   coupon_id: z
-    .string()
+    .string().max(1024)
     .describe(
       "The Stripe coupon ID to validate for campaign readiness (e.g., SUMMER2024)",
     ),
   subscription_id: z
-    .string()
+    .string().max(1024)
     .nullable()
     .optional()
     .default(null)

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const UserOffboardingAuditInput = z.object({
   user_email: z
-    .string()
+    .string().max(320)
     .describe(
       "Email address of the user being offboarded. Used to locate the PagerDuty account.",
     ),

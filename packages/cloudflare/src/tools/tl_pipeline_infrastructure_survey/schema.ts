@@ -1,10 +1,10 @@
 import { z } from "zod";
 
 export const PipelineInfrastructureSurveyInput = z.object({
-  account_id: z.string().describe(
+  account_id: z.string().max(1024).describe(
     "Cloudflare account ID to survey pipeline infrastructure resources within"
   ),
-  focus_primitives: z.array(z.string()).optional().describe(
+  focus_primitives: z.array(z.string().max(100)).optional().describe(
     "Subset of pipeline primitive types to include in the survey. Valid values: 'queues', 'pipelines', 'r2', 'hyperdrive', 'workers'. Omit to survey all."
   ),
   per_page: z.number().optional().default(50).describe(

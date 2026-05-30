@@ -12,14 +12,14 @@ export const FraudCoverageGapAnalysisInput = z.object({
       "End of analysis window as Unix timestamp (inclusive). Filters charges, EFWs, and disputes created on or before this time.",
     ),
   mode: z
-    .string()
+    .string().max(256)
     .optional()
     .default("both")
     .describe(
       "Analysis mode: 'radar_tuning' for post-incident Radar rule coverage gap analysis, 'dispute_rate' for quarterly dispute rate vs Visa threshold reporting, or 'both' for full combined analysis.",
     ),
   currency: z
-    .string()
+    .string().max(256)
     .optional()
     .describe(
       "Filter charges by ISO 4217 currency code (e.g. 'usd'). If omitted, all currencies are included.",

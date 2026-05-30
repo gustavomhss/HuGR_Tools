@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const IntegrationAccessInventoryInput = z.object({
   team_id: z
-    .string()
+    .string().max(1024)
     .describe(
       "The Vercel team ID to scope the integration access audit. All integrations and installations returned will be filtered to this team.",
     ),

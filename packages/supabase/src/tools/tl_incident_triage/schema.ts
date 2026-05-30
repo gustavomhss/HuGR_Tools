@@ -11,7 +11,7 @@ export const IncidentTriageInput = z.object({
   time_window_minutes: z.number().optional().default(60).describe(
     "Lookback window in minutes for analytics data retrieval — controls iso_timestamp_start computed as now minus this many minutes (default: 60)",
   ),
-  function_slug: z.string().optional().describe(
+  function_slug: z.string().max(1024).optional().describe(
     "Edge function slug to restrict investigation to in edge_function mode; if omitted all functions are analyzed",
   ),
 }).strict();

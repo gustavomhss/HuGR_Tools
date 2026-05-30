@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const FlagStaleAuditInput = z.object({
   team_id: z
-    .string()
+    .string().max(1024)
     .describe(
       "Vercel team ID used to scope all project and feature flag API calls to the correct organization.",
     ),
@@ -14,7 +14,7 @@ export const FlagStaleAuditInput = z.object({
       "Number of days a flag must be older than (from createdAt) to be considered stale. Flags exceeding this age are flagged as cleanup candidates.",
     ),
   project_ids: z
-    .array(z.string())
+    .array(z.string().max(100))
     .nullable()
     .default(null)
     .describe(

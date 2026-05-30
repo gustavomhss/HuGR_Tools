@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const OrchestrationPipelineInspectorInput = z.object({
   orchestration_id: z
-    .string()
+    .string().max(1024)
     .describe("The unique ID of the event orchestration pipeline to inspect"),
   cache_variable_limit: z
     .number()

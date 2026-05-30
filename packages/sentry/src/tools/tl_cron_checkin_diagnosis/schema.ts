@@ -2,13 +2,13 @@ import { z } from "zod";
 
 export const CronCheckinDiagnosisInput = z.object({
   organization_slug: z
-    .string()
+    .string().max(1024)
     .describe("Sentry organization slug used to scope all API calls for this monitor lookup"),
   monitor_slug: z
-    .string()
+    .string().max(1024)
     .describe("Slug or ID of the cron monitor to diagnose for missed or failed check-ins"),
   environment: z
-    .string()
+    .string().max(256)
     .nullable()
     .optional()
     .default(null)

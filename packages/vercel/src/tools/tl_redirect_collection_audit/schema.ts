@@ -2,12 +2,12 @@ import { z } from "zod";
 
 export const RedirectCollectionAuditInput = z.object({
   project_id: z
-    .string()
+    .string().max(1024)
     .describe(
       "Project ID (required). Bulk redirects are scoped per project in the Vercel API.",
     ),
   team_id: z
-    .string()
+    .string().max(1024)
     .optional()
     .describe(
       "Team ID or slug to scope the redirect audit. If omitted, the personal Vercel account is used.",

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const ShippingRateDependencyAuditInput = z.object({
   shipping_rate_ids: z
-    .array(z.string())
+    .array(z.string().max(100))
     .nullable()
     .default(null)
     .describe(

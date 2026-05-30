@@ -4,10 +4,10 @@ export const SslCertHealthInput = z.object({
   mode: z.enum(["incident", "compliance"]).describe(
     "Execution mode: 'incident' for single-domain urgent diagnosis, 'compliance' for full-fleet batch audit",
   ),
-  domain_name: z.string().optional().describe(
+  domain_name: z.string().max(256).optional().describe(
     "Fully-qualified domain name to inspect — required when mode=incident",
   ),
-  team_id: z.string().optional().describe(
+  team_id: z.string().max(1024).optional().describe(
     "Vercel team ID to scope domain and certificate queries to a specific team",
   ),
   expiry_threshold_days: z.number().optional().default(30).describe(

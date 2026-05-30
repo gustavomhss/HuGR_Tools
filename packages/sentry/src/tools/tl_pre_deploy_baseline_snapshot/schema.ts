@@ -2,21 +2,21 @@ import { z } from "zod";
 
 export const PreDeployBaselineSnapshotInput = z.object({
   organization_slug: z
-    .string()
+    .string().max(1024)
     .describe("The Sentry organization slug scoping all API calls"),
   project_slugs: z
-    .array(z.string())
+    .array(z.string().max(100))
     .describe(
       "Array of project slugs from the release manifest to baseline and cross-reference against Sentry projects",
     ),
   environment: z
-    .string()
+    .string().max(256)
     .optional()
     .describe(
       "Deployment environment name to scope the issue baseline (e.g., production, staging)",
     ),
   issue_query: z
-    .string()
+    .string().max(4096)
     .optional()
     .default("is:unresolved")
     .describe(

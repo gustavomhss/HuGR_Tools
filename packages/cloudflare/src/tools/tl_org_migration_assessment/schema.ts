@@ -1,16 +1,16 @@
 import { z } from "zod";
 
 export const OrgMigrationAssessmentInput = z.object({
-  parent_organization_id: z.string().describe(
+  parent_organization_id: z.string().max(1024).describe(
     "ID of the source organization from which accounts will be migrated"
   ),
-  subsidiary_account_ids: z.array(z.string()).describe(
+  subsidiary_account_ids: z.array(z.string().max(100)).describe(
     "Array of account IDs to be migrated to the target organization"
   ),
-  target_tenant_id: z.string().describe(
+  target_tenant_id: z.string().max(1024).describe(
     "Tenant ID of the target organization for entitlement capacity and membership verification"
   ),
-  target_organization_id: z.string().optional().default("").describe(
+  target_organization_id: z.string().max(1024).optional().default("").describe(
     "ID of the destination organization for post-migration account and member access verification; if omitted, post-migration calls c5 and c7 are skipped"
   ),
   assessment_mode: z.enum(["pre", "post", "full"]).optional().default("pre").describe(

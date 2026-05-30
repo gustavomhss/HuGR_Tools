@@ -22,7 +22,7 @@ export const PaymentFailureTriageInput = z.object({
       "Maximum number of charges and payment_intents to retrieve per entity list call. Must be between 1 and 100.",
     ),
   currency: z
-    .string()
+    .string().max(256)
     .nullable()
     .optional()
     .default(null)

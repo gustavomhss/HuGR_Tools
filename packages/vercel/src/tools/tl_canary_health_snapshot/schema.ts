@@ -2,12 +2,12 @@ import { z } from "zod";
 
 export const CanaryHealthSnapshotInput = z.object({
   project_id_or_name: z
-    .string()
+    .string().max(256)
     .describe(
       "The Vercel project ID or name for which to retrieve the canary health snapshot.",
     ),
   team_id: z
-    .string()
+    .string().max(1024)
     .optional()
     .describe(
       "Vercel team ID to scope all API calls. Defaults to personal account if omitted.",

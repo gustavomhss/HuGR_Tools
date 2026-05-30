@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const TransferReversalContextInput = z.object({
   transfer_id: z
-    .string()
+    .string().max(1024)
     .describe("The ID of the Connect transfer to assess for reversal (e.g., tr_xxxxxxxxxxxxx)."),
   reversal_limit: z
     .number()

@@ -1,10 +1,10 @@
 import { z } from "zod";
 
 export const PreventWeeklyAuditInput = z.object({
-  organization_slug: z.string().describe(
+  organization_slug: z.string().max(1024).describe(
     "The Sentry organization ID or slug that owns the Prevent repositories to audit.",
   ),
-  owner: z.string().nullable().default(null).describe(
+  owner: z.string().max(1024).nullable().default(null).describe(
     "VCS owner slug (e.g., GitHub org name) to scope the audit to a single owner. If omitted, all owners are swept.",
   ),
   sla_threshold_days: z.number().optional().default(7).describe(

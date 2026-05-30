@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const VectorIndexAuditInput = z.object({
-  account_id: z.string().describe(
+  account_id: z.string().max(1024).describe(
     "Cloudflare account ID scoping all VectorizeIndex and AiSearch resources to audit",
   ),
   deprecated_dimension_threshold: z

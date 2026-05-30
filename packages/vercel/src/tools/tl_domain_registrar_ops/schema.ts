@@ -1,10 +1,10 @@
 import { z } from "zod";
 
 export const DomainRegistrarOpsInput = z.object({
-  domain: z.string().describe(
+  domain: z.string().max(1024).describe(
     "The fully qualified domain name to investigate (e.g., 'example.com'). Used as path parameter in availability and price lookups.",
   ),
-  team_id: z.string().optional().describe(
+  team_id: z.string().max(1024).optional().describe(
     "Vercel team ID to scope registrar operations to a specific team. Omit to use personal account.",
   ),
   mode: z.enum(["acquisition", "transfer"]).optional().default("acquisition").describe(

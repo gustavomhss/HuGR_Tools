@@ -2,12 +2,12 @@ import { z } from "zod";
 
 export const AccountCapabilityInspectorInput = z.object({
   account_id: z
-    .string()
+    .string().max(1024)
     .describe(
       "The Stripe connected account ID (e.g., acct_xxx) to inspect for capability status and pending requirements",
     ),
   mode: z
-    .string()
+    .string().max(256)
     .optional()
     .default("engineering")
     .describe(

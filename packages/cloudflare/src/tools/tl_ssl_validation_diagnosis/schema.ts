@@ -1,14 +1,14 @@
 import { z } from "zod";
 
 export const SslValidationDiagnosisInput = z.object({
-  zone_id: z.string().describe(
+  zone_id: z.string().max(1024).describe(
     "The Cloudflare Zone ID that owns the custom hostnames to diagnose",
   ),
-  account_id: z.string().describe(
+  account_id: z.string().max(1024).describe(
     "The Cloudflare Account ID used to retrieve account-level SSL settings for systematic issue detection",
   ),
   hostname_ids: z
-    .array(z.string())
+    .array(z.string().max(100))
     .nullable()
     .optional()
     .default(null)

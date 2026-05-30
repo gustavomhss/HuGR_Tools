@@ -2,17 +2,17 @@ import { z } from "zod";
 
 export const ExtensionSetupTemplateInput = z.object({
   vendor_name: z
-    .string()
+    .string().max(256)
     .describe(
       "Name or substring of the vendor integration type to look up (e.g. 'Slack', 'Jira', 'ServiceNow').",
     ),
   reference_service_name: z
-    .string()
+    .string().max(256)
     .describe(
       "Name of an existing service whose extension configurations will be used as setup templates for the new service.",
     ),
   target_service_name: z
-    .string()
+    .string().max(256)
     .describe(
       "Name of the new service that will receive the extension setup. Must already exist in PagerDuty.",
     ),

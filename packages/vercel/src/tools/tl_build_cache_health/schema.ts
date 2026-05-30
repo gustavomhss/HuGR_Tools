@@ -2,10 +2,10 @@ import { z } from "zod";
 
 export const BuildCacheHealthInput = z.object({
   project_id: z
-    .string()
+    .string().max(1024)
     .describe("The Vercel project ID or name to investigate for build cache regressions"),
   team_id: z
-    .string()
+    .string().max(1024)
     .optional()
     .describe(
       "Vercel team ID or slug to scope the investigation to a specific team account",

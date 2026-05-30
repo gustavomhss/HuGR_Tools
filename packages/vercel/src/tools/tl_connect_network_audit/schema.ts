@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const ConnectNetworkAuditInput = z.object({
-  team_id: z.string().describe("The Vercel team ID to scope the network security audit to"),
+  team_id: z.string().max(1024).describe("The Vercel team ID to scope the network security audit to"),
   stale_threshold_days: z
     .number()
     .optional()

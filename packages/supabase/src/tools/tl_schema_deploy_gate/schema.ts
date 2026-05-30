@@ -6,7 +6,7 @@ export const SchemaDeployGateInput = z.object({
     "The Supabase project reference ID (e.g. 'abcdefghijklmnop') whose migration state and database pooler configuration will be evaluated for deploy readiness.",
   ),
   migration_version: z
-    .string()
+    .string().max(1024)
     .nullish()
     .default(null)
     .describe(

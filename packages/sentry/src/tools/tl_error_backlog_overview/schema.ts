@@ -2,14 +2,14 @@ import { z } from "zod";
 
 export const ErrorBacklogOverviewInput = z.object({
   organization_slug: z
-    .string()
+    .string().max(1024)
     .describe("The organization slug or ID used to scope all Sentry API requests for issue retrieval"),
   project: z
-    .array(z.string())
+    .array(z.string().max(100))
     .optional()
     .describe("One or more project slugs to restrict the backlog query to specific projects only"),
   environment: z
-    .string()
+    .string().max(256)
     .optional()
     .describe("Environment name (e.g., production, staging) to filter issues by deployment environment"),
   limit: z

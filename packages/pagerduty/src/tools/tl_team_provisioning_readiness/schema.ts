@@ -2,17 +2,17 @@ import { z } from "zod";
 
 export const TeamProvisioningReadinessInput = z.object({
   team_name: z
-    .string()
+    .string().max(256)
     .describe(
       "Name for the new team being provisioned, used to detect naming conflicts with existing teams",
     ),
   user_ids: z
-    .array(z.string())
+    .array(z.string().max(100))
     .describe(
       "List of PagerDuty user IDs to include as members of the new team, validated for existence and license assignment",
     ),
   tag_ids: z
-    .array(z.string())
+    .array(z.string().max(100))
     .optional()
     .default([])
     .describe(
