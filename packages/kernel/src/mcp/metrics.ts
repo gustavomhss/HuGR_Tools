@@ -103,10 +103,19 @@ export function recordToolMetrics(
     results.push(sink.inc("tool_errors", labels));
   }
   results.push(sink.observe("tool_duration_ms", durationMs, labels));
-  // If any result is a Promise, return a combined promise so the caller can
-  // attach a .catch for async rejection handling.
+  // If any result is a Promise, use allSettled so every rejection is handled
+  // independently — Promise.all would leave the second rejection unhandled if
+  // two sinks reject concurrently (R6 MEDIUM: W9-PROMISE-ALLSETTLED).
   const promises = results.filter(
     (r): r is Promise<void> => r !== undefined && typeof (r as Promise<void>).catch === "function",
   );
-  if (promises.length > 0) return Promise.all(promises).then(() => undefined);
+  if (promises.length > 0) {
+    return Promise.allSettled(promises).then((settled) => {
+      for (const r of settled) {
+        if (r.status === "rejected") {
+          console.warn("metricsSink record async rejection — dropped:", r.reason);
+        }
+      }
+    });
+  }
 }
