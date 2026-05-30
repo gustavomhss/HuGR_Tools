@@ -30,4 +30,10 @@ describe("savingsPlanCoverageHandler", () => {
     ctx.provider.costexplorer.send.mockResolvedValueOnce({ SavingsPlansCoverages: [] });
     await expect(savingsPlanCoverageHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when costexplorer API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.costexplorer.send.mockRejectedValueOnce(new Error("Cost Explorer error"));
+    await expect(savingsPlanCoverageHandler({}, ctx)).rejects.toThrow();
+  });
 });

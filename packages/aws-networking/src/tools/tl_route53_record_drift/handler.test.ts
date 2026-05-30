@@ -25,4 +25,10 @@ describe("route53RecordDriftHandler", () => {
     const ctx = makeCtx();
     await expect(route53RecordDriftHandler({}, ctx)).rejects.toThrow();
   });
+
+  it("throws when route53 API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.route53.send.mockRejectedValueOnce(new Error("Network API error"));
+    await expect(route53RecordDriftHandler({ hosted_zone_id: "Z123" }, ctx)).rejects.toThrow();
+  });
 });

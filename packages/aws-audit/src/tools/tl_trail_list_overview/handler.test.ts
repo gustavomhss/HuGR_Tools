@@ -37,4 +37,10 @@ describe("trailListOverviewHandler", () => {
 
     await expect(trailListOverviewHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when cloudtrail API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.cloudtrail.send.mockRejectedValueOnce(new Error("Config service error"));
+    await expect(trailListOverviewHandler({}, ctx)).rejects.toThrow();
+  });
 });

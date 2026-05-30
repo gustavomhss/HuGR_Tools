@@ -15,4 +15,10 @@ describe("pipelineExecutionHistoryHandler", () => {
   it("throws on missing pipeline_name", async () => {
     await expect(pipelineExecutionHistoryHandler({}, makeCtx())).rejects.toThrow();
   });
+
+  it("throws when codepipeline API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.codepipeline.send.mockRejectedValueOnce(new Error("DevOps API error"));
+    await expect(pipelineExecutionHistoryHandler({ pipeline_name: "test" }, ctx)).rejects.toThrow();
+  });
 });

@@ -16,4 +16,10 @@ describe("topicSubscriptionAuditHandler", () => {
   it("throws on missing topic_arn", async () => {
     await expect(topicSubscriptionAuditHandler({}, makeCtx())).rejects.toThrow();
   });
+
+  it("throws when sns API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.sns.send.mockRejectedValueOnce(new Error("Messaging API error"));
+    await expect(topicSubscriptionAuditHandler({ topic_arn: "arn:topic" }, ctx)).rejects.toThrow();
+  });
 });

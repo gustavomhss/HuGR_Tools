@@ -33,4 +33,10 @@ describe("redshiftClusterStatusHandler", () => {
     ctx.provider.redshift.send.mockResolvedValueOnce({ Clusters: [] });
     await expect(redshiftClusterStatusHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when redshift API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.redshift.send.mockRejectedValueOnce(new Error("ElastiCache error"));
+    await expect(redshiftClusterStatusHandler({}, ctx)).rejects.toThrow();
+  });
 });

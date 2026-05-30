@@ -16,4 +16,10 @@ describe("configDriftDetectorHandler", () => {
     const result = await configDriftDetectorHandler({}, ctx);
     expect(result.content).toContain("No configuration drift");
   });
+
+  it("throws when config API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.config.send.mockRejectedValueOnce(new Error("Config service error"));
+    await expect(configDriftDetectorHandler({}, ctx)).rejects.toThrow();
+  });
 });

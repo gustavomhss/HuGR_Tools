@@ -15,4 +15,10 @@ describe("sqsConsumerHealthHandler", () => {
   it("throws on missing queue_url", async () => {
     await expect(sqsConsumerHealthHandler({}, makeCtx())).rejects.toThrow();
   });
+
+  it("throws when sqs API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.sqs.send.mockRejectedValueOnce(new Error("Messaging API error"));
+    await expect(sqsConsumerHealthHandler({ queue_url: "https://sqs.us-east-1.amazonaws.com/123/my-queue" }, ctx)).rejects.toThrow();
+  });
 });

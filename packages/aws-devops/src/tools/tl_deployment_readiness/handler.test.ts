@@ -41,4 +41,10 @@ describe("deploymentReadinessHandler", () => {
     const ctx = makeCtx();
     await expect(deploymentReadinessHandler({}, ctx)).rejects.toThrow();
   });
+
+  it("throws when codepipeline API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.codepipeline.send.mockRejectedValueOnce(new Error("DevOps API error"));
+    await expect(deploymentReadinessHandler({ pipeline_name: "test" }, ctx)).rejects.toThrow();
+  });
 });

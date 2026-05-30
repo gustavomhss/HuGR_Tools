@@ -40,4 +40,10 @@ describe("snsTopicInventoryHandler", () => {
     ctx.provider.sns.send.mockResolvedValueOnce({ Topics: [] });
     await expect(snsTopicInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when sns API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.sns.send.mockRejectedValueOnce(new Error("Messaging API error"));
+    await expect(snsTopicInventoryHandler({}, ctx)).rejects.toThrow();
+  });
 });

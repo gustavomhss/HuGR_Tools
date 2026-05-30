@@ -31,4 +31,10 @@ describe("securityEventInvestigationHandler", () => {
     ctx.provider.cloudtrail.send.mockResolvedValueOnce({ Events: [] });
     await expect(securityEventInvestigationHandler({ event_name: "DeleteTrail" }, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when cloudtrail API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.cloudtrail.send.mockRejectedValueOnce(new Error("Config service error"));
+    await expect(securityEventInvestigationHandler({ event_name: "ConsoleLogin" }, ctx)).rejects.toThrow();
+  });
 });

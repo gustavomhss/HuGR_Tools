@@ -23,4 +23,10 @@ describe("apiGatewayInventoryHandler", () => {
     ctx.provider.apigateway.send.mockResolvedValueOnce({ items: [] });
     await expect(apiGatewayInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when apigateway API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.apigateway.send.mockRejectedValueOnce(new Error("Network API error"));
+    await expect(apiGatewayInventoryHandler({}, ctx)).rejects.toThrow();
+  });
 });

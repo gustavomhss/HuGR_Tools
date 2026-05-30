@@ -27,4 +27,10 @@ describe("trailEventSelectorsHandler", () => {
     const ctx = makeCtx();
     await expect(trailEventSelectorsHandler({}, ctx)).rejects.toThrow();
   });
+
+  it("throws when cloudtrail API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.cloudtrail.send.mockRejectedValueOnce(new Error("Config service error"));
+    await expect(trailEventSelectorsHandler({ trail_name: "my-trail" }, ctx)).rejects.toThrow();
+  });
 });

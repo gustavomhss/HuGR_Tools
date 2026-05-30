@@ -47,4 +47,10 @@ describe("targetGroupDrainHandler", () => {
     const ctx = makeCtx();
     await expect(targetGroupDrainHandler({}, ctx)).rejects.toThrow();
   });
+
+  it("throws when elb API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.elb.send.mockRejectedValueOnce(new Error("Network API error"));
+    await expect(targetGroupDrainHandler({ target_group_arn: "arn:tg/test" }, ctx)).rejects.toThrow();
+  });
 });

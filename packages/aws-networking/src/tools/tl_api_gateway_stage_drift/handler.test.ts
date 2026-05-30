@@ -42,4 +42,10 @@ describe("apiGatewayStageDriftHandler", () => {
     const ctx = makeCtx();
     await expect(apiGatewayStageDriftHandler({}, ctx)).rejects.toThrow();
   });
+
+  it("throws when apigateway API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.apigateway.send.mockRejectedValueOnce(new Error("Network API error"));
+    await expect(apiGatewayStageDriftHandler({ rest_api_id: "abc123" }, ctx)).rejects.toThrow();
+  });
 });

@@ -40,4 +40,10 @@ describe("sqsQueueInventoryHandler", () => {
     ctx.provider.sqs.send.mockResolvedValueOnce({ QueueUrls: [] });
     await expect(sqsQueueInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when sqs API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.sqs.send.mockRejectedValueOnce(new Error("Messaging API error"));
+    await expect(sqsQueueInventoryHandler({}, ctx)).rejects.toThrow();
+  });
 });

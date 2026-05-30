@@ -41,4 +41,10 @@ describe("buildFailureTriageHandler", () => {
     const ctx = makeCtx();
     await expect(buildFailureTriageHandler({}, ctx)).rejects.toThrow();
   });
+
+  it("throws when codebuild API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.codebuild.send.mockRejectedValueOnce(new Error("DevOps API error"));
+    await expect(buildFailureTriageHandler({ project_name: "proj" }, ctx)).rejects.toThrow();
+  });
 });

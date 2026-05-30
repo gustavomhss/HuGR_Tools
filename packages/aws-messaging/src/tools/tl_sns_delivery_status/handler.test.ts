@@ -14,4 +14,10 @@ describe("snsDeliveryStatusHandler", () => {
   it("throws on missing topic_arn", async () => {
     await expect(snsDeliveryStatusHandler({}, makeCtx())).rejects.toThrow();
   });
+
+  it("throws when sns API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.sns.send.mockRejectedValueOnce(new Error("Messaging API error"));
+    await expect(snsDeliveryStatusHandler({ topic_arn: "arn:aws:sns:us-east-1:123:my-topic" }, ctx)).rejects.toThrow();
+  });
 });

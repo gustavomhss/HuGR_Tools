@@ -39,4 +39,10 @@ describe("dnsFailoverReadinessHandler", () => {
     const ctx = makeCtx();
     await expect(dnsFailoverReadinessHandler({}, ctx)).rejects.toThrow();
   });
+
+  it("throws when route53 API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.route53.send.mockRejectedValueOnce(new Error("Network API error"));
+    await expect(dnsFailoverReadinessHandler({ hosted_zone_id: "Z123" }, ctx)).rejects.toThrow();
+  });
 });

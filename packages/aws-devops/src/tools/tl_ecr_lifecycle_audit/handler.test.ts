@@ -41,4 +41,10 @@ describe("ecrLifecycleAuditHandler", () => {
     const ctx = makeCtx();
     await expect(ecrLifecycleAuditHandler({}, ctx)).rejects.toThrow();
   });
+
+  it("throws when ecr API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.ecr.send.mockRejectedValueOnce(new Error("DevOps API error"));
+    await expect(ecrLifecycleAuditHandler({ repository_name: "my-app" }, ctx)).rejects.toThrow();
+  });
 });

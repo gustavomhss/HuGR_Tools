@@ -37,4 +37,10 @@ describe("costAnomalyDetectionHandler", () => {
       .mockResolvedValueOnce({ Anomalies: [] });
     await expect(costAnomalyDetectionHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when costexplorer API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.costexplorer.send.mockRejectedValueOnce(new Error("Cost Explorer error"));
+    await expect(costAnomalyDetectionHandler({}, ctx)).rejects.toThrow();
+  });
 });

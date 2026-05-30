@@ -31,4 +31,10 @@ describe("cacheParameterAuditHandler", () => {
     ctx.provider.elasticache.send.mockResolvedValueOnce({ CacheParameterGroups: [] });
     await expect(cacheParameterAuditHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when elasticache API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.elasticache.send.mockRejectedValueOnce(new Error("ElastiCache error"));
+    await expect(cacheParameterAuditHandler({}, ctx)).rejects.toThrow();
+  });
 });

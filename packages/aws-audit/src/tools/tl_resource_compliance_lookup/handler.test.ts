@@ -12,4 +12,10 @@ describe("resourceComplianceLookupHandler", () => {
     expect(result.content).toContain("COMPLIANT");
   });
   it("throws on missing params", async () => { const ctx = makeCtx(); await expect(resourceComplianceLookupHandler({}, ctx)).rejects.toThrow(); });
+
+  it("throws when config API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.config.send.mockRejectedValueOnce(new Error("Config service error"));
+    await expect(resourceComplianceLookupHandler({ resource_id: "my-bucket", resource_type: "AWS::S3::Bucket" }, ctx)).rejects.toThrow();
+  });
 });

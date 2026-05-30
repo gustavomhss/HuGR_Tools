@@ -41,4 +41,10 @@ describe("pipelineStageAnalysisHandler", () => {
     const ctx = makeCtx();
     await expect(pipelineStageAnalysisHandler({}, ctx)).rejects.toThrow();
   });
+
+  it("throws when codepipeline API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.codepipeline.send.mockRejectedValueOnce(new Error("DevOps API error"));
+    await expect(pipelineStageAnalysisHandler({ pipeline_name: "test" }, ctx)).rejects.toThrow();
+  });
 });

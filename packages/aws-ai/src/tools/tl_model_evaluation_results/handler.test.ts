@@ -32,4 +32,10 @@ describe("modelEvaluationResultsHandler", () => {
     ctx.provider.bedrock.send.mockResolvedValueOnce({ jobSummaries: [] });
     await expect(modelEvaluationResultsHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when bedrock API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.bedrock.send.mockRejectedValueOnce(new Error("Bedrock API error"));
+    await expect(modelEvaluationResultsHandler({}, ctx)).rejects.toThrow();
+  });
 });

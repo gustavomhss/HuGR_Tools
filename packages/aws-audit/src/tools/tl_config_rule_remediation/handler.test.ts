@@ -12,4 +12,10 @@ describe("configRuleRemediationHandler", () => {
     expect(result.content).toContain("YES");
   });
   it("throws on missing rule_name", async () => { const ctx = makeCtx(); await expect(configRuleRemediationHandler({} as any, ctx)).rejects.toThrow(); });
+
+  it("throws when config API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.config.send.mockRejectedValueOnce(new Error("Config service error"));
+    await expect(configRuleRemediationHandler({ rule_name: "s3-enc" }, ctx)).rejects.toThrow();
+  });
 });

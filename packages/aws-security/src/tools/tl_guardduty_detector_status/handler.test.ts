@@ -16,4 +16,10 @@ describe("guarddutyDetectorStatusHandler", () => {
     ctx.provider.guardduty.send.mockResolvedValueOnce({ DetectorIds: [] });
     await expect(guarddutyDetectorStatusHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when guardduty API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.guardduty.send.mockRejectedValueOnce(new Error("Security API error"));
+    await expect(guarddutyDetectorStatusHandler({}, ctx)).rejects.toThrow();
+  });
 });

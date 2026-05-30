@@ -42,4 +42,10 @@ describe("dnsZoneAuditHandler", () => {
     ctx.provider.route53.send.mockResolvedValueOnce({ HostedZones: [] });
     await expect(dnsZoneAuditHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when route53 API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.route53.send.mockRejectedValueOnce(new Error("Network API error"));
+    await expect(dnsZoneAuditHandler({}, ctx)).rejects.toThrow();
+  });
 });

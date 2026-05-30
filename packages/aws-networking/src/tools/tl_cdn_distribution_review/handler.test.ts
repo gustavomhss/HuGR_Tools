@@ -24,4 +24,10 @@ describe("cdnDistributionReviewHandler", () => {
     ctx.provider.cloudfront.send.mockResolvedValueOnce({ DistributionList: { Items: [], Quantity: 0 } });
     await expect(cdnDistributionReviewHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when cloudfront API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.cloudfront.send.mockRejectedValueOnce(new Error("Network API error"));
+    await expect(cdnDistributionReviewHandler({}, ctx)).rejects.toThrow();
+  });
 });

@@ -41,4 +41,10 @@ describe("containerImageScanHandler", () => {
     const ctx = makeCtx();
     await expect(containerImageScanHandler({}, ctx)).rejects.toThrow();
   });
+
+  it("throws when ecr API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.ecr.send.mockRejectedValueOnce(new Error("DevOps API error"));
+    await expect(containerImageScanHandler({ repository_name: "my-app" }, ctx)).rejects.toThrow();
+  });
 });

@@ -12,4 +12,10 @@ describe("remediationStatusHandler", () => {
     expect(result.content).toContain("SUCCEEDED");
   });
   it("throws on missing rule_name", async () => { const ctx = makeCtx(); await expect(remediationStatusHandler({}, ctx)).rejects.toThrow(); });
+
+  it("throws when config API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.config.send.mockRejectedValueOnce(new Error("Config service error"));
+    await expect(remediationStatusHandler({ rule_name: "ec2-rule" }, ctx)).rejects.toThrow();
+  });
 });

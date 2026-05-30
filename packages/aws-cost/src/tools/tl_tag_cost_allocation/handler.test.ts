@@ -33,4 +33,10 @@ describe("tagCostAllocationHandler", () => {
     ctx.provider.costexplorer.send.mockResolvedValueOnce({ ResultsByTime: [] });
     await expect(tagCostAllocationHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when costexplorer API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.costexplorer.send.mockRejectedValueOnce(new Error("Cost Explorer error"));
+    await expect(tagCostAllocationHandler({ tag_key: "Environment" }, ctx)).rejects.toThrow();
+  });
 });

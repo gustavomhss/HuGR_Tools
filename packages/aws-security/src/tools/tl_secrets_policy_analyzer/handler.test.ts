@@ -12,4 +12,10 @@ describe("secretsPolicyAnalyzerHandler", () => {
     expect(result.content).toContain("AllowLambda");
   });
   it("throws on missing secret_id", async () => { const ctx = makeCtx(); await expect(secretsPolicyAnalyzerHandler({}, ctx)).rejects.toThrow(); });
+
+  it("throws when secrets API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.secrets.send.mockRejectedValueOnce(new Error("Security API error"));
+    await expect(secretsPolicyAnalyzerHandler({ secret_id: "db-pass" }, ctx)).rejects.toThrow();
+  });
 });

@@ -22,4 +22,10 @@ describe("configRuleDetailHandler", () => {
     const ctx = makeCtx();
     await expect(configRuleDetailHandler({}, ctx)).rejects.toThrow();
   });
+
+  it("throws when config API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.config.send.mockRejectedValueOnce(new Error("Config service error"));
+    await expect(configRuleDetailHandler({ rule_name: "s3-encryption" }, ctx)).rejects.toThrow();
+  });
 });
