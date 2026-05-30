@@ -62,3 +62,6 @@ export { CacheStore } from "./cache/durableObjects.js";
 
 // AWS shared utilities
 export { resolveMaxPages } from "./aws/pagination.js";
+
+// Datadog query escaping
+export { escapeQueryValue, escapeQueryFilter } from "./datadog/queryEscape.js";

@@ -18,6 +18,7 @@
     "./datadog/retry": "./src/datadog/retry.ts",
     "./datadog/circuitBreaker": "./src/datadog/circuitBreaker.ts",
     "./datadog/rateLimitManager": "./src/datadog/rateLimitManager.ts",
+    "./datadog/queryEscape": "./src/datadog/queryEscape.ts",
     "./middleware/auth": "./src/middleware/auth.ts",
     "./middleware/payment": "./src/middleware/payment.ts",
     "./middleware/rateLimit": "./src/middleware/rateLimit.ts",

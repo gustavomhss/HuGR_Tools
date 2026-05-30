@@ -5,7 +5,7 @@
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
 import type { DatadogClient } from "../adapter/client.js";
 import type { LogFacetsParams } from "../manifest.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, noDataError } from "@hugr-datadog/shared";
+import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults, noDataError, escapeQueryFilter } from "@hugr-datadog/shared";
 import type { DetailLevel } from "@hugr-datadog/shared";
 import { escapeQueryValue, TIMEFRAME_MS } from "./queryHelpers.js";
 
@@ -46,10 +46,10 @@ export const logFacetsHandler = async (
   const service = params.service;
   const env = params.environment;
 
-  // Build base query
+  // Build base query — escape user-provided query to prevent DSL operator injection (R7 MEDIUM)
   let query = `service:${escapeQueryValue(service)} env:${escapeQueryValue(env)}`;
   if (params.query) {
-    query += ` ${params.query}`;
+    query += ` ${escapeQueryFilter(params.query)}`;
   }
 
   // Fetch all facets in parallel
