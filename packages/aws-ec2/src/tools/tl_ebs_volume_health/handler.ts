@@ -6,15 +6,8 @@ import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "..
 import { noDataError } from "../../formatter/errors.js";
 import { DescribeVolumesCommand, DescribeSnapshotsCommand, type Filter, type Volume } from "@aws-sdk/client-ec2";
 import type { VolumeFinding } from "./types.js";
+import { resolveMaxPages } from "@hugr-datadog/shared/aws/pagination";
 
-function resolveMaxPages(env?: Record<string, unknown>): number {
-  const raw = env?.["HUGR_MAX_PAGES"];
-  if (typeof raw === "string") {
-    const n = Number(raw);
-    if (Number.isFinite(n) && n >= 1 && n <= 200) return Math.floor(n);
-  }
-  return 10;
-}
 
 export const ebsVolumeHealthHandler = async (
   rawParams: EbsVolumeHealthParams,

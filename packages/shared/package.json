@@ -26,7 +26,8 @@
     "./formatter/idResolver": "./src/formatter/idResolver.ts",
     "./correlator/temporal": "./src/correlator/temporal.ts",
     "./correlator/hintFilter": "./src/correlator/hintFilter.ts",
-    "./cache/durableObjects": "./src/cache/durableObjects.ts"
+    "./cache/durableObjects": "./src/cache/durableObjects.ts",
+    "./aws/pagination": "./src/aws/pagination.ts"
   },
   "dependencies": {
     "@hugr/kernel": "workspace:*",

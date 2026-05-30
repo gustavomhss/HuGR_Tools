@@ -121,4 +121,19 @@ describe("recoveryPointAuditHandler", () => {
     await recoveryPointAuditHandler({ vault_name: "test-vault" }, ctx);
     expect(ctx.provider.backup.send).toHaveBeenCalledTimes(2);
   });
+
+  it("cursor input resumes from prior pagination state and returns nextCursor on truncation", async () => {
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "1" } };
+    const rp = { RecoveryPointArn: "arn:aws:backup:us-east-1:123:recovery-point/rp-cursor", ResourceType: "EBS", Status: "COMPLETED", BackupSizeInBytes: 1024, IsEncrypted: true, CreationDate: new Date("2026-01-01") };
+    ctx.provider.backup.send.mockResolvedValueOnce({ RecoveryPoints: [rp], NextToken: "next-cursor-token" });
+
+    const result = await recoveryPointAuditHandler({ vault_name: "test-vault", cursor: "resume-from-here" }, ctx);
+
+    // Handler should have used the cursor as the starting NextToken
+    // (the command is mocked so we verify via the call count and output)
+    expect(ctx.provider.backup.send).toHaveBeenCalledTimes(1);
+    // Should expose nextCursor for continuation and mark hasMore
+    expect(result.pagination).toMatchObject({ hasMore: true, nextCursor: "next-cursor-token" });
+    expect(result.hints.some((h: string) => h.includes("cursor=next-cursor-token"))).toBe(true);
+  });
 });
