@@ -331,4 +331,21 @@ describe("ssoLockoutDiagnosisHandler", () => {
     expect(Array.isArray(result.hints)).toBe(true);
     expect(result.hints.length).toBeGreaterThanOrEqual(1);
   });
+
+  it("cursor input is accepted and pagination is emitted correctly", async () => {
+    mockMultipleEndpoints(
+      baseTeam,
+      { members: [{ uid: "u1", email: "locked@example.com", role: "MEMBER", confirmed: true, joinedAt: 1699000000000, createdAt: 1698000000000 }], pagination: { count: 1, next: null } },
+      { invitations: [] },
+    );
+    const cursor = Buffer.from(JSON.stringify({ offset: 0 })).toString("base64");
+    const result = await ssoLockoutDiagnosisHandler(
+      { team_id: "team_abc123", user_email: "locked@example.com", cursor },
+      makeCtx(),
+    );
+    expect(typeof result.content).toBe("string");
+    expect(result.content).toContain("SSO lockout diagnosis");
+    expect(result.content).toContain("locked@example.com");
+    expect(result).toHaveProperty("pagination");
+  });
 });

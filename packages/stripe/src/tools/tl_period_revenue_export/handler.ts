@@ -402,12 +402,18 @@ export const periodRevenueExportHandler = async (rawParams: Record<string, unkno
     content, budget, invoices.length, Math.min(invoices.length, maxResults), 0,
   );
 
+  // Emit nextCursor (Stripe ID of last invoice) when more pages exist
+  const lastInvoiceId = invoices[invoices.length - 1]?.id ?? "";
+  const finalPagination = invoicesHasMore
+    ? { ...pagination, hasMore: true, nextCursor: lastInvoiceId }
+    : pagination;
+
   const hints = buildHints(
     params, invoices, creditNotes.length, revenueAggregates,
     taxBreakdownByRate, invoicesHasMore, degraded, creditNotesHasMore,
   );
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints, pagination: finalPagination };
 };
 
 void PeriodRevenueExportInput;

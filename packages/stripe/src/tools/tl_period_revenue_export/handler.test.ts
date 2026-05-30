@@ -535,4 +535,19 @@ describe("periodRevenueExportHandler", () => {
     );
     expect(r.hints.some((h) => h.includes("Credit note list was truncated"))).toBe(true);
   });
+
+  it("when has_more=true, pagination.nextCursor is set to the last invoice ID for continuation", async () => {
+    globalThis.fetch = mockByUrl({
+      invoices: { data: { object: "list", has_more: true, data: [inv1, inv2] } },
+      credit_notes: { data: { object: "list", has_more: false, data: [] } },
+    });
+    const r = await periodRevenueExportHandler(
+      { period_start: 1735689600, period_end: 1738368000, mode: "reconciliation" },
+      makeCtx(),
+    );
+    expect(r.pagination?.nextCursor).toBeDefined();
+    expect(r.pagination?.nextCursor).toBe("in_002");
+    expect(r.pagination?.hasMore).toBe(true);
+    expect(r.hints.some((h) => h.includes("starting_after"))).toBe(true);
+  });
 });

@@ -151,10 +151,19 @@ export const domainRegistrarOpsHandler = async (rawParams: Record<string, unknow
     void noDataError; // imported per pattern compliance — availability data always present from c2
   }
 
+  // Decode cursor → offset
+  let pageOffset = 0;
+  if (params.cursor) {
+    try {
+      const decoded = JSON.parse(Buffer.from(params.cursor, "base64").toString("utf-8")) as { offset?: number };
+      pageOffset = typeof decoded.offset === "number" ? decoded.offset : 0;
+    } catch { pageOffset = 0; }
+  }
+
   // Step 3: Format output
   const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
-  const shownDomains = portfolioDomains.slice(0, maxResults);
+  const shownDomains = portfolioDomains.slice(pageOffset, pageOffset + maxResults);
 
   const headers = ["Domain", "Expires At", "Auto-Renew", "Service Type", "Verified"];
   const rows: Record<string, string>[] = shownDomains.map((d) => ({
@@ -179,8 +188,12 @@ export const domainRegistrarOpsHandler = async (rawParams: Record<string, unknow
   ].join("\n");
 
   const { content: trimmed, pagination } = enforceTokenBudget(
-    content, budget, portfolioDomains.length, shownDomains.length, 0,
+    content, budget, portfolioDomains.length, shownDomains.length, pageOffset,
   );
+  const nextOffset = pageOffset + shownDomains.length;
+  const finalPagination = nextOffset < portfolioDomains.length
+    ? { ...pagination, hasMore: true, nextCursor: Buffer.from(JSON.stringify({ offset: nextOffset })).toString("base64") }
+    : pagination;
 
   // Step 4: Hints
   const hints: string[] = [
@@ -207,7 +220,7 @@ export const domainRegistrarOpsHandler = async (rawParams: Record<string, unknow
     hints.push(`Price data unavailable for ${params.domain} — check the Vercel dashboard manually for current pricing before purchasing`);
   }
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints, pagination: finalPagination };
 };
 
 void DomainRegistrarOpsInput;

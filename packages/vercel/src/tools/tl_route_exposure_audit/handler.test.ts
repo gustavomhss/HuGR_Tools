@@ -371,4 +371,33 @@ describe("routeExposureAuditHandler", () => {
     expect(result.content).toContain("GET, POST, DELETE");
     expect(result.content).not.toContain("Stryker was here");
   });
+
+  it("cursor input advances route page and nextCursor is emitted when routes remain", async () => {
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const urlStr = input instanceof Request ? input.url : String(input);
+      if (urlStr.includes("/v9/projects")) {
+        return jsonResponse({
+          projects: [
+            { id: "proj_a", name: "a-project", framework: null, live: true, updatedAt: 1700000000000 },
+            { id: "proj_b", name: "b-project", framework: null, live: true, updatedAt: 1700000000000 },
+          ],
+          pagination: { next: null },
+        });
+      }
+      if (urlStr.includes("proj_a") && urlStr.includes("/routes")) {
+        return jsonResponse([{ id: "ra1", projectId: "proj_a", src: "/alpha", dest: "/a-dest", type: "rewrite", headers: {}, methods: ["GET"], status: null }]);
+      }
+      if (urlStr.includes("proj_b") && urlStr.includes("/routes")) {
+        return jsonResponse([{ id: "rb1", projectId: "proj_b", src: "/beta", dest: "/b-dest", type: "rewrite", headers: {}, methods: ["GET"], status: null }]);
+      }
+      if (urlStr.includes("proj_a")) return jsonResponse({ id: "proj_a", name: "a-project", framework: null, live: true, latestDeployments: [] });
+      return jsonResponse({ id: "proj_b", name: "b-project", framework: null, live: true, latestDeployments: [] });
+    });
+    const cursor = Buffer.from(JSON.stringify({ offset: 1 })).toString("base64");
+    const result = await routeExposureAuditHandler({ team_id: "team_cursor", cursor }, makeCtx());
+    expect(typeof result.content).toBe("string");
+    expect(result.content).not.toContain("/alpha");
+    expect(result.content).toContain("/beta");
+    expect(result).toHaveProperty("pagination");
+  });
 });

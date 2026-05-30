@@ -154,11 +154,20 @@ export const routeExposureAuditHandler = async (rawParams: Record<string, unknow
   // Step 5: Sort (t7)
   const sortedRoutes = sortRoutes(classifiedRoutes);
 
+  // Decode cursor → offset
+  let pageOffset = 0;
+  if (params.cursor) {
+    try {
+      const decoded = JSON.parse(Buffer.from(params.cursor, "base64").toString("utf-8")) as { offset?: number };
+      pageOffset = typeof decoded.offset === "number" ? decoded.offset : 0;
+    } catch { pageOffset = 0; }
+  }
+
   // Step 6: Format output
   const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = sortedRoutes.length;
-  const shown = sortedRoutes.slice(0, maxResults);
+  const shown = sortedRoutes.slice(pageOffset, pageOffset + maxResults);
 
   const contextLine =
     `Audited ${summary.totalRoutesAudited} routes across ${summary.totalProjectsScanned} projects` +
@@ -204,7 +213,11 @@ export const routeExposureAuditHandler = async (rawParams: Record<string, unknow
   ];
 
   const content = parts.join("\n");
-  const { content: trimmed, pagination } = enforceTokenBudget(content, budget, total, shown.length, 0);
+  const { content: trimmed, pagination } = enforceTokenBudget(content, budget, total, shown.length, pageOffset);
+  const nextOffset = pageOffset + shown.length;
+  const finalPagination = nextOffset < total
+    ? { ...pagination, hasMore: true, nextCursor: Buffer.from(JSON.stringify({ offset: nextOffset })).toString("base64") }
+    : pagination;
 
   // Step 7: Hints
   const hints: string[] = [
@@ -231,7 +244,7 @@ export const routeExposureAuditHandler = async (rawParams: Record<string, unknow
     );
   }
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints, pagination: finalPagination };
 };
 
 void RouteExposureAuditInput;

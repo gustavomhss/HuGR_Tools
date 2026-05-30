@@ -209,7 +209,8 @@ function formatComplianceOutput(
   teamFilter: string | undefined,
   budget: number,
   maxResults: number,
-): { content: string; pagination: import("../../types/index.js").PaginationInfo | undefined } {
+  pageOffset: number = 0,
+): { content: string; pagination: import("../../types/index.js").PaginationInfo | undefined; nextCursor?: string } {
   const contextLine = `On-Call Program Health Audit | mode: compliance_audit | ${summary.total_policies} EscalationPolicies audited | team_filter: ${teamFilter ?? "all"}`;
   const kvLines = [
     `Total Policies: ${summary.total_policies}`,
@@ -219,7 +220,7 @@ function formatComplianceOutput(
     `Compliance Rate: ${summary.compliance_rate_pct}%`,
   ].join("\n");
 
-  const sliced = results.slice(0, maxResults);
+  const sliced = results.slice(pageOffset, pageOffset + maxResults);
   let tableSection: string;
   if (results.length === 0) {
     tableSection = "No escalation policies found for EscalationPolicy in this account.";
@@ -237,8 +238,12 @@ function formatComplianceOutput(
   }
 
   const content = `${contextLine}\n\n## Audit Summary\n${kvLines}\n\n## Escalation Policy Compliance\n${tableSection}`;
-  const { content: trimmed, pagination } = enforceTokenBudget(content, budget, results.length, sliced.length, 0);
-  return { content: trimmed, pagination };
+  const { content: trimmed, pagination } = enforceTokenBudget(content, budget, results.length, sliced.length, pageOffset);
+  const nextOffset = pageOffset + sliced.length;
+  const nextCursor = nextOffset < results.length
+    ? Buffer.from(JSON.stringify({ offset: nextOffset })).toString("base64")
+    : undefined;
+  return { content: trimmed, pagination, nextCursor };
 }
 
 function formatBurdenOutput(
@@ -247,7 +252,8 @@ function formatBurdenOutput(
   params: OncallProgramHealthAuditParams,
   budget: number,
   maxResults: number,
-): { content: string; pagination: import("../../types/index.js").PaginationInfo | undefined } {
+  pageOffset: number = 0,
+): { content: string; pagination: import("../../types/index.js").PaginationInfo | undefined; nextCursor?: string } {
   const contextLine = `On-Call Program Health Audit | mode: burden_investigation | ${summary.total_engineers} engineers | team_filter: ${params.team_id ?? "all"}`;
   const highBurdenStr = summary.high_burden_engineers.join(", ") || "none";
   const kvLines = [
@@ -258,7 +264,7 @@ function formatBurdenOutput(
     `High-Burden Engineers: ${highBurdenStr}`,
   ].join("\n");
 
-  const sliced = results.slice(0, maxResults);
+  const sliced = results.slice(pageOffset, pageOffset + maxResults);
   let tableSection: string;
   if (results.length === 0) {
     tableSection = "No engineer burden data found.";
@@ -276,8 +282,12 @@ function formatBurdenOutput(
 
   const title = `Engineer Rotation Burden (${params.lookback_days}-day)`;
   const content = `${contextLine}\n\n## Burden Investigation Summary\n${kvLines}\n\n## ${title}\n${tableSection}`;
-  const { content: trimmed, pagination } = enforceTokenBudget(content, budget, results.length, sliced.length, 0);
-  return { content: trimmed, pagination };
+  const { content: trimmed, pagination } = enforceTokenBudget(content, budget, results.length, sliced.length, pageOffset);
+  const nextOffset = pageOffset + sliced.length;
+  const nextCursor = nextOffset < results.length
+    ? Buffer.from(JSON.stringify({ offset: nextOffset })).toString("base64")
+    : undefined;
+  return { content: trimmed, pagination, nextCursor };
 }
 
 // ─── Handler ─────────────────────────────────────────────────────
@@ -334,6 +344,15 @@ export const oncallProgramHealthAuditHandler = async (
       .map((r) => r.value.escalation_policy);
   }
 
+  // Decode cursor → offset
+  let pageOffset = 0;
+  if (params.cursor) {
+    try {
+      const decoded = JSON.parse(Buffer.from(params.cursor, "base64").toString("utf-8")) as { offset?: number };
+      pageOffset = typeof decoded.offset === "number" ? decoded.offset : 0;
+    } catch { pageOffset = 0; }
+  }
+
   const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
@@ -351,9 +370,11 @@ export const oncallProgramHealthAuditHandler = async (
   if (params.mode === "compliance_audit") {
     const complianceResults = computeComplianceResults(policyDetails, teamsMap);
     const complianceSummary = computeComplianceSummary(complianceResults);
-    const formatted = formatComplianceOutput(complianceSummary, complianceResults, params.team_id, budget, maxResults);
+    const formatted = formatComplianceOutput(complianceSummary, complianceResults, params.team_id, budget, maxResults, pageOffset);
     content = formatted.content;
-    pagination = formatted.pagination;
+    pagination = formatted.nextCursor
+      ? { ...formatted.pagination, hasMore: true, nextCursor: formatted.nextCursor }
+      : formatted.pagination;
 
     if (complianceSummary.non_compliant_count > 0) {
       hints.push(`${complianceSummary.non_compliant_count} of ${complianceSummary.total_policies} escalation policies are NON_COMPLIANT and will not page anyone when triggered.`);
@@ -367,9 +388,11 @@ export const oncallProgramHealthAuditHandler = async (
   } else {
     const burdenResults = computeBurdenResults(schedulesData, usersMap, params.lookback_days);
     const burdenSummary = computeBurdenSummary(burdenResults);
-    const formatted = formatBurdenOutput(burdenSummary, burdenResults, params, budget, maxResults);
+    const formatted = formatBurdenOutput(burdenSummary, burdenResults, params, budget, maxResults, pageOffset);
     content = formatted.content;
-    pagination = formatted.pagination;
+    pagination = formatted.nextCursor
+      ? { ...formatted.pagination, hasMore: true, nextCursor: formatted.nextCursor }
+      : formatted.pagination;
 
     if (burdenSummary.overloaded_count > 0) {
       hints.push(`${burdenSummary.overloaded_count} engineers carry >2x the median on-call burden (${burdenSummary.median_shift_hours}h) over the last ${params.lookback_days} days.`);

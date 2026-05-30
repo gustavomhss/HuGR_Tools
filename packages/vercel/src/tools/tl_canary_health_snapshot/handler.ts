@@ -367,10 +367,19 @@ export const canaryHealthSnapshotHandler = async (rawParams: Record<string, unkn
   const activeFlagCount = activeFlags.length;
   const approvalReadiness = computeApprovalReadiness(releaseState, canaryDeployment, checkSummary);
 
+  // Decode cursor → offset for flags
+  let pageOffset = 0;
+  if (params.cursor) {
+    try {
+      const decoded = JSON.parse(Buffer.from(params.cursor, "base64").toString("utf-8")) as { offset?: number };
+      pageOffset = typeof decoded.offset === "number" ? decoded.offset : 0;
+    } catch { pageOffset = 0; }
+  }
+
   // Format output
   const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
-  const shownFlags = activeFlags.slice(0, maxResults);
+  const shownFlags = activeFlags.slice(pageOffset, pageOffset + maxResults);
 
   const content = buildContent(
     params.project_id_or_name,
@@ -389,8 +398,12 @@ export const canaryHealthSnapshotHandler = async (rawParams: Record<string, unkn
     releaseState.stages.length + rawChecksResponse.checks.length + shownFlags.length;
 
   const { content: trimmed, pagination } = enforceTokenBudget(
-    content, budget, totalItems, shownItems, 0,
+    content, budget, totalItems, shownItems, pageOffset,
   );
+  const nextOffset = pageOffset + shownFlags.length;
+  const finalPagination = nextOffset < activeFlagCount
+    ? { ...pagination, hasMore: true, nextCursor: Buffer.from(JSON.stringify({ offset: nextOffset })).toString("base64") }
+    : pagination;
 
   const hints = buildHints(
     approvalReadiness,
@@ -401,7 +414,7 @@ export const canaryHealthSnapshotHandler = async (rawParams: Record<string, unkn
     degraded,
   );
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints, pagination: finalPagination };
 };
 
 void CanaryHealthSnapshotInput;

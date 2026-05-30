@@ -230,6 +230,15 @@ export const accessPermissionsAuditHandler = async (rawParams: Record<string, un
       : computeQuarterlyAudit(enrichedGroups);
 
   // ── Step 3: Format output ───────────────────────────────────
+  // Decode cursor → offset
+  let pageOffset = 0;
+  if (params.cursor) {
+    try {
+      const decoded = JSON.parse(Buffer.from(params.cursor, "base64").toString("utf-8")) as { offset?: number };
+      pageOffset = typeof decoded.offset === "number" ? decoded.offset : 0;
+    } catch { pageOffset = 0; }
+  }
+
   const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
@@ -242,7 +251,7 @@ export const accessPermissionsAuditHandler = async (rawParams: Record<string, un
   if (auditResult.mode === "quarterly_audit") {
     const rows = auditResult.complianceRows;
     total = rows.length;
-    const shown = rows.slice(0, maxResults);
+    const shown = rows.slice(pageOffset, pageOffset + maxResults);
     shownCount = shown.length;
 
     const headers = ["Group Name", "Group ID", "Member", "Email", "Role", "Projects", "Group Created At"];
@@ -279,7 +288,7 @@ export const accessPermissionsAuditHandler = async (rawParams: Record<string, un
       ].join("\n");
       content = `${contextLine}\n\n## Ghost Members Detected (Ghost Sweep)\n\nNo ghost members found.\n\n## Audit Summary\n\n${summaryLines}`;
     } else {
-      const shown = entries.slice(0, maxResults);
+      const shown = entries.slice(pageOffset, pageOffset + maxResults);
       shownCount = shown.length;
 
       const headers = ["Access Group", "Group ID", "Ghost User", "Email", "Role"];
@@ -304,8 +313,12 @@ export const accessPermissionsAuditHandler = async (rawParams: Record<string, un
   }
 
   const { content: trimmed, pagination } = enforceTokenBudget(
-    content, budget, total, shownCount, 0,
+    content, budget, total, shownCount, pageOffset,
   );
+  const nextOffset = pageOffset + shownCount;
+  const finalPagination = nextOffset < total
+    ? { ...pagination, hasMore: true, nextCursor: Buffer.from(JSON.stringify({ offset: nextOffset })).toString("base64") }
+    : pagination;
 
   // ── Step 4: Hints ───────────────────────────────────────────
   const hints: string[] = [
@@ -345,7 +358,7 @@ export const accessPermissionsAuditHandler = async (rawParams: Record<string, un
     );
   }
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints, pagination: finalPagination };
 };
 
 void AccessPermissionsAuditInput;

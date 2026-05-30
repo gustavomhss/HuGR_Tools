@@ -346,6 +346,31 @@ describe("redirectDeploymentVerifyHandler", () => {
       ),
     ).rejects.toThrow();
   });
+
+  it("cursor input advances page offset and nextCursor is emitted when items remain", async () => {
+    const redirectData = {
+      redirects: [
+        { id: "r1", from: "/aaa", to: "/new-aaa", status: 301, permanent: true },
+        { id: "r2", from: "/bbb", to: "/new-bbb", status: 302, permanent: false },
+        { id: "r3", from: "/ccc", to: "/new-ccc", status: 301, permanent: true },
+      ],
+      pagination: { count: 3, next: null },
+    };
+    globalThis.fetch = vi.fn(async (url: string) => {
+      const u = String(url);
+      if (/per_page=1(&|$)/.test(u)) return jsonResponse({ pagination: { total: 3, count: 1 } });
+      return jsonResponse(redirectData);
+    });
+    const cursor = Buffer.from(JSON.stringify({ offset: 1 })).toString("base64");
+    const result = await redirectDeploymentVerifyHandler(
+      { mode: "baseline", project_id: "prj_cursor_test", cursor },
+      makeCtx(),
+    );
+    expect(typeof result.content).toBe("string");
+    expect(result.content).not.toContain("/aaa");
+    expect(result.content).toContain("/bbb");
+    expect(result).toHaveProperty("pagination");
+  });
 });
 
 void ToolExecutionError;

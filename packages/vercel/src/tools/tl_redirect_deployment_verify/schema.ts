@@ -16,6 +16,9 @@ export const RedirectDeploymentVerifyInput = z.object({
   limit: z.number().optional().default(100).describe(
     "Maximum number of redirect entries to retrieve per list page for sampling; controls pagination page size",
   ),
+  cursor: z.string().optional().describe(
+    "Pagination cursor — opaque token from a prior truncated response's pagination.nextCursor",
+  ),
 }).strict();
 
 export type RedirectDeploymentVerifyParams = z.infer<typeof RedirectDeploymentVerifyInput>;

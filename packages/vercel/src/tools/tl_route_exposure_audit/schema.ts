@@ -15,6 +15,9 @@ export const RouteExposureAuditInput = z.object({
     .string().max(4096)
     .optional()
     .describe("Filter audited routes by type: redirect, rewrite, or header; omit to audit all route types"),
+  cursor: z.string().optional().describe(
+    "Pagination cursor — opaque token from a prior truncated response's pagination.nextCursor",
+  ),
 }).strict();
 
 export type RouteExposureAuditParams = z.infer<typeof RouteExposureAuditInput>;

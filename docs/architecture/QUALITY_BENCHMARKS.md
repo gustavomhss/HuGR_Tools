@@ -428,6 +428,24 @@ return { content: trimmed, hints, pagination: finalPagination };
 
 **Severity**: MEDIUM — 9 tools (27%) present pagination UI with no way for the client to advance.
 
+**Fix (W13-PAGINATION-CURSOR) — CLOSED 2026-05-30:**
+
+All 9 violating tools now accept cursor input and emit `pagination.nextCursor`:
+
+- **Vercel (7 tools)**: Added optional `cursor` field to each schema. Handlers
+  decode base64 `{ offset: N }` token, advance the in-memory slice to position N,
+  and emit `pagination.nextCursor = base64({ offset: nextOffset })` when more
+  items remain.
+- **PagerDuty (1 tool, `tl_oncall_program_health_audit`)**: Same offset-cursor
+  pattern applied to `formatComplianceOutput` and `formatBurdenOutput`.
+- **Stripe (1 tool, `tl_period_revenue_export`)**: Schema already had
+  `starting_after`/`ending_before`; handler now emits
+  `pagination.nextCursor = lastInvoice.id` when `has_more=true`.
+
+9 new tests added (1 per tool). All vercel/pagerduty/stripe test suites green.
+
+**Status: CLOSED (MEDIUM → fixed).**
+
 ---
 
 ### Q2.4 — Output format consistency

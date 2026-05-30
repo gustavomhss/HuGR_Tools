@@ -165,11 +165,24 @@ export const redirectDeploymentVerifyHandler = async (rawParams: Record<string, 
   const statusDist = computeStatusDistribution(allRedirects);
   const sortedRedirects = deriveRedirectSample(allRedirects);
 
+  // Decode cursor → offset
+  let pageOffset = 0;
+  if (params.cursor) {
+    try {
+      const decoded = JSON.parse(Buffer.from(params.cursor, "base64").toString("utf-8")) as { offset?: number };
+      pageOffset = typeof decoded.offset === "number" ? decoded.offset : 0;
+    } catch { pageOffset = 0; }
+  }
+
   // Step 3: Format output
   const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
-  const { content, shownCount, total } = buildContent(deltaInfo, statusDist, sortedRedirects, maxResults);
-  const { content: trimmed, pagination } = enforceTokenBudget(content, budget, total, shownCount, 0);
+  const { content, shownCount, total } = buildContent(deltaInfo, statusDist, sortedRedirects.slice(pageOffset), maxResults);
+  const { content: trimmed, pagination } = enforceTokenBudget(content, budget, total - pageOffset, shownCount, pageOffset);
+  const nextOffset = pageOffset + shownCount;
+  const finalPagination = nextOffset < total
+    ? { ...pagination, hasMore: true, nextCursor: Buffer.from(JSON.stringify({ offset: nextOffset })).toString("base64") }
+    : pagination;
 
   // Step 4: Hints
   const hints: string[] = [
@@ -190,7 +203,7 @@ export const redirectDeploymentVerifyHandler = async (rawParams: Record<string, 
     hints.push(`Baseline captured: ${currentCount} redirects. Pass expected_count equal to ${currentCount} plus your intended batch size when rerunning in verify mode after the write operation.`);
   }
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints, pagination: finalPagination };
 };
 
 void RedirectDeploymentVerifyInput;

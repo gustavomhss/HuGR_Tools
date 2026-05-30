@@ -10,6 +10,9 @@ export const AccessPermissionsAuditInput = z.object({
   access_group_id: z.string().max(1024).optional().describe(
     "Specific access group ID or name to audit. If omitted, all access groups in the team are audited. Useful for targeted single-group review.",
   ),
+  cursor: z.string().optional().describe(
+    "Pagination cursor — opaque token from a prior truncated response's pagination.nextCursor",
+  ),
 }).strict();
 
 export type AccessPermissionsAuditParams = z.infer<typeof AccessPermissionsAuditInput>;

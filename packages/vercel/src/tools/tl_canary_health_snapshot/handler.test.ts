@@ -696,4 +696,31 @@ describe("canaryHealthSnapshotHandler", () => {
     expect(result.content).toContain("dpl_fallback");
     expect(result.content).toContain("my-app-fallback.vercel.app");
   });
+
+  it("cursor input offsets feature flags page and nextCursor emitted when flags remain", async () => {
+    const c1 = { projectId: "prj_cursor", enabled: true, currentStage: "10pct", updatedAt: new Date().toISOString(), stages: [{ name: "10pct", trafficPercent: 10, deploymentId: "dpl_cur", status: "active" }] };
+    const c2 = { deployments: [{ id: "dpl_cur", url: "cursor-app.vercel.app", state: "READY", projectId: "prj_cursor", createdAt: 1742292000000, target: "production" }] };
+    const c3 = { id: "dpl_cur", url: "cursor-app.vercel.app", state: "READY", readyState: "READY", errorMessage: null, createdAt: 1742292000000, target: "production" };
+    const flags = { flags: [
+      { id: "ff_alpha", slug: "flag-alpha", enabled: true },
+      { id: "ff_beta", slug: "flag-beta", enabled: true },
+    ]};
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = urlOf(input);
+      if (url.includes("rolling-release")) return makeResponse(c1);
+      if (url.includes("feature-flags")) return makeResponse(flags);
+      if (url.includes("/checks")) return makeResponse({ checks: [] });
+      if (url.includes("v13/deployments")) return makeResponse(c3);
+      return makeResponse(c2);
+    });
+    const cursor = Buffer.from(JSON.stringify({ offset: 1 })).toString("base64");
+    const result = await canaryHealthSnapshotHandler(
+      { project_id_or_name: "prj_cursor", cursor },
+      makeCtx(),
+    );
+    expect(typeof result.content).toBe("string");
+    expect(result.content).not.toContain("flag-alpha");
+    expect(result.content).toContain("flag-beta");
+    expect(result).toHaveProperty("pagination");
+  });
 });

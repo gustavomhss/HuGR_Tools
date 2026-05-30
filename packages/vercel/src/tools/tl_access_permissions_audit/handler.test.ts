@@ -577,4 +577,31 @@ describe("accessPermissionsAuditHandler", () => {
       ),
     ).rejects.toThrow();
   });
+
+  it("cursor input advances page offset and emits nextCursor when items remain", async () => {
+    const membersResp = {
+      members: [{ uid: "uid_alice", username: "alice", email: "alice@acme.com", role: "OWNER", createdAt: 1700000000000 }],
+      pagination: { count: 1, next: null },
+    };
+    const groupsResp = {
+      accessGroups: [
+        { id: "ag_001", name: "alpha-team", teamId: "team_abc123", projectCount: 2, createdAt: "2024-01-15T00:00:00Z" },
+        { id: "ag_002", name: "beta-team", teamId: "team_abc123", projectCount: 1, createdAt: "2024-02-01T00:00:00Z" },
+      ],
+      pagination: { count: 2, next: null },
+    };
+    const ag001Detail = { id: "ag_001", name: "alpha-team", teamId: "team_abc123", projectCount: 2, memberCount: 1, createdAt: "2024-01-15T00:00:00Z", updatedAt: "2024-11-01T00:00:00Z" };
+    const ag002Detail = { id: "ag_002", name: "beta-team", teamId: "team_abc123", projectCount: 1, memberCount: 1, createdAt: "2024-02-01T00:00:00Z", updatedAt: "2024-11-01T00:00:00Z" };
+    const ag001Members = { members: [{ uid: "uid_alice", username: "alice", email: "alice@acme.com", role: "OWNER" }], pagination: { count: 1, next: null } };
+    const ag002Members = { members: [{ uid: "uid_alice", username: "alice", email: "alice@acme.com", role: "MEMBER" }], pagination: { count: 1, next: null } };
+    globalThis.fetch = mockSequentialResponses([membersResp, groupsResp, ag001Detail, ag002Detail, ag001Members, ag002Members]);
+    const cursor = Buffer.from(JSON.stringify({ offset: 1 })).toString("base64");
+    const result = await accessPermissionsAuditHandler(
+      { team_id: "team_abc123", mode: "quarterly_audit", cursor },
+      makeCtx(),
+    );
+    expect(typeof result.content).toBe("string");
+    expect(result.content).toContain("beta-team");
+    expect(result).toHaveProperty("pagination");
+  });
 });

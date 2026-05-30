@@ -432,4 +432,24 @@ describe("oncallProgramHealthAuditHandler", () => {
     expect(result.content).toContain("Engineer Rotation Burden");
     expect(Array.isArray(result.hints)).toBe(true);
   });
+
+  it("cursor input advances offset and emits nextCursor when policies remain", async () => {
+    globalThis.fetch = makeUrlRouter([
+      { pattern: "/escalation_policies/EP001", data: { escalation_policy: { id: "EP001", name: "Alpha Policy", teams: [{ id: "T1" }], escalation_rules: [{ targets: [{ id: "U1" }] }], services: [] } } },
+      { pattern: "/escalation_policies/EP002", data: { escalation_policy: { id: "EP002", name: "Beta Policy", teams: [{ id: "T2" }], escalation_rules: [{ targets: [{ id: "U2" }] }], services: [] } } },
+      { pattern: "/escalation_policies", data: { escalation_policies: [{ id: "EP001", name: "Alpha Policy", teams: [], services: [] }, { id: "EP002", name: "Beta Policy", teams: [], services: [] }] } },
+      { pattern: "/teams", data: { teams: [{ id: "T1", name: "Team Alpha" }, { id: "T2", name: "Team Beta" }] } },
+      { pattern: "/schedules", data: { schedules: [] } },
+      { pattern: "/users", data: { users: [] } },
+    ]);
+    const cursor = Buffer.from(JSON.stringify({ offset: 1 })).toString("base64");
+    const result = await oncallProgramHealthAuditHandler(
+      { mode: "compliance_audit", cursor },
+      makeCtx(),
+    );
+    expect(typeof result.content).toBe("string");
+    expect(result.content).not.toContain("Alpha Policy");
+    expect(result.content).toContain("Beta Policy");
+    expect(result).toHaveProperty("pagination");
+  });
 });

@@ -19,6 +19,9 @@ export const OncallProgramHealthAuditInput = z.object({
     .describe(
       "Number of past days to include in burden computation for burden_investigation mode. Defaults to 90 days.",
     ),
+  cursor: z.string().optional().describe(
+    "Pagination cursor — opaque token from a prior call. Internally encodes offset.",
+  ),
 }).strict();
 
 export type OncallProgramHealthAuditParams = z.infer<typeof OncallProgramHealthAuditInput>;

@@ -19,6 +19,9 @@ export const CanaryHealthSnapshotInput = z.object({
     .describe(
       "Maximum number of recent production deployments to retrieve when listing project deployments.",
     ),
+  cursor: z.string().optional().describe(
+    "Pagination cursor — opaque token from a prior truncated response's pagination.nextCursor",
+  ),
 }).strict();
 
 export type CanaryHealthSnapshotParams = z.infer<typeof CanaryHealthSnapshotInput>;

@@ -14,6 +14,9 @@ export const SsoLockoutDiagnosisInput = z.object({
     .describe(
       "Maximum number of team members to retrieve per page when searching for the locked-out user",
     ),
+  cursor: z.string().optional().describe(
+    "Pagination cursor — opaque token from a prior truncated response's pagination.nextCursor. Internally encodes offset for member pagination.",
+  ),
 }).strict();
 
 export type SsoLockoutDiagnosisParams = z.infer<typeof SsoLockoutDiagnosisInput>;

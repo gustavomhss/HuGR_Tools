@@ -218,15 +218,29 @@ export const ssoLockoutDiagnosisHandler = async (rawParams: Record<string, unkno
   const pendingInvite = filterInviteByEmail(invitesData.invitations, params.user_email);
   const verdict = computeLockoutVerdict(teamSaml, userMembership, pendingInvite);
 
+  // Decode cursor → offset (for member page offset tracking)
+  let pageOffset = 0;
+  if (params.cursor) {
+    try {
+      const decoded = JSON.parse(Buffer.from(params.cursor, "base64").toString("utf-8")) as { offset?: number };
+      pageOffset = typeof decoded.offset === "number" ? decoded.offset : 0;
+    } catch { pageOffset = 0; }
+  }
+
   // Step 4: Format output
   const budget = getTokenBudget("concise", ctx.env);
   const content = buildOutput(team, teamSaml, verdict, params.user_email);
-  const { content: trimmed, pagination } = enforceTokenBudget(content, budget, 1, 1, 0);
+  const membersTotal = membersData.pagination?.count ?? 1;
+  const { content: trimmed, pagination } = enforceTokenBudget(content, budget, membersTotal, 1, pageOffset);
+  const nextOffset = pageOffset + (params.member_limit ?? 100);
+  const finalPagination = membersData.pagination?.next != null
+    ? { ...pagination, hasMore: true, nextCursor: Buffer.from(JSON.stringify({ offset: nextOffset })).toString("base64") }
+    : pagination;
 
   // Step 5: Build hints
   const hints = buildHints(verdict, params.user_email, degraded);
 
-  return { content: trimmed, hints, pagination };
+  return { content: trimmed, hints, pagination: finalPagination };
 };
 
 void SsoLockoutDiagnosisInput;

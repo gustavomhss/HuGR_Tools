@@ -13,6 +13,9 @@ export const SslCertHealthInput = z.object({
   expiry_threshold_days: z.number().optional().default(30).describe(
     "Number of days before expiry to flag a certificate as WARNING status (compliance mode)",
   ),
+  cursor: z.string().optional().describe(
+    "Pagination cursor — opaque token from a prior truncated response's pagination.nextCursor",
+  ),
 }).strict();
 
 export type SslCertHealthParams = z.infer<typeof SslCertHealthInput>;

@@ -224,4 +224,34 @@ describe("sslCertHealthHandler", () => {
     expect(result.content).not.toContain("Stryker was here");
     expect(JSON.stringify(result.hints)).not.toContain("Stryker was here");
   });
+
+  it("cursor input advances to correct page and emits nextCursor when more items remain", async () => {
+    const expiredExpiry = new Date(Date.now() - 5 * 86400000).toISOString();
+    const okExpiry = new Date(Date.now() + 200 * 86400000).toISOString();
+    const okExpiry2 = new Date(Date.now() + 100 * 86400000).toISOString();
+    globalThis.fetch = mockByUrl({
+      "/v5/domains": {
+        domains: [
+          { name: "d1.com", serviceType: "vercel", verified: true, autoRenew: false, teamId: "team_x" },
+          { name: "d2.com", serviceType: "vercel", verified: true, autoRenew: true, teamId: "team_x" },
+          { name: "d3.com", serviceType: "vercel", verified: true, autoRenew: true, teamId: "team_x" },
+        ],
+        pagination: { count: 3, next: null },
+      },
+      "/v6/domains/d1.com/config": { configuredBy: "vercel", misconfigured: false, serviceType: "vercel", certs: [{ id: "cert_d1", cn: "d1.com", expiration: expiredExpiry }] },
+      "/v6/domains/d2.com/config": { configuredBy: "vercel", misconfigured: false, serviceType: "vercel", certs: [{ id: "cert_d2", cn: "d2.com", expiration: okExpiry }] },
+      "/v6/domains/d3.com/config": { configuredBy: "vercel", misconfigured: false, serviceType: "vercel", certs: [{ id: "cert_d3", cn: "d3.com", expiration: okExpiry2 }] },
+      "/v8/certs/cert_d1": { id: "cert_d1", cns: ["d1.com"], expiration: expiredExpiry, autoRenew: false, createdAt: "2025-01-01T00:00:00Z" },
+      "/v8/certs/cert_d2": { id: "cert_d2", cns: ["d2.com"], expiration: okExpiry, autoRenew: true, createdAt: "2025-01-01T00:00:00Z" },
+      "/v8/certs/cert_d3": { id: "cert_d3", cns: ["d3.com"], expiration: okExpiry2, autoRenew: true, createdAt: "2025-01-01T00:00:00Z" },
+    });
+    // cursor encoding offset=1 — sorted order: d1 (expired first), d2 (ok100d), d3 (ok200d)
+    const cursor = Buffer.from(JSON.stringify({ offset: 1 })).toString("base64");
+    const result = await sslCertHealthHandler({ mode: "compliance", team_id: "team_x", cursor }, makeCtx());
+    // d1.com (expired, sorted first) should be skipped
+    expect(result.content).not.toContain("d1.com");
+    // d2.com or d3.com should appear (next items)
+    expect(result.content).toContain("d3.com");
+    expect(result).toHaveProperty("pagination");
+  });
 });

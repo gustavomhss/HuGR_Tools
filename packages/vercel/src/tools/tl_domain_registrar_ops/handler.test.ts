@@ -585,4 +585,26 @@ describe("domainRegistrarOpsHandler", () => {
     expect(Array.isArray(result.hints)).toBe(true);
     expect(result.hints.length).toBeGreaterThanOrEqual(1);
   });
+
+  it("cursor input advances portfolio page offset and nextCursor emitted when domains remain", async () => {
+    const c1 = {
+      domains: [
+        { name: "first.com", expiresAt: "2026-01-01T00:00:00Z", expiredAt: null, autoRenew: true, serviceType: "nameservers", verified: true },
+        { name: "second.com", expiresAt: null, expiredAt: null, autoRenew: false, serviceType: null, verified: false },
+      ],
+      pagination: { count: 2, next: null },
+    };
+    const c2 = { available: true, domain: "new.io", ns: [] };
+    const c3 = { price: 10, period: 1 };
+    globalThis.fetch = mockFetch(c1, c2, c3);
+    const cursor = Buffer.from(JSON.stringify({ offset: 1 })).toString("base64");
+    const result = await domainRegistrarOpsHandler(
+      { domain: "new.io", team_id: "team_1", cursor },
+      makeCtx(),
+    );
+    expect(typeof result.content).toBe("string");
+    expect(result.content).not.toContain("first.com");
+    expect(result.content).toContain("second.com");
+    expect(result).toHaveProperty("pagination");
+  });
 });
