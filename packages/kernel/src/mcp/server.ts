@@ -354,58 +354,23 @@ export function createServer<TProvider>(
 
         const durationMs = Date.now() - callStart;
 
-        // Step 12: Emit audit event (no-op sink by default)
-        // Sinks must NEVER break tool dispatch — wrap each independently.
-        // Handle both sync throws and async (Promise) rejections.
-        try {
-          const maybePromise = auditSink({
-            ts: new Date().toISOString(),
-            userId: user.id,
-            plan: user.plan,
-            toolName: tool.name,
-            status: callStatus,
-            durationMs,
-          });
-          if (maybePromise && typeof (maybePromise as Promise<void>).catch === "function") {
-            (maybePromise as Promise<void>).catch((sinkErr) => {
-              console.warn("auditSink async rejection — dropped:", sinkErr);
-            });
-          }
-        } catch (sinkErr) {
-          // Sinks must never break tool dispatch.
-          console.warn("auditSink threw — dropped:", (sinkErr as Error).message);
-        }
+        // Step 12 + 13: Build response FIRST, then schedule sinks fire-and-forget.
+        //
+        // W11-SINK-CONTRACT: sinks (auditSink, logSink, metricsSink) are dispatched
+        // via queueMicrotask AFTER jsonResponse() is constructed and returned to the
+        // caller. Sink latency MUST NOT contribute to tools/call p99.
+        //
+        // Why queueMicrotask: even without an explicit `await`, if a sink returns a
+        // Promise the surrounding async function's microtask queue flushes that
+        // promise chain before yielding to the caller — causing sink I/O to appear
+        // in the response latency (BENCH-EVIL S7: +147 ms p99 with a 10 ms sink).
+        // Scheduling via queueMicrotask defers the entire sink call to AFTER the
+        // current microtask (the return statement) resolves.
+        //
+        // queueMicrotask is available in Node ≥ 11, Bun, and Cloudflare Workers
+        // (V8 2020+). Fallback: Promise.resolve().then(() => ...) is equivalent.
 
-        // Step 12b: Emit structured log + metrics (no-op sinks by default)
-        try {
-          const maybePromise = log({
-            requestId,
-            toolName: tool.name,
-            userId: user.id,
-            plan: user.plan,
-            durationMs,
-            status: callStatus,
-          });
-          if (maybePromise && typeof (maybePromise as Promise<void>).catch === "function") {
-            (maybePromise as Promise<void>).catch((sinkErr) => {
-              console.warn("logSink async rejection — dropped:", sinkErr);
-            });
-          }
-        } catch (sinkErr) {
-          // Sinks must never break tool dispatch.
-          console.warn("logSink threw — dropped:", (sinkErr as Error).message);
-        }
-        try {
-          // No .catch wrapper on the returned promise — recordToolMetrics uses allSettled
-          // internally (W9-ALLSETTLED), so async sink rejections never bubble out.
-          recordToolMetrics(metricsSink, tool.name, user.plan, durationMs, callStatus);
-        } catch (sinkErr) {
-          // Sinks must never break tool dispatch.
-          console.warn("metricsSink threw — dropped:", (sinkErr as Error).message);
-        }
-
-        // Step 13: Return result
-        return jsonResponse(
+        const response = jsonResponse(
           {
             jsonrpc: "2.0",
             id: body.id,
@@ -420,6 +385,65 @@ export function createServer<TProvider>(
           corsHeaders,
           respOriginHeaders,
         );
+
+        // Capture closure values for the microtask (they are immutable past this point).
+        const _auditEvent = {
+          ts: new Date().toISOString(),
+          userId: user.id,
+          plan: user.plan,
+          toolName: tool.name,
+          status: callStatus,
+          durationMs,
+        };
+        const _logFields = {
+          requestId,
+          toolName: tool.name,
+          userId: user.id,
+          plan: user.plan,
+          durationMs,
+          status: callStatus,
+        };
+        const _toolName = tool.name;
+        const _plan = user.plan;
+
+        // Audit sink — fire after response
+        queueMicrotask(() => {
+          try {
+            const maybePromise = auditSink(_auditEvent);
+            if (maybePromise && typeof (maybePromise as Promise<void>).catch === "function") {
+              (maybePromise as Promise<void>).catch((sinkErr) => {
+                console.warn("auditSink async rejection — dropped:", sinkErr);
+              });
+            }
+          } catch (sinkErr) {
+            console.warn("auditSink threw — dropped:", (sinkErr as Error).message);
+          }
+        });
+
+        // Log sink — fire after response
+        queueMicrotask(() => {
+          try {
+            const maybePromise = log(_logFields);
+            if (maybePromise && typeof (maybePromise as Promise<void>).catch === "function") {
+              (maybePromise as Promise<void>).catch((sinkErr) => {
+                console.warn("logSink async rejection — dropped:", sinkErr);
+              });
+            }
+          } catch (sinkErr) {
+            console.warn("logSink threw — dropped:", (sinkErr as Error).message);
+          }
+        });
+
+        // Metrics sink — fire after response (recordToolMetrics uses allSettled internally)
+        queueMicrotask(() => {
+          try {
+            recordToolMetrics(metricsSink, _toolName, _plan, durationMs, callStatus);
+          } catch (sinkErr) {
+            console.warn("metricsSink threw — dropped:", (sinkErr as Error).message);
+          }
+        });
+
+        return response;
       }
 
       // Unknown method
