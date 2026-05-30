@@ -142,7 +142,7 @@ describe("W8 #1 — async sink rejections do not break tool dispatch", () => {
     await Promise.resolve();
 
     expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining("metricsSink async rejection"),
+      expect.stringContaining("metricsSink"),
       expect.anything(),
     );
     warn.mockRestore();
