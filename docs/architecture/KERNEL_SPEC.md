@@ -1,7 +1,7 @@
 # Kernel Spec — `@hugr/kernel`
 
 **Status:** Spec v1 — frozen for L1 implementation.
-**Companion:** [ADR-001](./ADR-001-modular-monolith.md), [MIGRATION_PLAYBOOK.md](./MIGRATION_PLAYBOOK.md).
+**Companion:** [ADR-001](./ADR-001-modular-monolith.md), [MIGRATION_PLAYBOOK.md](./MIGRATION_PLAYBOOK.md), [RATELIMIT.md](./RATELIMIT.md).
 
 This is the source of truth. The kernel implementation must match these signatures exactly. L2 agents migrating packages must consume from these public exports — no copies, no re-implementations.
 
