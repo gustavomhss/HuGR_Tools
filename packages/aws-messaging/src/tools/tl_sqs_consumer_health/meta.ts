@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_messaging_sqs_consumer_health" as const,
-  description: `Assesses SQS consumer health by correlating queue depth with throughput metrics. Use during performance reviews to identify queues where consumer capacity is insufficient to keep up with producer throughput.`,
+  description: `Returns message counts (visible, in-flight, delayed) and visibility timeout for a single SQS queue. Does not return throughput metrics or consumer lag rates — use tl_queue_depth_monitor for depth threshold alerts.`,
 };

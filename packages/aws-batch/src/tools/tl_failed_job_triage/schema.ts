@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 export const FailedJobTriageInput = z.object({
-  job_queue: z.string(),
-  limit: z.number().optional(),
+  job_queue: z.string().describe("Name or ARN of the AWS Batch job queue to inspect for FAILED jobs (e.g. my-job-queue or arn:aws:batch:us-east-1:123456789012:job-queue/my-queue)"),
+  limit: z.number().optional().describe("Maximum number of failed jobs to return (default 10, max 100)"),
 });
 
 export type FailedJobTriageParams = z.infer<typeof FailedJobTriageInput>;
