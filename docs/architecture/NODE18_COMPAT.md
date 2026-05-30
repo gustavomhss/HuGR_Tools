@@ -1,5 +1,7 @@
 # Node 18 LTS Compatibility Audit
 
+> See also: [HANDOFF_CHECKLIST](../handoff/HANDOFF_CHECKLIST.md), [GOLIVE_ROADMAP](../GOLIVE_ROADMAP.md)
+
 ** — pre-release validation**
 Audited: 2026-05-29 · Auditor: automated (Claude Code  agent) · Runtime used for probe: Node 22.17.1
 
