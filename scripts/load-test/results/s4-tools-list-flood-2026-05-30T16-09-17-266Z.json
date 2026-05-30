@@ -1,0 +1,30 @@
+{
+  "scenario": "s4-tools-list-flood",
+  "timestampIso": "2026-05-30T16:09:17.267Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "n": 1000,
+  "concurrency": 200,
+  "tools_in_test": 3,
+  "elapsed_ms": 1177.7304040000001,
+  "rps": 849.0907567671148,
+  "success": 1000,
+  "errors": 0,
+  "latency": {
+    "p50": 89.22594400000003,
+    "p95": 944.2950939999998,
+    "p99": 1017.123668,
+    "min": 45.04884899999979,
+    "max": 1024.620644,
+    "avg": 209.48005187300006
+  },
+  "runner_rss_start_mb": 88.1796875,
+  "runner_rss_end_mb": 148.875,
+  "runner_rss_growth_mb": 60.6953125,
+  "server_rss_start_mb": 88.86328125,
+  "server_rss_end_mb": 124.765625,
+  "server_rss_growth_mb": 35.90234375,
+  "single_response_bytes": 2180,
+  "extrapolated_p99_at_84_tools_ms": 28479.462703999998,
+  "headline": "tools/list p99=1017.1 ms with 3 tools; extrapolated p99 @ 84 tools = 28479.5 ms."
+}

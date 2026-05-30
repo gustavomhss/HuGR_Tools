@@ -1,0 +1,25 @@
+{
+  "scenario": "s9-manifest-race",
+  "timestampIso": "2026-05-30T16:20:13.695Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "n_concurrent": 100,
+  "manifest_url": "http://127.0.0.1:53858/manifest.json",
+  "manifest_fetch_count": 1,
+  "expected_fetch_count": 1,
+  "dedup_worked": true,
+  "total_elapsed_ms": 497.878559,
+  "latency": {
+    "p50": 461.31959800000004,
+    "p95": 485.5953870000001,
+    "p99": 487.4156459999999,
+    "min": 432.7460229999999,
+    "max": 487.83214099999987,
+    "avg": 462.5770425400002
+  },
+  "first_completion_at_ms": 440.49048500000004,
+  "last_completion_at_ms": 497.8715729999999,
+  "completion_spread_ms": 57.38108799999986,
+  "errors": 0,
+  "headline": "In-flight dedup VERIFIED: 100 concurrent cold calls triggered exactly 1 manifest fetch; completion spread 57.4 ms."
+}

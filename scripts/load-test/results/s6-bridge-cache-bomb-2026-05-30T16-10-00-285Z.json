@@ -1,0 +1,28 @@
+{
+  "scenario": "s6-bridge-cache-bomb",
+  "timestampIso": "2026-05-30T16:10:00.286Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "n_manifests": 10000,
+  "concurrency": 200,
+  "elapsed_ms": 5013.622149999999,
+  "rps": 1994.5659447032724,
+  "ok": 10000,
+  "errors": 0,
+  "latency": {
+    "p50": 88.9366170000003,
+    "p95": 157.53932699999996,
+    "p99": 253.81307000000015,
+    "min": 38.61976400000003,
+    "max": 328.5447720000002,
+    "avg": 99.7604381183
+  },
+  "rss_start_mb": 77.54296875,
+  "rss_after_write_mb": 83.203125,
+  "rss_end_mb": 247.46875,
+  "rss_growth_total_mb": 169.92578125,
+  "rss_growth_during_calls_mb": 164.265625,
+  "kb_per_manifest_cache_entry": 16.8208,
+  "cache_eviction_policy": "NONE (unbounded Map)",
+  "headline": "Bridge manifestCache grows to 10000 entries; RSS +164.3 MB during calls (~16.82 KB/entry). No eviction policy."
+}

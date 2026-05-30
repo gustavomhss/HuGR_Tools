@@ -1,0 +1,35 @@
+{
+  "scenario": "s8-error-path",
+  "timestampIso": "2026-05-30T16:10:17.351Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "n": 1000,
+  "configured_error_rate_pct": 50,
+  "observed_error_count": 1000,
+  "observed_ok_count": 0,
+  "rate_limited": 0,
+  "observed_error_rate_pct": 100,
+  "elapsed_ms": 696.96131,
+  "rps": 1434.7998743287485,
+  "ok_latency": {
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "min": 0,
+    "max": 0,
+    "avg": 0
+  },
+  "error_latency": {
+    "p50": 58.2691319999999,
+    "p95": 138.705065,
+    "p99": 164.97783800000002,
+    "min": 21.82391800000005,
+    "max": 166.12119600000005,
+    "avg": 67.61480441800005
+  },
+  "server_rss_start_mb": 88.546875,
+  "server_rss_end_mb": 117.6953125,
+  "server_rss_growth_mb": 29.1484375,
+  "error_path_is_cliff": true,
+  "headline": "Error path is a perf cliff: error p99=165.0 ms vs ok p99=0.0 ms."
+}
