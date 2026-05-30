@@ -1,4 +1,4 @@
-import { createServer } from "@hugr/kernel/mcp";
+import { createServer, createHealthHandler } from "@hugr/kernel/mcp";
 import { inlineJwtIdentity } from "@hugr/kernel/identity";
 import { createAwsClient, type EC2Provider } from "./adapter/client.js";
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from "./constants.js";
@@ -24,7 +24,21 @@ export const server = createServer<EC2Provider>({
 
 export const { handleRequest, listTools } = server;
 
+const health = createHealthHandler({
+  name: MCP_SERVER_NAME,
+  version: MCP_SERVER_VERSION,
+  toolCount: 17,
+});
+
+async function routedFetch(request: Request, env: unknown, ctx?: unknown): Promise<Response> {
+  const url = new URL(request.url);
+  if (url.pathname === "/healthz" || url.pathname === "/health") {
+    return health(request);
+  }
+  return handleRequest(request, env as Record<string, unknown>);
+}
+
 // CF Worker default export — required by wrangler to bind the fetch handler.
 export default {
-  fetch: handleRequest,
+  fetch: routedFetch,
 };

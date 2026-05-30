@@ -18,6 +18,7 @@ vi.mock("./server.js", () => ({
     megaHandled.push(new URL(req.url).pathname);
     return new Response("mega", { status: 200 });
   },
+  health: async (_req: Request) => new Response(JSON.stringify({ status: "ok", server: "hugr-cloudflare" }), { status: 200, headers: { "Content-Type": "application/json" } }),
 }));
 
 vi.mock("./servers/dns.js", () => ({
@@ -89,5 +90,19 @@ describe("CF index — prefix routing (N5)", () => {
     const req = new Request("https://example.com/dnsextra");
     const res = await worker.fetch(req, {});
     expect(await res.text()).toBe("mega");
+  });
+
+  it("routes /healthz to health handler before domain dispatch", async () => {
+    const req = new Request("https://example.com/healthz");
+    const res = await worker.fetch(req, {});
+    expect(res.status).toBe(200);
+    const body = await res.json() as Record<string, unknown>;
+    expect(body.status).toBe("ok");
+  });
+
+  it("routes /health alias to health handler", async () => {
+    const req = new Request("https://example.com/health");
+    const res = await worker.fetch(req, {});
+    expect(res.status).toBe(200);
   });
 });

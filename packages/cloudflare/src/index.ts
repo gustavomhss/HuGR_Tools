@@ -10,7 +10,7 @@
 //   /intel     → Intelligence (13 tools)
 //   /platform  → Platform & Admin (15 tools)
 
-import { handleRequest as handleAll } from "./server.js";
+import { handleRequest as handleAll, health } from "./server.js";
 import { dnsServer } from "./servers/dns.js";
 import { securityServer } from "./servers/security.js";
 import { workersServer } from "./servers/workers.js";
@@ -34,6 +34,11 @@ export default {
   ): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname;
+
+    // Health check — short-circuit before domain dispatch.
+    if (path === "/healthz" || path === "/health") {
+      return health(request);
+    }
 
     // Route to domain-specific server if path matches exactly or as a prefix.
     // Exact match: /dns  →  dnsServer

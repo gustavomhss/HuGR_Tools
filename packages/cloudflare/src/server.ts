@@ -2,7 +2,7 @@
 // Lifecycle: CORS → identity → tool dispatch → handler → result.
 // Identity is provider-agnostic (today: inline JWT; tomorrow: a host's the introspection endpoint).
 
-import { createServer } from "@hugr/kernel/mcp";
+import { createServer, createHealthHandler } from "@hugr/kernel/mcp";
 import { inlineJwtIdentity } from "@hugr/kernel/identity";
 import { ToolExecutionError } from "@hugr/kernel/formatter";
 import { CloudflareClient } from "./adapter/client.js";
@@ -40,3 +40,9 @@ export const server = createServer<CloudflareClient>({
 });
 
 export const { handleRequest, listTools } = server;
+
+export const health = createHealthHandler({
+  name: MCP_SERVER_NAME,
+  version: MCP_SERVER_VERSION,
+  toolCount: 84,
+});
