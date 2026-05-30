@@ -417,6 +417,38 @@ describe("paymentCardAttributionHandler", () => {
     expect(result.content).toContain("Yes");
     expect(result.content).toContain("No");
   });
+
+  it("emits livemodeMixWarning hint when charge list contains mixed livemode records", async () => {
+    mockByUrl({
+      c1: {
+        data: [
+          { id: "ch_live", amount: 5000, currency: "usd", status: "succeeded", created: 1700000000, payment_method: "pm_old001", customer: "cus_lm", livemode: true },
+          { id: "ch_test", amount: 2000, currency: "usd", status: "succeeded", created: 1699900000, payment_method: "pm_old001", customer: "cus_lm", livemode: false },
+        ],
+        has_more: false,
+      },
+      c2: {
+        id: "ch_live", amount: 5000, currency: "usd", status: "succeeded", created: 1700000000,
+        payment_method: "pm_old001", customer: "cus_lm", payment_method_details: {},
+      },
+      c3: {
+        data: [
+          { id: "pm_old001", type: "card", created: 1699000000, customer: "cus_lm", card: { brand: "visa", last4: "4242", exp_month: 12, exp_year: 2026, fingerprint: "fp_lm" } },
+        ],
+        has_more: false,
+      },
+      c4: { id: "pm_old001", type: "card", created: 1699000000, customer: "cus_lm", card: { brand: "visa", last4: "4242", exp_month: 12, exp_year: 2026, fingerprint: "fp_lm" } },
+    });
+
+    const result = await paymentCardAttributionHandler(
+      { customer_id: "cus_lm", charge_id: "ch_live" },
+      makeCtx(),
+    );
+
+    expect(Array.isArray(result.hints)).toBe(true);
+    expect(result.hints.some((h) => h.includes("livemode"))).toBe(true);
+    expect(result.hints.some((h) => h.includes("test (livemode:false)"))).toBe(true);
+  });
 });
 
 void ToolExecutionError;

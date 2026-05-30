@@ -66,4 +66,23 @@ describe("ssoAccountAssignmentReviewHandler", () => {
     expect(callArg).toBeDefined();
     expect(result.content).toContain("u-from-cursor");
   });
+
+  it("for-loop: page count equals MAX_PAGES not MAX_PAGES+1 at boundary", async () => {
+    // With MAX_PAGES=1 and 2 pages available, exactly 1 SDK call must be made.
+    // The old do-while could execute MAX_PAGES+1 times because it checked the cap
+    // AFTER the SDK call; the new for-loop checks BEFORE (cap is the loop bound).
+    const ctx = { ...makeCtx(), env: { HUGR_MAX_PAGES: "1" } };
+    const assignment = { PrincipalId: "u-p1", PrincipalType: "USER", PermissionSetArn: "arn:ps", AccountId: "123" };
+    ctx.provider.sso.send
+      .mockResolvedValueOnce({ AccountAssignments: [assignment], NextToken: "token-page2" });
+    // page2 is never fetched — if it were, send would run out of mocked responses
+    const result = await ssoAccountAssignmentReviewHandler(
+      { instance_arn: "arn:inst", permission_set_arn: "arn:ps", account_id: "123" },
+      ctx,
+    );
+    // Exactly 1 SDK call — cap enforced BEFORE next call (no off-by-one)
+    expect(ctx.provider.sso.send).toHaveBeenCalledTimes(1);
+    // Result must be truncated with the nextCursor pointing at page2
+    expect(result.pagination).toMatchObject({ hasMore: true, nextCursor: "token-page2" });
+  });
 });

@@ -19,9 +19,8 @@ export const ssoAccountAssignmentReviewHandler = async (rawParams: SSOAccountAss
   const MAX_PAGES = resolveMaxPages(ctx.env);
   let nextToken: string | undefined = params.cursor;
   let truncated = false;
-  let page = 0;
 
-  do {
+  for (let page = 0; page < MAX_PAGES; page++) {
     const resp = await ctx.provider.sso.send(new ListAccountAssignmentsCommand({
       InstanceArn: params.instance_arn,
       PermissionSetArn: params.permission_set_arn,
@@ -32,9 +31,9 @@ export const ssoAccountAssignmentReviewHandler = async (rawParams: SSOAccountAss
     const assignments = resp.AccountAssignments ?? [];
     allAssignments.push(...assignments);
     nextToken = resp.NextToken;
-    page++;
-    if (page >= MAX_PAGES && nextToken) { truncated = true; break; }
-  } while (nextToken);
+    if (!nextToken) break;
+  }
+  if (nextToken) truncated = true;
 
   if (allAssignments.length === 0) throw noDataError("account assignments", "IAM Identity Center");
 

@@ -383,12 +383,9 @@ export function createServer<TProvider>(
           console.warn("logSink threw — dropped:", (sinkErr as Error).message);
         }
         try {
-          const maybePromise = recordToolMetrics(metricsSink, tool.name, user.plan, durationMs, callStatus);
-          if (maybePromise && typeof (maybePromise as Promise<void>).catch === "function") {
-            (maybePromise as Promise<void>).catch((sinkErr) => {
-              console.warn("metricsSink async rejection — dropped:", sinkErr);
-            });
-          }
+          // No .catch wrapper on the returned promise — recordToolMetrics uses allSettled
+          // internally (W9-ALLSETTLED), so async sink rejections never bubble out.
+          recordToolMetrics(metricsSink, tool.name, user.plan, durationMs, callStatus);
         } catch (sinkErr) {
           // Sinks must never break tool dispatch.
           console.warn("metricsSink threw — dropped:", (sinkErr as Error).message);
