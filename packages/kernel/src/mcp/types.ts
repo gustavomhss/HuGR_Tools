@@ -84,6 +84,8 @@ export interface ServerConfig<TProvider> {
 export interface ServerInstance {
   handleRequest(request: Request, env: Record<string, unknown>): Promise<Response>;
   listTools(): Array<{ name: string; description: string; inputSchema: unknown }>;
+  /** Test-only — clears the in-memory rate-limit store for THIS server. Production must never call this. */
+  _resetRateLimitStore(): void;
 }
 
 // JSON-RPC 2.0 envelopes

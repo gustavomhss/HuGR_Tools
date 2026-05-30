@@ -4,7 +4,7 @@
 
 import { describe, it, expect, vi } from "vitest";
 import { z } from "zod";
-import { createServer, _resetRateLimitStore } from "../../src/mcp/server.js";
+import { createServer } from "../../src/mcp/server.js";
 import type { ServerConfig } from "../../src/mcp/types.js";
 import type { ToolModule } from "../../src/tool/types.js";
 import type { IdentityProvider, User } from "../../src/ports/identity.js";
@@ -57,7 +57,6 @@ function makeConfig(
 describe("W9 — Promise.allSettled: both sink rejections are handled", () => {
   it("two sinks both reject — both rejections logged, neither escapes", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    _resetRateLimitStore();
 
     const user = makeUser("w9-two-reject");
     // Build a MetricsSink where BOTH inc and observe reject
@@ -98,7 +97,6 @@ describe("W9 — Promise.allSettled: both sink rejections are handled", () => {
 
   it("one sink resolves, one rejects — resolve fires and rejection is logged", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    _resetRateLimitStore();
 
     const user = makeUser("w9-one-reject");
     // inc resolves, observe rejects

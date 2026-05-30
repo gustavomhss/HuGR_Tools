@@ -18,45 +18,6 @@ interface RateLimitEntry {
   count: number;
   windowStart: number;
 }
-const rateLimitStore = new Map<string, RateLimitEntry>();
-
-function checkRateLimit(
-  userId: string,
-  windowMs: number,
-  maxRequests: number,
-): void {
-  const now = Date.now();
-  const key = `rl:${userId}`;
-  let entry = rateLimitStore.get(key);
-
-  if (!entry || now - entry.windowStart >= windowMs) {
-    // Lazily evict expired entries (cap at 50 per call to avoid CPU spikes).
-    // Only run eviction when we would reset the current user's window anyway.
-    let evicted = 0;
-    for (const [k, e] of rateLimitStore) {
-      if (evicted >= 50) break;
-      if (now - e.windowStart >= windowMs) {
-        rateLimitStore.delete(k);
-        evicted++;
-      }
-    }
-
-    entry = { count: 0, windowStart: now };
-    rateLimitStore.set(key, entry);
-  }
-
-  if (entry.count >= maxRequests) {
-    const resetInMs = entry.windowStart + windowMs - now;
-    const resetInSec = Math.ceil(resetInMs / 1000);
-    throw new ToolExecutionError(
-      "rate_limited",
-      `Rate limit exceeded. Resets in ${resetInSec}s.`,
-      "Wait before retrying.",
-    );
-  }
-
-  entry.count++;
-}
 
 function errorToToolResult(err: unknown, toolName?: string): ToolResult {
   const toolError = handleError(err);
@@ -90,6 +51,49 @@ export function createServer<TProvider>(
     buildProvider,
     corsHeaders,
   } = config;
+
+  // Per-instance rate-limit store — each createServer call gets its own Map.
+  // W12-RL-CLOSURE: previously at module scope, which caused cross-server quota
+  // collision when 2+ createServer instances ran in the same Node process.
+  const rateLimitStore = new Map<string, RateLimitEntry>();
+
+  function checkRateLimit(
+    userId: string,
+    windowMs: number,
+    maxRequests: number,
+  ): void {
+    const now = Date.now();
+    const key = `rl:${userId}`;
+    let entry = rateLimitStore.get(key);
+
+    if (!entry || now - entry.windowStart >= windowMs) {
+      // Lazily evict expired entries (cap at 50 per call to avoid CPU spikes).
+      // Only run eviction when we would reset the current user's window anyway.
+      let evicted = 0;
+      for (const [k, e] of rateLimitStore) {
+        if (evicted >= 50) break;
+        if (now - e.windowStart >= windowMs) {
+          rateLimitStore.delete(k);
+          evicted++;
+        }
+      }
+
+      entry = { count: 0, windowStart: now };
+      rateLimitStore.set(key, entry);
+    }
+
+    if (entry.count >= maxRequests) {
+      const resetInMs = entry.windowStart + windowMs - now;
+      const resetInSec = Math.ceil(resetInMs / 1000);
+      throw new ToolExecutionError(
+        "rate_limited",
+        `Rate limit exceeded. Resets in ${resetInSec}s.`,
+        "Wait before retrying.",
+      );
+    }
+
+    entry.count++;
+  }
 
   // Resolve CORS origins — default to wildcard (development).
   const corsOrigins: string[] | "*" = config.corsOrigins ?? "*";
@@ -543,14 +547,14 @@ export function createServer<TProvider>(
     }
   }
 
-  return { handleRequest, listTools };
-}
-
-/** Test-only — clears the in-memory rate-limit store. Production must never call this. */
-export function _resetRateLimitStore(): void {
-  if (typeof process !== "undefined" && process.env?.NODE_ENV === "production") {
-    console.warn("_resetRateLimitStore called in production — ignoring");
-    return;
+  /** Test-only — clears the in-memory rate-limit store for THIS server. Production must never call this. */
+  function _resetRateLimitStore(): void {
+    if (typeof process !== "undefined" && process.env?.NODE_ENV === "production") {
+      console.warn("_resetRateLimitStore called in production — ignoring");
+      return;
+    }
+    rateLimitStore.clear();
   }
-  rateLimitStore.clear();
+
+  return { handleRequest, listTools, _resetRateLimitStore };
 }

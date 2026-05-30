@@ -1,0 +1,108 @@
+{
+  "scenario": "s13-concurrent-servers",
+  "timestampIso": "2026-05-30T17:24:09.160Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "server_count": 5,
+  "requests_per_server": 500,
+  "total_requests": 2500,
+  "elapsed_ms": 4545.880122999999,
+  "aggregate_rps": 549.9485099378633,
+  "rl_max": 100,
+  "total_rss_before_mb": 436.3046875,
+  "total_rss_after_mb": 503.390625,
+  "total_rss_growth_mb": 67.0859375,
+  "per_server": [
+    {
+      "server": 0,
+      "port": 8820,
+      "ok": 500,
+      "rate_limited": 0,
+      "errors": 0,
+      "latency": {
+        "p50": 171.67322100000092,
+        "p95": 299.9924809999993,
+        "p99": 319.50361599999997,
+        "min": 29.229456000000027,
+        "max": 325.8185719999992,
+        "avg": 178.95024933600004
+      },
+      "rss_before_mb": 92.5,
+      "rss_after_mb": 105
+    },
+    {
+      "server": 1,
+      "port": 8821,
+      "ok": 500,
+      "rate_limited": 0,
+      "errors": 0,
+      "latency": {
+        "p50": 172.51856899999984,
+        "p95": 284.4117180000003,
+        "p99": 316.39340699999957,
+        "min": 33.06513199999972,
+        "max": 324.58426299999974,
+        "avg": 178.74718476200002
+      },
+      "rss_before_mb": 85.7421875,
+      "rss_after_mb": 100.98046875
+    },
+    {
+      "server": 2,
+      "port": 8822,
+      "ok": 500,
+      "rate_limited": 0,
+      "errors": 0,
+      "latency": {
+        "p50": 168.21445999999924,
+        "p95": 292.3194819999999,
+        "p99": 316.5066390000002,
+        "min": 29.62441899999976,
+        "max": 327.95506100000057,
+        "avg": 178.9567096759999
+      },
+      "rss_before_mb": 85.26171875,
+      "rss_after_mb": 98.8984375
+    },
+    {
+      "server": 3,
+      "port": 8823,
+      "ok": 500,
+      "rate_limited": 0,
+      "errors": 0,
+      "latency": {
+        "p50": 160.32816100000036,
+        "p95": 313.3018489999995,
+        "p99": 324.31786699999975,
+        "min": 29.764720000000125,
+        "max": 364.860987,
+        "avg": 179.25992988999985
+      },
+      "rss_before_mb": 86.1953125,
+      "rss_after_mb": 99.3828125
+    },
+    {
+      "server": 4,
+      "port": 8824,
+      "ok": 500,
+      "rate_limited": 0,
+      "errors": 0,
+      "latency": {
+        "p50": 165.6928739999994,
+        "p95": 300.63655000000017,
+        "p99": 317.3963710000007,
+        "min": 22.584624999999505,
+        "max": 325.4122639999996,
+        "avg": 179.20034402599995
+      },
+      "rss_before_mb": 86.60546875,
+      "rss_after_mb": 99.12890625
+    }
+  ],
+  "in_process_isolation": {
+    "rlA": 3,
+    "rlB": 0,
+    "isolated": true
+  },
+  "headline": "5 kernels × 500 reqs = 2500 reqs in 4.5s; total RSS 436→503 MB; in-process isolation: PASS"
+}

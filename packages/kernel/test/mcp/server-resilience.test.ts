@@ -3,9 +3,9 @@
 // #2 — tools/list is rate-limited with a higher cap (10× tools/call max)
 // #4 — _resetRateLimitStore no-ops in NODE_ENV=production
 
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { z } from "zod";
-import { createServer, _resetRateLimitStore } from "../../src/mcp/server.js";
+import { createServer } from "../../src/mcp/server.js";
 import type { ServerConfig } from "../../src/mcp/types.js";
 import type { ToolModule } from "../../src/tool/types.js";
 import type { IdentityProvider, User } from "../../src/ports/identity.js";
@@ -152,7 +152,6 @@ describe("W8 #1 — async sink rejections do not break tool dispatch", () => {
 // ── #2 tools/list rate-limit ──────────────────────────────────────────────────
 
 describe("W8 #2 — tools/list is rate-limited with a high cap", () => {
-  beforeEach(() => { _resetRateLimitStore(); });
 
   it("tools/list applies rate-limit at 10× tools/call cap (1000 requests before rejection)", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -182,7 +181,6 @@ describe("W8 #2 — tools/list is rate-limited with a high cap", () => {
 describe("W8 #4 — _resetRateLimitStore no-ops in NODE_ENV=production", () => {
   afterEach(() => {
     delete process.env["NODE_ENV"];
-    _resetRateLimitStore(); // clean up state
   });
 
   it("_resetRateLimitStore is a no-op when NODE_ENV=production and warns", async () => {
@@ -199,9 +197,9 @@ describe("W8 #4 — _resetRateLimitStore no-ops in NODE_ENV=production", () => {
     const rateLimited = await server.handleRequest(makeRequest("tools/call", { name: "echo", arguments: { message: "y" } }), {});
     expect(rateLimited.status).toBe(429);
 
-    // Simulate production env and call reset — it should be a no-op
+    // Simulate production env and call per-instance reset — it should be a no-op
     process.env["NODE_ENV"] = "production";
-    _resetRateLimitStore();
+    server._resetRateLimitStore();
 
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining("_resetRateLimitStore called in production"),

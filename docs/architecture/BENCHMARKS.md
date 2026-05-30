@@ -545,7 +545,7 @@ results in `scripts/load-test/results/s11-*..s20-*.json`.
 |---|---|---|---|
 | S11 5-min soak | PASS | 60K reqs at 198.5 rps; p99 27.8 ms; RSS slope -3.47 MB/min | No leak; RSS actually drops over time (V8 reclaim) |
 | S12 1000-tool boot | PASS-with-finding | Boot 2.1 s for 1000 tools; tools/list p99 8.6 s | W11 cache works at scale BUT `tools/list` body is 785 KB → JSON.stringify becomes the bottleneck |
-| S13 concurrent servers | FAIL (HIGH finding) | 5 subprocesses isolated by OS, but in-process `rateLimitStore` IS SHARED across `createServer` instances | Module-level state cross-contaminates same userId across servers in same process |
+| S13 concurrent servers | ~~FAIL (HIGH finding)~~ **PASS (W12-RL-CLOSURE)** | 5 subprocesses isolated; in-process isolation now PASS (`isolated=true`) after moving `rateLimitStore` into `createServer` closure | Module-level state cross-contamination fixed; S13 re-run: `isolated=true` |
 | S14 provider churn | PASS | 10K reqs / 10K unique users; heap recovers fully after GC (48.4→15.7 MB) | No provider leak; RSS +57 MB is V8 arena growth, not leak |
 | S15 mixed-tier mass burst | PASS-with-caveat | 60K reqs; premium gating denies 15K free-user reqs cleanly; per-plan p99 ≤ 1.3 s; 0 rate-limits triggered | RL=0 expected — interleaved scheduling spread each user's 60 calls across >60s, splitting them across 2 RL windows |
 | S16 DOS variety | PASS | 800 abusive reqs; kernel stays alive; RSS 88.2→210 MB then settles | Header bomb's >8 KB headers rejected client-side by Node fetch (status 0); body bomb (5 MB) accepted; 4xx flood + garbage handled gracefully |
@@ -799,8 +799,8 @@ not a regression of the W11 fix.
 
 | ID | Severity | Title | Location |
 |---|---|---|---|
-| **F-EVIL2-01** | **HIGH** | `rateLimitStore` module-level state shared across in-process `createServer` instances | `packages/kernel/src/mcp/server.ts:21` |
-| ~~F-EVIL2-02~~ **CLOSED (W12-LIST-RESPONSE-CACHE)** | ~~MEDIUM~~ | ~~`tools/list` body stringify dominates p99 at large tool counts (1 000 tools = 785 KB body)~~ Fixed: `createServer` now precomputes the full inner `result.tools` JSON string; per-request envelope is O(1) string concat. S12 p99 dropped from 8 577 ms → 2 937 ms (2.9× improvement). | `packages/kernel/src/mcp/server.ts` |
+| ~~**F-EVIL2-01**~~ **CLOSED (W12-RL-CLOSURE)** | ~~HIGH~~ | ~~`rateLimitStore` module-level state shared across in-process `createServer` instances~~ Fixed: `rateLimitStore` now declared inside `createServer` closure; each instance has its own Map + per-instance `_resetRateLimitStore()`. S13 re-run: `isolated=true`. | `packages/kernel/src/mcp/server.ts` |
+| ~~**F-EVIL2-02**~~ **CLOSED (W12-LIST-RESPONSE-CACHE)** | ~~MEDIUM~~ | ~~`tools/list` body stringify dominates p99 at large tool counts (1 000 tools = 785 KB body)~~ Fixed: `createServer` now precomputes the full inner `result.tools` JSON string; per-request envelope is O(1) string concat. S12 p99 dropped from 8 577 ms → 2 937 ms (2.9× improvement). | `packages/kernel/src/mcp/server.ts` |
 | F-EVIL2-03 | MEDIUM | Response body cliff at 1 MB: latency 5× and throughput drops to ~10 % | Inherent JSON.stringify scaling; consider streaming for > 500 KB tools |
 | F-EVIL2-04 | LOW | Node fetch silently rejects header-bombs > 8 KB total before send | Client-side; not a kernel issue but worth documenting for proxy code |
 
@@ -824,18 +824,18 @@ deploy; production is unaffected. Affected: any multi-server in-process
 hosting (dev loaders, integration tests, future multi-bundle deployments,
 the Python bridge if it spawns multiple kernels in one Node process).
 
-**Fix sketch (NOT applied — kernel changes outside scope per the brief)**:
-```ts
-export function createServer<TProvider>(config) {
-  const rateLimitStore = new Map<string, RateLimitEntry>();  // per-instance
-  function checkRateLimit(...) { /* close over rateLimitStore */ }
-  ...
-}
-```
+**Fix applied (W12-RL-CLOSURE)**: `rateLimitStore` moved into `createServer` closure.
+`checkRateLimit` is now a nested function closing over the per-instance Map. The module-level
+`export function _resetRateLimitStore()` is removed; each `ServerInstance` now exposes
+`_resetRateLimitStore()` as a per-instance method on the returned object.
 
-The kernel test `packages/kernel/src/mcp/server.test.ts` should also gain
-a case asserting that two `createServer` instances have independent
-quotas.
+**S13 post-fix re-run** (`s13-concurrent-servers-2026-05-30T17-24-09-160Z.json`):
+- In-process isolation: **PASS** (`rlA=3 rlB=0 isolated=true`)
+- 5 subprocesses × 500 reqs = 2 500 reqs in 4.5 s; total RSS 436→503 MB
+- Regression test: `packages/kernel/test/mcp/server-w12-rl-isolation.test.ts`
+  (3 tests, all green — 2-server independence, 2×maxRequests total, per-instance reset isolation)
+
+**Status: CLOSED (HIGH → fixed).**
 
 ## S12 post-fix re-run — W12-LIST-RESPONSE-CACHE
 
