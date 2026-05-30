@@ -126,7 +126,7 @@ export const logFacetsHandler = async (
   const fullContent = header + csv + hintsSection;
 
   // Token budget enforcement
-  const budget = getTokenBudget(detail);
+  const budget = getTokenBudget(detail, ctx.env);
   const { content, pagination } = enforceTokenBudget(
     fullContent,
     budget,

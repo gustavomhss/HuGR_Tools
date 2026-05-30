@@ -150,7 +150,7 @@ export const suggestMonitorsHandler = async (rawParams: Record<string, unknown>,
 
   content += `\n\n## Hints\n${hints.map((h) => `- ${h}`).join("\n")}`;
 
-  const budget = getTokenBudget(detail);
+  const budget = getTokenBudget(detail, ctx.env);
   const { content: finalContent, pagination } = enforceTokenBudget(
     content, budget, allRows.length, shownRows.length, 0,
   );

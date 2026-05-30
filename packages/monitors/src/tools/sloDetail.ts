@@ -104,7 +104,7 @@ export const sloDetailHandler = async (
   const fullContent = header + yaml + hintsSection;
 
   // Token budget enforcement
-  const budget = getTokenBudget(detail);
+  const budget = getTokenBudget(detail, ctx.env);
   const { content, pagination } = enforceTokenBudget(fullContent, budget, 1, 1, 0);
 
   return { content, hints, pagination };

@@ -118,7 +118,7 @@ export const traceSearchHandler = async (
   const fullContent = header + csv + hintsSection;
 
   // Token budget enforcement (trace_search has no detail param — use concise)
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content, pagination } = enforceTokenBudget(
     fullContent,
     budget,
