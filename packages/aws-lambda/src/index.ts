@@ -32,7 +32,7 @@ export {
   createAwsClient,
   LambdaClient,
 } from "./adapter/client.js";
-export type { AwsClientConfig, LambdaClientConfig } from "./adapter/client.js";
+export type { AwsClientConfig, LambdaClientConfig, LambdaProvider } from "./adapter/client.js";
 
 // Formatter
 export {

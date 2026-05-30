@@ -182,6 +182,36 @@ describe("invalid_response", () => {
 });
 
 // ---------------------------------------------------------------------------
+// W8 #3 — manifestCache cold-start race: two concurrent calls → only 1 fetch
+// ---------------------------------------------------------------------------
+describe("W8 #3 — manifestCache in-flight dedup", () => {
+  it("two concurrent first-time loadManifest calls only trigger one fetch", async () => {
+    let fetchCount = 0;
+    const slowFetch: FetchFn = async (input, _init) => {
+      const url = typeof input === "string" ? input : (input as Request).url;
+      if (url === MANIFEST_URL) {
+        fetchCount++;
+        // Slight async delay to let both callers queue behind the in-flight promise
+        await new Promise<void>((r) => setTimeout(r, 5));
+        return new Response(makeManifest(), { status: 200 });
+      }
+      return new Response(JSON.stringify(rpcOk()), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+
+    // Launch two concurrent calls to the same manifestUrl before any caches
+    const [r1, r2] = await Promise.all([
+      callBridgedTool({ ...baseOpts(slowFetch) }),
+      callBridgedTool({ ...baseOpts(slowFetch) }),
+    ]);
+
+    expect(r1.content).toBe("report");
+    expect(r2.content).toBe("report");
+    // Only one manifest fetch should have occurred
+    expect(fetchCount).toBe(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // 9. remote_error from isError:true
 // ---------------------------------------------------------------------------
 describe("isError propagation", () => {

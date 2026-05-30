@@ -37,9 +37,10 @@ export interface ToolCallLogEntry {
 export interface LogSink {
   /**
    * Called once per tool call with the completed log entry.
+   * May return a Promise — async rejections are caught and logged as warnings.
    * @param entry - The structured log entry.
    */
-  write(entry: ToolCallLogEntry): void;
+  write(entry: ToolCallLogEntry): void | Promise<void>;
 }
 
 /** No-op sink — discards all entries. Zero runtime cost. */
@@ -69,7 +70,7 @@ export const consoleLogSink: LogSink = {
  */
 export function createLogger(sink: LogSink = nullLogSink): (
   fields: Omit<ToolCallLogEntry, "ts" | "level" | "kind">,
-) => void {
+) => void | Promise<void> {
   return (fields) => {
     const entry: ToolCallLogEntry = {
       ts: new Date().toISOString(),
@@ -77,6 +78,6 @@ export function createLogger(sink: LogSink = nullLogSink): (
       kind: "tool_call",
       ...fields,
     };
-    sink.write(entry);
+    return sink.write(entry);
   };
 }
