@@ -8,10 +8,11 @@ const PRO_USER_TOKEN = "eyJzdWIiOiJ0ZXN0LXVzZXIiLCJlbWFpbCI6InRlc3RAZXhhbXBsZS5j
 const DEV_AUTH = { Authorization: `Bearer ${PRO_USER_TOKEN}` };
 
 function mockRequest(
-  body: unknown,
+  body: Record<string, unknown>,
   headers?: Record<string, string>,
   method = "POST",
 ): Request {
+  const envelope = body.jsonrpc ? body : { jsonrpc: "2.0", ...body };
   return new Request("https://localhost/mcp", {
     method,
     headers: {
@@ -19,7 +20,7 @@ function mockRequest(
       ...DEV_AUTH,
       ...headers,
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify(envelope),
   });
 }
 
@@ -97,7 +98,7 @@ describe("handleRequest — auth", () => {
     const req = new Request("https://localhost/mcp", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ method: "tools/list", id: 1 }),
+      body: JSON.stringify({ jsonrpc: "2.0", method: "tools/list", id: 1 }),
     });
     const res = await handleRequest(req, { CLOUDFLARE_API_TOKEN: "test-cf-token-long-enough" });
     expect(res.status).toBe(401);
@@ -109,7 +110,7 @@ describe("handleRequest — auth", () => {
     const req = new Request("https://localhost/mcp", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " },
-      body: JSON.stringify({ method: "tools/list", id: 1 }),
+      body: JSON.stringify({ jsonrpc: "2.0", method: "tools/list", id: 1 }),
     });
     const res = await handleRequest(req, { CLOUDFLARE_API_TOKEN: "test-cf-token-long-enough" });
     expect(res.status).toBe(401);
@@ -126,6 +127,7 @@ describe("handleRequest — auth", () => {
         "CF-API-TOKEN": "test-cf-token-long-enough-for-validation",
       },
       body: JSON.stringify({
+        jsonrpc: "2.0",
         method: "tools/call",
         params: { name: "cf_emergency_network_triage", arguments: { account_id: "test" } },
         id: 1,
@@ -147,6 +149,7 @@ describe("handleRequest — auth", () => {
         "CF-API-TOKEN": "test-cf-token-long-enough-for-validation",
       },
       body: JSON.stringify({
+        jsonrpc: "2.0",
         method: "tools/call",
         params: { name: "cf_model_catalog_explorer", arguments: { account_id: "test" } },
         id: 2,
