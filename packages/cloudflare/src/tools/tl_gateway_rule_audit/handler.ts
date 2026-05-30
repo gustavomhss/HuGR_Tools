@@ -369,7 +369,7 @@ export const gatewayRuleAuditHandler = async (
     .join("\n");
 
   const shownRows = Math.min(disabledRules.length, maxRows);
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, summary.totalRules, shownRows, 0,
   );

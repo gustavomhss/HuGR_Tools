@@ -246,7 +246,7 @@ export const drainPipelineAuditHandler = async (rawParams: Record<string, unknow
   const staleCandidateCount = staleCandidates.length;
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const shown = sortedDrains.slice(0, maxResults);
 

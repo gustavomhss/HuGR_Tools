@@ -271,7 +271,7 @@ export const treasuryProvisioningCheckHandler = async (rawParams: Record<string,
   const gatesPassed = gateResults.filter((g) => g.status === "PASS").length;
 
   // Step 5: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = gateResults.length;
   const shown = gateResults.slice(0, maxResults);

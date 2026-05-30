@@ -80,7 +80,7 @@ export const emergencyNetworkTriageHandler = async (
   const blastRadius = computeBlastRadius(affectedTunnels, unifiedTunnels, routeDependencies, ipamPrefixes, addressMaps, dnsRules);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxTunnels = getMaxResults("concise");
   const alertType = params.alert_type ?? "unspecified";
   const contextLine = `Triage for account ${params.account_id} | Alert: ${alertType} | Tunnels: ${blastRadius.tunnel_count}/${blastRadius.total_tunnel_count} affected | Routes at risk: ${blastRadius.affected_route_count} | Unadvertised prefixes: ${blastRadius.unadvertised_prefix_count} | Escalation: ${blastRadius.escalation_level}`;

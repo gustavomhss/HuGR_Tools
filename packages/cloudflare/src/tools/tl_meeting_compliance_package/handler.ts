@@ -226,7 +226,7 @@ export const meetingCompliancePackageHandler = async (
   const participantRoster = computeParticipantRoster(participantsResponse.result);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxParticipants = getMaxResults("concise");
   const totalParticipants = participantRoster.length;
   const shownParticipants = participantRoster.slice(0, maxParticipants);

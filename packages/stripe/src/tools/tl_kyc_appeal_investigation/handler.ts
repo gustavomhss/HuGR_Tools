@@ -317,7 +317,7 @@ export const kycAppealInvestigationHandler = async (rawParams: Record<string, un
   const reportFindings = extractReportFindings(reportDetail);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = sessionsHistory.length;
   const shownSessions = sessionsHistory.slice(0, maxResults);

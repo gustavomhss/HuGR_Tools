@@ -430,7 +430,7 @@ export const incidentTriageHandler= async (rawParams: Record<string, unknown>, c
   }
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   const content =

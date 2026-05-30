@@ -313,7 +313,7 @@ export const phishingTakedownHandler = async (
   ].join("\n");
 
   // ── Step 7: Apply token budget ────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content, pagination } = enforceTokenBudget(rawContent, budget, 1, 1, 0);
 
   // ── Step 8: Hints ─────────────────────────────────────────────

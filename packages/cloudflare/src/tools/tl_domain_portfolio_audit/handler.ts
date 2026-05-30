@@ -382,7 +382,7 @@ export const domainPortfolioAuditHandler = async (
   ).length;
 
   const content = buildContent(shown, summary, params, actionRequired);
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, total, shown.length, 0);
 
   const detailUnavailableCount = analyzed.filter(d => !d.detail_available).length;

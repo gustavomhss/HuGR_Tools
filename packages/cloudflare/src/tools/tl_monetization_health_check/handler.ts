@@ -258,7 +258,7 @@ export const monetizationHealthCheckHandler = async (
   };
 
   // Step 6: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = zoneEligibility.length;
   const shownItems = zoneEligibility.slice(0, maxResults);

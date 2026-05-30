@@ -300,7 +300,7 @@ export const orchestrationPipelineInspectorHandler = async (
   };
 
   // Step 4: Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
 
   const content = buildContent(orchMeta, globalRules, cacheVariables, routerRules, summary, maxResults);

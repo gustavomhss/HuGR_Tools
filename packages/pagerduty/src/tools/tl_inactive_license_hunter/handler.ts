@@ -340,7 +340,7 @@ export const inactiveLicenseHunterHandler = async (
   );
 
   // Step 3: Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxPerTable = getMaxResults("detailed");
   const content = formatReport(report, params, maxPerTable);
   const total = report.summary.inactive_count;

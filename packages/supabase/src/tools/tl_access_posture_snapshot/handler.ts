@@ -93,7 +93,7 @@ export const accessPostureSnapshotHandler= async (rawParams: Record<string, unkn
   const sslStatus = sslPolicy.ssl_enabled ? "ENABLED" : "DISABLED";
 
   // ── Step 3: Format output ───────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   // INV-S002: Never include full api_key in output — only show name, type, prefix

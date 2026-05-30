@@ -208,7 +208,7 @@ export const fleetCostAuditHandler= async (rawParams: Record<string, unknown>, c
   );
   const activeProjects = mergeActiveProjects(filteredOrgs, projectResults);
 
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
 
   // Step 2: Mode branch

@@ -311,7 +311,7 @@ export const orgMigrationAssessmentHandler = async (
     `## Migration Delta Summary\n${deltaKv}`,
   ].join("\n\n---\n\n");
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, subsidiaryConfigs.length, shownSubsidiary.length, 0,
   );

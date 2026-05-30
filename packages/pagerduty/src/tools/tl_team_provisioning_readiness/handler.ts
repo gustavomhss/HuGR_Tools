@@ -222,7 +222,7 @@ export const teamProvisioningReadinessHandler = async (
   const summary = computeReadiness(conflictTeams, userRoster, invalidTagIds);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const shownRoster = userRoster.slice(0, maxResults);
 

@@ -287,7 +287,7 @@ export const checkoutSessionAnalyzerHandler = async (rawParams: Record<string, u
   // t2–t3: Build customer map and enrich sessions
   const customerMap = buildCustomerMap(customerData);
   const enrichedSessions = enrichSessions(primarySessions, customerMap);
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const sessionCount = enrichedSessions.length;
   const complaintIds = params.complaint_customer_ids ?? [];

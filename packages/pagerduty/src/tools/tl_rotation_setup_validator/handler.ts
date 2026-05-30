@@ -361,7 +361,7 @@ export const rotationSetupValidatorHandler = async (
   const overallStatus = deriveStatus(nonMemberUsers, coverageGaps, overrideConflicts, epWiring);
 
   // Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const contextLine = `Rotation validation for team ${params.team_id}: ${overallStatus} — ${issues.length} issue(s) found across ${teamSchedules.length} schedule(s)`;
   const content = buildOutputContent({

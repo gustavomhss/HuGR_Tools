@@ -232,7 +232,7 @@ export const brokenEnvRecoveryCheckHandler = async (rawParams: Record<string, un
   const recovery = computeRecoveryReport(envPresence, projectState, deployDiagnosis, { ...params, target });
 
   // ── Step 4: Format output ───────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   const contextLine = `Diagnosing broken env var '${params.env_var_key}' in project '${params.project_id_or_name}' (target: ${target})`;

@@ -266,7 +266,7 @@ export const entitlementRolloutVerifierHandler = async (rawParams: Record<string
   const stats = computeSummaryStats(propagationReport);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = propagationReport.length;
   const shown = propagationReport.slice(0, maxResults);

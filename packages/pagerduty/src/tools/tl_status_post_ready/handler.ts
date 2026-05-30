@@ -183,7 +183,7 @@ export const statusPostReadyHandler = async (
       : "Publish postmortem via POST /status_pages/{page_id}/posts/{post_id}/postmortem — confirm incident.resolved_at is set before publishing";
 
   // ── Step 3: Format output ─────────────────────────────────────
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const total = serviceImpactMap.length;
   const shown = serviceImpactMap.slice(0, maxResults);

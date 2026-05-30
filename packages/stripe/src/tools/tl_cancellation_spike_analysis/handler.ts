@@ -194,7 +194,7 @@ export const cancellationSpikeAnalysisHandler = async (rawParams: Record<string,
   const enriched = enrichWithCustomers(classified, customerMap);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = enriched.length;
   const shown = enriched.slice(0, maxResults);

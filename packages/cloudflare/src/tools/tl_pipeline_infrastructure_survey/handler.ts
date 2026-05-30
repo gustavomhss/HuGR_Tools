@@ -169,7 +169,7 @@ export const pipelineInfrastructureSurveyHandler = async (
     shownHyperdrive.length +
     shownWorkers.length;
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, totalItems, shownItems, 0,
   );

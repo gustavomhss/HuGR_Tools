@@ -339,7 +339,7 @@ export const scimProvisioningHealthHandler = async (
   const summary = computeHealthSummary(scimUsers, nativeMembers, correlation, inactiveMismatches, groupDrift);
 
   // Step 4: Format
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   const contextLine = `SCIM provisioning health for ${params.organization_slug}: ${summary.total_scim} SCIM users, ${summary.total_native_members} Sentry members, ${summary.matched_count} matched, ${summary.orphaned_scim_count} orphaned SCIM, ${summary.shadow_member_count} shadow members, ${summary.inactive_mismatch_count} inactive mismatches`;

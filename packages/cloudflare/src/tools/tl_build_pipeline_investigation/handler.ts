@@ -327,7 +327,7 @@ export const buildPipelineInvestigationHandler = async (
     formatDiagnosisSection(diagnosis),
   ].join("\n");
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, total, shownDeployments.length, 0,
   );

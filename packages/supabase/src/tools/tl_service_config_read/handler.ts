@@ -109,7 +109,7 @@ export const serviceConfigReadHandler= async (rawParams: Record<string, unknown>
   }
 
   // Step 3: Format output — two KV_PAIRS sections (t3 merge → two sections)
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const contextLine = `Service configuration for project ${params.ref}`;
 
   const postgrestSection = formatKVSection(

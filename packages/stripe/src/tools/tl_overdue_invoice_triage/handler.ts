@@ -277,7 +277,7 @@ export const overdueInvoiceTriageHandler = async (rawParams: Record<string, unkn
   const summary = computeTriageSummary(actionBuckets, currency);
 
   // Step 7: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = summary.total_overdue_count;
   const shownEscalate = actionBuckets.ESCALATE.slice(0, maxResults);

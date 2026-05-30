@@ -392,7 +392,7 @@ export const periodRevenueExportHandler = async (rawParams: Record<string, unkno
     taxBreakdownByRate = groupByTaxRate(taxEnriched);
   }
 
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const content = buildOutputContent(
     params, invoices, creditNotes, revenueAggregates,

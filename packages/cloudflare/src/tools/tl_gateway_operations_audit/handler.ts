@@ -399,7 +399,7 @@ export const gatewayOperationsAuditHandler = async (
   const primaryRows = params.mode === "cost" ? costGroups.length : evaluations.length;
   const shownRows = Math.min(primaryRows, getMaxResults("concise"));
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, primaryRows, shownRows, 0,
   );

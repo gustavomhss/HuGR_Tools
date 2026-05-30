@@ -212,7 +212,7 @@ export const routeConfigInspectorHandler = async (rawParams: Record<string, unkn
   const enrichedRoutes = enrichRoutes(routes, routeDetail, diagnosticFlags);
 
   // Step 4: Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const total = enrichedRoutes.length;
   const shownRoutes = enrichedRoutes.slice(0, maxResults);

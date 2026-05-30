@@ -346,7 +346,7 @@ export const sreAlertInvestigationHandler = async (
   const escalationRecommended = policy.enabled && firingStats.firingCount1h > 0 && !silenceCovered;
 
   // Step 5: format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const sections: string[] = [
     formatPolicySection(policy, mechanismCount),
     formatHistorySection(firingStats.events),

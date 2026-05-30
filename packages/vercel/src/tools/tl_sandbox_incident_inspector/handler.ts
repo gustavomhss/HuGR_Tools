@@ -280,7 +280,7 @@ export const sandboxIncidentInspectorHandler = async (rawParams: Record<string, 
   );
 
   // ── Step 3: Format output ───────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const shownSandboxes = sorted.slice(0, maxResults);
   const total = sorted.length;

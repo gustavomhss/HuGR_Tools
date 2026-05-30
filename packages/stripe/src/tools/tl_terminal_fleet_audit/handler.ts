@@ -323,7 +323,7 @@ export const terminalFleetAuditHandler = async (rawParams: Record<string, unknow
   const summary = computeAuditSummary(complianceResults);
 
   // Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const shown = complianceResults.slice(0, maxResults);
   const headers = ["Reader ID", "Label", "Device Type", "Expected Config", "Actual Config", "Result"];

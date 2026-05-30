@@ -218,7 +218,7 @@ export const batchIntelligenceEnrichmentHandler = async (
   const brandMonitoringStats = computeBrandMonitoringStats(brandAlerts);
 
   // ── Step 3: Format output ────────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
 
   const parts: string[] = [];
   const indicatorCount = indicators.length;

@@ -262,7 +262,7 @@ export const jwtSigningKeyAuditHandler= async (rawParams: Record<string, unknown
   }
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const shownKeys = fullInventory.slice(0, maxResults);
 

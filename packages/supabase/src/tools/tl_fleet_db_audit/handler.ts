@@ -261,7 +261,7 @@ export const fleetDbAuditHandler= async (rawParams: Record<string, unknown>, ctx
   const healthyProjects = sortedAuditResults.filter((p) => p.riskScore === 0);
 
   // Step 6: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = sortedAuditResults.length;
   const shown = sortedAuditResults.slice(0, maxResults);

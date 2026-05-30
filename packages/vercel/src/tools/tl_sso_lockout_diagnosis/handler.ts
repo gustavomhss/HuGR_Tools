@@ -219,7 +219,7 @@ export const ssoLockoutDiagnosisHandler = async (rawParams: Record<string, unkno
   const verdict = computeLockoutVerdict(teamSaml, userMembership, pendingInvite);
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const content = buildOutput(team, teamSaml, verdict, params.user_email);
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, 1, 1, 0);
 

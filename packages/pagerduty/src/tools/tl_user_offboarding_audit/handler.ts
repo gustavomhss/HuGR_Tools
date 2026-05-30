@@ -374,7 +374,7 @@ export const userOffboardingAuditHandler = async (
   );
 
   // Step 5: Format output and apply token budget
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = report.session_count + report.oauth_count + report.team_count;
   const shown =

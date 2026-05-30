@@ -153,7 +153,7 @@ export const connectionPoolDiagnosticsHandler= async (rawParams: Record<string, 
   );
 
   // ── Step 3: Format output ───────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
 
   const contextLine = `Connection pool diagnostics for project ${params.project_ref} (${projectInfo.name}) — classification: ${rootCause.label}`;
 

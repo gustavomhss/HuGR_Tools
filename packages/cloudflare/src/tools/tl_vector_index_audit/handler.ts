@@ -292,7 +292,7 @@ export const vectorIndexAuditHandler = async (
   const sortedIndexes = sortIndexes(indexesWithCategory);
 
   // Format output with token budget
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const shownIndexes = sortedIndexes.slice(0, maxResults);
   const content = buildContent(shownIndexes, aiSearchWithDetail, indexesWithCategory, summary, params);

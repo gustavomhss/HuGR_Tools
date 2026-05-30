@@ -128,7 +128,7 @@ export const deploymentActionDebuggerHandler = async (rawParams: Record<string, 
     allActions.find((a) => a.status === "failed")?.deploymentId ??
     allActions[0]?.deploymentId;
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   // Edge case: no deploymentId available (empty actions, no explicit deployment_id)

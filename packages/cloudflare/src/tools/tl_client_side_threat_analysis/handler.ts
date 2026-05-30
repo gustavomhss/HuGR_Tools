@@ -322,7 +322,7 @@ export const clientSideThreatAnalysisHandler = async (
     classification, recommendation, policyGap, pageshieldEnabled,
   );
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, connAnalysis.connectionObjects.length, shownConnections.length, 0,
   );

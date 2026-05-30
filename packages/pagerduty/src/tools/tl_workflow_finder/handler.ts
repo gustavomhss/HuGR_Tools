@@ -159,7 +159,7 @@ export const workflowFinderHandler = async (
   }
 
   // Step 2: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = rankedWorkflows.length;
   const shownWorkflows = rankedWorkflows.slice(0, maxResults);

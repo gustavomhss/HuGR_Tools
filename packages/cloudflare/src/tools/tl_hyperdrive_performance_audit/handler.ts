@@ -284,7 +284,7 @@ export const hyperdrivePerformanceAuditHandler = async (
 
   const content = `${contextLine}\n\n${sections.join("\n\n")}`;
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const totalPeers = comparisonRows.length;
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, totalPeers, shownPeers.length, 0,

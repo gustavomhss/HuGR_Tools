@@ -174,7 +174,7 @@ export const artifactStorageAuditHandler = async (rawParams: Record<string, unkn
   const sampleCount = artifactSamples.length;
 
   // Step 5: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = sampleCount;
   const shown = artifactSamples.slice(0, maxResults);

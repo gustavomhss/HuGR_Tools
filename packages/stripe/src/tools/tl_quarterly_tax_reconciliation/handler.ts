@@ -440,7 +440,7 @@ export const quarterlyTaxReconciliationHandler = async (rawParams: Record<string
   const report = computeReconciliationReport(activeRegistrations, jurisdictionSummary, normalizedLines, exchangeRates);
 
   // Step 3: Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const periodStart = new Date(params.period_start * 1000).toISOString().split("T")[0];
   const periodEnd = new Date(params.period_end * 1000).toISOString().split("T")[0];

@@ -203,7 +203,7 @@ export const identityAttributionAuditHandler = async (
   const repairTargets = buildRepairTargets(members, enrichedIntegrations);
 
   // Step 8: Format output with token budget
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const reauthShown = repairTargets.reauthCandidates.slice(0, maxResults);
   const offboardingShown = repairTargets.offboardingCandidates.slice(0, maxResults);

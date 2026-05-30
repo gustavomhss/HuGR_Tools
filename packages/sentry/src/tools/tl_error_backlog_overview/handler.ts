@@ -124,7 +124,7 @@ export const errorBacklogOverviewHandler = async (
   );
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = summary.totalP1 + summary.totalP2;
   const shownP1 = sortedP1.slice(0, maxResults);

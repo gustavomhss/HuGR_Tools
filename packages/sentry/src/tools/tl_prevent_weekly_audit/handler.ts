@@ -339,7 +339,7 @@ export const preventWeeklyAuditHandler = async (
   const auditSummary = buildAuditSummary(ownerSlugs, repositoriesWithSync, severityBuckets, slaBreachedFindings, findingsByRepo);
 
   // Format output and enforce token budget
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = repositoriesWithSync.length;
   const content = formatAuditContent(auditSummary, params.organization_slug, maxResults);

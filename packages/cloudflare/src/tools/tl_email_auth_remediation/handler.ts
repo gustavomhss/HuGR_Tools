@@ -328,7 +328,7 @@ export const emailAuthRemediationHandler = async (
   const remediationPlan = buildRemediationPlan(spfAnalysis, dmarcAnalysis, routingConflicts, params.domain_name);
 
   // Step 5: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const contextLine = `Authentication audit for ${params.domain_name}: ${allTxtRecords.length} TXT records found, ${remediationPlan.length} issues identified`;
   const sections = [
     buildTxtInventorySection(allTxtRecords),

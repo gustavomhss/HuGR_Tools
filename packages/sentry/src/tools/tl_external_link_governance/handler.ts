@@ -214,7 +214,7 @@ export const externalLinkGovernanceHandler = async (
   );
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const contextLine =
     `Auditing ${stats.totalIssues} issues in ${params.organization_slug} — ` +
     `${stats.linkedCount} linked (${stats.linkageCoverage}%), ${stats.unlinkedCount} unlinked`;

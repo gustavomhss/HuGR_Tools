@@ -363,7 +363,7 @@ export const replayEvidenceHarvestHandler = async (
   const summary = computeEscalationSummary(bundle);
 
   // Step 5: format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const contextLine =
     `Replay ${replayDetail.replayId} · user: ${replayDetail.user.email} · ` +

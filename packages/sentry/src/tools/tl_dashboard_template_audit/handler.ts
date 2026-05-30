@@ -341,7 +341,7 @@ export const dashboardTemplateAuditHandler = async (
   };
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = auditReport.widgetCount;
   const shownWidgets = auditReport.widgets.slice(0, maxResults);

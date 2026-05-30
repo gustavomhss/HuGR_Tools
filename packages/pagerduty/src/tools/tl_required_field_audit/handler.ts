@@ -224,7 +224,7 @@ export const requiredFieldAuditHandler = async (
     `Affected Services: ${affectedServiceCount}`,
   ].join("\n");
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const allRows = buildViolationRows(grouped);
   const shownRows = allRows.slice(0, maxResults);

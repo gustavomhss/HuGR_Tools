@@ -302,7 +302,7 @@ export const web3GatewayReadinessHandler = async (
   const contentListConfig = buildContentListConfig(c4Response);
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = referenceRows.length;
   const shownHostnames = referenceRows.slice(0, maxResults);

@@ -151,7 +151,7 @@ export const replicaScaleReadinessHandler= async (rawParams: Record<string, unkn
   const { verdict, failCount, warningCount } = computeVerdict(prerequisites);
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = prerequisites.length;
   const shownPrereqs = prerequisites.slice(0, maxResults);

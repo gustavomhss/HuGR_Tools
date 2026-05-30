@@ -329,7 +329,7 @@ export const preventSecurityContextHandler = async (
     : null;
 
   // Step 6: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const totalItems = vcsIntegrations.length + (repoProfile ? 1 : 0);
   const shownItems = Math.min(totalItems, maxResults);

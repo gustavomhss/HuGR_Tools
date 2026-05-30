@@ -297,7 +297,7 @@ export const tpaDecommissionSafetyCheckHandler= async (rawParams: Record<string,
   const safetyAssessment = computeSafetyAssessment(tpaDetails, tpaContext, authMethods);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = tpaContext.remaining_summaries.length;
   const shown = Math.min(total, maxResults);

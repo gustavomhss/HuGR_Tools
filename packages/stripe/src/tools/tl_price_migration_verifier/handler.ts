@@ -315,7 +315,7 @@ export const priceMigrationVerifierHandler = async (rawParams: Record<string, un
   const invoiceVerification = computeInvoiceVerification(sampleInvoices, priceDetail, params.new_price_id);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = migratedSubs.length + exceptionSubs.length;
   const shownMigrated = migratedSubs.slice(0, maxResults);

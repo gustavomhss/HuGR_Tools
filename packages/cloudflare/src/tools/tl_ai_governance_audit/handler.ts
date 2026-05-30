@@ -365,7 +365,7 @@ export const aiGovernanceAuditHandler = async (
   const report = buildGovernanceReport(portalsEnriched, driftFindings, mcpAuditEvents);
 
   // Step 4: Format output with token budget
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxRows = getMaxResults("concise");
   const total = portalsEnriched.length;
   const shown = Math.min(total, maxRows);

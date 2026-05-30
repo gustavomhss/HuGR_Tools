@@ -259,7 +259,7 @@ export const standardsComplianceReportHandler = async (
   const nonCompliant = scoredServices.filter((s) => !s.is_compliant);
 
   // 4. Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   const contextLine = `Standards compliance report — mode: ${mode} | resource_type: ${resourceType} | ${totalServices} services analyzed | ${compliantCount} compliant (${accountPct}% pass rate) | threshold: ${minScorePct}%`;

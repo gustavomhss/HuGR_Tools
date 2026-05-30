@@ -377,7 +377,7 @@ export const platformIncidentTriageHandler = async (
     params, primitiveHealth, assessment, rows, recommendation,
   );
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(raw, budget, total, shownCount, 0);
 
   const hints = buildHints(params, assessment, enrichedWorkers, erroredTotal, degraded);

@@ -237,7 +237,7 @@ export const customFieldSchemaCheckHandler = async (
   const summary = computeSummary(existingFields, conflictCandidates, services, serviceFieldValues, params);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = existingFields.length;
   const shownFields = existingFields.slice(0, maxResults);

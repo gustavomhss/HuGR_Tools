@@ -299,7 +299,7 @@ export const poolTopologyAuditHandler = async (
   ];
   const content = sections.join("\n\n");
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, healthChecks.length, hcShown.length, 0,
   );

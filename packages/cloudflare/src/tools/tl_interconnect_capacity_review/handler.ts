@@ -289,7 +289,7 @@ export const interconnectCapacityReviewHandler = async (
   const cniStandards: CniSettings | null = settingsRaw;
 
   // ── Step 3: Format output ───────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxRows = getMaxResults("concise");
 
   const contextLine = `Capacity review for facility '${params.facility}' — ${sortedInterconnects.length} interconnects found, overloaded link: ${params.interconnect_id}`;

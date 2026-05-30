@@ -249,7 +249,7 @@ export const dexBaselineAssessmentHandler = async (
     buildRulesTable(dexRulesData),
   ].join("\n");
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     sections, budget, total, shownTests.length, 0,
   );

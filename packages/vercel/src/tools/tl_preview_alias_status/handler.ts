@@ -239,7 +239,7 @@ export const previewAliasStatusHandler = async (rawParams: Record<string, unknow
       : null;
 
   // Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = assignedAliases.length;
   const shownAliases = assignedAliases.slice(0, maxResults);

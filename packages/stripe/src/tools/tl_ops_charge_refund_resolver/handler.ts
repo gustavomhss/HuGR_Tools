@@ -360,7 +360,7 @@ export const opsChargeRefundResolverHandler = async (rawParams: Record<string, u
   const resolutionContext = computeResolutionContext(mode, duplicateCandidates, targetCharge, refundAnalysis);
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const shownRefunds = refundAnalysis.data.slice(0, maxResults);
   const shownDuplicates = duplicateCandidates.slice(0, maxResults);

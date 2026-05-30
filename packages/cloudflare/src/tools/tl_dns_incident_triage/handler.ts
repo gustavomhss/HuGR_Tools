@@ -104,7 +104,7 @@ export const dnsIncidentTriageHandler = async (
   );
 
   // Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxRecords = getMaxResults("concise");
   const shownRecords = sortedRecords.slice(0, maxRecords);
   const content = buildOutputContent(params, report, shownRecords, degraded);

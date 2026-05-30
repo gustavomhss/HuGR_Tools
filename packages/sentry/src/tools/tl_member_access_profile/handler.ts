@@ -142,7 +142,7 @@ export const memberAccessProfileHandler = async (
   const riskAssessment: RiskAssessment = { scimRisk, teamCount, actionDecisionBrief, accessSummary };
 
   // ── Step 3: Format output ───────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const contextLine = `Access profile for ${params.member_email} in ${params.organization_slug} — ${teamCount} teams, org role: ${memberDetail.role}`;
 

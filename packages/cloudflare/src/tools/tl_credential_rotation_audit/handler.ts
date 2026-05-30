@@ -232,7 +232,7 @@ export const credentialRotationAuditHandler = async (
     summary,
   ].join("\n");
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content, pagination } = enforceTokenBudget(
     rawContent, budget, graph.total_references, shownCount, 0,
   );

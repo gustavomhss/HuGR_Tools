@@ -254,7 +254,7 @@ export const alertGroupingDiagnosisHandler = async (
   const findings = computeDiagnosisFindings(payload);
 
   // Step 7: Format and enforce budget
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   void maxResults;
   const groupingType = payload.grouping?.type ?? "none";

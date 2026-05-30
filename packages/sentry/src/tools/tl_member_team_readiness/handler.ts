@@ -224,7 +224,7 @@ export const memberTeamReadinessHandler = async (
   const readinessReport = buildReadinessReport(org, team, memberStatus, verdict, isAlreadyMember);
 
   // Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const contextLine = `Readiness check: ${params.member_email} → team/${params.team_slug} in org/${params.organization_slug}`;
   const content = formatReport(readinessReport, memberStatus, contextLine);
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, 1, 1, 0);

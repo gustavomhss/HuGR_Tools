@@ -312,7 +312,7 @@ export const discoverQueryValidatorHandler = async (
   const summary = computeSummary(sortedResults, allQueries.length);
 
   // Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = sortedResults.length;
   const shown = sortedResults.slice(0, maxResults);

@@ -328,7 +328,7 @@ export const meetingIncidentTriageHandler = async (
   );
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxRows = getMaxResults("concise");
   const contextLine = `Meeting ${params.meeting_id} triage: ${disconnectedCount} of ${totalCount} participants disconnected (${patternAnalysis.disconnectionRate.toFixed(1)}%)`;
 

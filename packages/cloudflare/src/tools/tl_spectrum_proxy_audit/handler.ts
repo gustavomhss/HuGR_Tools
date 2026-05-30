@@ -269,7 +269,7 @@ export const spectrumProxyAuditHandler = async (
     `${conflictReport.conflicting_apps_count} port conflict(s) on ${params.protocol}/${targetPortsStr}`;
   const rawContent = `${contextLine}\n\n${sections.join("\n\n")}`;
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     rawContent, budget, existingApps.length, shownApps.length, 0);
 

@@ -239,7 +239,7 @@ export const cardCancellationVerifierHandler = async (rawParams: Record<string, 
   const summary = computeSummaryMetrics(cardDetail, pendingAuths, cardholderCards);
 
   // Step 5: Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const contextLine = `Card ${cardDetail.id} (last4: ${cardDetail.last4}) — Status: ${cardDetail.status} — Compliance: ${summary.compliance_status} — ${summary.pending_count} pending authorization(s) — ${summary.cardholder_total_cards} card(s) on cardholder`;
   const totalItems = cardholderCards.length + pendingAuths.length + recentAuths.length;
   const content = [

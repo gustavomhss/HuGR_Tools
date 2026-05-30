@@ -202,7 +202,7 @@ export const sandboxGovernanceReporterHandler = async (rawParams: Record<string,
   });
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = sortedGroups.length;
   const shown = sortedGroups.slice(0, maxResults);

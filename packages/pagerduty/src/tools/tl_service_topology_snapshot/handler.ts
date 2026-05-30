@@ -256,7 +256,7 @@ export const serviceTopologySnapshotHandler = async (
   );
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const businessServiceCount = businessServices.length;
   const technicalServiceCount = technicalServices.length;

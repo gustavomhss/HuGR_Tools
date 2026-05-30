@@ -211,7 +211,7 @@ export const wafIncidentTriageHandler = async (
 
   // ── Step 3: Format output ───────────────────────────────────
   const contextLine = `Zone ${zoneInfo.name} (${zoneInfo.id}) — ${firewallRules.length} firewall rules, ${ipAccessRules.length} IP access rules, ${rulesets.length} rulesets`;
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxRows = getMaxResults("concise");
 
   const shownRules = firewallRules.slice(0, maxRows);

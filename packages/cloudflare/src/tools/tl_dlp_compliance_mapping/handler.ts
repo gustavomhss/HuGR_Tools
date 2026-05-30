@@ -332,7 +332,7 @@ export const dlpComplianceMappingHandler = async (
   );
 
   const rawContent = buildOutputContent(contextLine, profileCsv, entryCsv, gatewayCsv, gapLines);
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     rawContent, budget, totalEntries, shownEntries.length, 0,
   );

@@ -100,7 +100,7 @@ export const jwtRotationScopeHandler= async (rawParams: Record<string, unknown>,
 
   // ── Step 3: Format output ──────────────────────────────────────
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   const contextLine = `JWT rotation blast radius for project ${params.project_ref}: ${jwtFunctionCount} of ${allFunctionsCount} functions affected, ${jwtSecretCount} JWT-related secrets found`;

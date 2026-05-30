@@ -275,7 +275,7 @@ export const firewallBypassAuditHandler = async (rawParams: Record<string, unkno
   const auditSummary = aggregateSummary(riskRankedBypasses, activeBlockingRules, firewallStatus);
 
   // Step 3: Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const total = riskRankedBypasses.length;
   const content = buildContent(riskRankedBypasses, auditSummary, params.team_id, maxResults);

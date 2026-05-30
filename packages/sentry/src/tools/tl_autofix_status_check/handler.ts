@@ -156,7 +156,7 @@ export const autofixStatusCheckHandler = async (
   const output = buildFinalOutput(issueResponse, autofixResponse);
 
   // Step 3: Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const contextLine = `Autofix status for issue #${output.issueId} (${output.issueTitle}): ${output.autofixPhase}`;
 

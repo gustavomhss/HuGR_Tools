@@ -111,7 +111,7 @@ export const deploymentReadinessCheckHandler = async (
   const contextLine = `Deployment readiness check for ${params.deployment_target} (${params.deployment_type}) — snapshot captured at ${snapshot.captured_at}`;
   const content = `${contextLine}\n\n${sections.join("\n\n")}`;
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const totalItems = kvInventory.length + d1Inventory.length + r2Inventory.length + c6Stores.length;
   const { content: trimmed, pagination } = enforceTokenBudget(content, budget, totalItems, totalItems, 0);
 

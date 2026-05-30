@@ -206,7 +206,7 @@ export const connectNetworkAuditHandler = async (rawParams: Record<string, unkno
     `Stale: ${summary.stale}`,
   ].join("\n");
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   const orphanedSlice = orphanedList.slice(0, maxResults);

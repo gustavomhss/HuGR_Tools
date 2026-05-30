@@ -353,7 +353,7 @@ export const incidentTriageHandler = async (
   const escalation = deriveEscalation(blastRadius, params.incident_type ?? "pool_failover");
 
   // Step 4: Format output with token budget
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxLbRows = getMaxResults("concise");
   const totalLbRows = lbWithPools.reduce((acc, lb) => acc + lb.pools.length, 0);
   const shownLbRows = Math.min(totalLbRows, maxLbRows);

@@ -217,7 +217,7 @@ export const deployRegressionReportHandler = async (
   }
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = regressionIssues.length;
   const shown = regressionIssues.slice(0, maxResults);

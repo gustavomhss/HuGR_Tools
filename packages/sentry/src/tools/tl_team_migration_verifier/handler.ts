@@ -343,7 +343,7 @@ export const teamMigrationVerifierHandler = async (
   const migrationRecord = buildMigrationRecord(baseline, conflictCheck, memberMapping, postRoster, decommission, sourceMembers);
 
   // Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const contextLine = `Migration verifier: ${params.source_team_slug} → [${params.new_team_slugs.join(", ")}] in org/${params.organization_slug}`;
   const rawContent = `${contextLine}\n\n${formatContent(migrationRecord, maxResults)}`;

@@ -159,7 +159,7 @@ export const abuseCaseInvestigationHandler = async (
   };
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxEmailRows = getMaxResults("concise");
 
   const emailRows: Record<string, string>[] = emailThread.map(e => ({

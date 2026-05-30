@@ -241,7 +241,7 @@ export const terminalEodReconciliationHandler = async (rawParams: Record<string,
   const sortedUnresolved = [...unresolvedPIs].sort((a, b) => b.amount - a.amount);
 
   // Step 3: Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const total = sortedCharges.length;
 

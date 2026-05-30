@@ -403,7 +403,7 @@ export const identityIncidentTriageHandler = async (
     params.account_id,
   );
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, totalRows, shownRows, 0,
   );

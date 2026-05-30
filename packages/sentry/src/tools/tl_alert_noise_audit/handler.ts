@@ -213,7 +213,7 @@ export const alertNoiseAuditHandler = async (
   const summary = buildSummary(alertRules, windowedIncidents, sortedRules, params);
 
   // ── Step 4: Format output ───────────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const shownRules = noisyRules.slice(0, maxResults);
 

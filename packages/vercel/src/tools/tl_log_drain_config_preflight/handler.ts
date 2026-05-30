@@ -198,7 +198,7 @@ export const logDrainConfigPreflightHandler = async (
   const postCreationState = derivePostCreationState(singleDrainRaw);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   const intSection = buildIntegrationsSection(datadogIntegrations, maxResults);

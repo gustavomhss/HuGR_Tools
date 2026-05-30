@@ -234,7 +234,7 @@ export const connectNetworkProvisioningCheckHandler = async (
   );
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   const contextLine =

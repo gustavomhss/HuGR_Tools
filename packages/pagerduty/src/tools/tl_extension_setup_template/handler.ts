@@ -240,7 +240,7 @@ export const extensionSetupTemplateHandler = async (
   };
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = matchedVendors.length;
   const shownVendors = matchedVendors.slice(0, maxResults);

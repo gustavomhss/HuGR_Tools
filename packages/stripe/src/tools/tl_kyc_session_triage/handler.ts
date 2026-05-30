@@ -303,7 +303,7 @@ export const kycSessionTriageHandler = async (rawParams: Record<string, unknown>
   const failureCategory = deriveFailureCategory(sessionDet.last_error_code);
 
   // Step 4: Format output
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const shownSessions = priorSessions.slice(0, maxResults);
   const contextLine = `Session ${sessionDet.id} — status: ${sessionDet.status} — age: ${ageHours}h — customer: ${customerId ?? "none"}`;

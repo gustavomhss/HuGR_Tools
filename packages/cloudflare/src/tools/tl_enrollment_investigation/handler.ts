@@ -327,7 +327,7 @@ export const enrollmentInvestigationHandler = async (
   const legitimateCount = classified.filter((r) => r.classification === "LEGITIMATE").length;
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const shownRegistrations = classified.slice(0, maxResults);
 

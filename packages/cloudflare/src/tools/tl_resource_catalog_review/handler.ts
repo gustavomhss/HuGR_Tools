@@ -164,7 +164,7 @@ export const resourceCatalogReviewHandler = async (
   const inventorySection = `## Application Inventory\n${csv}`;
 
   const rawContent = [contextLine, summarySection, ownershipSection, inventorySection].join("\n\n");
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content, pagination } = enforceTokenBudget(rawContent, budget, total, shown.length, 0);
 
   // Step 4: Hints

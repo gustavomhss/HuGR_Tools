@@ -227,7 +227,7 @@ export const jurisdictionComplianceAssessmentHandler = async (rawParams: Record<
   );
 
   // ── Step 3: Format output ───────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = jurisdictionRates.length;
   const shownRates = jurisdictionRates.slice(0, maxResults);

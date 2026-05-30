@@ -377,7 +377,7 @@ export const networkInfrastructureAssessmentHandler = async (
   const rawContent = [contextLine, "", summarySection, "", tunnelSection, "", gatewaySection, "", deviceSection].join("\n");
 
   // Step 7: Apply token budget
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const totalRows = tunnelInventory.length + gatewayData.rules.length + devicePolicies.length;
   const maxResults = getMaxResults("concise");
   const shown = Math.min(maxResults, Math.max(totalRows, 1));

@@ -340,7 +340,7 @@ export const cloudOnrampDiscoveryHandler = async (
   ];
 
   const content = `${contextLine}\n\n${sections.join("\n\n")}`;
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, targetResources.length, targetResources.length, 0,
   );

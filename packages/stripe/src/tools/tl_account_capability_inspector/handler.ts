@@ -336,7 +336,7 @@ export const accountCapabilityInspectorHandler = async (rawParams: Record<string
   const summary = computeSummary(accountStatus, capabilityRows, chargeFailures, isEngineering);
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const contextLine = `Account ${params.account_id} — ${summary.blocked_count} capabilities blocked, ${summary.open_requirements} requirements pending, ${summary.failed_charge_count} charge failures`;
   const sections: string[] = [

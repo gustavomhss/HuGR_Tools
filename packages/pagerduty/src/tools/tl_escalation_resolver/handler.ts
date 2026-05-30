@@ -144,7 +144,7 @@ export const escalationResolverHandler = async (
   const totalRules = leveledRules.length;
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const shownRules = leveledRules.slice(0, maxResults);
 

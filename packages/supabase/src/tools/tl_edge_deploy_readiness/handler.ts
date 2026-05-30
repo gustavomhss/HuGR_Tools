@@ -154,7 +154,7 @@ export const edgeDeployReadinessHandler= async (rawParams: Record<string, unknow
   const deployVerdict = computeDeployVerdict(params, functionReadinessList, secretNames);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = functionReadinessList.length;
   const shown = functionReadinessList.slice(0, maxResults);

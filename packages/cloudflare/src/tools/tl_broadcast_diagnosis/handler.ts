@@ -230,7 +230,7 @@ export const broadcastDiagnosisHandler = async (
 
   const content = `${contextLine}\n\n${[section1, section2, section3, section4, section5].join("\n\n")}`;
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, outputList.length, shownOutputs.length, 0,
   );

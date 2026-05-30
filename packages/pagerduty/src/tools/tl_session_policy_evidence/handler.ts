@@ -71,7 +71,7 @@ export const sessionPolicyEvidenceHandler = async (
   const policyRows = computePolicyRows(evidenceArtifact);
 
   // ── Step 3: Format output ───────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = policyRows.length;
   const shown = policyRows.slice(0, maxResults);

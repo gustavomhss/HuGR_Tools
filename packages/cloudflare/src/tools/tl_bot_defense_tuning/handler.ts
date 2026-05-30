@@ -236,7 +236,7 @@ export const botDefenseTuningHandler = async (
     widgetDetail,
     tuningRecommendations,
   );
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content: trimmed, pagination } = enforceTokenBudget(
     content, budget, total, shownRows.length, 0,
   );

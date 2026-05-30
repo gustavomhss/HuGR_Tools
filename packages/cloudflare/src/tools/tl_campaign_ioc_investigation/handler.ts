@@ -105,7 +105,7 @@ export const campaignIocInvestigationHandler = async (
     exposureAssessment,
   );
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const { content, pagination } = enforceTokenBudget(
     rawContent, budget, total, shownIocs.length, 0,
   );

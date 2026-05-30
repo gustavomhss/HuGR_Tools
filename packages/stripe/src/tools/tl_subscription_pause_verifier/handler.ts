@@ -134,7 +134,7 @@ export const subscriptionPauseVerifierHandler = async (rawParams: Record<string,
   const subscriptionItems = enrichSubscriptionItems(preState);
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const { text, total, shownCount } = buildContent(
     params.subscription_id, customerIdentity, verificationResult, preState, subscriptionItems, maxResults,

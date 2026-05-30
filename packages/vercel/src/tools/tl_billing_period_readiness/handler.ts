@@ -248,7 +248,7 @@ export const billingPeriodReadinessHandler = async (rawParams: Record<string, un
   const finalizedCount = sorted.finalized.length;
   const noBillingCount = sorted.none.length;
 
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const shown = Math.min(total, maxResults);
 

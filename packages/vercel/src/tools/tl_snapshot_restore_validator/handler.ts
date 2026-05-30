@@ -307,7 +307,7 @@ export const snapshotRestoreValidatorHandler = async (rawParams: Record<string, 
   );
 
   // Step 5: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const { content, total, shown } = buildOutputContent(
     params, attribution, snapshotMeta, sandboxHealth, fileSystemState, commandHistory, maxResults,

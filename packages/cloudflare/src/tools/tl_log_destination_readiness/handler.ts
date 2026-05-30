@@ -253,7 +253,7 @@ export const logDestinationReadinessHandler = async (
   );
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
 
   const job_rows: Record<string, string>[] = all_jobs.map((j) => ({
     "Job ID": String(j.id),

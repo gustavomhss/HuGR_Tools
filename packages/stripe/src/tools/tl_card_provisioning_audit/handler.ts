@@ -248,7 +248,7 @@ export const cardProvisioningAuditHandler = async (rawParams: Record<string, unk
   };
 
   // Step 6: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const total = filteredCards.length;
   const contextLine = `Card provisioning audit for account ${params.account_id}: ${summary.confirmedCount} cards confirmed, ${summary.failureCount} failures, ${summary.duplicateCount} duplicate cardholders detected across ${summary.totalCardholdersAudited} cardholder IDs`;

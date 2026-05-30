@@ -312,7 +312,7 @@ export const schemaHealthCheckHandler = async (
   };
 
   // Step 4: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const contextLine = `Schema health check — mode: ${params.audit_mode} | ${summary.total_types} types, ${summary.total_global_fields} global fields, ${summary.total_templates} templates`;
   const summarySection = `## Audit Summary\n${formatKvSummary(summary)}`;

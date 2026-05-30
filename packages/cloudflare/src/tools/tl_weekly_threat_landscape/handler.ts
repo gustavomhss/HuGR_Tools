@@ -376,7 +376,7 @@ export const weeklyThreatLandscapeHandler = async (
   const l7WoWDeltaMax = l7Wow.length > 0 ? Math.max(...l7Wow.map((r) => r.wow_delta ?? 0)) : 0;
 
   // Step 3: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
   const dateRangeParam = params.date_range ?? "7d";
   const contextLine = `Weekly threat landscape for ${dateRangeParam} — ${bgpHijackCount} BGP hijack events, ${bgpLeakCount} route leak events, ${outageCount} outages recorded`;

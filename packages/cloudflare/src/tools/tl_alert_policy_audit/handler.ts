@@ -380,7 +380,7 @@ export const alertPolicyAuditHandler = async (
   const remediationPlan = computeRemediationPlan(coverageMatrix, brokenDestinations, allSilentFailures);
 
   // Step 8: Format output
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const accountCount = filteredAccounts.length;
   const activeCount = coverageMatrix.filter((r) => r.coverage_status === "ACTIVE").length;
   const contextLine = `Audited ${accountCount} accounts: ${activeCount} alert types with active coverage, ${brokenDestinations.length} broken destinations, ${allSilentFailures.length} silent failure policies.`;

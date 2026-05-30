@@ -163,7 +163,7 @@ async function handleIndividualMode(
   params: UserMfaProfileParams,
   targetUser: AuthUserBase,
 ): Promise<{ content: string; hints: string[]; pagination?: PaginationInfo }> {
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const userId = params.user_id ?? targetUser.id;
 
   const [c2Result, c3Result] = await Promise.allSettled([
@@ -197,7 +197,7 @@ async function handleAuditMode(
   ctx: ToolContext<SupabaseProvider>,
   targetUsers: AuthUserBase[],
 ): Promise<{ content: string; hints: string[]; pagination?: PaginationInfo }> {
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxResults = getMaxResults("concise");
 
   // Fetch c3 for each user serially (t4)

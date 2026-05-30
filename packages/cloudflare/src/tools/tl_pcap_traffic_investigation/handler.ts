@@ -334,7 +334,7 @@ export const pcapTrafficInvestigationHandler = async (
   );
 
   // Step 3: Format output with token budget
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const maxPcaps = getMaxResults("concise");
   const shownPcaps = pcapsEnriched.slice(0, maxPcaps);
 

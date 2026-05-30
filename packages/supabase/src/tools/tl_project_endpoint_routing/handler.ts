@@ -150,7 +150,7 @@ async function buildAuditContent(ctx: ToolContext<SupabaseProvider>, projects: P
 export const projectEndpointRoutingHandler= async (rawParams: Record<string, unknown>, ctx: ToolContext<SupabaseProvider>): Promise<ToolResult> => {
   const params = rawParams as unknown as ProjectEndpointRoutingParams;
   const mode = params.mode ?? "investigation";
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const degraded: string[] = [];
 
   const fallbackCh: CustomHostnameResponse = { custom_hostname: null, status: "unknown", ssl: { status: "unknown" }, data: [] };

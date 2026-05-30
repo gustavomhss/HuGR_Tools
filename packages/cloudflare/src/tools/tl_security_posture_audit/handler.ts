@@ -299,7 +299,7 @@ export const securityPostureAuditHandler = async (
   );
 
   // ── Step 4: Format output ────────────────────────────────────
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
 
   // Compliance Summary (KV_PAIRS)
   const summaryLines = [

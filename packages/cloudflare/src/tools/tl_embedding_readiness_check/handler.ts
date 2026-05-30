@@ -264,7 +264,7 @@ export const embeddingReadinessCheckHandler = async (
   };
 
   // Format output with token budget
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const rawContent = buildContent(report, params);
   const total = report.models.length + report.indexInventory.length;
   const { content, pagination } = enforceTokenBudget(rawContent, budget, total, total, 0);

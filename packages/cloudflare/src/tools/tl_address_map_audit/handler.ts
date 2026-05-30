@@ -402,7 +402,7 @@ export const addressMapAuditHandler = async (
   const sortedRemediationList = sortRemediationList(remediationList);
 
   // Format output with token budget
-  const budget = getTokenBudget("concise");
+  const budget = getTokenBudget("concise", ctx.env);
   const content = buildOutputContent(
     enrichedMaps,
     prefixes.length,

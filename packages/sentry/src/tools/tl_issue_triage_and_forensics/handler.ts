@@ -365,7 +365,7 @@ export const issueTriageAndForensicsHandler = async (
 
   // ── Step 2: Format output ────────────────────────────────────────
 
-  const budget = getTokenBudget("detailed");
+  const budget = getTokenBudget("detailed", ctx.env);
   const maxResults = getMaxResults("detailed");
   const sections: string[] = [];
 
