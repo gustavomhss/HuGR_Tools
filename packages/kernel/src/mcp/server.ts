@@ -5,7 +5,7 @@
 import { ZodError, z } from "zod";
 import type { ServerConfig, ServerInstance, AuditEvent } from "./types.js";
 import { DEFAULT_RATE_LIMIT_POLICY } from "./types.js";
-import { corsPreflightResponse, corsOriginHeaders, warnIfWildcardInProduction } from "./cors.js";
+import { corsPreflightResponse, corsOriginHeaders, corsJsonHeaders, warnIfWildcardInProduction } from "./cors.js";
 import { jsonResponse, errorStatusCode } from "./jsonrpc.js";
 import { handleError, ToolExecutionError } from "../formatter/errors.js";
 import { systemClock } from "../ports/clock.js";
@@ -129,12 +129,25 @@ export function createServer<TProvider>(
     }
   }
 
-  function listTools(): Array<{ name: string; description: string; inputSchema: unknown }> {
-    return tools.map((tool) => ({
+  // PRECOMPUTE the tools/list payload array (W12-LIST-RESPONSE-CACHE).
+  // The array is stable for the server's lifetime — tools do not change after construction.
+  // listTools() returns this precomputed reference on every call (O(1), no per-request work).
+  const listToolsPayload: Array<{ name: string; description: string; inputSchema: unknown }> =
+    tools.map((tool) => ({
       name: tool.name,
       description: tool.description,
-      inputSchema: inputSchemaCache.get(tool.name), // O(1) lookup — precomputed at construction
+      inputSchema: inputSchemaCache.get(tool.name),
     }));
+
+  // PRECOMPUTE the inner result.tools JSON string (W12-LIST-RESPONSE-CACHE).
+  // The `id` field varies per request but the tools array is stable.
+  // Per request: build the envelope via O(1) string concat — eliminates JSON.stringify
+  // on the 785 KB tools array from the hot path entirely.
+  // Option B from the spec: pre-stringify inner result, concat envelope per request.
+  const listToolsResultJson: string = JSON.stringify({ tools: listToolsPayload });
+
+  function listTools(): Array<{ name: string; description: string; inputSchema: unknown }> {
+    return listToolsPayload; // O(1) — return precomputed reference
   }
 
   async function handleRequest(
@@ -244,16 +257,13 @@ export function createServer<TProvider>(
         // Apply a light rate-limit to prevent DoS floods while not blocking legit MCP clients.
         // Cap is 10× the tools/call max so routine tool-discovery is never throttled.
         checkRateLimit(user.id, rateLimit.windowMs, Math.max(1000, rateLimit.maxRequests * 10));
-        return jsonResponse(
-          {
-            jsonrpc: "2.0",
-            id: body.id,
-            result: { tools: listTools() },
-          },
-          200,
-          corsHeaders,
-          respOriginHeaders,
-        );
+        // W12-LIST-RESPONSE-CACHE: serve the precomputed inner result.tools JSON string.
+        // The envelope is built via O(1) string concat — JSON.stringify is NOT called on
+        // the tools array here. Only body.id (a small scalar) is stringified per request.
+        const idJson = JSON.stringify(body.id ?? null);
+        const envelope = `{"jsonrpc":"2.0","id":${idJson},"result":${listToolsResultJson}}`;
+        const listHeaders = respOriginHeaders ?? corsJsonHeaders(corsHeaders);
+        return new Response(envelope, { status: 200, headers: listHeaders });
       }
 
       if (body.method === "tools/call") {

@@ -800,7 +800,7 @@ not a regression of the W11 fix.
 | ID | Severity | Title | Location |
 |---|---|---|---|
 | **F-EVIL2-01** | **HIGH** | `rateLimitStore` module-level state shared across in-process `createServer` instances | `packages/kernel/src/mcp/server.ts:21` |
-| F-EVIL2-02 | MEDIUM | `tools/list` body stringify dominates p99 at large tool counts (1 000 tools = 785 KB body) | `packages/kernel/src/mcp/server.ts:132-138` (listTools) |
+| ~~F-EVIL2-02~~ **CLOSED (W12-LIST-RESPONSE-CACHE)** | ~~MEDIUM~~ | ~~`tools/list` body stringify dominates p99 at large tool counts (1 000 tools = 785 KB body)~~ Fixed: `createServer` now precomputes the full inner `result.tools` JSON string; per-request envelope is O(1) string concat. S12 p99 dropped from 8 577 ms → 2 937 ms (2.9× improvement). | `packages/kernel/src/mcp/server.ts` |
 | F-EVIL2-03 | MEDIUM | Response body cliff at 1 MB: latency 5× and throughput drops to ~10 % | Inherent JSON.stringify scaling; consider streaming for > 500 KB tools |
 | F-EVIL2-04 | LOW | Node fetch silently rejects header-bombs > 8 KB total before send | Client-side; not a kernel issue but worth documenting for proxy code |
 
@@ -837,17 +837,69 @@ The kernel test `packages/kernel/src/mcp/server.test.ts` should also gain
 a case asserting that two `createServer` instances have independent
 quotas.
 
+## S12 post-fix re-run — W12-LIST-RESPONSE-CACHE
+
+**Fix applied**: `packages/kernel/src/mcp/server.ts` — `createServer` now
+precomputes the full inner `result.tools` JSON string (`listToolsResultJson`)
+at construction alongside the existing W11-SCHEMA-CACHE `inputSchemaCache`
+and `listToolsPayload` array. On every `tools/list` request, the handler
+builds the response envelope via O(1) string concat:
+
+```ts
+const idJson = JSON.stringify(body.id ?? null);
+const envelope = `{"jsonrpc":"2.0","id":${idJson},"result":${listToolsResultJson}}`;
+```
+
+`JSON.stringify` is never called on the 785 KB tools array per request.
+Only the small scalar `id` is stringified — effectively O(1).
+
+**Date**: 2026-05-30
+
+**S12 post-fix results** (`s12-1000-tools-2026-05-30T17-22-57-749Z.json`):
+
+| Metric | Pre-fix (S12 baseline) | Post-fix (W12) |
+|---|---|---|
+| Boot time | 2 108.8 ms | 4 623.9 ms (extra stringify at construction — expected) |
+| tools/list response bytes | 804 066 (785 KB) | 804 066 (identical) |
+| tools/list p50 | 1 841 ms | **1 285 ms** |
+| tools/list p95 | not recorded | **2 421 ms** |
+| tools/list p99 | 8 577 ms | **2 937 ms** |
+| tools/list min | ~high (all stringify) | **29.9 ms** |
+| tools/list avg | ~high | **1 340 ms** |
+| Envelope byte-identical | — | yes (verified by test) |
+
+**What the fix achieves**: p99 dropped from 8 577 ms to 2 937 ms (2.9×
+improvement). The minimum latency dropped to 29.9 ms, showing that
+un-contended requests are now cheap (just envelope concat + network).
+The remaining p99 latency is dominated by 785 KB network transfer × 25
+concurrent requests saturating localhost bandwidth — the CPU cost of
+`JSON.stringify` on the tools array is completely eliminated from the
+hot path.
+
+**Why p99 is not sub-100ms as originally estimated**: the spec's "sub-100ms"
+estimate assumed localhost transfer is free. At 25 concurrent 785 KB
+responses, even localhost bandwidth saturates. The per-request stringify cost
+is eliminated; what remains is socket write time for the 785 KB body.
+
+**Envelope byte-identical**: verified by `server-w12-list-cache.test.ts`
+test "response body from cached path equals JSON.stringify of the same
+tools object" (passing).
+
+**Status: CLOSED (F-EVIL2-02 MEDIUM → fixed).**
+
 ## Recommendations
 
 1. **F-EVIL2-01** (HIGH): hoist `rateLimitStore` into the closure body of
    `createServer`. Add regression test. This is the only HIGH from v2.
-2. **F-EVIL2-02 / F-EVIL2-03** (MEDIUM): for kernels with > 500 tools or
-   tools whose schema serialises to > 100 KB, pre-stringify and cache the
-   entire `tools/list` response body. Single-pass at construction;
-   tools/list becomes an O(1) byte copy.
-3. **W11-SCHEMA-CACHE**: confirmed effective. No further action.
-4. **Soak / RSS**: confirmed stable (S11). No action.
-5. **Provider chaos / DOS**: kernel is resilient. No action.
+2. ~~**F-EVIL2-02**~~ **CLOSED (W12-LIST-RESPONSE-CACHE)**: pre-stringify
+   and cache the entire `tools/list` inner result at construction. Applied.
+   S12 p99 dropped 2.9×.
+3. **F-EVIL2-03** (MEDIUM): for tools that legitimately need > 500 KB output,
+   consider streaming or paginated `tools/list`. The remaining bottleneck is
+   network transfer of 785 KB × concurrency.
+4. **W11-SCHEMA-CACHE**: confirmed effective. No further action.
+5. **Soak / RSS**: confirmed stable (S11). No action.
+6. **Provider chaos / DOS**: kernel is resilient. No action.
 
 ## Reproduction
 

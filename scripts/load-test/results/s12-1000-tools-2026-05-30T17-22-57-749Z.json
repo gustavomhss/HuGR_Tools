@@ -1,0 +1,30 @@
+{
+  "scenario": "s12-1000-tools",
+  "timestampIso": "2026-05-30T17:22:57.757Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "tool_count": 1000,
+  "tools_loaded": 1003,
+  "boot_time_ms": 4623.888317,
+  "rss_at_boot_mb": 336.76953125,
+  "rss_steady_state_mb": 419.30078125,
+  "response_bytes": 804066,
+  "e2e_tools_list": {
+    "n": 200,
+    "concurrency": 25,
+    "elapsed_ms": 12216.713185999999,
+    "rps": 16.371015424115402,
+    "ok": 200,
+    "errors": 0,
+    "latency": {
+      "p50": 1285.0883140000005,
+      "p95": 2421.118228999998,
+      "p99": 2937.409728999999,
+      "min": 29.883606999999756,
+      "max": 2950.1319860000003,
+      "avg": 1340.0532122150005
+    }
+  },
+  "rss_mid_mb": 350.1484375,
+  "headline": "1000 tools booted in 4624 ms; tools/list p99=2937.4 ms; response 785.2 KB"
+}
