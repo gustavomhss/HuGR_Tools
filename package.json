@@ -25,6 +25,7 @@
     "bench:evil": "tsx scripts/load-test/run-all.ts",
     "bench:evil-2": "tsx scripts/load-test/run-all-2.ts",
     "bench:sec": "tsx scripts/security-bench/runner.ts",
+    "bench:mutation": "stryker run",
     "check:bundles": "tsx scripts/bundle-check.ts"
   },
   "dependencies": {
@@ -35,6 +36,9 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260307.1",
+    "@stryker-mutator/core": "^9.6.1",
+    "@stryker-mutator/typescript-checker": "^9.6.1",
+    "@stryker-mutator/vitest-runner": "^9.6.1",
     "@vitest/coverage-v8": "^4.0.18",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
