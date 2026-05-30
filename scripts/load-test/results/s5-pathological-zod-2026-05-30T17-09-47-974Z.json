@@ -1,0 +1,31 @@
+{
+  "scenario": "s5-pathological-zod",
+  "timestampIso": "2026-05-30T17:09:47.975Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "microbench": {
+    "n": 100,
+    "avg_ms": 29.86834561999998,
+    "p50_ms": 26.397378000000117,
+    "p99_ms": 64.15464699999939,
+    "max_ms": 80.3142740000003,
+    "serialised_bytes": 703378
+  },
+  "e2e_tools_list": {
+    "n": 200,
+    "elapsed_ms": 7357.278495,
+    "rps": 27.18396485003522,
+    "ok": 200,
+    "errors": 0,
+    "latency": {
+      "p50": 496.3514210000012,
+      "p95": 6988.496643,
+      "p99": 7213.285129000001,
+      "min": 27.94573500000024,
+      "max": 7257.783737,
+      "avg": 1601.9031788600003
+    },
+    "response_bytes": 705659
+  },
+  "headline": "Pathological schema serialises in 29.87 ms avg (703378 bytes); tools/list p99 with this tool: 7213.3 ms."
+}

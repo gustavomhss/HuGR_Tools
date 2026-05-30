@@ -1,0 +1,81 @@
+{
+  "scenario": "s16-dos-variety",
+  "timestampIso": "2026-05-30T17:02:11.764Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "requests_per_pattern": 200,
+  "total_requests": 800,
+  "elapsed_ms": 9079.553452,
+  "kernel_alive_post_storm": true,
+  "rss_before_mb": 88.2265625,
+  "rss_after_mb": 210.00390625,
+  "rss_growth_mb": 121.77734375,
+  "per_pattern": [
+    {
+      "pattern": "header_bomb",
+      "count": 200,
+      "fetch_failed": 51,
+      "status_counts": {
+        "0": 51,
+        "431": 149
+      },
+      "latency": {
+        "p50": 347.6397019999995,
+        "p95": 713.6707810000007,
+        "p99": 977.9311080000007,
+        "min": 51.4230009999992,
+        "max": 1071.2509979999995,
+        "avg": 392.2848372200001
+      }
+    },
+    {
+      "pattern": "body_bomb",
+      "count": 200,
+      "fetch_failed": 0,
+      "status_counts": {
+        "200": 200
+      },
+      "latency": {
+        "p50": 695.260021,
+        "p95": 1244.8953620000002,
+        "p99": 1439.3656279999996,
+        "min": 168.327902,
+        "max": 1473.7003590000004,
+        "avg": 716.0307533300002
+      }
+    },
+    {
+      "pattern": "auth_flood",
+      "count": 200,
+      "fetch_failed": 0,
+      "status_counts": {
+        "401": 200
+      },
+      "latency": {
+        "p50": 251.99022799999966,
+        "p95": 578.5646270000002,
+        "p99": 950.8699039999992,
+        "min": 45.02096800000004,
+        "max": 1018.5594239999991,
+        "avg": 293.847880015
+      }
+    },
+    {
+      "pattern": "garbage_payload",
+      "count": 200,
+      "fetch_failed": 0,
+      "status_counts": {
+        "400": 200
+      },
+      "latency": {
+        "p50": 264.4103949999999,
+        "p95": 560.4916199999989,
+        "p99": 761.9671760000001,
+        "min": 5.146644000000379,
+        "max": 1031.9190329999983,
+        "avg": 314.74982159499996
+      }
+    }
+  ],
+  "headline": "800 abusive reqs; kernel alive: PASS; RSS 88.2→210.0 MB"
+}

@@ -1,0 +1,30 @@
+{
+  "scenario": "s20-bridge-e2e",
+  "timestampIso": "2026-05-30T17:09:10.964Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "n_requests": 1000,
+  "concurrency": 50,
+  "python_exit_code": 0,
+  "python_elapsed_ms": 6993.403554,
+  "python_metrics": {
+    "n": 1000,
+    "concurrency": 50,
+    "elapsed_ms": 5807.632690062746,
+    "rps": 172.18719801461754,
+    "ok": 1000,
+    "errors": 0,
+    "p50_ms": 242.4519790802151,
+    "p95_ms": 403.27914291992784,
+    "p99_ms": 439.4929548725486,
+    "max_ms": 449.43992886692286,
+    "error_buckets": {},
+    "manifest_cache_size": 1
+  },
+  "python_stderr_tail": "",
+  "kernel_elapsed_ms": 6993.525679,
+  "kernel_rss_before_mb": 87.8984375,
+  "kernel_rss_after_mb": 118.1640625,
+  "kernel_rss_growth_mb": 30.265625,
+  "headline": "Python bridge: 1000/1000 OK in 7.0s; py-side p99=439.5 ms; manifest cache size=1"
+}

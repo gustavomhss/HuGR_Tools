@@ -1,0 +1,26 @@
+{
+  "scenario": "s19-provider-chaos",
+  "timestampIso": "2026-05-30T17:05:33.402Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "n_requests": 5000,
+  "concurrency": 50,
+  "api_call_timeout_ms": 100,
+  "elapsed_ms": 13790.805752,
+  "rps": 362.56039639126084,
+  "latency": {
+    "p50": 125.3283849999998,
+    "p95": 268.9375400000008,
+    "p99": 373.8742830000001,
+    "min": 17.61659200000031,
+    "max": 599.580465,
+    "avg": 136.80700407440023
+  },
+  "hung_requests": 0,
+  "clean_responses": 5000,
+  "is_error_count": 5000,
+  "error_code_distribution": {
+    "handler_error": 5000
+  },
+  "headline": "5K chaos reqs; 0 hung (target: 0); 5000/5000 clean responses; p99=373.9 ms; error codes: handler_error=5000"
+}

@@ -1,0 +1,99 @@
+{
+  "scenario": "s15-mixed-tier-burst",
+  "timestampIso": "2026-05-30T17:04:59.047Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "plans": [
+    {
+      "plan": "free",
+      "users": 250,
+      "reqsPerUser": 60,
+      "tool": "cf_dns_incident_triage"
+    },
+    {
+      "plan": "pro",
+      "users": 250,
+      "reqsPerUser": 60,
+      "tool": "cf_dns_incident_triage"
+    },
+    {
+      "plan": "team",
+      "users": 250,
+      "reqsPerUser": 60,
+      "tool": "cf_dns_incident_triage"
+    },
+    {
+      "plan": "enterprise",
+      "users": 250,
+      "reqsPerUser": 60,
+      "tool": "cf_dns_incident_triage"
+    }
+  ],
+  "rl_max_per_user": 50,
+  "total_requests": 60000,
+  "elapsed_ms": 82317.11174600001,
+  "rps": 728.8885473185416,
+  "per_plan": [
+    {
+      "plan": "free",
+      "ok": 0,
+      "rate_limited": 0,
+      "errors": 15000,
+      "premium_denied_estimate": 0,
+      "latency": {
+        "p50": 253.8375129999913,
+        "p95": 607.5291759999964,
+        "p99": 764.0484359999973,
+        "min": 78.3393619999988,
+        "max": 927.1282030000002,
+        "avg": 269.2288874849341
+      }
+    },
+    {
+      "plan": "pro",
+      "ok": 15000,
+      "rate_limited": 0,
+      "errors": 0,
+      "premium_denied_estimate": 0,
+      "latency": {
+        "p50": 234.44434499999625,
+        "p95": 562.6090449999974,
+        "p99": 890.1781909999991,
+        "min": 76.15283599999384,
+        "max": 1201.5197540000045,
+        "avg": 269.39525842540024
+      }
+    },
+    {
+      "plan": "team",
+      "ok": 15000,
+      "rate_limited": 0,
+      "errors": 0,
+      "premium_denied_estimate": 0,
+      "latency": {
+        "p50": 225.3018630000006,
+        "p95": 669.5739990000002,
+        "p99": 1323.5586819999953,
+        "min": 74.97409699999844,
+        "max": 2057.939256999998,
+        "avg": 279.7536480347334
+      }
+    },
+    {
+      "plan": "enterprise",
+      "ok": 15000,
+      "rate_limited": 0,
+      "errors": 0,
+      "premium_denied_estimate": 0,
+      "latency": {
+        "p50": 237.91940800000157,
+        "p95": 664.958251,
+        "p99": 825.7666289999979,
+        "min": 51.83310099999653,
+        "max": 1241.6517810000005,
+        "avg": 276.9626243352664
+      }
+    }
+  ],
+  "headline": "60K mixed-tier reqs in 82.3s; free errors=15000 (premium gating); rate-limits per plan: free=0 pro=0 team=0 ent=0"
+}

@@ -1,0 +1,42 @@
+{
+  "scenario": "s14-provider-churn",
+  "timestampIso": "2026-05-30T17:03:26.853Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "total_requests": 10000,
+  "concurrency": 50,
+  "elapsed_ms": 19096.378833,
+  "rps": 523.6594899719541,
+  "ok": 10000,
+  "errors": 0,
+  "latency": {
+    "p50": 73.18028000000004,
+    "p95": 226.0421809999998,
+    "p99": 288.39781200000107,
+    "min": 7.534185000000434,
+    "max": 630.8561849999987,
+    "avg": 95.02015891550026
+  },
+  "memory": {
+    "before": {
+      "rss_mb": 90.72265625,
+      "heap_used_mb": 13.932586669921875
+    },
+    "mid": {
+      "rss_mb": 142.7265625,
+      "heap_used_mb": 22.109634399414062
+    },
+    "end_before_gc": {
+      "rss_mb": 147.765625,
+      "heap_used_mb": 48.372222900390625
+    },
+    "end_after_gc": {
+      "rss_mb": 147.63671875,
+      "heap_used_mb": 15.714744567871094
+    },
+    "gc_recovered_heap_mb": 32.65747833251953,
+    "rss_growth_after_gc_mb": 56.9140625,
+    "gc_available": true
+  },
+  "headline": "10000 reqs, 10000 unique users; heap 13.9→48.4→15.7 MB (pre/post-load/post-GC); RSS settled at +56.9 MB"
+}
