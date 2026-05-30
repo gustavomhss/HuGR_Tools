@@ -205,6 +205,35 @@ const dnsIncidentTool = {
 
 // ─── Mock provider factory ─────────────────────────────────────────────────
 
+// ─── S19 — chaos provider ────────────────────────────────────────────────
+let chaosCounter = 0;
+function buildChaosProvider(): MockProvider {
+  return {
+    async get(_path: string) {
+      const n = chaosCounter++ % 5;
+      if (n === 0) {
+        // Mode 0: simulate timeout (sleep > API_CALL_TIMEOUT_MS then throw)
+        await new Promise((r) => setTimeout(r, Math.max(50, Math.min(200, API_CALL_TIMEOUT_MS + 1))));
+        throw Object.assign(new Error("Provider call timed out"), { code: "ETIMEDOUT" });
+      }
+      if (n === 1) {
+        // Mode 1: ECONNRESET-style
+        throw Object.assign(new Error("socket hang up"), { code: "ECONNRESET" });
+      }
+      if (n === 2) {
+        // Mode 2: upstream 500
+        throw Object.assign(new Error("HTTP 500 from upstream"), { status: 500 });
+      }
+      if (n === 3) {
+        // Mode 3: malformed JSON — returns a string instead of envelope
+        return JSON.parse("{notjson");
+      }
+      // Mode 4: partial / truncated — missing `result`
+      return { success: true, errors: [], messages: [] } as any;
+    },
+  };
+}
+
 function buildMockProvider(): MockProvider {
   function mockEnvelope(result: unknown[]) {
     return Promise.resolve({
@@ -268,6 +297,26 @@ const ERROR_RATE_PCT = parseInt(process.env["ERROR_RATE_PCT"] ?? "0", 10);
 // When PATHOLOGICAL_SCHEMA is "1", we register an additional tool whose Zod
 // schema is deeply nested with discriminated unions and refinements (S5).
 const PATHOLOGICAL_SCHEMA = process.env["PATHOLOGICAL_SCHEMA"] === "1";
+// BENCH-EVIL-2 knobs ----------------------------------------------------------
+// MANY_TOOLS: register N synthetic tools each with a moderate-complexity
+// schema. Validates W11-SCHEMA-CACHE at scale (S12).
+const MANY_TOOLS = parseInt(process.env["MANY_TOOLS"] ?? "0", 10);
+// PROVIDER_CHAOS: when "1", buildProvider returns a chaos provider where
+// each get() call fails in one of 5 modes (S19).
+const PROVIDER_CHAOS = process.env["PROVIDER_CHAOS"] === "1";
+// PROVIDER_LATENCY_MS: per-call sleep in mock provider (general slowdown).
+const PROVIDER_LATENCY_MS = parseInt(process.env["PROVIDER_LATENCY_MS"] ?? "0", 10);
+// MAX_PAGES_TOOL: when "1", register an aggregator tool that paginates up
+// to HUGR_MAX_PAGES pages × 50 items each (S18).
+const MAX_PAGES_TOOL = process.env["MAX_PAGES_TOOL"] === "1";
+const MAX_PAGES = parseInt(process.env["HUGR_MAX_PAGES"] ?? "20", 10);
+// VARIABLE_BODY_TOOL: when "1", register a tool that returns a response of
+// configurable size to profile JSON.stringify cost (S17).
+const VARIABLE_BODY_TOOL = process.env["VARIABLE_BODY_TOOL"] === "1";
+// API_CALL_TIMEOUT_MS: provider chaos uses this as "timeout" threshold (>20% of
+// chaos calls will sleep past this then throw to simulate the kernel's
+// API_CALL_TIMEOUT_MS guard from the calling site).
+const API_CALL_TIMEOUT_MS = parseInt(process.env["API_CALL_TIMEOUT_MS"] ?? "30000", 10);
 
 // Optionally wire an artificial-latency metrics sink for S7.
 const slowMetricsSink = SINK_DELAY_MS > 0
@@ -335,13 +384,109 @@ if (PATHOLOGICAL_SCHEMA) {
   loadTestTools.push(pathologicalTool);
 }
 
+// ─── S12 — synthetic many-tool schema explosion ───────────────────────────
+// Each tool has a moderate-complexity schema: z.object with 5 fields incl.
+// z.enum and z.array. Mirrors realistic cloudflare tools at scale.
+if (MANY_TOOLS > 0) {
+  for (let i = 0; i < MANY_TOOLS; i++) {
+    const schemaI = z.object({
+      account_id: z.string().describe("Account identifier"),
+      tier: z.enum(["free", "pro", "team", "enterprise"]).describe("Plan tier"),
+      filters: z.array(z.object({
+        key: z.string(),
+        op: z.enum(["eq", "neq", "in", "contains"]),
+        value: z.string(),
+      })).optional().describe("Filter predicates"),
+      include_metadata: z.boolean().optional().default(false),
+      window_days: z.number().int().min(1).max(365).optional().default(30),
+    }).strict();
+    loadTestTools.push({
+      name: `synthetic_tool_${String(i).padStart(4, "0")}`,
+      description: `Synthetic tool #${i} for S12 schema-explosion benchmark.`,
+      schema: schemaI,
+      premium: i % 7 === 0, // sprinkle premium gating
+      handler: async () => ({ content: `synthetic-${i}-ok`, hints: [] }),
+    });
+  }
+}
+
+// ─── S17 — variable-body tool ─────────────────────────────────────────────
+if (VARIABLE_BODY_TOOL) {
+  const variableBodySchema = z.object({
+    size_kb: z.number().int().min(1).max(8192).describe("Response body size in KB"),
+  }).strict();
+  loadTestTools.push({
+    name: "variable_body_tool",
+    description: "Returns a response of arbitrary size — for JSON.stringify cost profiling.",
+    schema: variableBodySchema,
+    premium: false,
+    handler: async (input: { size_kb: number }) => {
+      // ~1 KB per repeated chunk; precompute once per request
+      const chunk = "x".repeat(1024);
+      const content = chunk.repeat(input.size_kb);
+      return { content, hints: [`Generated ${input.size_kb} KB body`] };
+    },
+  });
+}
+
+// ─── S18 — max-pages aggregator tool ──────────────────────────────────────
+if (MAX_PAGES_TOOL) {
+  const maxPagesSchema = z.object({
+    account_id: z.string().describe("Account ID"),
+  }).strict();
+  loadTestTools.push({
+    name: "max_pages_aggregator",
+    description: "Aggregates up to HUGR_MAX_PAGES pages × 50 items each. Validates  ceiling.",
+    schema: maxPagesSchema,
+    premium: false,
+    handler: async (_input: { account_id: string }) => {
+      // Each page = 50 items; loop MAX_PAGES times.
+      const items: Array<Record<string, unknown>> = [];
+      for (let page = 0; page < MAX_PAGES; page++) {
+        for (let i = 0; i < 50; i++) {
+          items.push({
+            id: `item-${page}-${i}`,
+            name: `pagination-item-${page}-${i}`,
+            value: page * 50 + i,
+            timestamp: new Date().toISOString(),
+            metadata: { page, index: i, source: "max-pages-tool" },
+          });
+        }
+      }
+      // Format as condensed CSV-ish content (mimics real handlers).
+      const lines = items.map((it) =>
+        `${it["id"]},${it["name"]},${it["value"]},${it["timestamp"]}`,
+      );
+      return {
+        content: [
+          `## Aggregated ${items.length} items across ${MAX_PAGES} pages`,
+          ...lines,
+        ].join("\n"),
+        hints: [`Aggregation completed: ${items.length} items.`],
+      };
+    },
+  });
+}
+
 const kernelServer = createServer({
   name: "hugr-loadtest",
   version: "1.0.0",
   corsOrigins: "*",
   identity,
   tools: loadTestTools,
-  buildProvider: () => buildMockProvider(),
+  buildProvider: () => {
+    if (PROVIDER_CHAOS) return buildChaosProvider();
+    if (PROVIDER_LATENCY_MS > 0) {
+      const inner = buildMockProvider();
+      return {
+        async get(path: string) {
+          await new Promise((r) => setTimeout(r, PROVIDER_LATENCY_MS));
+          return inner.get(path);
+        },
+      };
+    }
+    return buildMockProvider();
+  },
   rateLimit: {
     windowMs: RL_WINDOW_MS,
     maxRequests: RL_MAX,
@@ -442,6 +587,11 @@ server.listen(PORT, HOST, () => {
   if (SINK_DELAY_MS > 0) console.log(`[worker-host] slow metrics sink: ${SINK_DELAY_MS}ms per record`);
   if (ERROR_RATE_PCT > 0) console.log(`[worker-host] handler error rate: ${ERROR_RATE_PCT}%`);
   if (PATHOLOGICAL_SCHEMA) console.log(`[worker-host] pathological schema tool: enabled`);
+  if (MANY_TOOLS > 0) console.log(`[worker-host] many-tools mode: +${MANY_TOOLS} synthetic tools`);
+  if (PROVIDER_CHAOS) console.log(`[worker-host] provider chaos mode: enabled`);
+  if (PROVIDER_LATENCY_MS > 0) console.log(`[worker-host] provider latency: ${PROVIDER_LATENCY_MS}ms`);
+  if (MAX_PAGES_TOOL) console.log(`[worker-host] max-pages aggregator tool enabled (MAX_PAGES=${MAX_PAGES})`);
+  if (VARIABLE_BODY_TOOL) console.log(`[worker-host] variable-body tool enabled`);
   console.log(`[worker-host] PRO_USER_TOKEN: Bearer ${PRO_USER_TOKEN}`);
   console.log(`[worker-host] send SIGTERM or CTRL-C to stop`);
 });

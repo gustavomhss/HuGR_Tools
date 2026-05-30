@@ -35,6 +35,15 @@ export interface HostOptions {
   sinkDelayMs?: number;
   errorRatePct?: number;
   pathologicalSchema?: boolean;
+  // BENCH-EVIL-2 knobs
+  manyTools?: number;
+  providerChaos?: boolean;
+  providerLatencyMs?: number;
+  maxPagesTool?: boolean;
+  hugrMaxPages?: number;
+  variableBodyTool?: boolean;
+  apiCallTimeoutMs?: number;
+  exposeGc?: boolean;
 }
 
 export async function startHost(opts: HostOptions = {}): Promise<HostHandle> {
@@ -49,9 +58,19 @@ export async function startHost(opts: HostOptions = {}): Promise<HostHandle> {
     SINK_DELAY_MS: String(opts.sinkDelayMs ?? 0),
     ERROR_RATE_PCT: String(opts.errorRatePct ?? 0),
     PATHOLOGICAL_SCHEMA: opts.pathologicalSchema ? "1" : "0",
+    MANY_TOOLS: String(opts.manyTools ?? 0),
+    PROVIDER_CHAOS: opts.providerChaos ? "1" : "0",
+    PROVIDER_LATENCY_MS: String(opts.providerLatencyMs ?? 0),
+    MAX_PAGES_TOOL: opts.maxPagesTool ? "1" : "0",
+    HUGR_MAX_PAGES: String(opts.hugrMaxPages ?? 20),
+    VARIABLE_BODY_TOOL: opts.variableBodyTool ? "1" : "0",
+    API_CALL_TIMEOUT_MS: String(opts.apiCallTimeoutMs ?? 30_000),
   };
 
-  const proc = spawn("node", ["--import", "tsx/esm", scriptPath], {
+  const nodeArgs = opts.exposeGc
+    ? ["--expose-gc", "--import", "tsx/esm", scriptPath]
+    : ["--import", "tsx/esm", scriptPath];
+  const proc = spawn("node", nodeArgs, {
     env,
     stdio: ["ignore", "pipe", "pipe"],
   });
