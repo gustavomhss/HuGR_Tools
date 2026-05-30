@@ -17,6 +17,7 @@ export interface CallBridgedToolOpts {
   fetchImpl?: typeof fetch;   // DI for tests
   timeoutMs?: number;         // default 30_000
   retries?: number;           // default 1 (one retry on 5xx/network)
+  manifestCacheTtlMs?: number; // per-entry TTL for manifestCache. default 600_000 (10 min). 0 to disable.
 }
 
 export interface BridgedToolResult {
@@ -83,12 +84,23 @@ function lruSet<K, V>(cache: Map<K, V>, key: K, value: V, max: number): void {
 }
 
 // ---------------------------------------------------------------------------
-// Process-lifetime manifest cache (LRU-bounded)
+// Process-lifetime manifest cache (LRU-bounded, per-entry TTL)
 // ---------------------------------------------------------------------------
 
-const manifestCache = new Map<string, Manifest>();
+/** Default TTL for cached manifest entries: 10 minutes. */
+export const DEFAULT_MANIFEST_CACHE_TTL_MS = 600_000;
+
+interface CachedManifestEntry {
+  value: Manifest;
+  expiresAt: number;
+}
+
+const manifestCache = new Map<string, CachedManifestEntry>();
 // In-flight promises prevent double-fetch on concurrent cold-start calls.
 const manifestInFlight = new Map<string, Promise<Manifest>>();
+
+// TTL used by loadManifest — configurable via callBridgedTool opts.
+let _manifestCacheTtlMs = DEFAULT_MANIFEST_CACHE_TTL_MS;
 
 async function doLoadManifest(url: string, fetchImpl: typeof fetch): Promise<Manifest> {
   let raw: string;
@@ -109,12 +121,20 @@ async function doLoadManifest(url: string, fetchImpl: typeof fetch): Promise<Man
 }
 
 async function loadManifest(url: string, fetchImpl: typeof fetch): Promise<Manifest> {
-  const cached = lruGet(manifestCache, url);
-  if (cached) return cached;
+  const now = Date.now();
+  // TTL eviction: treat expired entries as cache misses.
+  const entry = lruGet(manifestCache, url);
+  if (entry !== undefined && now < entry.expiresAt) return entry.value;
+  // Evict stale entry if present so lruSet starts fresh.
+  if (entry !== undefined) manifestCache.delete(url);
+
   const existing = manifestInFlight.get(url);
   if (existing) return existing;
   const promise = doLoadManifest(url, fetchImpl)
-    .then((m) => { lruSet(manifestCache, url, m, MAX_MANIFEST_CACHE_SIZE); return m; })
+    .then((m) => {
+      lruSet(manifestCache, url, { value: m, expiresAt: Date.now() + _manifestCacheTtlMs }, MAX_MANIFEST_CACHE_SIZE);
+      return m;
+    })
     .finally(() => { manifestInFlight.delete(url); });
   manifestInFlight.set(url, promise);
   return promise;
@@ -149,7 +169,9 @@ async function attempt(url: string, bearer: string, payload: unknown, timeoutMs:
 // ---------------------------------------------------------------------------
 
 export async function callBridgedTool(opts: CallBridgedToolOpts): Promise<BridgedToolResult> {
-  const { manifestUrl, toolName, args, bearer, callerScopes, fetchImpl = globalThis.fetch, timeoutMs = 30_000, retries = 1 } = opts;
+  const { manifestUrl, toolName, args, bearer, callerScopes, fetchImpl = globalThis.fetch, timeoutMs = 30_000, retries = 1, manifestCacheTtlMs = DEFAULT_MANIFEST_CACHE_TTL_MS } = opts;
+  // Apply per-call TTL config to the module-level variable before loading manifest.
+  _manifestCacheTtlMs = manifestCacheTtlMs;
 
   // 1. Load manifest (cached)
   const manifest = await loadManifest(manifestUrl, fetchImpl);
@@ -167,6 +189,21 @@ export async function callBridgedTool(opts: CallBridgedToolOpts): Promise<Bridge
 
   // 4. Build JSON-RPC payload
   const endpointUrl = manifest.endpoint.url;
+
+  // FIX-3: Validate endpoint.url scheme/host before any fetch.
+  // Only https:// or http://localhost / http://127.0.0.1 are allowed.
+  (() => {
+    let parsed: URL;
+    try { parsed = new URL(endpointUrl); }
+    catch { throw new Error(`bridge: refusing endpoint.url ${endpointUrl} — only https:// or http://localhost allowed`); }
+    const ok =
+      parsed.protocol === "https:" ||
+      (parsed.protocol === "http:" && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1"));
+    if (!ok) {
+      throw new Error(`bridge: refusing endpoint.url ${endpointUrl} — only https:// or http://localhost allowed`);
+    }
+  })();
+
   const payload = { jsonrpc: "2.0", id: crypto.randomUUID(), method: "tools/call", params: { name: toolName, arguments: args } };
 
   // 5-6. Fetch with retry on 5xx / network error
@@ -221,4 +258,4 @@ export async function callBridgedTool(opts: CallBridgedToolOpts): Promise<Bridge
 }
 
 /** Clear process-lifetime manifest cache. Exposed for test isolation only. */
-export function _clearManifestCache(): void { manifestCache.clear(); manifestInFlight.clear(); }
+export function _clearManifestCache(): void { manifestCache.clear(); manifestInFlight.clear(); _manifestCacheTtlMs = DEFAULT_MANIFEST_CACHE_TTL_MS; }
