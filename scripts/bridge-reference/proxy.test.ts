@@ -2,7 +2,7 @@
  * Unit tests for scripts/bridge-reference/proxy.ts — all fetch calls mocked.
  */
 import { describe, it, expect, beforeEach } from "vitest";
-import { callBridgedTool, BridgeError, _clearManifestCache } from "./proxy.js";
+import { callBridgedTool, BridgeError, _clearManifestCache, MAX_MANIFEST_CACHE_SIZE } from "./proxy.js";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -208,6 +208,75 @@ describe("W8 #3 — manifestCache in-flight dedup", () => {
     expect(r2.content).toBe("report");
     // Only one manifest fetch should have occurred
     expect(fetchCount).toBe(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// W11 — manifestCache LRU eviction: cache size stays ≤ MAX_MANIFEST_CACHE_SIZE
+// ---------------------------------------------------------------------------
+describe("W11 — manifestCache LRU eviction", () => {
+  it("manifestCache evicts LRU after 100 entries (MAX_MANIFEST_CACHE_SIZE)", async () => {
+    // Build MAX_MANIFEST_CACHE_SIZE + 10 distinct manifest URLs.
+    // We use unique tool names so each manifest is genuinely distinct.
+    const total = MAX_MANIFEST_CACHE_SIZE + 10;
+    let callCount = 0;
+    const slowFetch: FetchFn = async (input, _init) => {
+      const url = typeof input === "string" ? input : (input as Request).url;
+      // Any URL matching m{N}.json is a manifest request
+      if (/\/m\d+\.json$/.test(url)) {
+        callCount++;
+        const idx = parseInt(url.match(/m(\d+)\.json/)![1]!, 10);
+        const body = JSON.stringify({
+          endpoint: { url: ENDPOINT },
+          tools: [{ name: `tool_${idx}`, required_scope: [] }],
+        });
+        return new Response(body, { status: 200 });
+      }
+      // Tool POST — always succeeds
+      return new Response(JSON.stringify(rpcOk()), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+
+    // Fire sequential calls so each manifest is loaded exactly once in order.
+    // The cache should never exceed MAX_MANIFEST_CACHE_SIZE entries.
+    for (let i = 0; i < total; i++) {
+      const manifestUrl = `https://test.local/m${i}.json`;
+      await callBridgedTool({
+        manifestUrl,
+        toolName: `tool_${i}`,
+        args: {},
+        bearer: "tok",
+        fetchImpl: slowFetch,
+      });
+    }
+
+    // Each distinct URL was fetched exactly once (no double-fetch)
+    expect(callCount).toBe(total);
+
+    // Re-fetch the FIRST manifest URL — since we loaded >100, the first N
+    // entries were evicted. The LRU cache should re-fetch the evicted entry.
+    const evictedUrl = "https://test.local/m0.json";
+    await callBridgedTool({
+      manifestUrl: evictedUrl,
+      toolName: "tool_0",
+      args: {},
+      bearer: "tok",
+      fetchImpl: slowFetch,
+    });
+    // The evicted entry was re-fetched (callCount grew by 1)
+    expect(callCount).toBe(total + 1);
+
+    // The most recently used entries (near the end) should still be cached.
+    // Re-fetch the LAST manifest URL — it should NOT trigger a new fetch.
+    const mruUrl = `https://test.local/m${total - 1}.json`;
+    await callBridgedTool({
+      manifestUrl: mruUrl,
+      toolName: `tool_${total - 1}`,
+      args: {},
+      bearer: "tok",
+      fetchImpl: slowFetch,
+    });
+    // Still total + 1 — the MRU entry was served from cache
+    expect(callCount).toBe(total + 1);
   });
 });
 

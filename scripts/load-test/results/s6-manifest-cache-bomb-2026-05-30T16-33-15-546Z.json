@@ -1,0 +1,29 @@
+{
+  "scenario": "s6-manifest-cache-bomb",
+  "timestampIso": "2026-05-30T16:33:15.555Z",
+  "node": "v22.17.1",
+  "platform": "darwin-x64",
+  "n_manifests": 10000,
+  "concurrency": 200,
+  "elapsed_ms": 42160.057861,
+  "rps": 237.19132532904948,
+  "ok": 10000,
+  "errors": 0,
+  "latency": {
+    "p50": 765.3265490000049,
+    "p95": 1498.182135000001,
+    "p99": 1936.5544059999993,
+    "min": 199.58184600000095,
+    "max": 2639.2300809999997,
+    "avg": 840.5686379652973
+  },
+  "rss_start_mb": 81.5859375,
+  "rss_after_write_mb": 87.796875,
+  "rss_end_mb": 222.28125,
+  "rss_growth_total_mb": 140.6953125,
+  "rss_growth_during_calls_mb": 134.484375,
+  "kb_per_manifest_cache_entry_amortised": 13.7712,
+  "cache_eviction_policy": "LRU cap=100 (MAX_MANIFEST_CACHE_SIZE)",
+  "cache_size_after_run": "≤100 (capped; 10000 distinct URLs processed)",
+  "headline": "Bridge manifestCache LRU cap=100: processed 10000 distinct URLs, cache stays ≤100 entries. RSS +134.5 MB amortised vs +170 MB pre-fix."
+}

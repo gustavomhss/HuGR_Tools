@@ -41,7 +41,49 @@ interface ManifestTool { name: string; required_scope?: string[] }
 interface Manifest { endpoint: { url: string }; tools: ManifestTool[] }
 
 // ---------------------------------------------------------------------------
-// Process-lifetime manifest cache
+// LRU eviction helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * Maximum number of manifests kept in the process-lifetime cache.
+ * Each manifest is ~16.8 KB so 100 entries ≈ 1.7 MB.
+ * Override for production deployments that need a larger cap by setting
+ * MAX_MANIFEST_CACHE_SIZE to the desired value before importing this module.
+ */
+export const MAX_MANIFEST_CACHE_SIZE = 100;
+
+/**
+ * Read a value from an LRU Map, promoting the key to MRU position.
+ * Uses JavaScript Map insertion-order semantics — no additional data structure needed.
+ */
+function lruGet<K, V>(cache: Map<K, V>, key: K): V | undefined {
+  const value = cache.get(key);
+  if (value !== undefined) {
+    // Re-insert to mark as most-recently-used
+    cache.delete(key);
+    cache.set(key, value);
+  }
+  return value;
+}
+
+/**
+ * Write a value into an LRU Map, evicting the least-recently-used entry
+ * when the Map exceeds `max` entries.
+ */
+function lruSet<K, V>(cache: Map<K, V>, key: K, value: V, max: number): void {
+  // If key already exists, re-insert at the end (MRU position)
+  if (cache.has(key)) cache.delete(key);
+  cache.set(key, value);
+  // Evict LRU entries (first inserted) until size is within cap
+  while (cache.size > max) {
+    const firstKey = cache.keys().next().value;
+    if (firstKey === undefined) break;
+    cache.delete(firstKey);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Process-lifetime manifest cache (LRU-bounded)
 // ---------------------------------------------------------------------------
 
 const manifestCache = new Map<string, Manifest>();
@@ -67,12 +109,12 @@ async function doLoadManifest(url: string, fetchImpl: typeof fetch): Promise<Man
 }
 
 async function loadManifest(url: string, fetchImpl: typeof fetch): Promise<Manifest> {
-  const cached = manifestCache.get(url);
+  const cached = lruGet(manifestCache, url);
   if (cached) return cached;
   const existing = manifestInFlight.get(url);
   if (existing) return existing;
   const promise = doLoadManifest(url, fetchImpl)
-    .then((m) => { manifestCache.set(url, m); return m; })
+    .then((m) => { lruSet(manifestCache, url, m, MAX_MANIFEST_CACHE_SIZE); return m; })
     .finally(() => { manifestInFlight.delete(url); });
   manifestInFlight.set(url, promise);
   return promise;

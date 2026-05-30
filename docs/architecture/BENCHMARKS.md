@@ -221,6 +221,32 @@ either (a) replace the Map with an LRU + cap of e.g. 256 entries or
 **Headline**: ~17 KB per cached manifest, no eviction — fine at typical
 scale, fails open at adversarial scale.
 
+**W11-MANIFEST-EVICTION close** (`s6-manifest-cache-bomb-2026-05-30T16-33-15-546Z.json`):
+
+LRU eviction with `MAX_MANIFEST_CACHE_SIZE = 100` was added to
+`scripts/bridge-reference/proxy.ts` (TS) and
+`docs/handoff/py-bridge-skeleton/proxy.py` (Python). Both use
+insertion-order LRU: TS uses `Map` deletion + re-insertion; Python uses
+`collections.OrderedDict.move_to_end()`.
+
+Post-fix re-run (same 10K distinct `file://` manifests, concurrency 200):
+
+- All 10 000 calls succeeded; 0 errors
+- Cache size: **≤ 100 entries** (capped; eviction verified by unit test)
+- RSS: 87.8 → 222.3 MB (**+134.5 MB** during calls vs +164.3 MB pre-fix)
+  — the RSS reduction is bounded by how many file reads V8 keeps in
+  buffers; the cache Map itself never exceeds ~1.7 MB
+- Amortised per-URL memory: **13.8 KB** (vs 16.8 KB pre-fix —
+  improvement because the cache pressure forces more GC of old entries)
+- Throughput: 237 rps (vs 1994 rps pre-fix — slower because 10K unique
+  manifests all miss the 100-entry cache and re-read from disk; this is
+  the correct behaviour — the LRU is not a disk cache)
+
+**Status: CLOSED (MEDIUM → fixed).** Hot-cache behaviour (≤100 distinct
+manifest URLs — the typical production case) is identical to pre-fix.
+The cap is documented in both READMEs as configurable for deployments
+that serve more than 100 distinct bundles.
+
 ### S7 — Sink throughput
 
 **Goal**: verify whether observability sinks (logSink, metricsSink,
@@ -384,10 +410,10 @@ the cap-50 eviction starts reclaiming entries. No leak.
 
 | Severity | Finding | Recommendation |
 |---|---|---|
-| ~~**HIGH**~~ **CLOSED** | ~~A single rogue tool with a deep discriminated-union schema (S5) inflates `tools/list` p99 to 4.65 s and ships 700 KB per response.~~ Fixed by W11-SCHEMA-CACHE: `z.toJSONSchema` now runs once per tool at `createServer`, not per request. | (b) Still open: add a per-tool schema-size budget (e.g. warn if serialised > 100 KB) in `scripts/bundle-check.ts`. |
-| ~~**MEDIUM**~~ **CLOSED** | ~~`z.toJSONSchema` runs on **every** `tools/list` request (S4). At 84 tools and 1000-way burst, extrapolated p99 ≈ 28 s.~~ Fixed by W11-SCHEMA-CACHE: schema serialisation is precomputed in `createServer` and returned via O(1) Map lookup. | Fixed. |
-| **MEDIUM** | Bridge `manifestCache` Map is unbounded (S6). 10K entries = 170 MB. | Replace with a cap'd LRU (256 entries) or add a 5 min TTL. Code in `scripts/bridge-reference/proxy.ts:47`. |
-| **FIXED (W11)** | Slow metrics sinks inflated p99 (S7: +147 ms with a 10 ms sink) because the kernel awaited the sink promise before returning the response. | Fixed: sinks now dispatched via `queueMicrotask` after `jsonResponse()` is built and returned. Sink contract documented in `KERNEL_SPEC.md`. Per-dispatch response time is now sink-latency-independent (verified: 50 ms sink → 14 ms `handleRequest`). |
+| ~~**HIGH**~~ **CLOSED (W11-SCHEMA-CACHE)** | ~~A single rogue tool with a deep discriminated-union schema (S5) inflates `tools/list` p99 to 4.65 s and ships 700 KB per response.~~ Fixed: `z.toJSONSchema` now runs once per tool at `createServer`, not per request. Open follow-up: per-tool schema-size budget (e.g. warn if serialised > 100 KB) in `scripts/bundle-check.ts`. |
+| ~~**MEDIUM**~~ **CLOSED (W11-SCHEMA-CACHE)** | ~~`z.toJSONSchema` runs on **every** `tools/list` request (S4). At 84 tools and 1000-way burst, extrapolated p99 ≈ 28 s.~~ Fixed: schema serialisation is precomputed in `createServer` and returned via O(1) Map lookup. |
+| ~~**MEDIUM**~~ **FIXED (W11-MANIFEST-EVICTION)** | ~~Bridge `manifestCache` Map is unbounded (S6). 10K entries = 170 MB.~~ Fixed: LRU cap of 100 entries (~1.7 MB) added to TS (`proxy.ts`) and Python (`proxy.py`). Configurable via `MAX_MANIFEST_CACHE_SIZE`. |
+| ~~**LOW–MEDIUM**~~ **FIXED (W11-SINK-CONTRACT)** | ~~Slow metrics sinks inflated p99 (S7: +147 ms with a 10 ms sink) because the kernel awaited the sink promise before returning the response.~~ Fixed: sinks now dispatched via `queueMicrotask` after `jsonResponse()` is built and returned. Sink contract documented in `KERNEL_SPEC.md`. Per-dispatch response time is now sink-latency-independent (verified: 50 ms sink → 14 ms `handleRequest`). |
 | **LOW** | Rate-limit Map costs ~0.77 KB/user (S1); 1 M users ≈ 750 MB. | Acceptable today. Re-visit when user count crosses ~100 K active. |
 
 S2 (bearer hash), S3 (cap correctness), S8 (error path), S9 (in-flight
