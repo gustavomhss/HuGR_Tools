@@ -350,6 +350,36 @@ interface AuditEvent {
 
 Hosts inject a real sink via `ServerConfig.auditSink`. The default is a no-op.
 
+## Sink contract
+
+`auditSink`, `logSink`, and `metricsSink` are dispatched via `queueMicrotask`
+AFTER `jsonResponse()` is constructed and returned by the kernel. They MUST NOT
+block the `tools/call` response path.
+
+**Sinks MAY:**
+- return `void` or `Promise<void>`
+- throw synchronously (caught by the surrounding `try/catch` in the microtask)
+- return a rejected promise (caught by `.catch` + `console.warn`)
+
+**Sinks MUST NOT:**
+- perform synchronous blocking I/O in the microtask callback
+- assume they are called before the HTTP response bytes are written
+
+**Guarantee:** All sink failures are caught independently; they do not affect
+response status or content. Unhandled async rejections from sinks are logged as
+`console.warn` and dropped.
+
+**Implementation (W11-SINK-CONTRACT):** Added in `packages/kernel/src/mcp/server.ts`.
+The response is built first via `const response = jsonResponse(...)`, then three
+independent `queueMicrotask(() => { ... })` calls schedule the sink dispatches.
+The `return response` statement follows immediately. `queueMicrotask` is
+available in Node ≥ 11, Bun, and Cloudflare Workers (V8 2020+). Equivalent to
+`Promise.resolve().then(() => ...)`.
+
+**Verification (BENCH-EVIL S7):** With a 50 ms slow sink, `handleRequest`
+returns in ~14 ms — well under the sink delay. The sink fires asynchronously
+after the response object is available to the HTTP layer.
+
 ## Navigation invariants (anti-god-file)
 
 The kernel enforces by *construction* that the following god-files never come back:
