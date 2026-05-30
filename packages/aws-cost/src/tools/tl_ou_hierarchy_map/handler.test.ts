@@ -32,4 +32,10 @@ describe("ouHierarchyMapHandler", () => {
     ctx.provider.organizations.send.mockResolvedValueOnce({ Roots: [] });
     await expect(ouHierarchyMapHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when organizations API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.organizations.send.mockRejectedValueOnce(new Error("Cost Explorer error"));
+    await expect(ouHierarchyMapHandler({}, ctx)).rejects.toThrow();
+  });
 });

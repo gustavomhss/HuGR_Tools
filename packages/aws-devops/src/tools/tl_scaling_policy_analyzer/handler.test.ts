@@ -15,4 +15,10 @@ describe("scalingPolicyAnalyzerHandler", () => {
   it("throws on missing auto_scaling_group_name", async () => {
     await expect(scalingPolicyAnalyzerHandler({}, makeCtx())).rejects.toThrow();
   });
+
+  it("throws when autoscaling API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.autoscaling.send.mockRejectedValueOnce(new Error("DevOps API error"));
+    await expect(scalingPolicyAnalyzerHandler({ auto_scaling_group_name: "web-asg" }, ctx)).rejects.toThrow();
+  });
 });

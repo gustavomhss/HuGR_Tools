@@ -17,4 +17,10 @@ describe("ssmFleetComplianceHandler", () => {
     ctx.provider.ssm.send.mockResolvedValueOnce({ InstanceInformationList: [] });
     await expect(ssmFleetComplianceHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when ssm API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.ssm.send.mockRejectedValueOnce(new Error("DevOps API error"));
+    await expect(ssmFleetComplianceHandler({}, ctx)).rejects.toThrow();
+  });
 });

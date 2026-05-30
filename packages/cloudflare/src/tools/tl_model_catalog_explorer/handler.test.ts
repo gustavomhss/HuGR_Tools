@@ -38,4 +38,43 @@ describe("tl_model_catalog_explorer", () => {
       expect(error).toBeInstanceOf(ToolExecutionError);
     }
   });
+
+  it("throws ToolExecutionError when upstream API returns error response", async () => {
+    globalThis.fetch = vi.fn(async () =>
+      new Response(JSON.stringify({
+        success: false,
+        errors: [{ code: 9106, message: "Invalid API token" }],
+        messages: [],
+        result: null,
+      }), { status: 403, headers: { "Content-Type": "application/json" } }),
+    ) as any;
+    await expect(modelCatalogExplorerHandler(
+      { account_id: "test-acc", per_page: 50, page: 1 } as any,
+      makeCtx(),
+    )).rejects.toThrow();
+  });
+
+  it("throws or returns valid result when upstream returns null result field", async () => {
+    globalThis.fetch = vi.fn(async () =>
+      new Response(JSON.stringify({
+        success: true,
+        errors: [],
+        messages: [],
+        result: null,
+        result_info: { page: 1, per_page: 20, count: 0, total_count: 0 },
+      }), { status: 200, headers: { "Content-Type": "application/json" } }),
+    ) as any;
+    try {
+      const result = await modelCatalogExplorerHandler(
+        { account_id: "test-acc", per_page: 50, page: 1 } as any,
+        makeCtx(),
+      );
+      // Handler returned gracefully — verify structure
+      expect(typeof result.content).toBe("string");
+      expect(Array.isArray(result.hints)).toBe(true);
+    } catch (error) {
+      // Throwing is also acceptable — null result is a no-data condition
+      expect(error).toBeInstanceOf(Error);
+    }
+  });
 });

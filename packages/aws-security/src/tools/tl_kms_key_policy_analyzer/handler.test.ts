@@ -13,4 +13,10 @@ describe("kmsKeyPolicyAnalyzerHandler", () => {
     expect(result.content).toContain("Allow");
   });
   it("throws on missing key_id", async () => { const ctx = makeCtx(); await expect(kmsKeyPolicyAnalyzerHandler({}, ctx)).rejects.toThrow(); });
+
+  it("throws when kms API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.kms.send.mockRejectedValueOnce(new Error("Security API error"));
+    await expect(kmsKeyPolicyAnalyzerHandler({ key_id: "key-1" }, ctx)).rejects.toThrow();
+  });
 });

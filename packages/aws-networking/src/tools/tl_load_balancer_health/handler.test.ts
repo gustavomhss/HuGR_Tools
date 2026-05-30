@@ -60,4 +60,10 @@ describe("loadBalancerHealthHandler", () => {
     ctx.provider.elb.send.mockResolvedValueOnce({ LoadBalancers: [] });
     await expect(loadBalancerHealthHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when elb API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.elb.send.mockRejectedValueOnce(new Error("Network API error"));
+    await expect(loadBalancerHealthHandler({}, ctx)).rejects.toThrow();
+  });
 });

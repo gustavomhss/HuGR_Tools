@@ -31,4 +31,10 @@ describe("knowledgeBaseInventoryHandler", () => {
     ctx.provider.bedrockAgent.send.mockResolvedValueOnce({ knowledgeBaseSummaries: [] });
     await expect(knowledgeBaseInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when bedrockAgent API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.bedrockAgent.send.mockRejectedValueOnce(new Error("Bedrock API error"));
+    await expect(knowledgeBaseInventoryHandler({}, ctx)).rejects.toThrow();
+  });
 });

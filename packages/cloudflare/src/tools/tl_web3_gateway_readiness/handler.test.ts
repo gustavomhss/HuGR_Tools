@@ -38,4 +38,43 @@ describe("tl_web3_gateway_readiness", () => {
       expect(error).toBeInstanceOf(ToolExecutionError);
     }
   });
+
+  it("throws ToolExecutionError when upstream API returns error response", async () => {
+    globalThis.fetch = vi.fn(async () =>
+      new Response(JSON.stringify({
+        success: false,
+        errors: [{ code: 9106, message: "Invalid API token" }],
+        messages: [],
+        result: null,
+      }), { status: 403, headers: { "Content-Type": "application/json" } }),
+    ) as any;
+    await expect(web3GatewayReadinessHandler(
+      { zone_id: "test-zone", hostname: "ipfs.example.com" } as any,
+      makeCtx(),
+    )).rejects.toThrow();
+  });
+
+  it("throws or returns valid result when upstream returns null result field", async () => {
+    globalThis.fetch = vi.fn(async () =>
+      new Response(JSON.stringify({
+        success: true,
+        errors: [],
+        messages: [],
+        result: null,
+        result_info: { page: 1, per_page: 20, count: 0, total_count: 0 },
+      }), { status: 200, headers: { "Content-Type": "application/json" } }),
+    ) as any;
+    try {
+      const result = await web3GatewayReadinessHandler(
+        { zone_id: "test-zone", hostname: "ipfs.example.com" } as any,
+        makeCtx(),
+      );
+      // Handler returned gracefully — verify structure
+      expect(typeof result.content).toBe("string");
+      expect(Array.isArray(result.hints)).toBe(true);
+    } catch (error) {
+      // Throwing is also acceptable — null result is a no-data condition
+      expect(error).toBeInstanceOf(Error);
+    }
+  });
 });

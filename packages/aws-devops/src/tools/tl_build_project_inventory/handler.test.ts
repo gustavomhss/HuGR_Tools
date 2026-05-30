@@ -42,4 +42,10 @@ describe("buildProjectInventoryHandler", () => {
     ctx.provider.codebuild.send.mockResolvedValueOnce({ projects: [] });
     await expect(buildProjectInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when codebuild API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.codebuild.send.mockRejectedValueOnce(new Error("DevOps API error"));
+    await expect(buildProjectInventoryHandler({}, ctx)).rejects.toThrow();
+  });
 });

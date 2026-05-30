@@ -38,4 +38,10 @@ describe("queueDepthMonitorHandler", () => {
     ctx.provider.sqs.send.mockResolvedValueOnce({ QueueUrls: [] });
     await expect(queueDepthMonitorHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when sqs API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.sqs.send.mockRejectedValueOnce(new Error("Messaging API error"));
+    await expect(queueDepthMonitorHandler({}, ctx)).rejects.toThrow();
+  });
 });

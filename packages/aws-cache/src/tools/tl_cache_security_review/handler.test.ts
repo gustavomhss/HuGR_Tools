@@ -32,4 +32,10 @@ describe("cacheSecurityReviewHandler", () => {
     ctx.provider.elasticache.send.mockResolvedValueOnce({ CacheClusters: [] });
     await expect(cacheSecurityReviewHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when elasticache API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.elasticache.send.mockRejectedValueOnce(new Error("ElastiCache error"));
+    await expect(cacheSecurityReviewHandler({}, ctx)).rejects.toThrow();
+  });
 });

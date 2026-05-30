@@ -44,4 +44,10 @@ describe("monthlyCostBreakdownHandler", () => {
     ctx.provider.costexplorer.send.mockResolvedValueOnce({ ResultsByTime: [] });
     await expect(monthlyCostBreakdownHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when costexplorer API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.costexplorer.send.mockRejectedValueOnce(new Error("Cost Explorer error"));
+    await expect(monthlyCostBreakdownHandler({}, ctx)).rejects.toThrow();
+  });
 });

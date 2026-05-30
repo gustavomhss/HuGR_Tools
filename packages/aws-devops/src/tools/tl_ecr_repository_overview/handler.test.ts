@@ -16,4 +16,10 @@ describe("ecrRepositoryOverviewHandler", () => {
     ctx.provider.ecr.send.mockResolvedValueOnce({ repositories: [] });
     await expect(ecrRepositoryOverviewHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when ecr API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.ecr.send.mockRejectedValueOnce(new Error("DevOps API error"));
+    await expect(ecrRepositoryOverviewHandler({}, ctx)).rejects.toThrow();
+  });
 });

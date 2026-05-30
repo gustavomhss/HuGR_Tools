@@ -48,4 +48,10 @@ describe("cdnOriginShieldReviewHandler", () => {
     const ctx = makeCtx();
     await expect(cdnOriginShieldReviewHandler({}, ctx)).rejects.toThrow();
   });
+
+  it("throws when cloudfront API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.cloudfront.send.mockRejectedValueOnce(new Error("Network API error"));
+    await expect(cdnOriginShieldReviewHandler({ distribution_id: "E123ABC" }, ctx)).rejects.toThrow();
+  });
 });

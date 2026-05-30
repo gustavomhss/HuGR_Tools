@@ -36,4 +36,10 @@ describe("redshiftQueryPerformanceHandler", () => {
       .mockResolvedValueOnce({ Clusters: [] });
     await expect(redshiftQueryPerformanceHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when elasticache API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.elasticache.send.mockRejectedValueOnce(new Error("ElastiCache error"));
+    await expect(redshiftQueryPerformanceHandler({}, ctx)).rejects.toThrow();
+  });
 });

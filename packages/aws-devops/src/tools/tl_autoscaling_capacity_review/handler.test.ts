@@ -19,4 +19,10 @@ describe("autoscalingCapacityReviewHandler", () => {
     ctx.provider.autoscaling.send.mockResolvedValueOnce({ AutoScalingGroups: [] });
     await expect(autoscalingCapacityReviewHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when autoscaling API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.autoscaling.send.mockRejectedValueOnce(new Error("DevOps API error"));
+    await expect(autoscalingCapacityReviewHandler({}, ctx)).rejects.toThrow();
+  });
 });

@@ -36,4 +36,10 @@ describe("modelInvocationLoggingHandler", () => {
     const result = await modelInvocationLoggingHandler({}, ctx);
     expect(result.content).toContain("NOT configured");
   });
+
+  it("throws when bedrock API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.bedrock.send.mockRejectedValueOnce(new Error("Bedrock API error"));
+    await expect(modelInvocationLoggingHandler({}, ctx)).rejects.toThrow();
+  });
 });

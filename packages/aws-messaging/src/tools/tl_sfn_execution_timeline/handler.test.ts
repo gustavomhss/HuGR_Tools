@@ -45,4 +45,10 @@ describe("sfnExecutionTimelineHandler", () => {
     const ctx = makeCtx();
     await expect(sfnExecutionTimelineHandler({}, ctx)).rejects.toThrow();
   });
+
+  it("throws when sfn API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.sfn.send.mockRejectedValueOnce(new Error("Messaging API error"));
+    await expect(sfnExecutionTimelineHandler({ state_machine_arn: "arn:sfn:test" }, ctx)).rejects.toThrow();
+  });
 });

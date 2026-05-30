@@ -41,4 +41,10 @@ describe("elbSecurityPolicyAuditHandler", () => {
     const ctx = makeCtx();
     await expect(elbSecurityPolicyAuditHandler({}, ctx)).rejects.toThrow();
   });
+
+  it("throws when elb API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.elb.send.mockRejectedValueOnce(new Error("Network API error"));
+    await expect(elbSecurityPolicyAuditHandler({ load_balancer_arn: "arn:lb/test" }, ctx)).rejects.toThrow();
+  });
 });

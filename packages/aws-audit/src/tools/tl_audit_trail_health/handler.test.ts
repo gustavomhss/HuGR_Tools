@@ -43,4 +43,10 @@ describe("auditTrailHealthHandler", () => {
     const ctx = makeCtx();
     await expect(auditTrailHealthHandler({}, ctx)).rejects.toThrow();
   });
+
+  it("throws when cloudtrail API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.cloudtrail.send.mockRejectedValueOnce(new Error("Config service error"));
+    await expect(auditTrailHealthHandler({ trail_name: "main-trail" }, ctx)).rejects.toThrow();
+  });
 });

@@ -34,4 +34,10 @@ describe("modelCatalogHandler", () => {
     ctx.provider.bedrock.send.mockResolvedValueOnce({ modelSummaries: [] });
     await expect(modelCatalogHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when bedrock API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.bedrock.send.mockRejectedValueOnce(new Error("Bedrock API error"));
+    await expect(modelCatalogHandler({}, ctx)).rejects.toThrow();
+  });
 });

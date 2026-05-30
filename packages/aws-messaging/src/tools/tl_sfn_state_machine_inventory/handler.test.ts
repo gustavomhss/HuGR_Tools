@@ -16,4 +16,10 @@ describe("sfnStateMachineInventoryHandler", () => {
     ctx.provider.sfn.send.mockResolvedValueOnce({ stateMachines: [] });
     await expect(sfnStateMachineInventoryHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when sfn API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.sfn.send.mockRejectedValueOnce(new Error("Messaging API error"));
+    await expect(sfnStateMachineInventoryHandler({}, ctx)).rejects.toThrow();
+  });
 });

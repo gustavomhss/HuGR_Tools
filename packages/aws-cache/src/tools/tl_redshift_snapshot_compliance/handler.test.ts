@@ -32,4 +32,10 @@ describe("redshiftSnapshotComplianceHandler", () => {
     ctx.provider.redshift.send.mockResolvedValueOnce({ Snapshots: [] });
     await expect(redshiftSnapshotComplianceHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when redshift API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.redshift.send.mockRejectedValueOnce(new Error("ElastiCache error"));
+    await expect(redshiftSnapshotComplianceHandler({}, ctx)).rejects.toThrow();
+  });
 });

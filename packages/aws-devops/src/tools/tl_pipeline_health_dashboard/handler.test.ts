@@ -45,4 +45,10 @@ describe("pipelineHealthDashboardHandler", () => {
     ctx.provider.codepipeline.send.mockResolvedValueOnce({ pipelines: [] });
     await expect(pipelineHealthDashboardHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when codepipeline API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.codepipeline.send.mockRejectedValueOnce(new Error("DevOps API error"));
+    await expect(pipelineHealthDashboardHandler({}, ctx)).rejects.toThrow();
+  });
 });

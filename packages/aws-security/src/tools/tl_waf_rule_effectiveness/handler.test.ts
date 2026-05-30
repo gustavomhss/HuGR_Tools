@@ -11,4 +11,10 @@ describe("wafRuleEffectivenessHandler", () => {
     expect(result.content).toContain("rate-limit");
   });
   it("throws on missing params", async () => { const ctx = makeCtx(); await expect(wafRuleEffectivenessHandler({}, ctx)).rejects.toThrow(); });
+
+  it("throws when waf API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.waf.send.mockRejectedValueOnce(new Error("Security API error"));
+    await expect(wafRuleEffectivenessHandler({ acl_name: "prod", acl_id: "abc" }, ctx)).rejects.toThrow();
+  });
 });

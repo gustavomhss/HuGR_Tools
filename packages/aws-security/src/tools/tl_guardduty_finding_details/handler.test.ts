@@ -12,4 +12,10 @@ describe("guarddutyFindingDetailsHandler", () => {
     expect(result.content).toContain("PortScan");
   });
   it("throws on missing detector_id", async () => { const ctx = makeCtx(); await expect(guarddutyFindingDetailsHandler({}, ctx)).rejects.toThrow(); });
+
+  it("throws when guardduty API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.guardduty.send.mockRejectedValueOnce(new Error("Security API error"));
+    await expect(guarddutyFindingDetailsHandler({ detector_id: "det1" }, ctx)).rejects.toThrow();
+  });
 });

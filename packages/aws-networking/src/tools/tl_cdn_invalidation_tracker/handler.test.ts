@@ -39,4 +39,10 @@ describe("cdnInvalidationTrackerHandler", () => {
     const ctx = makeCtx();
     await expect(cdnInvalidationTrackerHandler({}, ctx)).rejects.toThrow();
   });
+
+  it("throws when cloudfront API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.cloudfront.send.mockRejectedValueOnce(new Error("Network API error"));
+    await expect(cdnInvalidationTrackerHandler({ distribution_id: "E123" }, ctx)).rejects.toThrow();
+  });
 });

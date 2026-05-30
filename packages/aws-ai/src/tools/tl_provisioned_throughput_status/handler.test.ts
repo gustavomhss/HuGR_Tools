@@ -31,4 +31,10 @@ describe("provisionedThroughputStatusHandler", () => {
     ctx.provider.bedrock.send.mockResolvedValueOnce({ provisionedModelSummaries: [] });
     await expect(provisionedThroughputStatusHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when bedrock API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.bedrock.send.mockRejectedValueOnce(new Error("Bedrock API error"));
+    await expect(provisionedThroughputStatusHandler({}, ctx)).rejects.toThrow();
+  });
 });

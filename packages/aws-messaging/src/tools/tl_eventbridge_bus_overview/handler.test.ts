@@ -18,4 +18,10 @@ describe("eventbridgeBusOverviewHandler", () => {
     ctx.provider.eventbridge.send.mockResolvedValueOnce({ EventBuses: [] });
     await expect(eventbridgeBusOverviewHandler({}, ctx)).rejects.toThrow("No data found");
   });
+
+  it("throws when eventbridge API rejects with error", async () => {
+    const ctx = makeCtx();
+    ctx.provider.eventbridge.send.mockRejectedValueOnce(new Error("Messaging API error"));
+    await expect(eventbridgeBusOverviewHandler({}, ctx)).rejects.toThrow();
+  });
 });
