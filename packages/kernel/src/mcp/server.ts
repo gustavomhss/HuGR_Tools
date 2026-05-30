@@ -112,16 +112,29 @@ export function createServer<TProvider>(
   const isProduction = nodeEnv === "production";
   warnIfWildcardInProduction(corsOrigins, isProduction);
 
-  function listTools(): Array<{ name: string; description: string; inputSchema: unknown }> {
-    return tools.map((tool) => {
+  // PRECOMPUTE JSON Schema once per tool at construction time (W11-SCHEMA-CACHE).
+  // tools/list reuses these cached values — no per-request z.toJSONSchema overhead.
+  // Fail-fast at boot if any tool's schema cannot be serialised: better to surface the
+  // issue at startup than to silently break the first tools/list response.
+  const inputSchemaCache = new Map<string, unknown>();
+  for (const tool of tools) {
+    try {
       const jsonSchema = z.toJSONSchema(tool.schema as any) as Record<string, unknown>;
       delete jsonSchema["$schema"];
-      return {
-        name: tool.name,
-        description: tool.description,
-        inputSchema: jsonSchema,
-      };
-    });
+      inputSchemaCache.set(tool.name, jsonSchema);
+    } catch (err) {
+      throw new Error(
+        `createServer: failed to serialize schema for tool '${tool.name}': ${(err as Error).message}`,
+      );
+    }
+  }
+
+  function listTools(): Array<{ name: string; description: string; inputSchema: unknown }> {
+    return tools.map((tool) => ({
+      name: tool.name,
+      description: tool.description,
+      inputSchema: inputSchemaCache.get(tool.name), // O(1) lookup — precomputed at construction
+    }));
   }
 
   async function handleRequest(
