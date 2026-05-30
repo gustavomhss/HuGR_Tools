@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_network_ext_transit_gateway_topology" as const,
-  description: `Maps Transit Gateway attachments, route tables, and propagation rules. Use during network architecture reviews to understand hub-and-spoke connectivity and diagnose routing issues.`,
+  description: `Lists Transit Gateways and their attachments (type, resource ID, state) per account/region. Does not return route tables or propagation rules — use AWS Console or CLI for route table detail.`,
 };
