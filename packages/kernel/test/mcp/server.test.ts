@@ -117,12 +117,16 @@ describe("createServer", () => {
     expect(body.result.content[0]?.text).toBe("echo: hello");
   });
 
-  it("returns -32601 for unknown tool", async () => {
+  it("returns -32601 for unknown tool without leaking the tool inventory", async () => {
     const server = createServer(makeConfig());
     const req = makeRequest("tools/call", { name: "no_such_tool", arguments: {} });
     const res = await server.handleRequest(req, {});
-    const body = await res.json() as { error: { code: number } };
+    const body = await res.json() as { error: { code: number; message: string } };
     expect(body.error.code).toBe(-32601);
+    // The error must not enumerate the available tools (e.g. "echo", "premium_op").
+    expect(body.error.message).not.toContain("Available");
+    expect(body.error.message).not.toContain("echo");
+    expect(body.error.message).not.toContain("premium_op");
   });
 
   it("returns 403 when free user calls premium tool", async () => {
