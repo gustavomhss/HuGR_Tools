@@ -29,10 +29,58 @@ async function parseResponse(response: Response): Promise<unknown> {
   return response.json();
 }
 
+const INTROSPECT_URL = "https://auth.hugr.dev/introspect";
+
 const TEST_ENV = {
   CLOUDFLARE_API_TOKEN: "test-token-that-is-at-least-40-characters-long",
-  // No HUGR_DEV_MODE — auth is exercised via the PRO_USER_TOKEN fixture above.
+  // hugrAuthIdentity resolves the introspect URL from env (lazy — CF Workers have no
+  // env at module top-level). The fetch stub below maps the base64 bearer → claims.
+  HUGR_INTROSPECT_URL: INTROSPECT_URL,
 };
+
+// Env for the header-only-token cases (provider token via CF-API-TOKEN header).
+const INTROSPECT_ENV = { HUGR_INTROSPECT_URL: INTROSPECT_URL };
+
+// Stub global fetch so /introspect echoes the base64 bearer as introspect claims —
+// this preserves the inline-token test fixtures (pro vs free) under hugrAuthIdentity.
+// Non-introspect calls (e.g. the real Cloudflare API) throw, mirroring a fake-token
+// upstream failure (status ≠ 403), which the free-tool test relies on.
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: unknown, init?: { body?: string }) => {
+      const url = typeof input === "string" ? input : (input as Request).url;
+      if (url.includes("/introspect")) {
+        const key = JSON.parse(init?.body ?? "{}").key as string;
+        let payload: Record<string, unknown>;
+        try {
+          payload = JSON.parse(atob(key)) as Record<string, unknown>;
+        } catch {
+          return new Response(JSON.stringify({ active: false }), { status: 200 });
+        }
+        return new Response(
+          JSON.stringify({
+            active: true,
+            claims: {
+              client_id: payload["sub"] ?? payload["id"] ?? "test-user",
+              plan: payload["plan"] ?? payload["tier"] ?? "free",
+              scopes: payload["scopes"] ?? [],
+              ...payload,
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      // Non-introspect (real Cloudflare API) call with a fake token: return a
+      // success:false 200 so the handler degrades gracefully (no network-error
+      // retry/backoff). Keeps "free tool" tests off the 403 tier path.
+      return new Response(
+        JSON.stringify({ success: false, errors: [{ code: 9106, message: "fake token" }], messages: [], result: null }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }),
+  );
+});
 
 describe("handleRequest — MCP protocol", () => {
   it("responds to OPTIONS with 403 (corsOrigins:[] blocks all cross-origin preflight)", async () => {
@@ -133,7 +181,7 @@ describe("handleRequest — auth", () => {
         id: 1,
       }),
     });
-    const res = await handleRequest(req, {});
+    const res = await handleRequest(req, INTROSPECT_ENV);
     expect(res.status).toBe(403);
     const body = await parseResponse(res) as { error?: { data?: { error?: string } } };
     expect(body.error?.data?.error).toBe("tier_restricted");
@@ -156,7 +204,7 @@ describe("handleRequest — auth", () => {
       }),
     });
     // Will fail at Cloudflare API level (fake token), but should NOT fail at tier check
-    const res = await handleRequest(req, {});
+    const res = await handleRequest(req, INTROSPECT_ENV);
     // Not 403 = tier check passed (might be 400/500 from API, but not 403)
     expect(res.status).not.toBe(403);
   });

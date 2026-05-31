@@ -5,6 +5,11 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 # Public, non-secret defaults go here
+#
+# HUGR_INTROSPECT_URL — REQUIRED by hugrAuthIdentity (the an /introspect URL).
+# Auth fails closed until this is set, e.g.:
+#   HUGR_INTROSPECT_URL = "https://auth.hugr.dev/introspect"
+# Set it here once the endpoint is live, or per-env in the [env.*] blocks below.
 
 # Secrets go via: wrangler secret put <KEY>
 # Required secrets are listed in scripts/secrets/list-required.sh

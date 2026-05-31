@@ -1,7 +1,7 @@
 // security server — 16 tools, thin createServer over @hugr/kernel.
 
 import { createServer } from "@hugr/kernel/mcp";
-import { inlineJwtIdentity } from "@hugr/kernel/identity";
+import { hugrAuthIdentity } from "@hugr/kernel/identity";
 import { ToolExecutionError } from "@hugr/kernel/formatter";
 import { CloudflareClient } from "../adapter/client.js";
 import { MCP_SERVER_VERSION } from "../constants.js";
@@ -28,10 +28,9 @@ const TOOL_NAMES = [
 
 const tools = TOOL_NAMES.map((n) => toolByName[n]).filter((t): t is NonNullable<typeof t> => Boolean(t));
 
-const identity = inlineJwtIdentity({
+const identity = hugrAuthIdentity({
   headerName: "Authorization",
   providerTokenHeader: "CF-API-TOKEN",
-  trialGating: true,
 });
 
 export const securityServer = createServer<CloudflareClient>({

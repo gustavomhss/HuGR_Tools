@@ -2,11 +2,11 @@
 // Lifecycle: CORS → identity → tool dispatch → handler → result.
 
 import { createServer, createHealthHandler } from "@hugr/kernel/mcp";
-import { inlineJwtIdentity } from "@hugr/kernel/identity";
+import { hugrAuthIdentity } from "@hugr/kernel/identity";
 import { createAwsBackupProvider, type AwsBackupProvider } from "./adapter/client.js";
 import { tools } from "./manifest.js";
 
-const identity = inlineJwtIdentity({
+const identity = hugrAuthIdentity({
   headerName: "Authorization",
 });
 
