@@ -79,8 +79,10 @@ describe("kernel isError flag", () => {
     expect(body.result.content[0]?.text).toContain("Error");
   });
 
-  // Case 3: Handler returns hints → response includes hints array
-  it("tools/call returns hints when handler provides them", async () => {
+  // Case 3: Handler returns hints → response includes hints under _meta.hints (F-MCP-03-A fix)
+  // MCP spec defines result as {content, isError?, _meta?}. Top-level hints violate the spec.
+  // The fix moves hints to _meta.hints (MCP-reserved pass-through namespace).
+  it("tools/call returns hints under _meta.hints when handler provides them", async () => {
     const hintTool: ToolModule = {
       name: "hint_op",
       description: "Returns hints",
@@ -94,9 +96,11 @@ describe("kernel isError flag", () => {
 
     const res = await server.handleRequest(makeRequest("hint_op"), {});
     expect(res.status).toBe(200);
-    const body = await res.json() as { result: { isError: boolean; hints: string[]; content: Array<{ text: string }> } };
+    const body = await res.json() as { result: { isError: boolean; _meta: { hints: string[] }; content: Array<{ text: string }> } };
     expect(body.result.isError).toBe(false);
-    expect(body.result.hints).toEqual(["Try increasing the limit", "Use a filter for better results"]);
+    // hints must be under _meta.hints (not top-level) per MCP spec
+    expect(body.result._meta.hints).toEqual(["Try increasing the limit", "Use a filter for better results"]);
+    expect("hints" in body.result).toBe(false); // must NOT appear at top level
   });
 
   // Case 4: Handler returns pagination → response includes pagination metadata
@@ -133,8 +137,8 @@ describe("kernel isError flag", () => {
     expect(body.result.pagination.hasMore).toBe(true);
   });
 
-  // Case 5: Handler returns empty hints array → hints field omitted from response
-  it("tools/call omits hints when empty array", async () => {
+  // Case 5: Handler returns empty hints array → _meta field omitted from response entirely
+  it("tools/call omits _meta when hints is empty array", async () => {
     const noHintTool: ToolModule = {
       name: "nohint_op",
       description: "Returns empty hints",
@@ -147,6 +151,7 @@ describe("kernel isError flag", () => {
     expect(res.status).toBe(200);
     const body = await res.json() as { result: Record<string, unknown> };
     expect(body.result.isError).toBe(false);
-    expect("hints" in body.result).toBe(false); // must NOT include empty hints: []
+    expect("hints" in body.result).toBe(false); // must NOT appear at top level
+    expect("_meta" in body.result).toBe(false); // must NOT include empty _meta: { hints: [] }
   });
 });

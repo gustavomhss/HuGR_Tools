@@ -1,5 +1,5 @@
 {
-  "sdkVersion": "1.27.1",
+  "sdkVersion": "1.29.0",
   "protocolVersion": "2024-11-05",
   "scenarios": [
     {
@@ -114,10 +114,7 @@
           "detail": "none"
         }
       ],
-      "findings": [
-        "tool 'cf_alert_policy_audit' marks defaulted fields as required: destination_type, history_days — clients will require args that have server-side defaults",
-        "tool 'cf_dns_incident_triage' marks defaulted fields as required: incident_type — clients will require args that have server-side defaults"
-      ],
+      "findings": [],
       "raw": {
         "sampleTool": {
           "name": "cf_zone_readiness_check",
@@ -279,12 +276,7 @@
           "pass": true
         }
       ],
-      "findings": [
-        "tools/call result includes non-spec fields: hints",
-        "tools/call result includes non-spec fields: hints",
-        "tools/call result includes non-spec fields: hints",
-        "tools/call result includes non-spec fields: hints"
-      ],
+      "findings": [],
       "raw": {
         "cases": [
           {
@@ -302,9 +294,11 @@
                   }
                 ],
                 "isError": false,
-                "hints": [
-                  "Zone status active = operational."
-                ]
+                "_meta": {
+                  "hints": [
+                    "Zone status active = operational."
+                  ]
+                }
               }
             }
           },
@@ -323,9 +317,11 @@
                   }
                 ],
                 "isError": false,
-                "hints": [
-                  "Zone status active = operational."
-                ]
+                "_meta": {
+                  "hints": [
+                    "Zone status active = operational."
+                  ]
+                }
               }
             }
           },
@@ -344,9 +340,11 @@
                   }
                 ],
                 "isError": false,
-                "hints": [
-                  "Coverage states: ACTIVE | BROKEN | SILENT | UNCOVERED."
-                ]
+                "_meta": {
+                  "hints": [
+                    "Coverage states: ACTIVE | BROKEN | SILENT | UNCOVERED."
+                  ]
+                }
               }
             }
           },
@@ -365,9 +363,11 @@
                   }
                 ],
                 "isError": false,
-                "hints": [
-                  "Coverage states: ACTIVE | BROKEN | SILENT | UNCOVERED."
-                ]
+                "_meta": {
+                  "hints": [
+                    "Coverage states: ACTIVE | BROKEN | SILENT | UNCOVERED."
+                  ]
+                }
               }
             }
           },

@@ -17,8 +17,8 @@ can talk to our server.**
 | Scenario                                    | Status | Findings | Notes                                                                                          |
 | ------------------------------------------- | :----: | :------: | ---------------------------------------------------------------------------------------------- |
 | MCP-01 initialize handshake                 |  PASS  |    0     | result shape exactly matches spec (protocolVersion, capabilities, serverInfo)                  |
-| MCP-02 tools/list response shape            |  PASS  |    2     | every inputSchema validates against JSON-Schema draft-07; default-valued fields appear in `required` (Zod→JSONSchema quirk) |
-| MCP-03 tools/call success (5 cases)         |  PASS  |    4     | content envelope correct; non-spec field `hints` on every successful result                    |
+| MCP-02 tools/list response shape            |  PASS  |    0     | every inputSchema validates against JSON-Schema draft-07; default-valued fields excluded from `required` via `io:"input"` (F-02-A CLOSED W16) |
+| MCP-03 tools/call success (5 cases)         |  PASS  |    0     | content envelope correct; `hints` moved to `_meta.hints` (F-03-A CLOSED W16)                  |
 | MCP-04 tools/call invalid params            |  PASS  |    0     | returns proper -32602 (invalid params) JSON-RPC error; strict schemas reject extra args        |
 | MCP-05 unknown method                       |  PASS  |    0     | resources/, prompts/, logging/, completion/, sampling/ all return -32601 (correctly) |
 | MCP-06 notifications                        | **FAIL** |  1     | **server returns a response body for `notifications/initialized` (violates JSON-RPC §4.1)**    |
@@ -29,7 +29,8 @@ can talk to our server.**
 
 **Scenarios passed: 9 / 10** (at initial bench)
 **W15-OBS-FIX update (2026-05-31): 10 / 10 after F-06-A fix (HTTP 204 for notifications)**
-**Scenarios with findings: 4 (1 hard violation [now CLOSED], 3 informational deviations)**
+**W16-MCP-FIX update (2026-05-31): 10 / 10 — F-02-A and F-03-A CLOSED (100% spec compliance)**
+**Scenarios with findings: 4 (1 hard violation [CLOSED], 2 informational deviations [CLOSED], 1 acceptable deviation)**
 
 ## Per-scenario detail
 
@@ -67,15 +68,14 @@ inputSchema}` (allowed set additionally permits `annotations`, `outputSchema`,
 
 **Findings (informational):**
 
-- **F-02-A** — `cf_alert_policy_audit` marks defaulted fields `destination_type`
-  and `history_days` as `required`. The Zod schema is
+- **F-02-A — CLOSED W16** — `cf_alert_policy_audit` was marking defaulted fields
+  `destination_type` and `history_days` as `required`. The Zod schema is
   `z.string().optional().default("all")` / `z.number().optional().default(30)`,
-  but `zod`'s JSON-Schema emit makes these `required` because the *parsed*
-  output always contains them. **Client impact:** a strict MCP client (one
-  that enforces `required` before sending tools/call) will refuse to
-  auto-populate the call without these fields, even though the server has
-  defaults. This is reproduced in `cf_dns_incident_triage` as well
-  (`incident_type`).
+  but `zod`'s JSON-Schema emit (with default `io:"output"`) marks them `required`
+  because the *parsed output* always contains them. **Fix:** pass `io:"input"` to
+  `z.toJSONSchema()` at the central serialization point in `createServer()`. The
+  input mode reflects the call-site perspective: default-valued fields are optional
+  inputs and are excluded from `required`. Code: `packages/kernel/src/mcp/server.ts`.
 
 ### MCP-03 — tools/call success (PASS, 4 findings)
 
@@ -93,12 +93,13 @@ All 30 checks pass.
 
 **Finding (informational):**
 
-- **F-03-A** — every successful `tools/call` result envelope includes a
-  `hints` field (`Array<string>`). MCP 2024-11-05 spec defines the result as
-  `{content, isError?, structuredContent?, _meta?}`. `hints` is a kernel
-  extension. Compliant clients will ignore it; some strict validators may
-  reject it. **Recommendation:** move `hints` under `_meta.hints` (spec-safe
-  pass-through namespace) or `structuredContent.hints`.
+- **F-03-A — CLOSED W16** — every successful `tools/call` result envelope was
+  including a top-level `hints` field (`Array<string>`). MCP 2024-11-05 spec
+  defines the result as `{content, isError?, structuredContent?, _meta?}`. `hints`
+  is a kernel extension and placing it at the top level violated the spec.
+  **Fix:** moved `hints` to `_meta.hints` — the MCP-reserved pass-through namespace.
+  When `hints` is empty, `_meta` is omitted entirely. Code:
+  `packages/kernel/src/mcp/server.ts`.
 
 ### MCP-04 — tools/call invalid params (PASS)
 
@@ -213,8 +214,8 @@ revision 2025-03-26. Documented behaviour: **batch NOT supported**.
 | ID     | Severity      | Title                                                              | Impact                                                                                                       |
 | ------ | ------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | F-06-A | **violation (low) — CLOSED W15** | server responds to JSON-RPC notifications             | **FIXED**: When `id` is absent (true notification), server now returns HTTP 204 with no body. Code: `packages/kernel/src/mcp/server.ts` |
-| F-02-A | informational | default-valued Zod fields appear in `required`                     | Strict clients won't auto-call without these fields. Two tools affected. Switch to `z.string().default("x").optional()` order or post-process emitted JSON Schema. |
-| F-03-A | informational | non-spec `hints` field in `tools/call` result                      | Compliant clients ignore unknown fields; strict validators may reject. Move under `_meta.hints` for safety.   |
+| F-02-A | **informational — CLOSED W16**  | default-valued Zod fields appeared in `required`      | **FIXED**: Pass `io:"input"` to `z.toJSONSchema()` — input mode excludes default-valued fields from `required`, reflecting the caller's perspective. Code: `packages/kernel/src/mcp/server.ts` |
+| F-03-A | **informational — CLOSED W16**  | non-spec `hints` field in `tools/call` result         | **FIXED**: `hints` moved to `_meta.hints` (MCP-reserved pass-through namespace). Empty hints omit `_meta` entirely. Code: `packages/kernel/src/mcp/server.ts` |
 | F-10-A | informational | batch requests are not supported                                   | Behaviour matches MCP 2025-03-26 which removed batch; documented explicitly.                                  |
 
 ## Real-client smoke
