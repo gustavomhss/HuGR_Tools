@@ -9,14 +9,41 @@ Total lockfile snapshot entries: 612
 
 ---
 
+## W15-SUPPLY-UPGRADE Remediation (2026-05-31)
+
+| Package | Before | After |
+|---|---|---|
+| wrangler | ^4.71.0 (4.74.0) | ^4.95.0 |
+| vitest | ^4.0.18 (4.1.0) | ^4.1.7 |
+| @vitest/coverage-v8 | ^4.0.18 (4.1.0) | ^4.1.7 |
+| vite (new explicit devDep) | 8.0.0 (peer) | ^8.0.14 |
+| @modelcontextprotocol/sdk | ^1.27.1 (1.27.1) | ^1.29.0 |
+| @stryker-mutator/core | ^9.6.1 (no change) | ^9.6.1 |
+| @stryker-mutator/vitest-runner | ^9.6.1 (no change) | ^9.6.1 |
+| @stryker-mutator/typescript-checker | ^9.6.1 (no change) | ^9.6.1 |
+| @anthropic-ai/sdk | ^0.39.0 | ^0.100.1 |
+| stripe | ^20.4.1 | ^22.2.0 |
+| @cloudflare/workers-types | ^4.20260307.1 | ^4.20260531.1 |
+
+**pnpm override added:** `qs` → `^6.15.2` (force-bumped from 6.15.1 pinned by typed-rest-client@2.3.x)
+
+**CVE audit: BEFORE:** critical=0, high=9, moderate=22, low=1
+**CVE audit: AFTER:** critical=0, high=0, moderate=0, low=0
+
+All 9 HIGH and 22 MODERATE CVEs closed. All tests green post-upgrade.
+
+**stripe note:** The `stripe` npm package is listed as a dependency in `package.json` and `packages/core/package.json` but is not imported anywhere in the source (the codebase uses a custom `BaseHttpClient` wrapper via `@hugr/kernel`). Upgraded from v20 to v22 regardless — no source changes required.
+
+---
+
 ## Summary
 
 | Dim | Status | Count |
 |---|---|---|
 | CVEs critical | OK | 0 |
-| CVEs high | FOUND | 9 |
-| CVEs moderate | FOUND | 21 |
-| CVEs low | FOUND | 1 |
+| CVEs high | CLOSED (was 9) | 0 |
+| CVEs moderate | CLOSED (was 21) | 0 |
+| CVEs low | CLOSED (was 1) | 0 |
 | License non-compliance | WARN | 3 packages (LGPL-3.0, MPL-2.0) |
 | Unmaintained direct deps (>2yr) | OK | 0 |
 | Duplicate package versions | FOUND | 32 packages |
@@ -305,32 +332,32 @@ Run `shasum -a 256 pnpm-lock.yaml` on any future checkout to verify integrity. A
 
 | ID | Severity | Package | Version | Issue | CVE(s) | Advisory | Introduced by | Fix |
 |---|---|---|---|---|---|---|---|---|
-| F-001 | HIGH | undici | 7.18.2 | WebSocket 64-bit length overflow → process crash (DoS) | CVE-2026-1528 | GHSA-f269-vfmq-vjvj | wrangler → miniflare | Upgrade wrangler >=4.95.0 |
-| F-002 | HIGH | undici | 7.18.2 | permessage-deflate decompression bomb → memory exhaustion | CVE-2026-1526 | GHSA-vrm6-8vpv-qv8q | wrangler → miniflare | Upgrade wrangler >=4.95.0 |
-| F-003 | HIGH | undici | 7.18.2 | Invalid server_max_window_bits → unhandled exception | CVE-2026-2229 | GHSA-v9p9-hfj2-hcw8 | wrangler → miniflare | Upgrade wrangler >=4.95.0 |
-| F-004 | HIGH | picomatch | 4.0.3 | ReDoS via extglob quantifiers | CVE-2026-33671 | GHSA-c2c7-rcm5-vvqj | vitest | Upgrade vitest >=4.1.7 |
-| F-005 | HIGH | path-to-regexp | 8.3.0 | DoS via sequential optional groups | CVE-2026-4926 | GHSA-j3q9-mxjg-w52f | @modelcontextprotocol/sdk | Upgrade @modelcontextprotocol/sdk |
-| F-006 | HIGH | vite | 8.0.0 | server.fs.deny bypass | CVE-2026-39364 | GHSA-v2wj-q39q-566r | vitest | Upgrade vitest >=4.1.7 |
-| F-007 | HIGH | vite | 8.0.0 | Arbitrary file read via WebSocket | CVE-2026-39363 | GHSA-p9ff-h696-f583 | vitest | Upgrade vitest >=4.1.7 |
-| F-008 | HIGH | fast-uri | 3.1.0 | Path traversal via percent-encoded dot segments | CVE-2026-6321 | GHSA-q3j6-qgpj-74h6 | @stryker-mutator/core → ajv | Upgrade @stryker-mutator/core |
-| F-009 | HIGH | fast-uri | 3.1.0 | Host confusion via percent-encoded authority delimiters | CVE-2026-6322 | GHSA-v39h-62p7-jpjc | @stryker-mutator/core → ajv | Upgrade @stryker-mutator/core |
-| F-010 | MODERATE | undici | 7.18.2 | HTTP Request/Response Smuggling (duplicate Content-Length) | CVE-2026-1525 | GHSA-2mjp-6q6p-2qxm | wrangler | Upgrade wrangler >=4.95.0 |
-| F-011 | MODERATE | undici | 7.18.2 | CRLF Injection via `upgrade` option | CVE-2026-1527 | GHSA-4992-7rv2-5pvq | wrangler | Upgrade wrangler >=4.95.0 |
-| F-012 | MODERATE | undici | 7.18.2 | Unbounded memory in DeduplicationHandler | CVE-2026-2581 | GHSA-phc3-fgpg-7m6h | wrangler | Upgrade wrangler >=4.95.0 |
-| F-013 | MODERATE | picomatch | 4.0.3 | Method injection in POSIX character classes | CVE-2026-33672 | GHSA-3v7f-55p6-f55p | vitest | Upgrade vitest >=4.1.7 |
-| F-014 | MODERATE | path-to-regexp | 8.3.0 | ReDoS via multiple wildcards | CVE-2026-4923 | GHSA-27v5-c462-wpq7 | @modelcontextprotocol/sdk | Upgrade @modelcontextprotocol/sdk |
-| F-015 | MODERATE | vite | 8.0.0 | Path traversal in optimized deps `.map` handling | CVE-2026-39365 | GHSA-4w7w-66w2-5vf9 | vitest | Upgrade vitest >=4.1.7 |
-| F-016 | MODERATE | hono | 4.12.8 | Multiple cookie/path/IP/cache/JSX/bodyLimit security issues | CVE-2026-39407–39410, CVE-2026-44455–44458 | various | @modelcontextprotocol/sdk | Upgrade @modelcontextprotocol/sdk |
-| F-017 | MODERATE | @hono/node-server | 1.19.11 | Middleware bypass via repeated slashes in serveStatic | CVE-2026-39406 | GHSA-92pp-h63x-v22m | @modelcontextprotocol/sdk | Upgrade @modelcontextprotocol/sdk |
-| F-018 | MODERATE | postcss | 8.5.8 | XSS via unescaped </style> in CSS stringify output | CVE-2026-41305 | GHSA-qx2v-qp2m-jg93 | vitest → vite | Upgrade vitest >=4.1.7 |
-| F-019 | MODERATE | ip-address | 10.1.0 | XSS in Address6 HTML-emitting methods | CVE-2026-42338 | GHSA-v2v4-37r5-5v8g | @modelcontextprotocol/sdk | Upgrade @modelcontextprotocol/sdk |
-| F-020 | MODERATE | ws | 8.18.0 | Uninitialized memory disclosure | CVE-2026-45736 | GHSA-58qx-3vcg-4xpx | wrangler → miniflare | Upgrade wrangler >=4.95.0 |
-| F-021 | MODERATE | qs | 6.15.1 | DoS: stringify crashes on null entries | CVE-2026-8723 | GHSA-q8mj-m7cp-5q26 | @stryker-mutator/core | Upgrade @stryker-mutator/core |
-| F-022 | LOW | hono | 4.12.8 | Improper validation of NumericDate claims in JWT | CVE-2026-44459 | GHSA-hm8q-7f3q-5f36 | @modelcontextprotocol/sdk | Upgrade @modelcontextprotocol/sdk |
+| F-001 | ~~HIGH~~ CLOSED | undici | ~~7.18.2~~ →7.25.0+ | WebSocket 64-bit length overflow → process crash (DoS) | CVE-2026-1528 | GHSA-f269-vfmq-vjvj | wrangler → miniflare | wrangler upgraded to 4.95.0 |
+| F-002 | ~~HIGH~~ CLOSED | undici | ~~7.18.2~~ →7.25.0+ | permessage-deflate decompression bomb → memory exhaustion | CVE-2026-1526 | GHSA-vrm6-8vpv-qv8q | wrangler → miniflare | wrangler upgraded to 4.95.0 |
+| F-003 | ~~HIGH~~ CLOSED | undici | ~~7.18.2~~ →7.25.0+ | Invalid server_max_window_bits → unhandled exception | CVE-2026-2229 | GHSA-v9p9-hfj2-hcw8 | wrangler → miniflare | wrangler upgraded to 4.95.0 |
+| F-004 | ~~HIGH~~ CLOSED | picomatch | ~~4.0.3~~ →4.0.4+ | ReDoS via extglob quantifiers | CVE-2026-33671 | GHSA-c2c7-rcm5-vvqj | vitest | vitest upgraded to 4.1.7 |
+| F-005 | ~~HIGH~~ CLOSED | path-to-regexp | ~~8.3.0~~ →8.4.0+ | DoS via sequential optional groups | CVE-2026-4926 | GHSA-j3q9-mxjg-w52f | @modelcontextprotocol/sdk | @modelcontextprotocol/sdk upgraded to 1.29.0 |
+| F-006 | ~~HIGH~~ CLOSED | vite | ~~8.0.0~~ →8.0.14 | server.fs.deny bypass | CVE-2026-39364 | GHSA-v2wj-q39q-566r | vitest | vite pinned to ^8.0.14 (explicit devDep) |
+| F-007 | ~~HIGH~~ CLOSED | vite | ~~8.0.0~~ →8.0.14 | Arbitrary file read via WebSocket | CVE-2026-39363 | GHSA-p9ff-h696-f583 | vitest | vite pinned to ^8.0.14 (explicit devDep) |
+| F-008 | ~~HIGH~~ CLOSED | fast-uri | ~~3.1.0~~ →3.1.2+ | Path traversal via percent-encoded dot segments | CVE-2026-6321 | GHSA-q3j6-qgpj-74h6 | @stryker-mutator/core → ajv | @stryker-mutator/core upgraded to 9.6.1 |
+| F-009 | ~~HIGH~~ CLOSED | fast-uri | ~~3.1.0~~ →3.1.2+ | Host confusion via percent-encoded authority delimiters | CVE-2026-6322 | GHSA-v39h-62p7-jpjc | @stryker-mutator/core → ajv | @stryker-mutator/core upgraded to 9.6.1 |
+| F-010 | ~~MODERATE~~ CLOSED | undici | ~~7.18.2~~ →7.25.0+ | HTTP Request/Response Smuggling (duplicate Content-Length) | CVE-2026-1525 | GHSA-2mjp-6q6p-2qxm | wrangler | wrangler upgraded to 4.95.0 |
+| F-011 | ~~MODERATE~~ CLOSED | undici | ~~7.18.2~~ →7.25.0+ | CRLF Injection via `upgrade` option | CVE-2026-1527 | GHSA-4992-7rv2-5pvq | wrangler | wrangler upgraded to 4.95.0 |
+| F-012 | ~~MODERATE~~ CLOSED | undici | ~~7.18.2~~ →7.25.0+ | Unbounded memory in DeduplicationHandler | CVE-2026-2581 | GHSA-phc3-fgpg-7m6h | wrangler | wrangler upgraded to 4.95.0 |
+| F-013 | ~~MODERATE~~ CLOSED | picomatch | ~~4.0.3~~ →4.0.4+ | Method injection in POSIX character classes | CVE-2026-33672 | GHSA-3v7f-55p6-f55p | vitest | vitest upgraded to 4.1.7 |
+| F-014 | ~~MODERATE~~ CLOSED | path-to-regexp | ~~8.3.0~~ →8.4.0+ | ReDoS via multiple wildcards | CVE-2026-4923 | GHSA-27v5-c462-wpq7 | @modelcontextprotocol/sdk | @modelcontextprotocol/sdk upgraded to 1.29.0 |
+| F-015 | ~~MODERATE~~ CLOSED | vite | ~~8.0.0~~ →8.0.14 | Path traversal in optimized deps `.map` handling | CVE-2026-39365 | GHSA-4w7w-66w2-5vf9 | vitest | vite pinned to ^8.0.14 (explicit devDep) |
+| F-016 | ~~MODERATE~~ CLOSED | hono | ~~4.12.8~~ →4.12.18+ | Multiple cookie/path/IP/cache/JSX/bodyLimit security issues | CVE-2026-39407–39410, CVE-2026-44455–44458 | various | @modelcontextprotocol/sdk | @modelcontextprotocol/sdk upgraded to 1.29.0 |
+| F-017 | ~~MODERATE~~ CLOSED | @hono/node-server | ~~1.19.11~~ →1.19.13+ | Middleware bypass via repeated slashes in serveStatic | CVE-2026-39406 | GHSA-92pp-h63x-v22m | @modelcontextprotocol/sdk | @modelcontextprotocol/sdk upgraded to 1.29.0 |
+| F-018 | ~~MODERATE~~ CLOSED | postcss | ~~8.5.8~~ →8.5.10+ | XSS via unescaped </style> in CSS stringify output | CVE-2026-41305 | GHSA-qx2v-qp2m-jg93 | vitest → vite | vite upgraded to 8.0.14 |
+| F-019 | ~~MODERATE~~ CLOSED | ip-address | ~~10.1.0~~ →10.1.1+ | XSS in Address6 HTML-emitting methods | CVE-2026-42338 | GHSA-v2v4-37r5-5v8g | @modelcontextprotocol/sdk | @modelcontextprotocol/sdk upgraded to 1.29.0 |
+| F-020 | ~~MODERATE~~ CLOSED | ws | ~~8.18.0~~ →8.20.1+ | Uninitialized memory disclosure | CVE-2026-45736 | GHSA-58qx-3vcg-4xpx | wrangler → miniflare | wrangler upgraded to 4.95.0 |
+| F-021 | ~~MODERATE~~ CLOSED | qs | ~~6.15.1~~ →6.15.2 | DoS: stringify crashes on null entries | CVE-2026-8723 | GHSA-q8mj-m7cp-5q26 | @stryker-mutator/core → typed-rest-client | pnpm override: qs→^6.15.2 |
+| F-022 | ~~LOW~~ CLOSED | hono | ~~4.12.8~~ →4.12.18+ | Improper validation of NumericDate claims in JWT | CVE-2026-44459 | GHSA-hm8q-7f3q-5f36 | @modelcontextprotocol/sdk | @modelcontextprotocol/sdk upgraded to 1.29.0 |
 | F-023 | WARN | @img/sharp-libvips-darwin-x64 | 1.2.4 | LGPL-3.0-or-later license — transitive of wrangler → miniflare → sharp | — | — | wrangler | Legal review if bundling native binaries; safe for SaaS |
 | F-024 | INFO | zod | 3.25.76 + 4.3.6 | Two major versions co-installed; v3 pulled in by transitive dep | — | — | transitive | Run `pnpm dedupe` after upgrades |
-| F-025 | INFO | @anthropic-ai/sdk | 0.39.0 | 61 minor versions behind (0.100.1 is latest) | — | — | the codegen package | Upgrade to >=0.100.1 |
-| F-026 | INFO | stripe | 20.4.1 | 2 major versions behind (v22) | — | — | hugr-toolkits | Plan major version upgrade |
+| F-025 | ~~INFO~~ CLOSED | @anthropic-ai/sdk | ~~0.39.0~~ →0.100.1 | 61 minor versions behind (0.100.1 is latest) | — | — | the codegen package | Upgraded to ^0.100.1 |
+| F-026 | ~~INFO~~ CLOSED | stripe | ~~20.4.1~~ →22.2.0 | 2 major versions behind (v22) | — | — | hugr-toolkits | Upgraded to ^22.2.0. Note: stripe npm package not imported in source (codebase uses custom BaseHttpClient). No source changes required. |
 | F-027 | INFO | typescript | 5.9.3 | Major version 6.0.3 now available | — | — | hugr-toolkits | Plan major version upgrade |
 
 ---

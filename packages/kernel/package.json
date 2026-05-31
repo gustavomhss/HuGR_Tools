@@ -3,13 +3,34 @@
   "version": "0.1.0",
   "type": "module",
   "exports": {
-    ".":            { "import": "./src/index.ts", "types": "./src/index.ts" },
-    "./ports":      { "import": "./src/ports/index.ts", "types": "./src/ports/index.ts" },
-    "./http":       { "import": "./src/http/index.ts", "types": "./src/http/index.ts" },
-    "./formatter":  { "import": "./src/formatter/index.ts", "types": "./src/formatter/index.ts" },
-    "./mcp":        { "import": "./src/mcp/index.ts", "types": "./src/mcp/index.ts" },
-    "./tool":       { "import": "./src/tool/index.ts", "types": "./src/tool/index.ts" },
-    "./identity":   { "import": "./src/identity/index.ts", "types": "./src/identity/index.ts" }
+    ".": {
+      "import": "./src/index.ts",
+      "types": "./src/index.ts"
+    },
+    "./ports": {
+      "import": "./src/ports/index.ts",
+      "types": "./src/ports/index.ts"
+    },
+    "./http": {
+      "import": "./src/http/index.ts",
+      "types": "./src/http/index.ts"
+    },
+    "./formatter": {
+      "import": "./src/formatter/index.ts",
+      "types": "./src/formatter/index.ts"
+    },
+    "./mcp": {
+      "import": "./src/mcp/index.ts",
+      "types": "./src/mcp/index.ts"
+    },
+    "./tool": {
+      "import": "./src/tool/index.ts",
+      "types": "./src/tool/index.ts"
+    },
+    "./identity": {
+      "import": "./src/identity/index.ts",
+      "types": "./src/identity/index.ts"
+    }
   },
   "scripts": {
     "test": "vitest run",
@@ -19,8 +40,8 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260531.1",
     "typescript": "^5.9.3",
-    "vitest": "^4.0.18",
-    "@cloudflare/workers-types": "^4.20260307.1"
+    "vitest": "^4.1.7"
   }
 }

@@ -11,21 +11,21 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@hugr/kernel": "workspace:*",
     "@aws-sdk/client-dynamodb": "^3.800.0",
     "@aws-sdk/lib-dynamodb": "^3.800.0",
-    "@modelcontextprotocol/sdk": "^1.27.1",
-    "zod": "^4.3.6",
-    "@hugr-datadog/shared": "workspace:*"
+    "@hugr-datadog/shared": "workspace:*",
+    "@hugr/kernel": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@stryker-mutator/core": "^9.6.0",
-    "@stryker-mutator/typescript-checker": "^9.6.0",
-    "@stryker-mutator/vitest-runner": "^9.6.0",
+    "@stryker-mutator/core": "^9.6.1",
+    "@stryker-mutator/typescript-checker": "^9.6.1",
+    "@stryker-mutator/vitest-runner": "^9.6.1",
     "@types/node": "^22.19.15",
-    "@vitest/coverage-v8": "^4.0.18",
+    "@vitest/coverage-v8": "^4.1.7",
     "fast-check": "^4.6.0",
     "typescript": "^5.9.3",
-    "vitest": "^4.0.18"
+    "vitest": "^4.1.7"
   }
 }
