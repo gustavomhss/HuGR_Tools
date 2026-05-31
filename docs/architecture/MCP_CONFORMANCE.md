@@ -27,8 +27,9 @@ can talk to our server.**
 | MCP-09 Inspector-style probes               |  PASS  |    0     | response matches what Inspector expects (Content-Type, JSON body, status 200)                  |
 | MCP-10 JSON-RPC batch                       |  PASS  |    1     | server explicitly rejects batch with -32600; acceptable per spec (batch is optional, removed in 2025-03-26) |
 
-**Scenarios passed: 9 / 10**
-**Scenarios with findings: 4 (1 hard violation, 3 informational deviations)**
+**Scenarios passed: 9 / 10** (at initial bench)
+**W15-OBS-FIX update (2026-05-31): 10 / 10 after F-06-A fix (HTTP 204 for notifications)**
+**Scenarios with findings: 4 (1 hard violation [now CLOSED], 3 informational deviations)**
 
 ## Per-scenario detail
 
@@ -211,7 +212,7 @@ revision 2025-03-26. Documented behaviour: **batch NOT supported**.
 
 | ID     | Severity      | Title                                                              | Impact                                                                                                       |
 | ------ | ------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| F-06-A | **violation (low)** | server responds to JSON-RPC notifications                    | Violates JSON-RPC 2.0 §4.1; conforming clients tolerate it. Code: `packages/kernel/src/mcp/server.ts:340-347` |
+| F-06-A | **violation (low) — CLOSED W15** | server responds to JSON-RPC notifications             | **FIXED**: When `id` is absent (true notification), server now returns HTTP 204 with no body. Code: `packages/kernel/src/mcp/server.ts` |
 | F-02-A | informational | default-valued Zod fields appear in `required`                     | Strict clients won't auto-call without these fields. Two tools affected. Switch to `z.string().default("x").optional()` order or post-process emitted JSON Schema. |
 | F-03-A | informational | non-spec `hints` field in `tools/call` result                      | Compliant clients ignore unknown fields; strict validators may reject. Move under `_meta.hints` for safety.   |
 | F-10-A | informational | batch requests are not supported                                   | Behaviour matches MCP 2025-03-26 which removed batch; documented explicitly.                                  |

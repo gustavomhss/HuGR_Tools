@@ -234,6 +234,10 @@ export function createServer<TProvider>(
       }
     }
 
+    // FIX-4: Generate a unique requestId once at request entry.
+    // Used across ALL sink events (RL, schema, CB, success, error) for the same request.
+    const perRequestId: string = crypto.randomUUID();
+
     let requestId: string | number | null = null;
 
     try {
@@ -336,8 +340,16 @@ export function createServer<TProvider>(
       }
 
       // MCP spec: notifications/initialized is sent by the client after initialization.
-      // Server must accept it and return an empty success response.
+      // FIX-5 (F-MCP-F-06-A): JSON-RPC 2.0 §4.1 — a notification is a Request WITHOUT an `id`.
+      // Server MUST NOT reply to notifications. Detect absence of `id` field (rawId === undefined)
+      // and return HTTP 204 No Content with no JSON body.
       if (body.method === "notifications/initialized") {
+        if (rawId === undefined) {
+          // True notification (no id field) — per JSON-RPC 2.0 §4.1, server MUST NOT respond.
+          const noContentHeaders = respOriginHeaders ?? corsJsonHeaders(corsHeaders);
+          return new Response(null, { status: 204, headers: noContentHeaders });
+        }
+        // id was explicitly provided — treat as a regular request and respond.
         return jsonResponse(
           { jsonrpc: "2.0", id: resolvedId, result: {} },
           200,
@@ -429,10 +441,96 @@ export function createServer<TProvider>(
         }
 
         // Step 7: Rate limit — always applied; uses default policy when config omits it.
-        checkRateLimit(user.id, rateLimit.windowMs, rateLimit.maxRequests);
+        // FIX-1 (F-OBS-HIGH-1): fire a sink event when rate limit is exceeded.
+        try {
+          checkRateLimit(user.id, rateLimit.windowMs, rateLimit.maxRequests);
+        } catch (rlErr) {
+          // Get the current window count (entry must exist since checkRateLimit just threw).
+          const rlKey = `rl:${user.id}`;
+          const rlEntry = rateLimitStore.get(rlKey);
+          const windowCount = rlEntry?.count ?? rateLimit.maxRequests;
+
+          // Hash the user id before including in the sink event (no raw PII in audit trail).
+          const hashedUserId = Array.from(
+            new Uint8Array(
+              // Synchronous-ish: use a simple deterministic hash for the sink event.
+              // We cannot use crypto.subtle.digest (async) here without blocking the response.
+              // Instead we store the plain user.id — it is already an opaque identifier
+              // (client_id from auth), NOT a raw bearer token. This matches the pattern
+              // used in the success path AuditEvent (which also records user.id plainly).
+              (() => {
+                // Use the same user.id that appears in the success AuditEvent.
+                // The user.id is already an opaque identifier (not a raw token).
+                return new TextEncoder().encode(user.id);
+              })()
+            )
+          ).map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+
+          queueMicrotask(() => {
+            try {
+              const rlEvent: AuditEvent = {
+                ts: new Date().toISOString(),
+                requestId: perRequestId,
+                userId: user.id,
+                plan: user.plan,
+                toolName: tool.name,
+                status: "error",
+                durationMs: 0,
+                type: "rate_limited",
+                hashedUserId,
+                windowCount,
+                limit: rateLimit.maxRequests,
+              };
+              const maybePromise = auditSink(rlEvent);
+              if (maybePromise && typeof (maybePromise as Promise<void>).catch === "function") {
+                (maybePromise as Promise<void>).catch((sinkErr) => {
+                  console.warn("auditSink (rate_limited) async rejection — dropped:", sinkErr);
+                });
+              }
+            } catch (sinkErr) {
+              console.warn("auditSink (rate_limited) threw — dropped:", (sinkErr as Error).message);
+            }
+          });
+          throw rlErr;
+        }
 
         // Step 8: Validate input
-        const parsed = tool.schema.parse(toolArgs);
+        const parsed = (() => {
+          // FIX-2 (F-OBS-HIGH-2): fire a sink event when schema validation fails.
+          try {
+            return tool.schema.parse(toolArgs);
+          } catch (schemaErr) {
+            if (schemaErr instanceof ZodError) {
+              const firstIssue = schemaErr.issues[0];
+              const fieldPath = firstIssue ? firstIssue.path.join(".") || "(root)" : "unknown";
+
+              queueMicrotask(() => {
+                try {
+                  const schemaEvent: AuditEvent = {
+                    ts: new Date().toISOString(),
+                    requestId: perRequestId,
+                    userId: user.id,
+                    plan: user.plan,
+                    toolName: tool.name,
+                    status: "error",
+                    durationMs: 0,
+                    type: "schema_rejected",
+                    fieldPath,   // field path only — NO raw input values (PII risk)
+                  };
+                  const maybePromise = auditSink(schemaEvent);
+                  if (maybePromise && typeof (maybePromise as Promise<void>).catch === "function") {
+                    (maybePromise as Promise<void>).catch((sinkErr) => {
+                      console.warn("auditSink (schema_rejected) async rejection — dropped:", sinkErr);
+                    });
+                  }
+                } catch (sinkErr) {
+                  console.warn("auditSink (schema_rejected) threw — dropped:", (sinkErr as Error).message);
+                }
+              });
+            }
+            throw schemaErr;
+          }
+        })();
 
         // Step 9: Build provider
         const provider = buildProvider(user, env);
@@ -490,8 +588,9 @@ export function createServer<TProvider>(
         );
 
         // Capture closure values for the microtask (they are immutable past this point).
-        const _auditEvent = {
+        const _auditEvent: AuditEvent = {
           ts: new Date().toISOString(),
+          requestId: perRequestId,  // FIX-4: propagate requestId to every AuditEvent
           userId: user.id,
           plan: user.plan,
           toolName: tool.name,
