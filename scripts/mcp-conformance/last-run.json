@@ -1,0 +1,1055 @@
+{
+  "sdkVersion": "1.27.1",
+  "protocolVersion": "2024-11-05",
+  "scenarios": [
+    {
+      "id": "MCP-01",
+      "title": "initialize handshake",
+      "pass": true,
+      "checks": [
+        {
+          "name": "HTTP 200",
+          "pass": true,
+          "detail": "got 200"
+        },
+        {
+          "name": "jsonrpc=2.0",
+          "pass": true,
+          "detail": "2.0"
+        },
+        {
+          "name": "id echoed",
+          "pass": true,
+          "detail": "1"
+        },
+        {
+          "name": "result present",
+          "pass": true
+        },
+        {
+          "name": "protocolVersion === 2024-11-05",
+          "pass": true,
+          "detail": "2024-11-05"
+        },
+        {
+          "name": "serverInfo.name is non-empty string",
+          "pass": true,
+          "detail": "hugr-mcp-conformance"
+        },
+        {
+          "name": "serverInfo.version is non-empty string",
+          "pass": true,
+          "detail": "1.0.0"
+        },
+        {
+          "name": "capabilities is object",
+          "pass": true
+        },
+        {
+          "name": "capabilities.tools advertised (server has tools)",
+          "pass": true,
+          "detail": "{\"tools\":{}}"
+        },
+        {
+          "name": "no extra top-level fields in result",
+          "pass": true,
+          "detail": "none"
+        }
+      ],
+      "findings": [],
+      "raw": {
+        "request": {
+          "method": "initialize"
+        },
+        "response": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "protocolVersion": "2024-11-05",
+            "serverInfo": {
+              "name": "hugr-mcp-conformance",
+              "version": "1.0.0"
+            },
+            "capabilities": {
+              "tools": {}
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "MCP-02",
+      "title": "tools/list response shape",
+      "pass": true,
+      "checks": [
+        {
+          "name": "HTTP 200",
+          "pass": true
+        },
+        {
+          "name": "result.tools is array",
+          "pass": true
+        },
+        {
+          "name": "tools array non-empty",
+          "pass": true,
+          "detail": "n=3"
+        },
+        {
+          "name": "every tool has non-empty name",
+          "pass": true
+        },
+        {
+          "name": "every tool has non-empty description",
+          "pass": true
+        },
+        {
+          "name": "every inputSchema validates against draft-07",
+          "pass": true,
+          "detail": "ok"
+        },
+        {
+          "name": "no extra top-level fields on any tool",
+          "pass": true,
+          "detail": "none"
+        }
+      ],
+      "findings": [
+        "tool 'cf_alert_policy_audit' marks defaulted fields as required: destination_type, history_days — clients will require args that have server-side defaults",
+        "tool 'cf_dns_incident_triage' marks defaulted fields as required: incident_type — clients will require args that have server-side defaults"
+      ],
+      "raw": {
+        "sampleTool": {
+          "name": "cf_zone_readiness_check",
+          "description": "Validates zone onboarding readiness (free tier).",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "domain_name": {
+                "type": "string",
+                "description": "Domain to check"
+              },
+              "account_id": {
+                "description": "Cloudflare account id",
+                "type": "string"
+              }
+            },
+            "required": [
+              "domain_name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "toolCount": 3
+      }
+    },
+    {
+      "id": "MCP-03",
+      "title": "tools/call success path (5 cases)",
+      "pass": true,
+      "checks": [
+        {
+          "name": "[1] cloudflare/free: HTTP 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "[1] cloudflare/free: result present",
+          "pass": true
+        },
+        {
+          "name": "[1] cloudflare/free: content is array",
+          "pass": true
+        },
+        {
+          "name": "[1] cloudflare/free: content[].type is one of {text,image,audio,resource}",
+          "pass": true,
+          "detail": "text"
+        },
+        {
+          "name": "[1] cloudflare/free: text content has 'text' field",
+          "pass": true
+        },
+        {
+          "name": "[1] cloudflare/free: isError is boolean (or absent)",
+          "pass": true
+        },
+        {
+          "name": "[2] cloudflare/free w/optional: HTTP 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "[2] cloudflare/free w/optional: result present",
+          "pass": true
+        },
+        {
+          "name": "[2] cloudflare/free w/optional: content is array",
+          "pass": true
+        },
+        {
+          "name": "[2] cloudflare/free w/optional: content[].type is one of {text,image,audio,resource}",
+          "pass": true,
+          "detail": "text"
+        },
+        {
+          "name": "[2] cloudflare/free w/optional: text content has 'text' field",
+          "pass": true
+        },
+        {
+          "name": "[2] cloudflare/free w/optional: isError is boolean (or absent)",
+          "pass": true
+        },
+        {
+          "name": "[3] cloudflare/free all-optional: HTTP 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "[3] cloudflare/free all-optional: result present",
+          "pass": true
+        },
+        {
+          "name": "[3] cloudflare/free all-optional: content is array",
+          "pass": true
+        },
+        {
+          "name": "[3] cloudflare/free all-optional: content[].type is one of {text,image,audio,resource}",
+          "pass": true,
+          "detail": "text"
+        },
+        {
+          "name": "[3] cloudflare/free all-optional: text content has 'text' field",
+          "pass": true
+        },
+        {
+          "name": "[3] cloudflare/free all-optional: isError is boolean (or absent)",
+          "pass": true
+        },
+        {
+          "name": "[4] cloudflare/free w/values: HTTP 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "[4] cloudflare/free w/values: result present",
+          "pass": true
+        },
+        {
+          "name": "[4] cloudflare/free w/values: content is array",
+          "pass": true
+        },
+        {
+          "name": "[4] cloudflare/free w/values: content[].type is one of {text,image,audio,resource}",
+          "pass": true,
+          "detail": "text"
+        },
+        {
+          "name": "[4] cloudflare/free w/values: text content has 'text' field",
+          "pass": true
+        },
+        {
+          "name": "[4] cloudflare/free w/values: isError is boolean (or absent)",
+          "pass": true
+        },
+        {
+          "name": "[5] cloudflare/premium: HTTP 200",
+          "pass": true,
+          "detail": "200"
+        },
+        {
+          "name": "[5] cloudflare/premium: result present",
+          "pass": true
+        },
+        {
+          "name": "[5] cloudflare/premium: content is array",
+          "pass": true
+        },
+        {
+          "name": "[5] cloudflare/premium: content[].type is one of {text,image,audio,resource}",
+          "pass": true,
+          "detail": "text"
+        },
+        {
+          "name": "[5] cloudflare/premium: text content has 'text' field",
+          "pass": true
+        },
+        {
+          "name": "[5] cloudflare/premium: isError is boolean (or absent)",
+          "pass": true
+        }
+      ],
+      "findings": [
+        "tools/call result includes non-spec fields: hints",
+        "tools/call result includes non-spec fields: hints",
+        "tools/call result includes non-spec fields: hints",
+        "tools/call result includes non-spec fields: hints"
+      ],
+      "raw": {
+        "cases": [
+          {
+            "origin": "cloudflare/free",
+            "name": "cf_zone_readiness_check",
+            "status": 200,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 101,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Zone readiness for example.com\nZone ID: zone-001\nStatus: active\nAccount: auto"
+                  }
+                ],
+                "isError": false,
+                "hints": [
+                  "Zone status active = operational."
+                ]
+              }
+            }
+          },
+          {
+            "origin": "cloudflare/free w/optional",
+            "name": "cf_zone_readiness_check",
+            "status": 200,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 102,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Zone readiness for demo.app\nZone ID: zone-001\nStatus: active\nAccount: acct-123"
+                  }
+                ],
+                "isError": false,
+                "hints": [
+                  "Zone status active = operational."
+                ]
+              }
+            }
+          },
+          {
+            "origin": "cloudflare/free all-optional",
+            "name": "cf_alert_policy_audit",
+            "status": 200,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 103,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Audited 1 account(s); destination=all; days=30."
+                  }
+                ],
+                "isError": false,
+                "hints": [
+                  "Coverage states: ACTIVE | BROKEN | SILENT | UNCOVERED."
+                ]
+              }
+            }
+          },
+          {
+            "origin": "cloudflare/free w/values",
+            "name": "cf_alert_policy_audit",
+            "status": 200,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 104,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Audited 1 account(s); destination=webhook; days=7."
+                  }
+                ],
+                "isError": false,
+                "hints": [
+                  "Coverage states: ACTIVE | BROKEN | SILENT | UNCOVERED."
+                ]
+              }
+            }
+          },
+          {
+            "origin": "cloudflare/premium",
+            "name": "cf_dns_incident_triage",
+            "status": 200,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 105,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "DNS triage: example.com\nIncident: resolution_failure\nRecords: 1"
+                  }
+                ],
+                "isError": false
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "MCP-04",
+      "title": "tools/call invalid params",
+      "pass": true,
+      "checks": [
+        {
+          "name": "[missing-required] server did not crash",
+          "pass": true,
+          "detail": "400"
+        },
+        {
+          "name": "[missing-required] response is error envelope OR isError:true",
+          "pass": true,
+          "detail": "error envelope"
+        },
+        {
+          "name": "[missing-required] error.code is integer",
+          "pass": true,
+          "detail": "-32602"
+        },
+        {
+          "name": "[missing-required] error.code === -32602 (invalid params) per spec",
+          "pass": true,
+          "detail": "-32602"
+        },
+        {
+          "name": "[missing-required] error.message is non-empty string",
+          "pass": true
+        },
+        {
+          "name": "[extra-fields] server did not crash",
+          "pass": true
+        },
+        {
+          "name": "[extra-fields] strict schema rejects extra args",
+          "pass": true,
+          "detail": "Invalid params: : Unrecognized keys: \"evil\", \"x\""
+        },
+        {
+          "name": "[wrong-type] server did not crash",
+          "pass": true
+        },
+        {
+          "name": "[wrong-type] rejected",
+          "pass": true
+        }
+      ],
+      "findings": [],
+      "raw": {
+        "missingRequired": {
+          "status": 400,
+          "body": {
+            "jsonrpc": "2.0",
+            "id": 201,
+            "error": {
+              "code": -32602,
+              "message": "Invalid params: domain_name: Invalid input: expected string, received undefined",
+              "data": {
+                "error": "invalid_params",
+                "message": "Invalid params: domain_name: Invalid input: expected string, received undefined",
+                "hint": "Check tool parameters. Use tools/list to see the input schema."
+              }
+            }
+          }
+        },
+        "extraFields": {
+          "status": 400,
+          "body": {
+            "jsonrpc": "2.0",
+            "id": 202,
+            "error": {
+              "code": -32602,
+              "message": "Invalid params: : Unrecognized keys: \"evil\", \"x\"",
+              "data": {
+                "error": "invalid_params",
+                "message": "Invalid params: : Unrecognized keys: \"evil\", \"x\"",
+                "hint": "Check tool parameters. Use tools/list to see the input schema."
+              }
+            }
+          }
+        },
+        "wrongType": {
+          "status": 400,
+          "body": {
+            "jsonrpc": "2.0",
+            "id": 203,
+            "error": {
+              "code": -32602,
+              "message": "Invalid params: domain_name: Invalid input: expected string, received number",
+              "data": {
+                "error": "invalid_params",
+                "message": "Invalid params: domain_name: Invalid input: expected string, received number",
+                "hint": "Check tool parameters. Use tools/list to see the input schema."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "MCP-05",
+      "title": "unknown methods return -32601",
+      "pass": true,
+      "checks": [
+        {
+          "name": "resources/list → did not crash",
+          "pass": true
+        },
+        {
+          "name": "resources/list → error envelope",
+          "pass": true
+        },
+        {
+          "name": "resources/list → code === -32601",
+          "pass": true,
+          "detail": "-32601"
+        },
+        {
+          "name": "resources/list → no result field",
+          "pass": true
+        },
+        {
+          "name": "resources/read → did not crash",
+          "pass": true
+        },
+        {
+          "name": "resources/read → error envelope",
+          "pass": true
+        },
+        {
+          "name": "resources/read → code === -32601",
+          "pass": true,
+          "detail": "-32601"
+        },
+        {
+          "name": "resources/read → no result field",
+          "pass": true
+        },
+        {
+          "name": "resources/subscribe → did not crash",
+          "pass": true
+        },
+        {
+          "name": "resources/subscribe → error envelope",
+          "pass": true
+        },
+        {
+          "name": "resources/subscribe → code === -32601",
+          "pass": true,
+          "detail": "-32601"
+        },
+        {
+          "name": "resources/subscribe → no result field",
+          "pass": true
+        },
+        {
+          "name": "prompts/list → did not crash",
+          "pass": true
+        },
+        {
+          "name": "prompts/list → error envelope",
+          "pass": true
+        },
+        {
+          "name": "prompts/list → code === -32601",
+          "pass": true,
+          "detail": "-32601"
+        },
+        {
+          "name": "prompts/list → no result field",
+          "pass": true
+        },
+        {
+          "name": "prompts/get → did not crash",
+          "pass": true
+        },
+        {
+          "name": "prompts/get → error envelope",
+          "pass": true
+        },
+        {
+          "name": "prompts/get → code === -32601",
+          "pass": true,
+          "detail": "-32601"
+        },
+        {
+          "name": "prompts/get → no result field",
+          "pass": true
+        },
+        {
+          "name": "logging/setLevel → did not crash",
+          "pass": true
+        },
+        {
+          "name": "logging/setLevel → error envelope",
+          "pass": true
+        },
+        {
+          "name": "logging/setLevel → code === -32601",
+          "pass": true,
+          "detail": "-32601"
+        },
+        {
+          "name": "logging/setLevel → no result field",
+          "pass": true
+        },
+        {
+          "name": "completion/complete → did not crash",
+          "pass": true
+        },
+        {
+          "name": "completion/complete → error envelope",
+          "pass": true
+        },
+        {
+          "name": "completion/complete → code === -32601",
+          "pass": true,
+          "detail": "-32601"
+        },
+        {
+          "name": "completion/complete → no result field",
+          "pass": true
+        },
+        {
+          "name": "sampling/createMessage → did not crash",
+          "pass": true
+        },
+        {
+          "name": "sampling/createMessage → error envelope",
+          "pass": true
+        },
+        {
+          "name": "sampling/createMessage → code === -32601",
+          "pass": true,
+          "detail": "-32601"
+        },
+        {
+          "name": "sampling/createMessage → no result field",
+          "pass": true
+        },
+        {
+          "name": "totally/made/up → did not crash",
+          "pass": true
+        },
+        {
+          "name": "totally/made/up → error envelope",
+          "pass": true
+        },
+        {
+          "name": "totally/made/up → code === -32601",
+          "pass": true,
+          "detail": "-32601"
+        },
+        {
+          "name": "totally/made/up → no result field",
+          "pass": true
+        }
+      ],
+      "findings": [],
+      "raw": {
+        "responses": [
+          {
+            "method": "resources/list",
+            "status": 400,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 301,
+              "error": {
+                "code": -32601,
+                "message": "Method not found: resources/list"
+              }
+            }
+          },
+          {
+            "method": "resources/read",
+            "status": 400,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 302,
+              "error": {
+                "code": -32601,
+                "message": "Method not found: resources/read"
+              }
+            }
+          },
+          {
+            "method": "resources/subscribe",
+            "status": 400,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 303,
+              "error": {
+                "code": -32601,
+                "message": "Method not found: resources/subscribe"
+              }
+            }
+          },
+          {
+            "method": "prompts/list",
+            "status": 400,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 304,
+              "error": {
+                "code": -32601,
+                "message": "Method not found: prompts/list"
+              }
+            }
+          },
+          {
+            "method": "prompts/get",
+            "status": 400,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 305,
+              "error": {
+                "code": -32601,
+                "message": "Method not found: prompts/get"
+              }
+            }
+          },
+          {
+            "method": "logging/setLevel",
+            "status": 400,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 306,
+              "error": {
+                "code": -32601,
+                "message": "Method not found: logging/setLevel"
+              }
+            }
+          },
+          {
+            "method": "completion/complete",
+            "status": 400,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 307,
+              "error": {
+                "code": -32601,
+                "message": "Method not found: completion/complete"
+              }
+            }
+          },
+          {
+            "method": "sampling/createMessage",
+            "status": 400,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 308,
+              "error": {
+                "code": -32601,
+                "message": "Method not found: sampling/createMessage"
+              }
+            }
+          },
+          {
+            "method": "totally/made/up",
+            "status": 400,
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 309,
+              "error": {
+                "code": -32601,
+                "message": "Method not found: totally/made/up"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "MCP-06",
+      "title": "notifications",
+      "pass": false,
+      "checks": [
+        {
+          "name": "server does not advertise tools.listChanged (we never push)",
+          "pass": true,
+          "detail": "{\"tools\":{}}"
+        },
+        {
+          "name": "notifications/initialized did not crash",
+          "pass": true
+        },
+        {
+          "name": "notifications get no response body (JSON-RPC §4.1)",
+          "pass": false,
+          "detail": "{\"jsonrpc\":\"2.0\",\"id\":null,\"result\":{}}"
+        },
+        {
+          "name": "unknown notification did not crash",
+          "pass": true
+        }
+      ],
+      "findings": [
+        "server returns a JSON-RPC response body for `notifications/initialized` — per JSON-RPC 2.0 §4.1 notifications (no id) must receive no response"
+      ],
+      "raw": {
+        "init": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "protocolVersion": "2024-11-05",
+            "serverInfo": {
+              "name": "hugr-mcp-conformance",
+              "version": "1.0.0"
+            },
+            "capabilities": {
+              "tools": {}
+            }
+          }
+        },
+        "initialized": {
+          "status": 200,
+          "body": {
+            "jsonrpc": "2.0",
+            "id": null,
+            "result": {}
+          }
+        },
+        "unknown": {
+          "status": 400,
+          "body": {
+            "jsonrpc": "2.0",
+            "id": null,
+            "error": {
+              "code": -32601,
+              "message": "Method not found: notifications/unknown_thing"
+            }
+          }
+        },
+        "note": "HTTP transport is request/response only; server→client notifications would require SSE or WebSocket."
+      }
+    },
+    {
+      "id": "MCP-07",
+      "title": "lifecycle (initialize → list → call → close)",
+      "pass": true,
+      "checks": [
+        {
+          "name": "initialize OK",
+          "pass": {
+            "protocolVersion": "2024-11-05",
+            "serverInfo": {
+              "name": "hugr-mcp-conformance",
+              "version": "1.0.0"
+            },
+            "capabilities": {
+              "tools": {}
+            }
+          }
+        },
+        {
+          "name": "notifications/initialized accepted",
+          "pass": true
+        },
+        {
+          "name": "tools/list OK",
+          "pass": true
+        },
+        {
+          "name": "tools/call OK",
+          "pass": [
+            {
+              "type": "text",
+              "text": "Zone readiness for ex.com\nZone ID: zone-001\nStatus: active\nAccount: auto"
+            }
+          ]
+        },
+        {
+          "name": "post-close re-init works (stateless HTTP)",
+          "pass": true
+        }
+      ],
+      "findings": [],
+      "raw": {
+        "steps": [
+          {
+            "step": "initialize",
+            "status": 200
+          },
+          {
+            "step": "notifications/initialized",
+            "status": 200
+          },
+          {
+            "step": "tools/list",
+            "status": 200,
+            "n": 3
+          },
+          {
+            "step": "tools/call",
+            "status": 200
+          },
+          {
+            "step": "reinitialize",
+            "status": 200
+          }
+        ]
+      }
+    },
+    {
+      "id": "MCP-08",
+      "title": "real @modelcontextprotocol/sdk Client interop",
+      "pass": true,
+      "checks": [
+        {
+          "name": "client.connect() succeeded",
+          "pass": true
+        },
+        {
+          "name": "client.listTools() returned tools",
+          "pass": true,
+          "detail": "n=3"
+        },
+        {
+          "name": "client.callTool() returned content",
+          "pass": true
+        },
+        {
+          "name": "callTool() content[0].type === 'text'",
+          "pass": true,
+          "detail": "text"
+        },
+        {
+          "name": "callTool() isError !== true",
+          "pass": true,
+          "detail": "false"
+        },
+        {
+          "name": "client.close() did not throw",
+          "pass": true
+        }
+      ],
+      "findings": [],
+      "raw": {
+        "connected": true,
+        "toolsResult": {
+          "toolCount": 3,
+          "firstName": "cf_zone_readiness_check"
+        },
+        "callResult": {
+          "tool": "cf_zone_readiness_check",
+          "contentLen": 1,
+          "firstType": "text",
+          "firstTextSnippet": "Zone readiness for example.com\nZone ID: zone-001\nStatus: active\nAccount: auto",
+          "isError": false
+        }
+      }
+    },
+    {
+      "id": "MCP-09",
+      "title": "Inspector-style request patterns",
+      "pass": true,
+      "checks": [
+        {
+          "name": "initialize → 200 + JSON",
+          "pass": true
+        },
+        {
+          "name": "Content-Type is application/json (Inspector accepts SSE OR JSON)",
+          "pass": true,
+          "detail": "application/json"
+        },
+        {
+          "name": "notifications/initialized accepted",
+          "pass": true
+        },
+        {
+          "name": "tools/list → tools[]",
+          "pass": true
+        },
+        {
+          "name": "tools/call returns content",
+          "pass": true
+        }
+      ],
+      "findings": [],
+      "raw": {
+        "steps": [
+          {
+            "step": "initialize",
+            "status": 200,
+            "contentType": "application/json",
+            "body": {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {
+                "protocolVersion": "2024-11-05",
+                "serverInfo": {
+                  "name": "hugr-mcp-conformance",
+                  "version": "1.0.0"
+                },
+                "capabilities": {
+                  "tools": {}
+                }
+              }
+            }
+          },
+          {
+            "step": "notifications/initialized",
+            "status": 200,
+            "contentType": "application/json",
+            "body": {
+              "jsonrpc": "2.0",
+              "id": null,
+              "result": {}
+            }
+          },
+          {
+            "step": "tools/list",
+            "n": 3
+          },
+          {
+            "step": "tools/call",
+            "status": 200,
+            "isError": false
+          }
+        ],
+        "howToRun": "1. Boot the conformance host: PORT=8788 tsx scripts/mcp-conformance/host.ts\n2. Install Inspector: npx @modelcontextprotocol/inspector\n3. In Inspector, set transport=Streamable HTTP, URL=http://127.0.0.1:8788/\n4. Add header 'Authorization: Bearer <PRO_TOKEN logged by host>'\n5. Click Connect → List Tools → pick cf_zone_readiness_check → Call"
+      }
+    },
+    {
+      "id": "MCP-10",
+      "title": "JSON-RPC batch (optional in spec)",
+      "pass": true,
+      "checks": [
+        {
+          "name": "server did not crash",
+          "pass": true
+        },
+        {
+          "name": "batch rejected with JSON-RPC error envelope (acceptable)",
+          "pass": true,
+          "detail": "code=-32600, msg=Invalid Request: jsonrpc must be \"2.0\"."
+        }
+      ],
+      "findings": [
+        "server does NOT support JSON-RPC 2.0 batch (returned error code -32600: \"Invalid Request: jsonrpc must be \"2.0\".\") — explicit rejection is acceptable per MCP 2025-03-26 spec"
+      ],
+      "raw": {
+        "status": 400,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": null,
+          "error": {
+            "code": -32600,
+            "message": "Invalid Request: jsonrpc must be \"2.0\".",
+            "data": {
+              "error": "invalid_request",
+              "hint": "Set jsonrpc: \"2.0\" in your request."
+            }
+          }
+        },
+        "behaviour": "rejected"
+      }
+    }
+  ]
+}
