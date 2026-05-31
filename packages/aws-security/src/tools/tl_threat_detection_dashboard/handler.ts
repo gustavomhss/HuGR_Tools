@@ -6,7 +6,7 @@ import { ListDetectorsCommand } from "@aws-sdk/client-guardduty";
 import { GetEnabledStandardsCommand } from "@aws-sdk/client-securityhub";
 import { ListCoverageCommand } from "@aws-sdk/client-inspector2";
 
-export const threatDetectionDashboardHandler = async (_rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
+export const threatDetectionDashboardHandler = async (_rawParams: Record<string, unknown>, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const [rGd, rSh, rInsp] = await Promise.allSettled([
     ctx.provider.guardduty.send(new ListDetectorsCommand({ MaxResults: 1 })),
     ctx.provider.securityhub.send(new GetEnabledStandardsCommand({ MaxResults: 1 })),

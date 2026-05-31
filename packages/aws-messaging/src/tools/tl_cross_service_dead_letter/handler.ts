@@ -6,7 +6,7 @@ import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListQueuesCommand, GetQueueAttributesCommand } from "@aws-sdk/client-sqs";
 
 export const crossServiceDeadLetterHandler: (params: unknown, ctx: ToolContext<AwsMessagingProvider>) => Promise<ToolResult> = async (rawParams, ctx) => {
-  const params = rawParams;
+  const params = rawParams as CrossServiceDeadLetterParams;
   const pattern = (params.dlq_name_pattern ?? "dlq").toLowerCase();
 
   const queuesResp = await ctx.provider.sqs.send(new ListQueuesCommand({}));

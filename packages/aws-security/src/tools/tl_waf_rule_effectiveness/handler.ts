@@ -6,11 +6,11 @@ import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetWebACLCommand } from "@aws-sdk/client-wafv2";
 
-export const wafRuleEffectivenessHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
+export const wafRuleEffectivenessHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "acl_name");
   validateRequiredString(p, "acl_id");
-  const params = rawParams;
+  const params = rawParams as WafRuleEffectivenessParams;
 
   const resp = await ctx.provider.waf.send(new GetWebACLCommand({ Name: params.acl_name, Id: params.acl_id, Scope: params.scope ?? "REGIONAL" })).catch((err: Error) => {
     if (err.name === "WAFNonexistentItemException" || err.name === "ResourceNotFoundException") throw noDataError(params.acl_name, "WAF Web ACLs");

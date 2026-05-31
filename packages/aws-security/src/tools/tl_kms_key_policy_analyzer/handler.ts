@@ -6,10 +6,10 @@ import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetKeyPolicyCommand, DescribeKeyCommand } from "@aws-sdk/client-kms";
 
-export const kmsKeyPolicyAnalyzerHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
+export const kmsKeyPolicyAnalyzerHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "key_id");
-  const params = rawParams;
+  const params = rawParams as KmsKeyPolicyAnalyzerParams;
 
   const [rKey, rPolicy] = await Promise.allSettled([
     ctx.provider.kms.send(new DescribeKeyCommand({ KeyId: params.key_id })),

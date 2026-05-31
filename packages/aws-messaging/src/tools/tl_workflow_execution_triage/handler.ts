@@ -9,7 +9,7 @@ import { ListExecutionsCommand } from "@aws-sdk/client-sfn";
 export const workflowExecutionTriageHandler: (params: unknown, ctx: ToolContext<AwsMessagingProvider>) => Promise<ToolResult> = async (rawParams, ctx) => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "state_machine_arn");
-  const params = rawParams;
+  const params = rawParams as WorkflowExecutionTriageParams;
   const resp = await ctx.provider.sfn.send(new ListExecutionsCommand({ stateMachineArn: params.state_machine_arn, statusFilter: "FAILED" }));
   const execs = resp.executions ?? [];
   const sections: string[] = [];

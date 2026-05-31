@@ -6,10 +6,10 @@ import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetResourcePolicyCommand, DescribeSecretCommand } from "@aws-sdk/client-secrets-manager";
 
-export const secretsPolicyAnalyzerHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
+export const secretsPolicyAnalyzerHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "secret_id");
-  const params = rawParams;
+  const params = rawParams as SecretsPolicyAnalyzerParams;
 
   const [rSecret, rPolicy] = await Promise.allSettled([
     ctx.provider.secrets.send(new DescribeSecretCommand({ SecretId: params.secret_id })),

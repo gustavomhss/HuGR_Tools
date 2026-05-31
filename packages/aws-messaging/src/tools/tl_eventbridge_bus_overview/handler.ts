@@ -7,7 +7,7 @@ import { noDataError } from "../../formatter/errors.js";
 import { ListEventBusesCommand, ListRulesCommand } from "@aws-sdk/client-eventbridge";
 
 export const eventbridgeBusOverviewHandler: (params: unknown, ctx: ToolContext<AwsMessagingProvider>) => Promise<ToolResult> = async (rawParams, ctx) => {
-  const params = rawParams;
+  const params = rawParams as EventbridgeBusOverviewParams;
   const busResp = await ctx.provider.eventbridge.send(new ListEventBusesCommand({}));
   const buses = busResp.EventBuses ?? [];
   if (buses.length === 0) throw noDataError("event buses", "this account/region");

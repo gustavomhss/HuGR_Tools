@@ -32,13 +32,13 @@ export type {
 // PagerDuty client
 export {
   PagerDutyClient,
-} from "./pagerduty/client.js";
-export type { PagerDutyClientConfig } from "./pagerduty/client.js";
+} from "./adapter/client.js";
+export type { PagerDutyClientConfig } from "./adapter/client.js";
 
-// PagerDuty resilience
-export { withRetry } from "./pagerduty/retry.js";
-export type { RetryOptions } from "./pagerduty/retry.js";
-export { CircuitBreaker } from "./pagerduty/circuitBreaker.js";
+// PagerDuty resilience (re-exported from kernel http layer)
+export { withRetry } from "@hugr/kernel/http";
+export type { RetryPolicy as RetryOptions } from "@hugr/kernel/http";
+export { CircuitBreaker } from "@hugr/kernel/http";
 
 // Formatter (adapter — provider-specific output conventions)
 export {
@@ -61,11 +61,9 @@ export {
 
 // Server
 export {
-  registerTool,
   handleRequest,
 } from "./server.js";
-export type {
-  ToolHandler,
-  ToolContext,
-  HugrUser,
-} from "./server.js";
+
+// Re-export kernel tool types for consumers
+export type { ToolContext, ToolModule as ToolHandler } from "@hugr/kernel/tool";
+export type { User as HugrUser } from "@hugr/kernel/ports";
