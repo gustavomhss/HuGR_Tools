@@ -401,7 +401,10 @@ export function createServer<TProvider>(
               id: resolvedId,
               error: {
                 code: -32601,
-                message: `Unknown tool: '${toolName}'. Available: ${tools.map((t) => t.name).join(", ")}`,
+                // Do not enumerate the available tools here — that leaks the full tool
+                // inventory to any caller. Authenticated clients discover tools via
+                // `tools/list`; an error must not double as an enumeration oracle.
+                message: `Unknown tool: '${toolName}'.`,
               },
             },
             400,
