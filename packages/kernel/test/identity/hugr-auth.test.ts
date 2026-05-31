@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { hugrAuthIdentity } from "../../src/identity/hugr-auth.js";
+import { signHs256 } from "../../src/identity/hmac.js";
 import { ToolExecutionError } from "../../src/formatter/errors.js";
 import type { User } from "../../src/ports/identity.js";
 
@@ -318,5 +319,78 @@ describe("hugrAuthIdentity — providerTokenHeader", () => {
       {},
     )) as User;
     expect((user.extras as Record<string, unknown>)["providerToken"]).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Mode A — HMAC local verify (HUGR_INLINE_HMAC_SECRET set; no /introspect call)
+// ---------------------------------------------------------------------------
+describe("hugrAuthIdentity — HMAC local-verify mode", () => {
+  const SECRET = "shared-secret-key-32-bytes-minimum-length";
+
+  it("authenticates a validly signed token without calling /introspect", async () => {
+    const fetchFn = vi.fn();
+    const identity = hugrAuthIdentity({ fetch: fetchFn as unknown as typeof fetch });
+    const token = await signHs256({ sub: "u-hmac", plan: "team", scopes: ["hugr:tools"] }, SECRET);
+    const user = (await identity.authenticate(makeRequest({ Authorization: `Bearer ${token}` }), {
+      HUGR_INLINE_HMAC_SECRET: SECRET,
+    })) as User;
+    expect(user.id).toBe("u-hmac");
+    expect(user.plan).toBe("team");
+    expect(fetchFn).not.toHaveBeenCalled(); // local verify, no network
+  });
+
+  it("rejects a forged base64-only token (the old exploit) with auth_invalid", async () => {
+    const identity = hugrAuthIdentity();
+    const forged = btoa(JSON.stringify({ sub: "attacker", plan: "enterprise", scopes: ["hugr:tools"] }));
+    await expect(
+      identity.authenticate(makeRequest({ Authorization: `Bearer ${forged}` }), {
+        HUGR_INLINE_HMAC_SECRET: SECRET,
+      }),
+    ).rejects.toSatisfy((e: unknown) => e instanceof ToolExecutionError && e.code === "auth_invalid");
+  });
+
+  it("rejects a token signed with the wrong secret", async () => {
+    const identity = hugrAuthIdentity();
+    const token = await signHs256({ sub: "u", plan: "enterprise" }, "attacker-secret");
+    await expect(
+      identity.authenticate(makeRequest({ Authorization: `Bearer ${token}` }), {
+        HUGR_INLINE_HMAC_SECRET: SECRET,
+      }),
+    ).rejects.toSatisfy((e: unknown) => e instanceof ToolExecutionError && e.code === "auth_invalid");
+  });
+
+  it("rejects an expired signed token", async () => {
+    const identity = hugrAuthIdentity();
+    const token = await signHs256({ sub: "u", plan: "pro", exp: 1 }, SECRET); // exp=1s → long past
+    await expect(
+      identity.authenticate(makeRequest({ Authorization: `Bearer ${token}` }), {
+        HUGR_INLINE_HMAC_SECRET: SECRET,
+      }),
+    ).rejects.toSatisfy((e: unknown) => e instanceof ToolExecutionError && e.code === "auth_invalid");
+  });
+
+  it("HMAC takes precedence over introspect when both are configured", async () => {
+    const fetchFn = vi.fn();
+    const identity = hugrAuthIdentity({
+      introspectUrl: "https://auth.hugr.dev/introspect",
+      fetch: fetchFn as unknown as typeof fetch,
+    });
+    const token = await signHs256({ sub: "u", plan: "pro" }, SECRET);
+    const user = (await identity.authenticate(makeRequest({ Authorization: `Bearer ${token}` }), {
+      HUGR_INLINE_HMAC_SECRET: SECRET,
+    })) as User;
+    expect(user.id).toBe("u");
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("merges providerTokenHeader into extras in HMAC mode", async () => {
+    const identity = hugrAuthIdentity({ providerTokenHeader: "CF-API-TOKEN" });
+    const token = await signHs256({ sub: "cf", plan: "pro" }, SECRET);
+    const user = (await identity.authenticate(
+      makeRequest({ Authorization: `Bearer ${token}`, "CF-API-TOKEN": "cf-secret" }),
+      { HUGR_INLINE_HMAC_SECRET: SECRET },
+    )) as User;
+    expect((user.extras as Record<string, unknown>)["providerToken"]).toBe("cf-secret");
   });
 });

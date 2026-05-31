@@ -15,6 +15,7 @@
 
 import type { IdentityProvider, User, Plan } from "../ports/identity.js";
 import { ToolExecutionError } from "../formatter/errors.js";
+import { verifyHs256 } from "./hmac.js";
 
 export interface HugrAuthIdentityConfig {
   /**
@@ -35,6 +36,12 @@ export interface HugrAuthIdentityConfig {
   providerTokenHeader?: string;
   /** Optional. Env key holding the introspect URL when `introspectUrl` is omitted. Default: "HUGR_INTROSPECT_URL". */
   introspectUrlEnvKey?: string;
+  /**
+   * Optional. Env key holding a shared HMAC secret. When that env var is set, the
+   * worker verifies bearers as HS256 JWTs locally (no /introspect call) — unforgeable
+   * and usable before the the host endpoint exists. Default: "HUGR_INLINE_HMAC_SECRET".
+   */
+  hmacSecretEnvKey?: string;
   /** Optional. Client-side cache TTL for introspect responses in ms. Default: 60_000. Set 0 to disable. */
   cacheTtlMs?: number;
   /** Optional. Timeout for the /introspect HTTP request in ms. Default: 5_000. */
@@ -134,6 +141,7 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
     headerName = "Authorization",
     providerTokenHeader,
     introspectUrlEnvKey = "HUGR_INTROSPECT_URL",
+    hmacSecretEnvKey = "HUGR_INLINE_HMAC_SECRET",
     cacheTtlMs = 60_000,
     timeoutMs = 5_000,
   } = config;
@@ -179,10 +187,7 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
 
   return {
     async authenticate(request: Request, env: Record<string, unknown> = {}): Promise<User> {
-      // 0. Resolve the introspect URL (construction-time value or env-driven, fail-closed).
-      const resolvedUrl = resolveIntrospectUrl(env);
-
-      // 1. Extract bearer token from the header.
+      // 1. Extract bearer token from the header (common to both auth modes).
       const headerValue = request.headers.get(headerName);
       if (!headerValue || !headerValue.startsWith("Bearer ") || headerValue.length <= 7) {
         throw new ToolExecutionError(
@@ -204,6 +209,38 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
         providerTokenHeader === undefined
           ? u
           : { ...u, extras: { ...u.extras, providerToken } };
+
+      // Mode A — HMAC local verify. When a shared secret is configured, verify the
+      // bearer's HS256 signature locally (no network) instead of calling /introspect.
+      // Unforgeable, and usable before the the host endpoint exists. Takes precedence.
+      const hmacSecret = env[hmacSecretEnvKey];
+      if (typeof hmacSecret === "string" && hmacSecret.length > 0) {
+        const claims = await verifyHs256(bearer, hmacSecret);
+        if (claims === null) {
+          throw new ToolExecutionError(
+            "auth_invalid",
+            "Invalid token signature.",
+            "Present a token signed with the shared secret.",
+          );
+        }
+        if (claims.expiresAt !== null && now >= claims.expiresAt) {
+          throw new ToolExecutionError(
+            "auth_invalid",
+            "Token expired.",
+            "Obtain a freshly signed token.",
+          );
+        }
+        return withProviderToken({
+          id: claims.id,
+          plan: claims.plan,
+          scopes: claims.scopes,
+          extras: claims.raw,
+        });
+      }
+
+      // Mode B — an /introspect. Resolve the URL (construction value or env,
+      // fail-closed when neither HMAC secret nor introspect URL is configured).
+      const resolvedUrl = resolveIntrospectUrl(env);
 
       // 2. Cache lookup — return cached User if still valid.
       // Hash the bearer before using it as a cache key so raw tokens
