@@ -223,6 +223,7 @@ function buildOutputContent(
   postureRules: PostureRule[],
   fleetHealth: FleetHealth | null,
   enforcement: EnforcementContext,
+  env: Record<string, unknown> | undefined,
 ): ReturnType<typeof enforceTokenBudget> {
   const maxVersionRows = getMaxResults("concise");
   const shown = Math.min(versionGroups.length, maxVersionRows);
@@ -264,7 +265,7 @@ function buildOutputContent(
   ];
 
   const content = `${contextLine}\n\n${sections.join("\n\n")}`;
-  const budget = getTokenBudget("concise", ctx.env);
+  const budget = getTokenBudget("concise", env);
   return enforceTokenBudget(content, budget, versionGroups.length, shown, 0);
 }
 
@@ -352,6 +353,7 @@ export const fleetVersionComplianceHandler = async (
     params, compliance_summary, version_groups, policy_summary,
     version_posture_rules, fleet_health,
     { gap: enforcement_gap, rollback: rollback_criteria, deadline: enforcement_deadline, splitTunnelRisks: split_tunnel_risks },
+    ctx.env,
   );
 
   // Step 4: Hints

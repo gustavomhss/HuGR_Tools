@@ -51,8 +51,9 @@ export function getTokenBudget(detail: DetailLevel, envObj?: Record<string, unkn
     if (Number.isFinite(n) && n > 0) return n;
   }
   // 2. process.env fallback — Node local CLI / smoke runs.
-  const nodeVal =
-    typeof process !== "undefined" && process.env?.HUGR_TOKEN_BUDGET;
+  // Workers-target tsconfig has no `process` global; access via globalThis.
+  const proc = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process;
+  const nodeVal = proc?.env?.HUGR_TOKEN_BUDGET;
   if (nodeVal) {
     const n = Number(nodeVal);
     if (Number.isFinite(n) && n > 0) return n;
