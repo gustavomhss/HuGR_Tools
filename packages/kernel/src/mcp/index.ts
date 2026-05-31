@@ -17,3 +17,4 @@ export { nullMetricsSink, recordToolMetrics, toolCallLabels } from "./metrics.js
 export type { MetricsSink, CounterMetric, HistogramMetric, MetricLabels } from "./metrics.js";
 export { createHealthHandler } from "./health.js";
 export type { HealthResponse, HealthHandlerConfig } from "./health.js";
+export { isCrawler, robotsResponse, blockedResponse, hardenHeaders } from "./hardening.js";

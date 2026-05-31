@@ -17,7 +17,7 @@ import { workersServer } from "./servers/workers.js";
 import { networkServer } from "./servers/network.js";
 import { intelServer } from "./servers/intel.js";
 import { platformServer } from "./servers/platform.js";
-import { isCrawler, robotsResponse, blockedResponse, hardenHeaders } from "./hardening.js";
+import { isCrawler, robotsResponse, blockedResponse, hardenHeaders } from "@hugr/kernel/mcp";
 
 const domainServers: Record<string, (req: Request, env: Record<string, unknown>) => Promise<Response>> = {
   "/dns": dnsServer.handleRequest,
@@ -55,13 +55,17 @@ export default {
     // Route to domain-specific server if path matches exactly or as a prefix.
     // Exact match: /dns  →  dnsServer
     // Prefix match: /dns/tools/call  →  dnsServer (MCP sub-paths)
+    //
+    // No hardenHeaders wrap here: these handlers are kernel createServer instances,
+    // which now harden every response at their own chokepoint (see @hugr/kernel/mcp).
     for (const [prefix, handler] of Object.entries(domainServers)) {
       if (path === prefix || path.startsWith(prefix + "/")) {
-        return hardenHeaders(await handler(request, env));
+        return handler(request, env);
       }
     }
 
-    // Default: mega server with all 84 tools (backward compatible)
-    return hardenHeaders(await handleAll(request, env));
+    // Default: mega server with all 84 tools (backward compatible).
+    // Also a kernel createServer instance — already hardened at the kernel chokepoint.
+    return handleAll(request, env);
   },
 };

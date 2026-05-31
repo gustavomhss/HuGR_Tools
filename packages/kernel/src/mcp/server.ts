@@ -12,6 +12,7 @@ import { systemClock } from "../ports/clock.js";
 import type { ToolResult } from "../tool/types.js";
 import { createLogger, nullLogSink } from "./logging.js";
 import { recordToolMetrics, nullMetricsSink } from "./metrics.js";
+import { hardenHeaders } from "./hardening.js";
 
 // In-memory rate limit store — per-user sliding window.
 interface RateLimitEntry {
@@ -168,7 +169,18 @@ export function createServer<TProvider>(
     return listToolsPayload; // O(1) — return precomputed reference
   }
 
+  // CHOKEPOINT: every Response returned by handleRequestInner is funneled through
+  // hardenHeaders here, so success, error, and auth-rejection responses all carry
+  // the security headers. CORS/Content-Type headers set upstream are preserved
+  // (hardenHeaders copies existing headers and only adds the security set).
   async function handleRequest(
+    request: Request,
+    env: Record<string, unknown>,
+  ): Promise<Response> {
+    return hardenHeaders(await handleRequestInner(request, env));
+  }
+
+  async function handleRequestInner(
     request: Request,
     env: Record<string, unknown>,
   ): Promise<Response> {
