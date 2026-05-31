@@ -92,8 +92,12 @@ export function getTokenBudget(detail: DetailLevel, envObj?: Record<string, unkn
     if (Number.isFinite(n) && n > 0) return n;
   }
   // 2. process.env fallback — Node local CLI / smoke runs.
+  // Use globalThis cast so this compiles under @cloudflare/workers-types without
+  // pulling in @types/node (which would introduce incompatible Node globals into
+  // the Workers-target build). Option B from FIX-2 / W16-MISC.
+  const _gt = globalThis as { process?: { env?: Record<string, string> } };
   const nodeVal =
-    typeof process !== "undefined" && process.env?.HUGR_TOKEN_BUDGET;
+    typeof _gt.process !== "undefined" && _gt.process?.env?.["HUGR_TOKEN_BUDGET"];
   if (nodeVal) {
     const n = Number(nodeVal);
     if (Number.isFinite(n) && n > 0) return n;

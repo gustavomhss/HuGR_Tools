@@ -25,6 +25,7 @@
 
 import http from "node:http";
 import { Buffer } from "node:buffer";
+import { applySecureTimeouts } from "../_shared/secure-http-server.js";
 
 // ─── Kernel imports (relative — no workspace resolution needed) ────────────
 // These relative imports work from the worktree root without pnpm install.
@@ -580,15 +581,9 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-// BENCH-CHAOS CH-06 finding: Node.js http.createServer has no request-body
-// timeout by default, making it susceptible to slow-loris attacks in direct
-// Node deployments. Set explicit timeouts for non-Cloudflare-Workers usage.
-// In production (CF Workers) the platform enforces its own connection limits.
-const REQUEST_TIMEOUT_MS = parseInt(process.env["REQUEST_TIMEOUT_MS"] ?? "0", 10);
-if (REQUEST_TIMEOUT_MS > 0) {
-  server.headersTimeout = REQUEST_TIMEOUT_MS;
-  server.requestTimeout = REQUEST_TIMEOUT_MS * 2;
-}
+// F-CHAOS-01: Apply slow-loris mitigations via shared helper.
+// headersTimeout=15s, requestTimeout=10s (env-overridable via REQUEST_TIMEOUT_MS).
+applySecureTimeouts(server);
 
 server.listen(PORT, HOST, () => {
   console.log(`[worker-host] kernel server listening on http://${HOST}:${PORT}`);

@@ -21,6 +21,7 @@
 import http from "node:http";
 import { Buffer } from "node:buffer";
 
+import { applySecureTimeouts } from "../_shared/secure-http-server.js";
 import { createServer } from "../../packages/kernel/src/mcp/index.js";
 import { inlineJwtIdentity } from "../../packages/kernel/src/identity/index.js";
 import { z } from "zod";
@@ -186,7 +187,9 @@ function makeListener(server: ReturnType<typeof createServer>, port: number) {
 }
 
 const wildcardHttp = http.createServer(makeListener(wildcardServer, PORT_WILDCARD));
+applySecureTimeouts(wildcardHttp);
 const allowlistHttp = http.createServer(makeListener(allowlistServer, PORT_ALLOWLIST));
+applySecureTimeouts(allowlistHttp);
 
 wildcardHttp.listen(PORT_WILDCARD, HOST, () => {
   console.log(`[security-host] wildcard CORS server on http://${HOST}:${PORT_WILDCARD}`);
