@@ -9,6 +9,21 @@ Total lockfile snapshot entries: 612
 
 ---
 
+## W16-MISC Dedupe Attempt (2026-05-31)
+
+`pnpm dedupe` run post W15-SUPPLY-UPGRADE. Result: **no lockfile changes** — 0 lines changed.
+
+All 32 duplicate version pairs are **irreducible**: they arise from direct version-range conflicts between independent dep chains (e.g. `@stryker-mutator/vitest-runner` pins `vitest@3.*` while root pins `vitest@4.*`; `zod@3.x` required by a transitive dep alongside root's `zod@4.x`). pnpm correctly keeps both to satisfy all constraints. No packages were deduplicated.
+
+**Blockers:** The 32 dups cannot be resolved without:
+- Upgrading `@stryker-mutator/vitest-runner` to a version that supports vitest@4 (not yet published)
+- Or overriding vitest to v3 (would break root tests)
+- The zod v3/v4 split requires a transitive dep to update
+
+**CVE audit after dedupe:** `No known vulnerabilities found` (same as before — dedupe did not introduce new CVEs).
+
+---
+
 ## W15-SUPPLY-UPGRADE Remediation (2026-05-31)
 
 | Package | Before | After |
@@ -46,7 +61,7 @@ All 9 HIGH and 22 MODERATE CVEs closed. All tests green post-upgrade.
 | CVEs low | CLOSED (was 1) | 0 |
 | License non-compliance | WARN | 3 packages (LGPL-3.0, MPL-2.0) |
 | Unmaintained direct deps (>2yr) | OK | 0 |
-| Duplicate package versions | FOUND | 32 packages |
+| Duplicate package versions | FOUND (irreducible) | 32 packages |
 | Lockfile non-registry sources | OK | 0 |
 | Postinstall scripts (non-known-good) | OK | 0 |
 | Wrangler dangerous compat flags | OK | 0 |

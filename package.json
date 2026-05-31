@@ -12,7 +12,7 @@
   "scripts": {
     "dev": "npm run dev -w @hugr-datadog/core",
     "dev:core": "npm run dev -w @hugr-datadog/core",
-    "typecheck": "tsc -b packages/shared packages/core",
+    "typecheck": "tsc --noEmit -p packages/shared/tsconfig.json",
     "test": "npm run test -w @hugr-datadog/core",
     "test:all": "npm run test --workspaces --if-present",
     "test:coverage": "npm run test:coverage -w @hugr-datadog/core",

@@ -18,6 +18,7 @@
 import http from "node:http";
 import { Buffer } from "node:buffer";
 import { z } from "zod";
+import { applySecureTimeouts } from "../_shared/secure-http-server.js";
 
 import { createServer } from "../../packages/kernel/src/mcp/index.js";
 import { inlineJwtIdentity } from "../../packages/kernel/src/identity/index.js";
@@ -231,6 +232,9 @@ export async function startHost(opts: { port?: number } = {}): Promise<Host> {
       );
     }
   });
+
+  // F-CHAOS-01: Apply slow-loris mitigations.
+  applySecureTimeouts(server);
 
   let actualPort = port;
   await new Promise<void>((resolve, reject) => {
