@@ -4,9 +4,38 @@ import { handleRequest } from "./server.js";
 // Mock the global fetch to intercept Cloudflare API calls
 const originalFetch = globalThis.fetch;
 
+// hugrAuthIdentity POSTs the bearer to /introspect. This helper echoes the base64
+// bearer back as introspect claims, preserving the inline-token fixtures under the
+// new auth provider. Returns null for non-introspect URLs so CF API mocks handle them.
+function introspectResponse(urlStr: string, init?: RequestInit): Response | null {
+  if (!urlStr.includes("/introspect")) return null;
+  const key = JSON.parse((init?.body as string) ?? "{}").key as string;
+  let payload: Record<string, unknown>;
+  try {
+    payload = JSON.parse(atob(key)) as Record<string, unknown>;
+  } catch {
+    return new Response(JSON.stringify({ active: false }), { status: 200 });
+  }
+  return new Response(
+    JSON.stringify({
+      active: true,
+      claims: {
+        client_id: payload["sub"] ?? payload["id"] ?? "test-user",
+        plan: payload["plan"] ?? payload["tier"] ?? "free",
+        scopes: payload["scopes"] ?? [],
+        ...payload,
+      },
+    }),
+    { status: 200 },
+  );
+}
+
 function mockCloudflareApi() {
   return vi.fn(async (url: string | URL | Request, _init?: RequestInit) => {
     const urlStr = typeof url === "string" ? url : url instanceof URL ? url.toString() : url.url;
+
+    const intro = introspectResponse(urlStr, _init);
+    if (intro) return intro;
 
     // /accounts/:id/ai/models/search
     if (urlStr.includes("/ai/models/search")) {
@@ -68,7 +97,9 @@ const PRO_USER_TOKEN = "eyJzdWIiOiJ0ZXN0LXVzZXIiLCJlbWFpbCI6InRlc3RAZXhhbXBsZS5j
 
 const TEST_ENV = {
   CLOUDFLARE_API_TOKEN: "test-token-that-is-at-least-40-characters-long-yes",
-  // No HUGR_DEV_MODE — auth is exercised via PRO_USER_TOKEN fixture.
+  // hugrAuthIdentity resolves the introspect URL from env; the fetch mocks above
+  // intercept it and echo the base64 bearer back as claims.
+  HUGR_INTROSPECT_URL: "https://auth.hugr.dev/introspect",
 };
 
 describe("E2E: Full MCP tools/call flow", () => {
@@ -127,10 +158,11 @@ describe("E2E: Full MCP tools/call flow", () => {
     expect(text).toContain("Text Generation");     // task type in CSV
     expect(text).toContain("llama");               // model name
 
-    // Verify Cloudflare API was called
-    expect(mockFetch).toHaveBeenCalledTimes(2); // models + finetunes
+    // Verify Cloudflare API was called (excluding the hugrAuth /introspect call).
     const calls = mockFetch.mock.calls;
     const urls = calls.map((c) => (typeof c[0] === "string" ? c[0] : ""));
+    const cfApiUrls = urls.filter((u) => !u.includes("/introspect"));
+    expect(cfApiUrls).toHaveLength(2); // models + finetunes
     expect(urls.some((u) => u.includes("/ai/models/search"))).toBe(true);
     expect(urls.some((u) => u.includes("/ai/finetunes"))).toBe(true);
   });
@@ -169,8 +201,11 @@ describe("E2E: Full MCP tools/call flow", () => {
   // Total: ~7s (1s + 2s + 4s backoff with jitter). Timeout must accommodate this.
   it("gracefully degrades when finetune API fails", { timeout: 15_000 }, async () => {
     // Override mock to fail finetunes
-    globalThis.fetch = vi.fn(async (url: string | URL | Request) => {
+    globalThis.fetch = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
       const urlStr = typeof url === "string" ? url : url instanceof URL ? url.toString() : url.url;
+
+      const intro = introspectResponse(urlStr, init);
+      if (intro) return intro;
 
       if (urlStr.includes("/ai/models/search")) {
         return new Response(JSON.stringify({
@@ -215,7 +250,10 @@ describe("E2E: Full MCP tools/call flow", () => {
   });
 
   it("Cloudflare API success:false returns clean ToolResult (graceful degradation)", async () => {
-    globalThis.fetch = vi.fn(async () => {
+    globalThis.fetch = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      const urlStr = typeof url === "string" ? url : url instanceof URL ? url.toString() : url.url;
+      const intro = introspectResponse(urlStr, init);
+      if (intro) return intro;
       return new Response(JSON.stringify({
         success: false,
         errors: [{ code: 9106, message: "Missing X-Auth-Key" }],
