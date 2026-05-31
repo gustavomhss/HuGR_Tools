@@ -27,6 +27,7 @@
     "bench:sec": "tsx scripts/security-bench/runner.ts",
     "bench:mutation": "stryker run",
     "bench:chaos": "tsx scripts/chaos-bench/runner.ts",
+    "bench:obs": "tsx scripts/obs-bench/runner.ts",
     "check:bundles": "tsx scripts/bundle-check.ts"
   },
   "dependencies": {
