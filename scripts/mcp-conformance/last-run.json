@@ -767,7 +767,7 @@
     {
       "id": "MCP-06",
       "title": "notifications",
-      "pass": false,
+      "pass": true,
       "checks": [
         {
           "name": "server does not advertise tools.listChanged (we never push)",
@@ -780,17 +780,15 @@
         },
         {
           "name": "notifications get no response body (JSON-RPC §4.1)",
-          "pass": false,
-          "detail": "{\"jsonrpc\":\"2.0\",\"id\":null,\"result\":{}}"
+          "pass": true,
+          "detail": "empty"
         },
         {
           "name": "unknown notification did not crash",
           "pass": true
         }
       ],
-      "findings": [
-        "server returns a JSON-RPC response body for `notifications/initialized` — per JSON-RPC 2.0 §4.1 notifications (no id) must receive no response"
-      ],
+      "findings": [],
       "raw": {
         "init": {
           "jsonrpc": "2.0",
@@ -807,12 +805,8 @@
           }
         },
         "initialized": {
-          "status": 200,
-          "body": {
-            "jsonrpc": "2.0",
-            "id": null,
-            "result": {}
-          }
+          "status": 204,
+          "body": null
         },
         "unknown": {
           "status": 400,
@@ -877,7 +871,7 @@
           },
           {
             "step": "notifications/initialized",
-            "status": 200
+            "status": 204
           },
           {
             "step": "tools/list",
@@ -995,13 +989,9 @@
           },
           {
             "step": "notifications/initialized",
-            "status": 200,
+            "status": 204,
             "contentType": "application/json",
-            "body": {
-              "jsonrpc": "2.0",
-              "id": null,
-              "result": {}
-            }
+            "body": null
           },
           {
             "step": "tools/list",

@@ -1,12 +1,22 @@
 // SS-007: Circuit breaker — per-endpoint
 // closed → open (after THRESHOLD failures) → half-open (after RESET_MS) → closed/open
+// FIX-3 (F-OBS-HIGH-3): onStateChange callback fires a sink event on every CB transition.
 
 import {
   CIRCUIT_BREAKER_THRESHOLD,
   CIRCUIT_BREAKER_RESET_MS,
 } from "../constants.js";
 
-type CircuitState = "closed" | "open" | "half_open";
+export type CircuitState = "closed" | "open" | "half_open";
+
+/** Payload emitted on every circuit breaker state transition. */
+export interface CbStateChangeEvent {
+  cb_name: string;
+  from_state: CircuitState;
+  to_state: CircuitState;
+  failure_count: number;
+  timestamp: string;
+}
 
 interface CircuitEntry {
   state: CircuitState;
@@ -16,6 +26,11 @@ interface CircuitEntry {
 
 export class CircuitBreaker {
   private circuits = new Map<string, CircuitEntry>();
+  private readonly onStateChange?: (event: CbStateChangeEvent) => void;
+
+  constructor(onStateChange?: (event: CbStateChangeEvent) => void) {
+    this.onStateChange = onStateChange;
+  }
 
   private getEntry(endpoint: string): CircuitEntry {
     let entry = this.circuits.get(endpoint);
@@ -26,6 +41,22 @@ export class CircuitBreaker {
     return entry;
   }
 
+  private emitTransition(cb_name: string, from_state: CircuitState, to_state: CircuitState, failure_count: number): void {
+    if (this.onStateChange && from_state !== to_state) {
+      try {
+        this.onStateChange({
+          cb_name,
+          from_state,
+          to_state,
+          failure_count,
+          timestamp: new Date().toISOString(),
+        });
+      } catch {
+        // onStateChange errors must never propagate into the hot path.
+      }
+    }
+  }
+
   canExecute(endpoint: string): boolean {
     const entry = this.getEntry(endpoint);
 
@@ -34,7 +65,9 @@ export class CircuitBreaker {
     if (entry.state === "open") {
       const elapsed = Date.now() - entry.lastFailure;
       if (elapsed >= CIRCUIT_BREAKER_RESET_MS) {
+        const from = entry.state;
         entry.state = "half_open";
+        this.emitTransition(endpoint, from, "half_open", entry.failures);
         return true; // Allow one probe
       }
       return false;
@@ -46,8 +79,10 @@ export class CircuitBreaker {
 
   recordSuccess(endpoint: string): void {
     const entry = this.getEntry(endpoint);
+    const from = entry.state;
     entry.state = "closed";
     entry.failures = 0;
+    this.emitTransition(endpoint, from, "closed", 0);
   }
 
   recordFailure(endpoint: string): void {
@@ -56,7 +91,9 @@ export class CircuitBreaker {
     entry.lastFailure = Date.now();
 
     if (entry.failures >= CIRCUIT_BREAKER_THRESHOLD) {
+      const from = entry.state;
       entry.state = "open";
+      this.emitTransition(endpoint, from, "open", entry.failures);
     }
   }
 
@@ -69,7 +106,9 @@ export class CircuitBreaker {
       entry.state === "open" &&
       Date.now() - entry.lastFailure >= CIRCUIT_BREAKER_RESET_MS
     ) {
+      const from = entry.state;
       entry.state = "half_open";
+      this.emitTransition(endpoint, from, "half_open", entry.failures);
     }
     return entry.state;
   }

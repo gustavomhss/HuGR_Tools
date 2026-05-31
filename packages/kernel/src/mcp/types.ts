@@ -27,6 +27,8 @@ export const DEFAULT_RATE_LIMIT_POLICY: RateLimitPolicy = {
 export interface AuditEvent {
   /** ISO-8601 timestamp of the event. */
   ts: string;
+  /** Per-request unique identifier (UUID v4). Same value across all sink events for the same request. */
+  requestId: string;
   /** Authenticated user id. */
   userId: string;
   /** User billing plan at call time. */
@@ -37,6 +39,13 @@ export interface AuditEvent {
   status: "ok" | "error";
   /** Wall-clock time the handler took, in milliseconds. */
   durationMs: number;
+  /**
+   * Type of event. Absent on standard tool-call events for backwards compatibility.
+   * Present on observability events: "rate_limited", "schema_rejected", "cb_state_change".
+   */
+  type?: "rate_limited" | "schema_rejected" | "cb_state_change" | "tool_call";
+  /** Extra fields for typed events. */
+  [key: string]: unknown;
 }
 
 export interface ServerConfig<TProvider> {

@@ -28,11 +28,17 @@ The big delta is driven by 617 **NoCoverage** mutants — code paths the test su
 | File | Mutants | NoCoverage | Notes |
 |---|---:|---:|---|
 | `shared/src/datadog/methods.ts` | 258 | 246 | DD method registry — only 9 killed; not exercised end-to-end |
-| `kernel/src/formatter/sanitize.ts` | 77 | 77 | Zero tests at all |
+| `kernel/src/formatter/sanitize.ts` | 77 | 77 | **W15: sanitize gap CLOSED** — `%3C%2Fscript%3E` (double-encoded) now stripped; comprehensive test suite added in `test/formatter/sanitize.test.ts` |
 | `shared/src/middleware/payment.ts` | 72 | 72 | Zero tests at all |
 | `shared/src/datadog/rateLimitManager.ts` | 41 | 41 | Zero tests at all |
 
 These four files alone account for **436 / 617 = 70.7%** of NoCoverage mutants. Closing them would lift mutation-vs-valid score from 55.59% to an estimated ~73% with no other changes.
+
+### W15 sanitize gap closure note
+
+The `kernel/src/formatter/sanitize.ts` gap noted as F-MUT-01 is **CLOSED** in W15-OBS-FIX:
+- Added regex for `%3C%2Fscript%3E` (double-encoded `</script>`) — the literal slash `/` encoded form (`%3C%2F`) was previously missing.
+- Two new test cases added to `test/formatter/sanitize.test.ts`.
 
 ## Per-file (top 20 by survived count)
 

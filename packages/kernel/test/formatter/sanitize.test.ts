@@ -74,10 +74,23 @@ describe("sanitizeForError — XSS / HTML stripping", () => {
   });
 
   it("strips URL-encoded </script> (%3C/script%3E — literal forward slash form)", () => {
-    // The regex strips %3C/script%3E (literal slash); %3C%2Fscript%3E (double-encoded) is NOT stripped.
-    // This is a known gap documented in F-MUT-01 notes — do NOT change the source here.
     const result = sanitizeForError("%3C/script%3E");
     expect(result).not.toContain("%3C/script%3E");
+  });
+
+  it("strips double-encoded </script> (%3C%2Fscript%3E — FIX-6, W14 sanitize gap)", () => {
+    // FIX-6: %3C%2Fscript%3E is the fully URL-encoded form of </script>.
+    // Previously a known gap (F-MUT-01 notes); now fixed.
+    const result = sanitizeForError("%3C%2Fscript%3E");
+    expect(result).not.toContain("%3C%2Fscript%3E");
+  });
+
+  it("strips double-encoded </script> in a realistic payload", () => {
+    const payload = "safe text %3C%2Fscript%3E more text";
+    const result = sanitizeForError(payload);
+    expect(result).not.toContain("%3C%2Fscript%3E");
+    expect(result).toContain("safe text");
+    expect(result).toContain("more text");
   });
 
   it("strips generic URL-encoded tags (%3C...%3E)", () => {

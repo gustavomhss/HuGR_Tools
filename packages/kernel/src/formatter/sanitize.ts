@@ -8,9 +8,11 @@ export function sanitizeForError(input: unknown): string {
   // Strip HTML tags and script contents (XSS)
   s = s.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "");
   s = s.replace(/<[^>]*>/g, "");
-  // Strip URL-encoded XSS variants
+  // Strip URL-encoded XSS variants (single-encoded and double-encoded close tags).
+  // FIX-6 (W14 sanitize gap): also strip double-encoded %3C%2Fscript%3E.
   s = s.replace(/%3Cscript%3E/gi, "");
-  s = s.replace(/%3C\/script%3E/gi, "");
+  s = s.replace(/%3C%2Fscript%3E/gi, "");   // double-encoded </script>
+  s = s.replace(/%3C\/script%3E/gi, "");    // single-encoded </script> (literal /)
   s = s.replace(/%3C[^%]*%3E/gi, "");
   // Strip CRLF sequences and everything after (header injection)
   s = s.replace(/\r\n[\s\S]*/g, "");
