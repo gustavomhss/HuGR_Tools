@@ -1,8 +1,16 @@
-// Edge hardening for the cloudflare worker entrypoint.
-// - Blocks known search/scraper/AI crawlers (NOT generic HTTP clients — legit MCP
-//   federation callers must still reach the worker).
-// - Serves a disallow-all robots.txt.
-// - Adds security + no-index headers to every response.
+// Edge hardening — reusable security helpers for MCP servers.
+//
+// - `isCrawler(request)` detects known search/scraper/AI crawler User-Agents.
+//   It deliberately does NOT match generic HTTP clients (curl, python-httpx,
+//   node-fetch, the federation bridge) — those are legitimate API callers gated by
+//   auth, not by UA.
+// - `robotsResponse()` serves a disallow-all robots.txt (also hardened).
+// - `blockedResponse()` returns a hardened 403 for blocked crawlers.
+// - `hardenHeaders(res)` adds security + no-index headers to any Response.
+//
+// createServer applies `hardenHeaders` to EVERY response it returns, so all hosts
+// get security headers automatically. Hosts that serve their own non-kernel
+// responses (e.g. robots.txt, a custom 403) can reuse these helpers directly.
 
 /**
  * Well-known search-engine, scraper, and AI crawler User-Agents. Deliberately does
@@ -28,7 +36,7 @@ export function robotsResponse(): Response {
   );
 }
 
-/** 403 for blocked crawlers. */
+/** 403 for blocked crawlers (also hardened). */
 export function blockedResponse(): Response {
   return hardenHeaders(new Response("Forbidden\n", { status: 403 }));
 }
@@ -36,6 +44,10 @@ export function blockedResponse(): Response {
 /**
  * Return a copy of `res` with security and no-index headers applied. Rebuilds the
  * Response so headers are mutable even when the original's are immutable.
+ *
+ * Existing headers are preserved (`new Headers(res.headers)` copies them), so CORS
+ * and Content-Type headers set upstream survive — only the security headers below
+ * are added/overwritten.
  */
 export function hardenHeaders(res: Response): Response {
   const headers = new Headers(res.headers);
