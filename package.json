@@ -27,7 +27,8 @@
     "bench:sec": "tsx scripts/security-bench/runner.ts",
     "bench:mutation": "stryker run",
     "bench:chaos": "tsx scripts/chaos-bench/runner.ts",
-    "check:bundles": "tsx scripts/bundle-check.ts"
+    "check:bundles": "tsx scripts/bundle-check.ts",
+    "bench:supply": "tsx scripts/supply-bench/runner.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.27.1",
