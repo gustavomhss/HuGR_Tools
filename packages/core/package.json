@@ -15,15 +15,15 @@
   "dependencies": {
     "@hugr-datadog/shared": "workspace:*",
     "@hugr/kernel": "workspace:*",
-    "@modelcontextprotocol/sdk": "^1.27.1",
-    "stripe": "^20.4.1",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "stripe": "^22.2.0",
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20260307.1",
-    "@vitest/coverage-v8": "^4.0.18",
+    "@cloudflare/workers-types": "^4.20260531.1",
+    "@vitest/coverage-v8": "^4.1.7",
     "typescript": "^5.9.3",
-    "vitest": "^4.0.18",
-    "wrangler": "^4.71.0"
+    "vitest": "^4.1.7",
+    "wrangler": "^4.95.0"
   }
 }

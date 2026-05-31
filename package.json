@@ -32,21 +32,27 @@
     "bench:obs": "tsx scripts/obs-bench/runner.ts",
     "check:bundles": "tsx scripts/bundle-check.ts"
   },
+  "pnpm": {
+    "overrides": {
+      "qs": "^6.15.2"
+    }
+  },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.27.1",
-    "stripe": "^20.4.1",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "stripe": "^22.2.0",
     "zod": "^4.3.6",
     "zod-to-json-schema": "^3.25.1"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20260307.1",
+    "@cloudflare/workers-types": "^4.20260531.1",
     "@stryker-mutator/core": "^9.6.1",
     "@stryker-mutator/typescript-checker": "^9.6.1",
     "@stryker-mutator/vitest-runner": "^9.6.1",
-    "@vitest/coverage-v8": "^4.0.18",
+    "@vitest/coverage-v8": "^4.1.7",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
-    "vitest": "^4.0.18",
-    "wrangler": "^4.71.0"
+    "vite": "^8.0.14",
+    "vitest": "^4.1.7",
+    "wrangler": "^4.95.0"
   }
 }

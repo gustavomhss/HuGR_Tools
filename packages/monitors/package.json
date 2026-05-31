@@ -12,15 +12,15 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@hugr/kernel": "workspace:*",
     "@hugr-datadog/shared": "workspace:*",
+    "@hugr/kernel": "workspace:*",
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20260307.1",
-    "@vitest/coverage-v8": "^4.0.18",
+    "@cloudflare/workers-types": "^4.20260531.1",
+    "@vitest/coverage-v8": "^4.1.7",
     "typescript": "^5.9.3",
-    "vitest": "^4.0.18",
-    "wrangler": "^4.71.0"
+    "vitest": "^4.1.7",
+    "wrangler": "^4.95.0"
   }
 }
