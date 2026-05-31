@@ -13,7 +13,6 @@
     "esModuleInterop": true,
     "isolatedModules": true,
     "outDir": "dist",
-    "rootDir": "src",
     "baseUrl": ".",
     "paths": {
       "@hugr-datadog/shared": ["../shared/src/index.ts"],
@@ -21,8 +20,5 @@
     }
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["node_modules", "dist", "test"],
-  "references": [
-    { "path": "../shared" }
-  ]
+  "exclude": ["node_modules", "dist", "test"]
 }
