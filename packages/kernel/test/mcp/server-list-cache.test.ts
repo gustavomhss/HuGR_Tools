@@ -53,14 +53,14 @@ const toolA: ToolModule = {
   name: "tool_a",
   description: "Tool A description",
   schema: z.object({ foo: z.string(), bar: z.number().int() }),
-  handler: async ({ foo }) => ({ content: foo }),
+  handler: async ({ foo }) => ({ content: foo as string }),
 };
 
 const toolB: ToolModule = {
   name: "tool_b",
   description: "Tool B description",
   schema: z.object({ items: z.array(z.string()), mode: z.enum(["fast", "slow"]) }),
-  handler: async ({ items }) => ({ content: items.join(",") }),
+  handler: async ({ items }) => ({ content: (items as string[]).join(",") }),
 };
 
 // ── Test 1: listTools() returns same object reference (precomputed array) ────
