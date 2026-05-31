@@ -1,21 +1,40 @@
 // hugrAuthIdentity — concrete IdentityProvider that delegates to a HuGR /introspect endpoint.
-// Swap from inlineJwtIdentity in one line per package server.ts:
-//   const identity = hugrAuthIdentity({ introspectUrl: process.env.HUGR_INTROSPECT_URL! });
+// Swap from inlineJwtIdentity in one line per package server.ts. On CF Workers, `env` is
+// NOT available at module top-level, so the introspect URL is resolved lazily from
+// `env.HUGR_INTROSPECT_URL` inside authenticate (env is passed in by the kernel):
+//   const identity = hugrAuthIdentity();                 // reads env.HUGR_INTROSPECT_URL
+//   const identity = hugrAuthIdentity({ introspectUrl }); // or pin it explicitly (Node/tests)
 //
 // @example
 // ```ts
 // import { hugrAuthIdentity } from "@hugr/kernel/identity";
-// export const server = createServer({ identity: hugrAuthIdentity({ introspectUrl: env.HUGR_INTROSPECT_URL }), ... });
+// const identity = hugrAuthIdentity({ headerName: "Authorization" });
+// export const server = createServer({ identity, name, version, tools, buildProvider });
+// // wrangler.toml: [vars] HUGR_INTROSPECT_URL = "https://auth.hugr.dev/introspect"
 // ```
 
 import type { IdentityProvider, User, Plan } from "../ports/identity.js";
 import { ToolExecutionError } from "../formatter/errors.js";
 
 export interface HugrAuthIdentityConfig {
-  /** Required. The the host's /introspect URL. */
-  introspectUrl: string;
+  /**
+   * The the host's /introspect URL. Optional: when omitted, it is resolved lazily
+   * from `env.HUGR_INTROSPECT_URL` at authenticate time. This is the correct mode
+   * for CF Workers, where `env` is not available at module top-level (construction).
+   * When provided, it is validated at construction; when resolved from env, it is
+   * validated on first use.
+   */
+  introspectUrl?: string;
   /** Optional. Request header carrying the bearer token. Default: "Authorization". */
   headerName?: string;
+  /**
+   * Optional. If set, this header is extracted from the request and merged into
+   * `user.extras.providerToken` — preserving the per-request provider-token flow
+   * that some workers (e.g. cloudflare's CF-API-TOKEN) rely on in buildProvider.
+   */
+  providerTokenHeader?: string;
+  /** Optional. Env key holding the introspect URL when `introspectUrl` is omitted. Default: "HUGR_INTROSPECT_URL". */
+  introspectUrlEnvKey?: string;
   /** Optional. Client-side cache TTL for introspect responses in ms. Default: 60_000. Set 0 to disable. */
   cacheTtlMs?: number;
   /** Optional. Timeout for the /introspect HTTP request in ms. Default: 5_000. */
@@ -109,23 +128,60 @@ function validateIntrospectUrl(raw: string): void {
   throw new Error(`hugrAuthIdentity: introspectUrl must be https:// (got: ${parsed.hostname})`);
 }
 
-export function hugrAuthIdentity(config: HugrAuthIdentityConfig): IdentityProvider {
+export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityProvider {
   const {
     introspectUrl,
     headerName = "Authorization",
+    providerTokenHeader,
+    introspectUrlEnvKey = "HUGR_INTROSPECT_URL",
     cacheTtlMs = 60_000,
     timeoutMs = 5_000,
-    fetch: fetchFn = fetch,
   } = config;
 
-  // Validate introspectUrl at construction time — must be https:// or http://localhost.
-  validateIntrospectUrl(introspectUrl);
+  // Resolve fetch lazily at call time, not at construction. Capturing the global
+  // `fetch` here would freeze a stale reference (breaks test stubbing, and on CF
+  // Workers the request-scoped fetch must be used). An explicit config.fetch wins.
+  const fetchFn: typeof fetch =
+    config.fetch ?? ((input, init) => fetch(input, init));
+
+  // When introspectUrl is supplied at construction, validate it eagerly (it must be
+  // https:// or http://localhost). When omitted, it is resolved from env on first use.
+  if (introspectUrl !== undefined) {
+    validateIntrospectUrl(introspectUrl);
+  }
+
+  // Memoised URL resolved from env (validated once). Null until first lazy resolution.
+  let resolvedFromEnv: string | null = null;
+
+  /**
+   * Resolve the introspect URL: prefer the construction-time value, otherwise read it
+   * from `env[introspectUrlEnvKey]` and validate it once. Fails closed (auth_failed)
+   * when no URL is configured — never falls back to an insecure default.
+   */
+  function resolveIntrospectUrl(env: Record<string, unknown>): string {
+    if (introspectUrl !== undefined) return introspectUrl;
+    if (resolvedFromEnv !== null) return resolvedFromEnv;
+    const fromEnv = env[introspectUrlEnvKey];
+    if (typeof fromEnv !== "string" || fromEnv.length === 0) {
+      throw new ToolExecutionError(
+        "auth_failed",
+        "Authentication is not configured.",
+        `Set ${introspectUrlEnvKey} (the an /introspect URL) for this worker.`,
+      );
+    }
+    validateIntrospectUrl(fromEnv);
+    resolvedFromEnv = fromEnv;
+    return fromEnv;
+  }
 
   // Simple in-memory cache keyed by bearer token.
   const cache = new Map<string, CacheEntry>();
 
   return {
-    async authenticate(request: Request): Promise<User> {
+    async authenticate(request: Request, env: Record<string, unknown> = {}): Promise<User> {
+      // 0. Resolve the introspect URL (construction-time value or env-driven, fail-closed).
+      const resolvedUrl = resolveIntrospectUrl(env);
+
       // 1. Extract bearer token from the header.
       const headerValue = request.headers.get(headerName);
       if (!headerValue || !headerValue.startsWith("Bearer ") || headerValue.length <= 7) {
@@ -139,6 +195,16 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig): IdentityProvid
       const bearer = headerValue.slice(7);
       const now = Date.now();
 
+      // Per-request provider token (e.g. CF-API-TOKEN). It is request-scoped, so it is
+      // merged onto the returned User on every call and never stored in the cache.
+      const providerToken = providerTokenHeader
+        ? (request.headers.get(providerTokenHeader) ?? undefined)
+        : undefined;
+      const withProviderToken = (u: User): User =>
+        providerTokenHeader === undefined
+          ? u
+          : { ...u, extras: { ...u.extras, providerToken } };
+
       // 2. Cache lookup — return cached User if still valid.
       // Hash the bearer before using it as a cache key so raw tokens
       // never land in the in-memory Map.
@@ -146,7 +212,7 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig): IdentityProvid
       if (cacheTtlMs > 0) {
         const entry = cache.get(cacheKey);
         if (entry !== undefined && now < entry.expiresAt) {
-          return entry.user;
+          return withProviderToken(entry.user);
         }
       }
 
@@ -156,7 +222,7 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig): IdentityProvid
         const controller = new AbortController();
         const timerId = setTimeout(() => controller.abort(), timeoutMs);
         try {
-          response = await fetchFn(introspectUrl, {
+          response = await fetchFn(resolvedUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ key: bearer }),
@@ -218,12 +284,14 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig): IdentityProvid
           cacheExpiry = Math.min(cacheExpiry, expiresAt);
         }
         // Only cache if the entry is not already expired by claims.expires_at.
+        // The cached User holds claims only — the request-scoped providerToken is
+        // merged on return, never persisted.
         if (cacheExpiry > now) {
           cache.set(cacheKey, { user, expiresAt: cacheExpiry });
         }
       }
 
-      return user;
+      return withProviderToken(user);
     },
   };
 }
