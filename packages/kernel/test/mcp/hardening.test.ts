@@ -62,6 +62,17 @@ describe("hardening — responses", () => {
     expect(res.headers.get("X-Frame-Options")).toBe("DENY");
     expect(res.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
     expect(res.headers.get("Referrer-Policy")).toBe("no-referrer");
+    expect(res.headers.get("Content-Security-Policy")).toContain("default-src 'none'");
+    expect(res.headers.get("Content-Security-Policy")).toContain("frame-ancestors 'none'");
+    expect(res.headers.get("Permissions-Policy")).toContain("microphone=()");
+    expect(res.headers.get("Cross-Origin-Resource-Policy")).toBe("same-origin");
+  });
+
+  it("hardenHeaders strips a leaky Server header", () => {
+    const res = hardenHeaders(
+      new Response("ok", { status: 200, headers: { Server: "cloudflare" } }),
+    );
+    expect(res.headers.get("Server")).toBeNull();
   });
 
   it("hardenHeaders preserves pre-existing headers (e.g. CORS)", () => {

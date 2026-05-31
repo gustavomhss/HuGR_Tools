@@ -56,6 +56,19 @@ export function hardenHeaders(res: Response): Response {
   headers.set("X-Frame-Options", "DENY");
   headers.set("X-Robots-Tag", "noindex, nofollow");
   headers.set("Referrer-Policy", "no-referrer");
+  // These workers serve only JSON-RPC — no scripts, styles, images, or framing.
+  // Lock the content model down completely; `frame-ancestors 'none'` complements XFO.
+  headers.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+  // No browser features are needed by an API; deny the high-risk ones.
+  headers.set(
+    "Permissions-Policy",
+    "accelerometer=(), autoplay=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()",
+  );
+  // Server-to-server only — block cross-origin browser embedding/leakage.
+  headers.set("Cross-Origin-Resource-Policy", "same-origin");
+  // Don't advertise the runtime. CF may re-add `Server` at the edge, but we never
+  // emit it ourselves (and any value copied from an upstream fetch is dropped).
+  headers.delete("Server");
   return new Response(res.body, {
     status: res.status,
     statusText: res.statusText,
