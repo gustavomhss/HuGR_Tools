@@ -29,6 +29,7 @@
     "bench:chaos": "tsx scripts/chaos-bench/runner.ts",
     "bench:mcp": "tsx scripts/mcp-conformance/runner.ts",
     "bench:supply": "tsx scripts/supply-bench/runner.ts",
+    "bench:obs": "tsx scripts/obs-bench/runner.ts",
     "check:bundles": "tsx scripts/bundle-check.ts"
   },
   "dependencies": {
