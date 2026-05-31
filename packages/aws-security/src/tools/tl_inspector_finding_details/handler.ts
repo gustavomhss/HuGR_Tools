@@ -6,8 +6,8 @@ import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListFindingsCommand } from "@aws-sdk/client-inspector2";
 
-export const inspectorFindingDetailsHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
-  const params = rawParams;
+export const inspectorFindingDetailsHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
+  const params = rawParams as InspectorFindingDetailsParams;
   const severity = params.severity ?? "HIGH";
 
   const resp = await ctx.provider.inspector.send(new ListFindingsCommand({

@@ -7,7 +7,7 @@ import { noDataError } from "../../formatter/errors.js";
 import { ListQueuesCommand, GetQueueAttributesCommand } from "@aws-sdk/client-sqs";
 
 export const queueDepthMonitorHandler: (params: unknown, ctx: ToolContext<AwsMessagingProvider>) => Promise<ToolResult> = async (rawParams, ctx) => {
-  const params = rawParams;
+  const params = rawParams as QueueDepthMonitorParams;
   const threshold = params.threshold ?? 100;
 
   const queuesResp = await ctx.provider.sqs.send(new ListQueuesCommand({}));

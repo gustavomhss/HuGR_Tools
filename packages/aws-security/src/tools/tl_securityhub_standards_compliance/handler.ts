@@ -5,7 +5,7 @@ import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetEnabledStandardsCommand } from "@aws-sdk/client-securityhub";
 
-export const securityhubStandardsComplianceHandler = async (_rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
+export const securityhubStandardsComplianceHandler = async (_rawParams: Record<string, unknown>, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const resp = await ctx.provider.securityhub.send(new GetEnabledStandardsCommand({ MaxResults: 25 }));
   const standards = resp.StandardsSubscriptions ?? [];
   if (standards.length === 0) throw noDataError("security standards", "Security Hub");

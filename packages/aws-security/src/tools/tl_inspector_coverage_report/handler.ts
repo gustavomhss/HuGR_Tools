@@ -5,7 +5,7 @@ import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListCoverageCommand } from "@aws-sdk/client-inspector2";
 
-export const inspectorCoverageReportHandler = async (_rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
+export const inspectorCoverageReportHandler = async (_rawParams: Record<string, unknown>, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const resp = await ctx.provider.inspector.send(new ListCoverageCommand({ maxResults: 50 }));
   const items = resp.coveredResources ?? [];
   if (items.length === 0) throw noDataError("coverage", "Inspector");

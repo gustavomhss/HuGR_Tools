@@ -8,7 +8,7 @@ import { ListCoverageCommand } from "@aws-sdk/client-inspector2";
 import { ListKeysCommand } from "@aws-sdk/client-kms";
 import { ListSecretsCommand } from "@aws-sdk/client-secrets-manager";
 
-export const securityPostureScoreHandler = async (_rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
+export const securityPostureScoreHandler = async (_rawParams: Record<string, unknown>, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const [rGd, rSh, rInsp, rKms, rSec] = await Promise.allSettled([
     ctx.provider.guardduty.send(new ListDetectorsCommand({ MaxResults: 1 })),
     ctx.provider.securityhub.send(new GetEnabledStandardsCommand({ MaxResults: 1 })),

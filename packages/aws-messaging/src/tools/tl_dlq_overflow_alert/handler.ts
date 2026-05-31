@@ -6,7 +6,7 @@ import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListQueuesCommand, GetQueueAttributesCommand } from "@aws-sdk/client-sqs";
 
 export const dlqOverflowAlertHandler: (params: unknown, ctx: ToolContext<AwsMessagingProvider>) => Promise<ToolResult> = async (rawParams, ctx) => {
-  const params = rawParams;
+  const params = rawParams as DlqOverflowAlertParams;
   const threshold = params.dlq_threshold ?? 10;
 
   const queuesResp = await ctx.provider.sqs.send(new ListQueuesCommand({}));

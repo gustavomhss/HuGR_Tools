@@ -9,7 +9,7 @@ import { ListExecutionsCommand, DescribeExecutionCommand } from "@aws-sdk/client
 export const sfnExecutionTimelineHandler: (params: unknown, ctx: ToolContext<AwsMessagingProvider>) => Promise<ToolResult> = async (rawParams, ctx) => {
   const p = rawParams as Record<string, unknown> | null | undefined;
   validateRequiredString(p, "state_machine_arn");
-  const params = rawParams;
+  const params = rawParams as SfnExecutionTimelineParams;
 
   const execsResp = await ctx.provider.sfn.send(
     new ListExecutionsCommand({ stateMachineArn: params.state_machine_arn, maxResults: 20 }),

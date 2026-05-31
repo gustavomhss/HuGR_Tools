@@ -6,8 +6,8 @@ import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { GetFindingsCommand } from "@aws-sdk/client-securityhub";
 
-export const securityFindingsUnifiedHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
-  const params = rawParams;
+export const securityFindingsUnifiedHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
+  const params = rawParams as SecurityFindingsUnifiedParams;
   const severity = params.severity ?? "HIGH";
 
   const resp = await ctx.provider.securityhub.send(new GetFindingsCommand({

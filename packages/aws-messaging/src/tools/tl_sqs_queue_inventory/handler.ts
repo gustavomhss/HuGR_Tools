@@ -7,7 +7,7 @@ import { noDataError } from "../../formatter/errors.js";
 import { ListQueuesCommand, GetQueueAttributesCommand } from "@aws-sdk/client-sqs";
 
 export const sqsQueueInventoryHandler: (params: unknown, ctx: ToolContext<AwsMessagingProvider>) => Promise<ToolResult> = async (rawParams, ctx) => {
-  const params = rawParams;
+  const params = rawParams as SqsQueueInventoryParams;
 
   const input = params.queue_name_prefix ? { QueueNamePrefix: params.queue_name_prefix } : {};
   const queuesResp = await ctx.provider.sqs.send(new ListQueuesCommand(input));

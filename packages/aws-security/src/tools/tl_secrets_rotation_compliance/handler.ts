@@ -6,8 +6,8 @@ import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListSecretsCommand } from "@aws-sdk/client-secrets-manager";
 
-export const secretsRotationComplianceHandler = async (rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
-  const params = rawParams;
+export const secretsRotationComplianceHandler = async (rawParams: Record<string, unknown>, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
+  const params = rawParams as SecretsRotationComplianceParams;
   const maxAge = params.max_age_days ?? 90;
 
   const resp = await ctx.provider.secrets.send(new ListSecretsCommand({ MaxResults: 100 }));

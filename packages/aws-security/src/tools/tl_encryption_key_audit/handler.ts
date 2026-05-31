@@ -5,7 +5,7 @@ import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListKeysCommand, DescribeKeyCommand, GetKeyRotationStatusCommand } from "@aws-sdk/client-kms";
 
-export const encryptionKeyAuditHandler = async (_rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
+export const encryptionKeyAuditHandler = async (_rawParams: Record<string, unknown>, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const resp = await ctx.provider.kms.send(new ListKeysCommand({ Limit: 50 }));
   const keys = resp.Keys ?? [];
   if (keys.length === 0) throw noDataError("KMS keys", "KMS");

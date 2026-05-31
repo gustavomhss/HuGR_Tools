@@ -6,7 +6,7 @@ import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListRulesCommand, ListTargetsByRuleCommand } from "@aws-sdk/client-eventbridge";
 
 export const eventRuleCoverageHandler: (params: unknown, ctx: ToolContext<AwsMessagingProvider>) => Promise<ToolResult> = async (rawParams, ctx) => {
-  const params = rawParams;
+  const params = rawParams as EventRuleCoverageParams;
   const busName = params.event_bus_name ?? "default";
 
   const rulesResp = await ctx.provider.eventbridge.send(new ListRulesCommand({ EventBusName: busName }));

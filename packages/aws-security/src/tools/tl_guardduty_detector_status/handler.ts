@@ -5,7 +5,7 @@ import { sanitizeForOutput } from "../../formatter/sanitize.js";
 import { enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
 import { ListDetectorsCommand, GetDetectorCommand } from "@aws-sdk/client-guardduty";
 
-export const guarddutyDetectorStatusHandler = async (_rawParams, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
+export const guarddutyDetectorStatusHandler = async (_rawParams: Record<string, unknown>, ctx: ToolContext<AwsSecurityProvider>): Promise<ToolResult> => {
   const listResp = await ctx.provider.guardduty.send(new ListDetectorsCommand({ MaxResults: 10 }));
   const detectorIds = listResp.DetectorIds ?? [];
   if (detectorIds.length === 0) throw noDataError("detectors", "GuardDuty");

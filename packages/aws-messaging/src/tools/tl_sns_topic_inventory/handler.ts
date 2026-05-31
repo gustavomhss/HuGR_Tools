@@ -7,7 +7,7 @@ import { noDataError } from "../../formatter/errors.js";
 import { ListTopicsCommand, GetTopicAttributesCommand } from "@aws-sdk/client-sns";
 
 export const snsTopicInventoryHandler: (params: unknown, ctx: ToolContext<AwsMessagingProvider>) => Promise<ToolResult> = async (rawParams, ctx) => {
-  const params = rawParams;
+  const params = rawParams as SnsTopicInventoryParams;
 
   const topicsResp = await ctx.provider.sns.send(new ListTopicsCommand({}));
   const topics = topicsResp.Topics ?? [];
