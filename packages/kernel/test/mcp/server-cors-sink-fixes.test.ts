@@ -124,7 +124,7 @@ describe("N2 — logSink emits when configured", () => {
 
   it("logSink.write is called once per tools/call dispatch", async () => {
     const entries: ToolCallLogEntry[] = [];
-    const sink: LogSink = { write: (e) => entries.push(e) };
+    const sink: LogSink = { write: (e) => void entries.push(e) };
     const user = uniqueUser();
     const server = createServer(makeConfig({ identity: makeIdentity(user), logSink: sink }));
 
@@ -142,7 +142,7 @@ describe("N2 — logSink emits when configured", () => {
 
   it("logSink entry has ISO-8601 ts", async () => {
     const entries: ToolCallLogEntry[] = [];
-    const sink: LogSink = { write: (e) => entries.push(e) };
+    const sink: LogSink = { write: (e) => void entries.push(e) };
     const server = createServer(makeConfig({ logSink: sink }));
 
     await server.handleRequest(
@@ -155,7 +155,7 @@ describe("N2 — logSink emits when configured", () => {
 
   it("logSink entry has status='error' when handler throws", async () => {
     const entries: ToolCallLogEntry[] = [];
-    const sink: LogSink = { write: (e) => entries.push(e) };
+    const sink: LogSink = { write: (e) => void entries.push(e) };
     const failTool: ToolModule = {
       name: "fail",
       description: "fails",

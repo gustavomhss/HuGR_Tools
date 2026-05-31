@@ -180,7 +180,7 @@ describe("W8 #2 — tools/list is rate-limited with a high cap", () => {
 
 describe("W8 #4 — _resetRateLimitStore no-ops in NODE_ENV=production", () => {
   afterEach(() => {
-    delete process.env["NODE_ENV"];
+    delete (globalThis as any).process.env["NODE_ENV"];
   });
 
   it("_resetRateLimitStore is a no-op when NODE_ENV=production and warns", async () => {
@@ -198,7 +198,7 @@ describe("W8 #4 — _resetRateLimitStore no-ops in NODE_ENV=production", () => {
     expect(rateLimited.status).toBe(429);
 
     // Simulate production env and call per-instance reset — it should be a no-op
-    process.env["NODE_ENV"] = "production";
+    (globalThis as any).process.env["NODE_ENV"] = "production";
     server._resetRateLimitStore();
 
     expect(warn).toHaveBeenCalledWith(

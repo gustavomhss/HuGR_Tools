@@ -28,8 +28,8 @@ export const server = createServer<EFSProvider>({
 export const { handleRequest, listTools } = server;
 
 const health = createHealthHandler({
-  name: server.name,
-  version: server.version,
+  name: MCP_SERVER_NAME,
+  version: MCP_SERVER_VERSION,
   toolCount: 7,
 });
 

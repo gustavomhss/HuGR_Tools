@@ -14,7 +14,7 @@ import type { MetricsSink } from "../../src/mcp/metrics.js";
 
 let userCounter = 9000;
 function makeUser(id?: string): User {
-  return { id: id ?? `u-w9-${++userCounter}`, plan: "error", scopes: ["hugr:tools"] };
+  return { id: id ?? `u-w9-${++userCounter}`, plan: "free" as const, scopes: ["hugr:tools"] };
 }
 
 function makeIdentity(user: User = makeUser()): IdentityProvider {

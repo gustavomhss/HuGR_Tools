@@ -749,7 +749,7 @@ export function createServer<TProvider>(
 
   /** Test-only — clears the in-memory rate-limit store for THIS server. Production must never call this. */
   function _resetRateLimitStore(): void {
-    if (typeof process !== "undefined" && process.env?.NODE_ENV === "production") {
+    if ((globalThis as any)?.process?.env?.NODE_ENV === "production") {
       console.warn("_resetRateLimitStore called in production — ignoring");
       return;
     }

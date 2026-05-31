@@ -50,7 +50,7 @@ const simpleTool: ToolModule = {
   name: "simple",
   description: "A simple tool",
   schema: z.object({ msg: z.string() }),
-  handler: async ({ msg }) => ({ content: msg }),
+  handler: async ({ msg }) => ({ content: msg as string }),
 };
 
 const anotherTool: ToolModule = {
@@ -195,7 +195,7 @@ describe("W11-SCHEMA-CACHE — createServer fails fast on unserializable tool sc
       name: "bad_schema_tool",
       description: "A tool whose schema is a z.function (unserializable)",
       // z.function schema: z.toJSONSchema throws "Function types cannot be represented in JSON Schema"
-      schema: z.function(z.tuple([z.string()]), z.string()) as any,
+      schema: z.function() as any,
       handler: async () => ({ content: "never reached" }),
     };
 
@@ -208,7 +208,7 @@ describe("W11-SCHEMA-CACHE — createServer fails fast on unserializable tool sc
     const badTool: ToolModule = {
       name: "broken_tool",
       description: "Another tool with a z.function schema",
-      schema: z.function(z.tuple([z.number()]), z.void()) as any,
+      schema: z.function() as any,
       handler: async () => ({ content: "nope" }),
     };
 
@@ -230,7 +230,7 @@ describe("W11-SCHEMA-CACHE — createServer fails fast on unserializable tool sc
     const badTool: ToolModule = {
       name: "the_bad_one",
       description: "Unserializable",
-      schema: z.function(z.tuple([]), z.string()) as any,
+      schema: z.function() as any,
       handler: async () => ({ content: "x" }),
     };
 

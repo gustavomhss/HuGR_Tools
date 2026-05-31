@@ -287,10 +287,10 @@ function buildHints(
 
 // ─── Handler ─────────────────────────────────────────────────────
 
-export const transactionDisputeEvidenceChainHandler: ToolHandler = async (
-  rawParams,
-  ctx,
-) => {
+export const transactionDisputeEvidenceChainHandler = async (
+  rawParams: Record<string, unknown>,
+  ctx: ToolContext<StripeClient>,
+): Promise<ToolResult> => {
   const params = rawParams as unknown as TransactionDisputeEvidenceChainParams;
 
   // ── Step 1: Determine entry mode (t1) ──────────────────────
