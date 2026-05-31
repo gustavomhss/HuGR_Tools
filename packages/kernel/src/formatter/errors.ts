@@ -5,10 +5,13 @@ export type ErrorCode =
   | "auth_missing"
   | "auth_invalid"
   | "auth_failed"
+  | "auth_expired"
   | "forbidden"
   | "tier_restricted"
   | "rate_limited"
   | "no_data"
+  | "not_found"
+  | "zone_not_found"
   | "invalid_params"
   | "provider_error"
   | "internal";
