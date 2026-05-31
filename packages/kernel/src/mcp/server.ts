@@ -132,7 +132,12 @@ export function createServer<TProvider>(
   const inputSchemaCache = new Map<string, unknown>();
   for (const tool of tools) {
     try {
-      const jsonSchema = z.toJSONSchema(tool.schema as any) as Record<string, unknown>;
+      // FIX-1 (F-MCP-02-A): use io:"input" so Zod omits default-valued fields from
+      // the `required` array. With io:"output" (the default), Zod considers
+      // default-valued fields as always present in the output type and marks them
+      // required — misleading for MCP clients that enforce required before calling.
+      // io:"input" reflects the *call-site* perspective: defaults are optional inputs.
+      const jsonSchema = z.toJSONSchema(tool.schema as any, { io: "input" }) as Record<string, unknown>;
       delete jsonSchema["$schema"];
       inputSchemaCache.set(tool.name, jsonSchema);
     } catch (err) {
@@ -571,6 +576,13 @@ export function createServer<TProvider>(
         // queueMicrotask is available in Node ≥ 11, Bun, and Cloudflare Workers
         // (V8 2020+). Fallback: Promise.resolve().then(() => ...) is equivalent.
 
+        // FIX-2 (F-MCP-03-A): MCP spec defines tools/call result as {content, isError?, _meta?}.
+        // `hints` is a kernel extension — placing it at the top level violates the spec and
+        // may cause strict validators to reject the response. Move to `_meta.hints` which is
+        // the spec-reserved namespace for server-defined pass-through metadata.
+        const resultMeta: Record<string, unknown> | undefined =
+          result.hints && result.hints.length > 0 ? { hints: result.hints } : undefined;
+
         const response = jsonResponse(
           {
             jsonrpc: "2.0",
@@ -578,7 +590,7 @@ export function createServer<TProvider>(
             result: {
               content: [{ type: "text", text: result.content }],
               isError: callStatus === "error",
-              ...(result.hints && result.hints.length > 0 ? { hints: result.hints } : {}),
+              ...(resultMeta ? { _meta: resultMeta } : {}),
               ...(result.pagination ? { pagination: result.pagination } : {}),
             },
           },
