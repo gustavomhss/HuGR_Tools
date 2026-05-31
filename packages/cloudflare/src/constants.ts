@@ -42,7 +42,11 @@ export const FREE_TRIAL_DAYS = 14;
 // === FREE TOOLS (25) ===
 // Generous free tier: basic inventory, readiness checks, and popular tools.
 // Premium: incident triage, deep security audits, compliance, strategic reports.
-export const FREE_TOOLS = [
+//
+// Typed as `readonly string[]` so consumers can compare against arbitrary tool
+// names (e.g. `FREE_TOOLS.includes(meta.name)`) without TS2367 narrowing the
+// member type to the literal union.
+export const FREE_TOOLS: readonly string[] = [
   // Zone & DNS basics (5)
   "cf_zone_readiness_check",
   "cf_dns_migration_validation",
@@ -74,4 +78,4 @@ export const FREE_TOOLS = [
   "cf_api_endpoint_governance",
   "cf_resource_catalog_review",
   "cf_image_variant_audit",
-] as const;
+];

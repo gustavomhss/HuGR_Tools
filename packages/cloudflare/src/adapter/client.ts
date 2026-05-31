@@ -1,6 +1,14 @@
 // CloudflareClient — adapter around @hugr/kernel's BaseHttpClient.
 // Preserves the Cloudflare API response envelope: { success, errors, result }.
 // Handlers continue to call ctx.provider.get(...) and read .result.
+//
+// Calling conventions kept stable for the existing 80+ handlers:
+//   - get/delete(path, queryRecord?)   -> queryRecord is a flat { k: string|undefined }
+//   - post/put/patch(path, body?)      -> body is a raw JSON-serialisable object
+//
+// This class composes BaseHttpClient (rather than extending it) so that the
+// envelope-aware return type `CloudflareResponse<T>` does not have to be
+// compatible with the generic `Promise<T>` shape from the base methods.
 
 import { BaseHttpClient, type RequestOptions } from "@hugr/kernel/http";
 import { ToolExecutionError, sanitizeForError } from "@hugr/kernel/formatter";
@@ -31,9 +39,14 @@ export interface CloudflareClientConfig {
   apiBase?: string;
 }
 
+// Flat query parameter record, as handlers commonly pass it.
+export type CloudflareQuery = Record<string, string | undefined>;
+
 // === Client ===
 
-export class CloudflareClient extends BaseHttpClient {
+export class CloudflareClient {
+  private readonly http: BaseHttpClient;
+
   constructor(config: CloudflareClientConfig) {
     if (!config.apiToken || config.apiToken.length < 10) {
       throw new ToolExecutionError(
@@ -42,7 +55,7 @@ export class CloudflareClient extends BaseHttpClient {
         "Check that CLOUDFLARE_API_TOKEN is set and contains a valid token.",
       );
     }
-    super({
+    this.http = new BaseHttpClient({
       baseUrl: config.apiBase ?? CF_API_BASE,
       headers: {
         Authorization: `Bearer ${config.apiToken}`,
@@ -51,20 +64,29 @@ export class CloudflareClient extends BaseHttpClient {
     });
   }
 
-  async get<T>(path: string, opts?: RequestOptions): Promise<CloudflareResponse<T>> {
-    return this.unwrap(await super.get<CloudflareResponse<T>>(path, opts), "GET", path);
+  async get<T>(path: string, query?: CloudflareQuery): Promise<CloudflareResponse<T>> {
+    const opts: RequestOptions | undefined = query ? { query } : undefined;
+    return this.unwrap(await this.http.get<CloudflareResponse<T>>(path, opts), "GET", path);
   }
-  async post<T>(path: string, opts?: RequestOptions): Promise<CloudflareResponse<T>> {
-    return this.unwrap(await super.post<CloudflareResponse<T>>(path, opts), "POST", path);
+
+  async post<T>(path: string, body?: unknown): Promise<CloudflareResponse<T>> {
+    const opts: RequestOptions | undefined = body !== undefined ? { body } : undefined;
+    return this.unwrap(await this.http.post<CloudflareResponse<T>>(path, opts), "POST", path);
   }
-  async put<T>(path: string, opts?: RequestOptions): Promise<CloudflareResponse<T>> {
-    return this.unwrap(await super.put<CloudflareResponse<T>>(path, opts), "PUT", path);
+
+  async put<T>(path: string, body?: unknown): Promise<CloudflareResponse<T>> {
+    const opts: RequestOptions | undefined = body !== undefined ? { body } : undefined;
+    return this.unwrap(await this.http.put<CloudflareResponse<T>>(path, opts), "PUT", path);
   }
-  async patch<T>(path: string, opts?: RequestOptions): Promise<CloudflareResponse<T>> {
-    return this.unwrap(await super.patch<CloudflareResponse<T>>(path, opts), "PATCH", path);
+
+  async patch<T>(path: string, body?: unknown): Promise<CloudflareResponse<T>> {
+    const opts: RequestOptions | undefined = body !== undefined ? { body } : undefined;
+    return this.unwrap(await this.http.patch<CloudflareResponse<T>>(path, opts), "PATCH", path);
   }
-  async delete<T>(path: string, opts?: RequestOptions): Promise<CloudflareResponse<T>> {
-    return this.unwrap(await super.delete<CloudflareResponse<T>>(path, opts), "DELETE", path);
+
+  async delete<T>(path: string, query?: CloudflareQuery): Promise<CloudflareResponse<T>> {
+    const opts: RequestOptions | undefined = query ? { query } : undefined;
+    return this.unwrap(await this.http.delete<CloudflareResponse<T>>(path, opts), "DELETE", path);
   }
 
   private unwrap<T>(resp: CloudflareResponse<T>, method: string, path: string): CloudflareResponse<T> {

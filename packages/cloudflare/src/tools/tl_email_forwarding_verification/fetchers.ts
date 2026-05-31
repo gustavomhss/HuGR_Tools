@@ -65,7 +65,7 @@ export interface EmailRoutingDnsItem {
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-export async function fetchZone(ctx: ToolContext, zoneId: string): Promise<CloudflareResponse<ZoneApiResult>> {
+export async function fetchZone(ctx: ToolContext<CloudflareClient>, zoneId: string): Promise<CloudflareResponse<ZoneApiResult>> {
   return ctx.provider.get<ZoneApiResult>(`/zones/${zoneId}`);
 }
 
@@ -90,7 +90,7 @@ export async function fetchRoutingRules(
   );
 }
 
-export async function fetchCatchAll(ctx: ToolContext, zoneId: string): Promise<CloudflareResponse<CatchAllApiResult | null>> {
+export async function fetchCatchAll(ctx: ToolContext<CloudflareClient>, zoneId: string): Promise<CloudflareResponse<CatchAllApiResult | null>> {
   return ctx.provider.get<CatchAllApiResult | null>(
     `/zones/${zoneId}/email/routing/rules/catch_all`,
   );
@@ -106,7 +106,7 @@ export async function fetchDestinationAddresses(
   );
 }
 
-export async function fetchDnsRecords(ctx: ToolContext, zoneId: string): Promise<CloudflareResponse<DnsRecordItem[]>> {
+export async function fetchDnsRecords(ctx: ToolContext<CloudflareClient>, zoneId: string): Promise<CloudflareResponse<DnsRecordItem[]>> {
   return ctx.provider.get<DnsRecordItem[]>(
     `/zones/${zoneId}/dns_records`,
     { per_page: "100" },

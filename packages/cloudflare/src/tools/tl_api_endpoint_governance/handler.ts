@@ -21,7 +21,7 @@ void ApiEndpointGovernanceInput;
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
-async function fetchZone(ctx: ToolContext, zoneId: string): Promise<CloudflareResponse<ZoneApiResponse["result"]>> {
+async function fetchZone(ctx: ToolContext<CloudflareClient>, zoneId: string): Promise<CloudflareResponse<ZoneApiResponse["result"]>> {
   return ctx.provider.get<ZoneApiResponse["result"]>(`/zones/${zoneId}`);
 }
 
