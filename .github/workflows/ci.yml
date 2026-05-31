@@ -13,7 +13,7 @@ concurrency:
 jobs:
   install:
     name: Install dependencies
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted]
     steps:
       - uses: actions/checkout@v4
 
@@ -32,7 +32,7 @@ jobs:
   kernel-canary:
     name: Kernel canary (fast gate)
     needs: install
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted]
     steps:
       - uses: actions/checkout@v4
 
@@ -54,7 +54,7 @@ jobs:
   typecheck:
     name: Typecheck — packages with typecheck script
     needs: kernel-canary
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted]
     steps:
       - uses: actions/checkout@v4
 
@@ -76,7 +76,7 @@ jobs:
   test:
     name: Test (all packages)
     needs: kernel-canary
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted]
     steps:
       - uses: actions/checkout@v4
 
