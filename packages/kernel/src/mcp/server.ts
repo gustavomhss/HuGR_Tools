@@ -13,12 +13,16 @@ import type { ToolResult } from "../tool/types.js";
 import { createLogger, nullLogSink } from "./logging.js";
 import { recordToolMetrics, nullMetricsSink } from "./metrics.js";
 import { hardenHeaders } from "./hardening.js";
-
-// In-memory rate limit store — per-user sliding window.
-interface RateLimitEntry {
-  count: number;
-  windowStart: number;
-}
+import {
+  MemoryRateLimitStore,
+  resolveRateLimitStore,
+  preAuthSourceKey,
+  DEFAULT_PRE_AUTH_GATE,
+  type RateLimitStrategy,
+  type PreAuthGateConfig,
+  type RateLimitVerdict,
+  type RateLimitStore,
+} from "./rate-limit.js";
 
 function errorToToolResult(err: unknown, toolName?: string): ToolResult {
   const toolError = handleError(err);
@@ -62,47 +66,42 @@ export function createServer<TProvider>(
       ? config.maxRequestBodyBytes
       : DEFAULT_MAX_REQUEST_BODY_BYTES;
 
-  // Per-instance rate-limit store — each createServer call gets its own Map.
-  // W12-RL-CLOSURE: previously at module scope, which caused cross-server quota
-  // collision when 2+ createServer instances ran in the same Node process.
-  const rateLimitStore = new Map<string, RateLimitEntry>();
+  // pluggable rate-limit strategy. Default is process-local memory (legacy
+  // behaviour, preserved for single-isolate / local / tests). Production sets
+  // `rateLimitStrategy: { kind: "durable", binding: ... }` for a strict GLOBAL cap
+  // across CF isolates — a closure-local Map is per-isolate and bypassable.
+  const rateLimitStrategy: RateLimitStrategy = config.rateLimitStrategy ?? { kind: "memory" };
 
-  function checkRateLimit(
-    userId: string,
+  // Per-instance memory store. Used directly for the "memory" strategy and as the
+  // fail-safe fallback when a distributed binding is absent from `env`. Created
+  // once per createServer so the W12-RL-CLOSURE isolation guarantee is preserved.
+  const memoryStore = new MemoryRateLimitStore();
+
+  // Pre-auth gate config — false/absent disables it; true uses the default gate.
+  const preAuthGate: PreAuthGateConfig | null =
+    config.preAuthGate === true
+      ? DEFAULT_PRE_AUTH_GATE
+      : config.preAuthGate && typeof config.preAuthGate === "object"
+        ? config.preAuthGate
+        : null;
+
+  // Consume one slot from the resolved store; throw rate_limited on rejection.
+  // Returns the verdict so the call-site can record the window count in audit.
+  async function checkRateLimit(
+    store: RateLimitStore,
+    key: string,
     windowMs: number,
     maxRequests: number,
-  ): void {
-    const now = Date.now();
-    const key = `rl:${userId}`;
-    let entry = rateLimitStore.get(key);
-
-    if (!entry || now - entry.windowStart >= windowMs) {
-      // Lazily evict expired entries (cap at 50 per call to avoid CPU spikes).
-      // Only run eviction when we would reset the current user's window anyway.
-      let evicted = 0;
-      for (const [k, e] of rateLimitStore) {
-        if (evicted >= 50) break;
-        if (now - e.windowStart >= windowMs) {
-          rateLimitStore.delete(k);
-          evicted++;
-        }
-      }
-
-      entry = { count: 0, windowStart: now };
-      rateLimitStore.set(key, entry);
-    }
-
-    if (entry.count >= maxRequests) {
-      const resetInMs = entry.windowStart + windowMs - now;
-      const resetInSec = Math.ceil(resetInMs / 1000);
+  ): Promise<RateLimitVerdict> {
+    const verdict = await store.consume(key, windowMs, maxRequests);
+    if (!verdict.allowed) {
       throw new ToolExecutionError(
         "rate_limited",
-        `Rate limit exceeded. Resets in ${resetInSec}s.`,
+        `Rate limit exceeded. Resets in ${verdict.resetInSec}s.`,
         "Wait before retrying.",
       );
     }
-
-    entry.count++;
+    return verdict;
   }
 
   // Resolve CORS origins — default to wildcard (development).
@@ -257,7 +256,36 @@ export function createServer<TProvider>(
 
     let requestId: string | number | null = null;
 
+    // Resolve the active rate-limit store for THIS request from the host env.
+    // (DO/KV bindings live on `env`; "memory" returns the per-instance store.)
+    const rateLimitStore = resolveRateLimitStore(rateLimitStrategy, env, memoryStore);
+
     try {
+      // Step 1.9: Pre-auth abuse gate — coarse per-source flood ceiling applied
+      // BEFORE the (CPU / introspect) cost of authentication. Disabled by default.
+      if (preAuthGate) {
+        try {
+          await checkRateLimit(
+            rateLimitStore,
+            preAuthSourceKey(request),
+            preAuthGate.windowMs,
+            preAuthGate.maxRequests,
+          );
+        } catch (gateErr) {
+          const toolError = handleError(gateErr);
+          return jsonResponse(
+            {
+              jsonrpc: "2.0",
+              id: null,
+              error: { code: -32000, message: toolError.message, data: toolError },
+            },
+            errorStatusCode(toolError),
+            corsHeaders,
+            respOriginHeaders,
+          );
+        }
+      }
+
       // Step 2: Authenticate
       let user;
       try {
@@ -339,7 +367,7 @@ export function createServer<TProvider>(
       if (body.method === "initialize") {
         // Apply rate-limit with a higher cap to prevent DoS on init, while still
         // allowing the burst of repeated initializations legitimate clients may send.
-        checkRateLimit(user.id, rateLimit.windowMs, Math.max(100, rateLimit.maxRequests * 5));
+        await checkRateLimit(rateLimitStore, `rl:${user.id}`, rateLimit.windowMs, Math.max(100, rateLimit.maxRequests * 5));
         return jsonResponse(
           {
             jsonrpc: "2.0",
@@ -378,7 +406,7 @@ export function createServer<TProvider>(
       if (body.method === "tools/list") {
         // Apply a light rate-limit to prevent DoS floods while not blocking legit MCP clients.
         // Cap is 10× the tools/call max so routine tool-discovery is never throttled.
-        checkRateLimit(user.id, rateLimit.windowMs, Math.max(1000, rateLimit.maxRequests * 10));
+        await checkRateLimit(rateLimitStore, `rl:${user.id}`, rateLimit.windowMs, Math.max(1000, rateLimit.maxRequests * 10));
         // W12-LIST-RESPONSE-CACHE: serve the precomputed inner result.tools JSON string.
         // The envelope is built via O(1) string concat — JSON.stringify is NOT called on
         // the tools array here. Only resolvedId (a small scalar) is stringified per request.
@@ -462,13 +490,16 @@ export function createServer<TProvider>(
 
         // Step 7: Rate limit — always applied; uses default policy when config omits it.
         // FIX-1 (F-OBS-HIGH-1): fire a sink event when rate limit is exceeded.
-        try {
-          checkRateLimit(user.id, rateLimit.windowMs, rateLimit.maxRequests);
-        } catch (rlErr) {
-          // Get the current window count (entry must exist since checkRateLimit just threw).
-          const rlKey = `rl:${user.id}`;
-          const rlEntry = rateLimitStore.get(rlKey);
-          const windowCount = rlEntry?.count ?? rateLimit.maxRequests;
+        // consume one slot from the resolved store (memory | durable | kv).
+        // The verdict carries the window count, so we no longer re-read the store —
+        // distributed backends (DO/KV) don't expose a local entry to read back.
+        const rlVerdict = await rateLimitStore.consume(
+          `rl:${user.id}`,
+          rateLimit.windowMs,
+          rateLimit.maxRequests,
+        );
+        if (!rlVerdict.allowed) {
+          const windowCount = rlVerdict.count;
 
           // Hash the user id before including in the sink event (no raw PII in audit trail).
           const hashedUserId = Array.from(
@@ -511,7 +542,13 @@ export function createServer<TProvider>(
               console.warn("auditSink (rate_limited) threw — dropped:", (sinkErr as Error).message);
             }
           });
-          throw rlErr;
+          // Throw the same rate_limited error the legacy path produced; the
+          // top-level catch maps it to HTTP 429 via errorStatusCode.
+          throw new ToolExecutionError(
+            "rate_limited",
+            `Rate limit exceeded. Resets in ${rlVerdict.resetInSec}s.`,
+            "Wait before retrying.",
+          );
         }
 
         // Step 8: Validate input
@@ -771,7 +808,9 @@ export function createServer<TProvider>(
       console.warn("_resetRateLimitStore called in production — ignoring");
       return;
     }
-    rateLimitStore.clear();
+    // Resets the per-instance memory store. Distributed (DO/KV) backends own their
+    // own state and are not affected — tests for those reset the backing store directly.
+    memoryStore.reset();
   }
 
   return { handleRequest, listTools, _resetRateLimitStore };
