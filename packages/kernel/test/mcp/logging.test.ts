@@ -3,6 +3,8 @@ import {
   createLogger,
   nullLogSink,
   consoleLogSink,
+  defaultLevelMapper,
+  errorLevelMapper,
 } from "../../src/mcp/logging.js";
 import type { LogSink, ToolCallLogEntry } from "../../src/mcp/logging.js";
 
@@ -97,5 +99,47 @@ describe("createLogger", () => {
     expect(parsed.kind).toBe("tool_call");
 
     spy.mockRestore();
+  });
+
+  it("stamps service when configured, leaving it unset otherwise", () => {
+    const sink: LogSink = { write: vi.fn() };
+    const stamped = createLogger(sink, { service: "hugr-cloudflare" });
+    stamped(makeFields());
+    const entry = (sink.write as ReturnType<typeof vi.fn>).mock.calls[0]![0] as ToolCallLogEntry;
+    expect(entry.service).toBe("hugr-cloudflare");
+
+    // Default logger leaves service undefined (per-service log stream).
+    const sink2: LogSink = { write: vi.fn() };
+    createLogger(sink2)(makeFields());
+    const entry2 = (sink2.write as ReturnType<typeof vi.fn>).mock.calls[0]![0] as ToolCallLogEntry;
+    expect(entry2.service).toBeUndefined();
+  });
+
+  it("per-call service wins over the configured default", () => {
+    const sink: LogSink = { write: vi.fn() };
+    const log = createLogger(sink, { service: "default-svc" });
+    log(makeFields({ service: "override-svc" }));
+    const entry = (sink.write as ReturnType<typeof vi.fn>).mock.calls[0]![0] as ToolCallLogEntry;
+    expect(entry.service).toBe("override-svc");
+  });
+
+  it("errorLevelMapper promotes the error path to level 'error'", () => {
+    const sink: LogSink = { write: vi.fn() };
+    const log = createLogger(sink, { levelMapper: errorLevelMapper });
+    log(makeFields({ status: "error", errorCode: "provider_error" }));
+    const entry = (sink.write as ReturnType<typeof vi.fn>).mock.calls[0]![0] as ToolCallLogEntry;
+    expect(entry.level).toBe("error");
+
+    // Success stays at info under the same mapper.
+    log(makeFields({ status: "ok" }));
+    const ok = (sink.write as ReturnType<typeof vi.fn>).mock.calls[1]![0] as ToolCallLogEntry;
+    expect(ok.level).toBe("info");
+  });
+
+  it("level mappers classify status correctly in isolation", () => {
+    expect(defaultLevelMapper(makeFields({ status: "ok" }))).toBe("info");
+    expect(defaultLevelMapper(makeFields({ status: "error" }))).toBe("warn");
+    expect(errorLevelMapper(makeFields({ status: "ok" }))).toBe("info");
+    expect(errorLevelMapper(makeFields({ status: "error" }))).toBe("error");
   });
 });
