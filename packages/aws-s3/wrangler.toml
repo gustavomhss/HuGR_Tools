@@ -4,21 +4,70 @@ compatibility_date = "2026-05-01"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
-# Public, non-secret defaults go here
+# Public, non-secret defaults shared by `wrangler dev` (the default env).
 #
-# HUGR_INTROSPECT_URL — REQUIRED by hugrAuthIdentity (the an /introspect URL).
-# Auth fails closed until this is set, e.g.:
-#   HUGR_INTROSPECT_URL = "https://auth.hugr.dev/introspect"
-# Set it here once the endpoint is live, or per-env in the [env.*] blocks below.
-
-# Secrets go via: wrangler secret put <KEY>
+# IMPORTANT — [vars] inheritance: Cloudflare does NOT inherit this top-level
+# [vars] table into named [env.*] environments. wrangler warns about that for
+# any env that has no vars of its own. The fix is to declare the vars
+# each environment actually needs under its own [env.<name>.vars] block below;
+# staging and prod do exactly that, so `deploy --env staging|prod --dry-run`
+# is warning-free. The bare `dev` env intentionally keeps no vars (live,
+# unchanged) and resolves its config via secrets/CLI as it does today.
+#
+# HUGR_INTROSPECT_URL — REQUIRED by hugrAuthIdentity (the an /introspect
+# URL). Auth fails closed until it is set; HUGR_INLINE_HMAC_SECRET (a secret)
+# is the bridge until the endpoint is live (U-4). See the [env.*.vars] blocks.
+#
+# Secrets go via: wrangler secret put <KEY> --env <env>
 # Required secrets are listed in scripts/secrets/list-required.sh
 
+# ---------------------------------------------------------------------------
+# dev — LIVE on the personal CF account (*.<cf-subdomain>.workers.dev). Kept exactly
+# as-is: name only. Introspect URL + secrets are provisioned via the CLI.
+# ---------------------------------------------------------------------------
 [env.dev]
 name = "hugr-aws-s3-dev"
 
+# ---------------------------------------------------------------------------
+# staging — prod-candidate validation target.
+# ---------------------------------------------------------------------------
 [env.staging]
 name = "hugr-aws-s3-staging"
 
+[env.staging.vars]
+# an /introspect endpoint for the staging tier.
+HUGR_INTROSPECT_URL = "https://auth-staging.hugr.dev/introspect"
+
+# ---------------------------------------------------------------------------
+# prod — your CF account. account_id is a placeholder; swap it across all 37
+# workers in one shot with:  tsx scripts/deploy/set-account-id.ts <real-id>
+# 
+# ---------------------------------------------------------------------------
 [env.prod]
 name = "hugr-aws-s3-prod"
+account_id = "<HOST_CF_ACCOUNT_ID>"
+
+[env.prod.vars]
+# REQUIRED by hugrAuthIdentity (packages/kernel/src/identity/hugr-auth.ts).
+# Canonical the host production introspect endpoint (gated on U-4 going live).
+HUGR_INTROSPECT_URL = "https://auth.hugr.dev/introspect"
+
+# --- Custom domain / route (gated on U-5) --------------------------------
+# Uncomment and fill once the production worker subdomain / custom domain is
+# assigned. Pattern mirrors docs/operations/RUNBOOK.md:
+#   hugr-<package>.<worker-subdomain>.workers.dev
+# routes = [{ pattern = "hugr-aws-s3.<HOST_PROD_DOMAIN>", custom_domain = true }]
+
+# --- Distributed rate-limit Durable Object (binding spec from ) -------
+#  owns the RateLimiter class (packages/kernel/src/mcp/durable/). This
+# binding stays commented until that class is exported from the worker
+# entrypoint — wrangler --dry-run errors on a binding to a missing class.
+# To activate,  (or the deploy step) uncomments BOTH blocks below:
+#
+# [[env.prod.durable_objects.bindings]]
+# name = "RATE_LIMITER"
+# class_name = "RateLimiter"
+#
+# [[env.prod.migrations]]
+# tag = "v1"
+# new_sqlite_classes = ["RateLimiter"]
