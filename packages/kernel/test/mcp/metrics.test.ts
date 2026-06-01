@@ -3,6 +3,7 @@ import {
   nullMetricsSink,
   recordToolMetrics,
   toolCallLabels,
+  toolErrorLabels,
 } from "../../src/mcp/metrics.js";
 import type { MetricsSink } from "../../src/mcp/metrics.js";
 
@@ -21,6 +22,21 @@ describe("toolCallLabels", () => {
   it("returns flat label map with tool_name, plan, status", () => {
     const labels = toolCallLabels("cf_zones", "pro", "ok");
     expect(labels).toEqual({ tool_name: "cf_zones", plan: "pro", status: "ok" });
+  });
+});
+
+describe("toolErrorLabels", () => {
+  it("adds an error_code dimension with status=error", () => {
+    expect(toolErrorLabels("cf_zones", "pro", "provider_auth_error")).toEqual({
+      tool_name: "cf_zones",
+      plan: "pro",
+      status: "error",
+      error_code: "provider_auth_error",
+    });
+  });
+
+  it("defaults error_code to 'unknown'", () => {
+    expect(toolErrorLabels("t", "free").error_code).toBe("unknown");
   });
 });
 
@@ -93,5 +109,39 @@ describe("recordToolMetrics", () => {
     recordToolMetrics(sink, "t", "pro", 1, "error");
     expect(sink.inc).toHaveBeenCalledTimes(2);
     expect(sink.observe).toHaveBeenCalledTimes(1);
+  });
+
+  it("error path WITHOUT errorCode keeps the legacy 3-label shape on tool_errors", () => {
+    const sink = makeSink();
+    recordToolMetrics(sink, "cf_zones", "free", 500, "error");
+    expect(sink.inc).toHaveBeenCalledWith("tool_errors", {
+      tool_name: "cf_zones",
+      plan: "free",
+      status: "error",
+    });
+  });
+
+  it("error path WITH errorCode tags tool_errors with error_code", () => {
+    const sink = makeSink();
+    recordToolMetrics(sink, "cf_zones", "free", 500, "error", "rate_limited");
+    expect(sink.inc).toHaveBeenCalledWith("tool_errors", {
+      tool_name: "cf_zones",
+      plan: "free",
+      status: "error",
+      error_code: "rate_limited",
+    });
+    // tool_calls counter is unaffected by the error_code dimension.
+    expect(sink.inc).toHaveBeenCalledWith("tool_calls", {
+      tool_name: "cf_zones",
+      plan: "free",
+      status: "error",
+    });
+  });
+
+  it("errorCode is ignored on the success path", () => {
+    const sink = makeSink();
+    recordToolMetrics(sink, "t", "pro", 1, "ok", "should_be_ignored");
+    const incCalls = (sink.inc as ReturnType<typeof vi.fn>).mock.calls as Array<[string, unknown]>;
+    expect(incCalls.map(([m]) => m)).not.toContain("tool_errors");
   });
 });
