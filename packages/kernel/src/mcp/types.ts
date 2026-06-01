@@ -4,6 +4,7 @@ import type { IdentityProvider, User } from "../ports/identity.js";
 import type { ToolModule } from "../tool/types.js";
 import type { LogSink } from "./logging.js";
 import type { MetricsSink } from "./metrics.js";
+import type { RateLimitStrategy, PreAuthGateConfig } from "./rate-limit.js";
 
 export interface RateLimitPolicy {
   windowMs: number;
@@ -55,6 +56,32 @@ export interface ServerConfig<TProvider> {
   tools: ToolModule<any, TProvider>[];
   buildProvider: (user: User, env: Record<string, unknown>) => TProvider;
   rateLimit?: RateLimitPolicy;
+  /**
+   * Backend strategy for the per-user rate limiter. Default is `{ kind: "memory" }`
+   * (process-local Map — single-isolate / local / tests; preserves legacy behaviour).
+   *
+   * For production on CF Workers, set `{ kind: "durable", binding: "<DO binding name>" }`
+   * so the cap is enforced *globally* across all isolates (a closure-local Map is
+   * per-isolate and bypassable — see docs/architecture/RATELIMIT.md). `{ kind: "kv", ... }`
+   * gives a cheaper, best-effort (eventually consistent) global cap.
+   *
+   * When a `durable`/`kv` binding is absent from the request `env` (e.g. local dev),
+   * the limiter degrades to per-instance memory limiting — never to no limiting.
+   *
+   * @example rateLimitStrategy: { kind: "durable", binding: "RATE_LIMITER" }
+   */
+  rateLimitStrategy?: RateLimitStrategy;
+  /**
+   * Pre-auth abuse gate. When set, a coarse per-source limit is applied BEFORE
+   * `identity.authenticate` runs, so unauthenticated floods are blunted before the
+   * (CPU / introspect) cost of auth. Uses the same `rateLimitStrategy` backend.
+   * Pass `true` to enable with `DEFAULT_PRE_AUTH_GATE` (300 req / 60 s per source),
+   * or a `PreAuthGateConfig` to tune. Default (absent / `false`): disabled.
+   *
+   * @example preAuthGate: true
+   * @example preAuthGate: { windowMs: 60_000, maxRequests: 500 }
+   */
+  preAuthGate?: boolean | PreAuthGateConfig;
   /**
    * Maximum allowed request body size in bytes. Default is 1 MB (1_048_576 bytes).
    * Requests with a Content-Length header exceeding this limit are rejected with HTTP 413
