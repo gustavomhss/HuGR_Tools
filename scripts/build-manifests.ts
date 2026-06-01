@@ -12,9 +12,25 @@
  *   via direct source-file paths (works around tsx's CJS-fallback limitation).
  * - Output is deterministic: tools sorted by name; all JSON object keys sorted
  *   alphabetically at every level.
- * - endpoint.url is a placeholder filled by the deploy script at deploy time.
+ * - endpoint.url is the production URL when HUGR_PROD_BASE is set, else a
+ *   placeholder filled by the deploy script at deploy time.
  * - emits required_scope per tool using deterministic mapping rule (§4).
  * - emits top-level provenance: { repo, commit } populated from git.
+ *
+ * Prod endpoint URL:
+ * - Set HUGR_PROD_BASE to emit a concrete endpoint.url per bundle, parameterized
+ *   by the host's production base. Two forms are supported:
+ *     1. Template form — base contains the literal "{bundle}" placeholder, which is
+ *        replaced with the package name. This covers the subdomain-per-worker shape:
+ *          HUGR_PROD_BASE="https://hugr-{bundle}.example.workers.dev/mcp"
+ *        → cloudflare: "https://hugr-cloudflare.example.workers.dev/mcp"
+ *     2. Path form — base has no placeholder; "/<bundle>" is appended (trailing
+ *        slashes on the base are normalized). This covers path-routed bridges:
+ *          HUGR_PROD_BASE="https://mcp.example.dev"
+ *        → cloudflare: "https://mcp.example.dev/cloudflare"
+ * - When HUGR_PROD_BASE is unset, endpoint.url stays "<populated at deploy time>"
+ *   so the deploy script (or a later prod-base run) fills it in. This keeps the
+ *   default build deterministic and credential-free.
  */
 
 import { execFileSync, spawnSync } from "node:child_process";
@@ -33,6 +49,29 @@ const TSX = resolve(ROOT, "node_modules/.bin/tsx");
 
 // commit SHA env — derived once in main, forwarded to all child extractors.
 const PROVENANCE_COMMIT_ENV = "BUILD_MANIFESTS_COMMIT";
+
+// prod endpoint base. When set, endpoint.url is emitted per bundle (see
+// header docs for the two supported forms). Forwarded as-is to child extractors.
+const PROD_BASE_ENV = "HUGR_PROD_BASE";
+
+// Sentinel emitted when HUGR_PROD_BASE is unset; the deploy script fills it in.
+const ENDPOINT_URL_PLACEHOLDER = "<populated at deploy time>";
+
+/**
+ * derive the production endpoint URL for a bundle from HUGR_PROD_BASE.
+ * Returns the deploy-time placeholder when the env is unset/empty so the default
+ * build stays deterministic and free of any prod coupling.
+ */
+function buildEndpointUrl(pkgName: string): string {
+  const base = (process.env[PROD_BASE_ENV] ?? "").trim();
+  if (!base) return ENDPOINT_URL_PLACEHOLDER;
+  // Template form: substitute every "{bundle}" occurrence.
+  if (base.includes("{bundle}")) {
+    return base.replaceAll("{bundle}", pkgName);
+  }
+  // Path form: append "/<bundle>", normalizing any trailing slash on the base.
+  return `${base.replace(/\/+$/, "")}/${pkgName}`;
+}
 
 function deriveGitCommit(): string {
   const r = spawnSync("git", ["rev-parse", "--short", "HEAD"], { cwd: ROOT, encoding: "utf8" });
@@ -134,6 +173,7 @@ for (const pkgName of packageNames) {
   try {
     execFileSync(TSX, ["--loader", loaderPath, scriptPath], {
       cwd: ROOT,
+      // ...process.env forwards HUGR_PROD_BASE so children emit matching URLs.
       env: { ...process.env, [EXTRACT_ENV]: pkgName, [PROVENANCE_COMMIT_ENV]: gitCommit },
       stdio: ["ignore", "pipe", "pipe"],
       encoding: "utf8",
@@ -215,7 +255,8 @@ async function runExtractor(pkgName: string): Promise<void> {
 
   const output = sortKeys({
     bundle: pkgName,
-    endpoint: { auth: "bearer", scheme: "jsonrpc-2.0", url: "<populated at deploy time>" },
+    // url is a concrete prod URL when HUGR_PROD_BASE is set, else placeholder.
+    endpoint: { auth: "bearer", scheme: "jsonrpc-2.0", url: buildEndpointUrl(pkgName) },
     provenance,
     tool_count: tools.length,
     tools,
