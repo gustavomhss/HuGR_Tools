@@ -1,0 +1,39 @@
+{
+  "$comment": [
+    "Typecheck entrypoint for the  load/chaos/SLO harness.",
+    "Run:  node_modules/.bin/tsc --noEmit -p scripts/load-test/tsconfig.typecheck.json",
+    "",
+    "Scope: the self-contained harness surface — the SLO gate, the load runner,",
+    "the chaos runner, and the one scenario this WP modified (s14). The remaining",
+    "scenario scripts import packages/kernel/src directly and are executed via tsx",
+    "(transpile-only); typechecking them here would pull kernel's Workers-runtime",
+    "crypto types under @types/node and surface environment-only lib conflicts that",
+    "are out of this WP's write-scope. The kernel itself typechecks clean under its",
+    "own packages/kernel/tsconfig.json.",
+    "",
+    "typeRoots is pinned to the lockfile's @types/node (scripts/ is not a workspace",
+    "package, so node types are not otherwise reachable from the repo root)."
+  ],
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "typeRoots": ["../../node_modules/.pnpm/@types+node@22.19.19/node_modules/@types"],
+    "types": ["node"]
+  },
+  "include": [
+    "./runner.ts",
+    "./lib/slo-gate.ts",
+    "./lib/slo-gate.test.ts",
+    "./scenarios/s14-provider-churn.ts",
+    "../chaos-bench/runner.ts"
+  ]
+}

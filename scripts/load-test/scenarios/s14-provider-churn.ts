@@ -36,7 +36,12 @@ async function main(): Promise<void> {
     console.log(`[S14] pre-load: rss=${before.rssMb.toFixed(1)} MB heap=${before.heapUsedMb.toFixed(1)} MB`);
 
     const t0 = performance.now();
-    let midSample: typeof before | null = null;
+    // Capture the mid-load RSS snapshot in already-formatted shape. We store
+    // the final `{ rss_mb, heap_used_mb }` object (or null) directly rather
+    // than the raw sample: the snapshot is assigned inside the async closure
+    // below, and control-flow analysis can't see that mutation — reading a
+    // raw-typed `let` afterwards collapses its truthy branch to `never`.
+    let midMemory: { rss_mb: number; heap_used_mb: number } | null = null;
     let counter = 0;
 
     const outcomes = await runWithConcurrency(TOTAL_REQUESTS, CONCURRENCY, async (i) => {
@@ -44,8 +49,9 @@ async function main(): Promise<void> {
       const token = makeToken(`s14-user-${i}`);
       const out = await postRpc(host.baseUrl, callPayload(i, "cf_zone_readiness_check", { domain_name: "churn.example.com" }), token);
       counter++;
-      if (counter === Math.floor(TOTAL_REQUESTS / 2) && !midSample) {
-        midSample = await serverRssMb(host.baseUrl);
+      if (counter === Math.floor(TOTAL_REQUESTS / 2) && !midMemory) {
+        const sample = await serverRssMb(host.baseUrl);
+        midMemory = { rss_mb: sample.rssMb, heap_used_mb: sample.heapUsedMb };
       }
       return out;
     });
@@ -75,7 +81,7 @@ async function main(): Promise<void> {
       latency: stats,
       memory: {
         before: { rss_mb: before.rssMb, heap_used_mb: before.heapUsedMb },
-        mid: midSample ? { rss_mb: midSample.rssMb, heap_used_mb: midSample.heapUsedMb } : null,
+        mid: midMemory,
         end_before_gc: { rss_mb: beforeGc.rssMb, heap_used_mb: beforeGc.heapUsedMb },
         end_after_gc: { rss_mb: afterGc.rssMb, heap_used_mb: afterGc.heapUsedMb },
         gc_recovered_heap_mb: beforeGc.heapUsedMb - afterGc.heapUsedMb,
