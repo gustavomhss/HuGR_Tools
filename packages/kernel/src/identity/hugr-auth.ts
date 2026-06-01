@@ -16,6 +16,7 @@
 import type { IdentityProvider, User, Plan } from "../ports/identity.js";
 import { ToolExecutionError } from "../formatter/errors.js";
 import { verifyHs256 } from "./hmac.js";
+import type { ImportedCryptoKey } from "./rs256.js";
 import { importRs256PublicKey, verifyRs256 } from "./rs256.js";
 
 export interface HugrAuthIdentityConfig {
@@ -195,8 +196,8 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
 
   // Memoised RS256 verifying key, imported once from the PEM in env on first use.
   // Keyed by the PEM string so a key rotation (new PEM in env) is picked up automatically.
-  let rs256Key: { pem: string; key: Promise<CryptoKey> } | null = null;
-  function resolveRs256Key(pem: string): Promise<CryptoKey> {
+  let rs256Key: { pem: string; key: Promise<ImportedCryptoKey> } | null = null;
+  function resolveRs256Key(pem: string): Promise<ImportedCryptoKey> {
     if (rs256Key === null || rs256Key.pem !== pem) {
       rs256Key = { pem, key: importRs256PublicKey(pem) };
     }
@@ -238,7 +239,7 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
       // over HMAC when both are set (RS256 is strictly stronger).
       const rs256PublicKey = env[rs256PublicKeyEnvKey];
       if (typeof rs256PublicKey === "string" && rs256PublicKey.length > 0) {
-        let key: CryptoKey;
+        let key: ImportedCryptoKey;
         try {
           key = await resolveRs256Key(rs256PublicKey);
         } catch {

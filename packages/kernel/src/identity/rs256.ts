@@ -26,6 +26,10 @@ import type { HmacClaims } from "./hmac.js";
  */
 export type Rs256Claims = HmacClaims;
 
+/** Platform imported-key type, referenced structurally so downstream package tsconfigs
+ *  do not need the named DOM/WebWorker `CryptoKey` lib type in scope. */
+export type ImportedCryptoKey = Awaited<ReturnType<typeof crypto.subtle.importKey>>;
+
 function bytesToBase64Url(bytes: Uint8Array): string {
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
@@ -85,7 +89,7 @@ const RSASSA_PKCS1_SHA256 = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" } as co
  *
  * @throws when the PEM is not a valid SPKI RSA public key.
  */
-export async function importRs256PublicKey(spkiPem: string): Promise<CryptoKey> {
+export async function importRs256PublicKey(spkiPem: string): Promise<ImportedCryptoKey> {
   return crypto.subtle.importKey(
     "spki",
     pemToDer(spkiPem).buffer as ArrayBuffer,
@@ -101,7 +105,7 @@ export async function importRs256PublicKey(spkiPem: string): Promise<CryptoKey> 
  *
  * @throws when the PEM is not a valid PKCS#8 RSA private key.
  */
-export async function importRs256PrivateKey(pkcs8Pem: string): Promise<CryptoKey> {
+export async function importRs256PrivateKey(pkcs8Pem: string): Promise<ImportedCryptoKey> {
   return crypto.subtle.importKey(
     "pkcs8",
     pemToDer(pkcs8Pem).buffer as ArrayBuffer,
@@ -122,7 +126,7 @@ export async function importRs256PrivateKey(pkcs8Pem: string): Promise<CryptoKey
  */
 export async function signRs256(
   payload: Record<string, unknown>,
-  privateKey: string | CryptoKey,
+  privateKey: string | ImportedCryptoKey,
   kid?: string,
 ): Promise<string> {
   const enc = new TextEncoder();
@@ -160,7 +164,7 @@ export async function signRs256(
  */
 export async function verifyRs256(
   token: string,
-  publicKey: string | CryptoKey,
+  publicKey: string | ImportedCryptoKey,
 ): Promise<Rs256Claims | null> {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
@@ -180,7 +184,7 @@ export async function verifyRs256(
     return null;
   }
 
-  let key: CryptoKey;
+  let key: ImportedCryptoKey;
   try {
     key = typeof publicKey === "string" ? await importRs256PublicKey(publicKey) : publicKey;
   } catch {
