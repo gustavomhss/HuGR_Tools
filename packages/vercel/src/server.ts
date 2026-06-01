@@ -27,7 +27,11 @@ export const server = createServer<VercelClient>({
         "Set VERCEL_TOKEN env var.",
       );
     }
-    return new VercelClient({ apiToken: token });
+    // Optional base-URL override. Point VERCEL_API_BASE at the a credential proxy
+    // (https://api.example.com) and pass a `hugrw_` masked token as VERCEL_TOKEN
+    // to route through the zero-knowledge credential proxy; unset → api.vercel.com.
+    const apiBase = typeof env["VERCEL_API_BASE"] === "string" ? (env["VERCEL_API_BASE"] as string) : undefined;
+    return new VercelClient({ apiToken: token, apiBase });
   },
 });
 

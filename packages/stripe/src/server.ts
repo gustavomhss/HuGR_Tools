@@ -27,7 +27,11 @@ export const server = createServer<StripeClient>({
         "Set STRIPE_API_KEY env var.",
       );
     }
-    return new StripeClient({ apiToken: token });
+    // Optional base-URL override. Point STRIPE_API_BASE at the a credential proxy
+    // (https://api.example.com) and pass a `hugrw_` masked token as STRIPE_API_KEY
+    // to route through the zero-knowledge credential proxy; unset → api.stripe.com.
+    const apiBase = typeof env["STRIPE_API_BASE"] === "string" ? (env["STRIPE_API_BASE"] as string) : undefined;
+    return new StripeClient({ apiToken: token, apiBase });
   },
 });
 

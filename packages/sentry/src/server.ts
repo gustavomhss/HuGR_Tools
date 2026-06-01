@@ -29,7 +29,12 @@ export const server = createServer<SentryClient>({
         "Set SENTRY_AUTH_TOKEN env var.",
       );
     }
-    return new SentryClient({ apiToken: token });
+    // Optional base-URL override. Point SENTRY_API_BASE at the a credential proxy
+    // (https://api.example.com) and pass a `hugrw_` masked token as SENTRY_AUTH_TOKEN
+    // to route through the zero-knowledge credential proxy; unset → sentry.io/api/0.
+    // (The wallet ref's upstream_url must carry the /api/0 path prefix.)
+    const apiBase = typeof env["SENTRY_API_BASE"] === "string" ? (env["SENTRY_API_BASE"] as string) : undefined;
+    return new SentryClient({ apiToken: token, apiBase });
   },
 });
 

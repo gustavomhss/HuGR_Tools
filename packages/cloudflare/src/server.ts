@@ -33,7 +33,12 @@ export const server = createServer<CloudflareClient>({
         "Include 'CF-API-TOKEN: <your-cloudflare-token>' header or set CLOUDFLARE_API_TOKEN env var.",
       );
     }
-    return new CloudflareClient({ apiToken });
+    // Optional base-URL override. Point CLOUDFLARE_API_BASE at the a credential proxy
+    // (https://api.example.com) and pass a `hugrw_` masked token to route through
+    // the zero-knowledge credential proxy; unset → api.cloudflare.com/client/v4.
+    // (The wallet ref's upstream_url must carry the /client/v4 path prefix.)
+    const apiBase = typeof env["CLOUDFLARE_API_BASE"] === "string" ? (env["CLOUDFLARE_API_BASE"] as string) : undefined;
+    return new CloudflareClient({ apiToken, apiBase });
   },
   corsHeaders: ["CF-API-TOKEN"],
 });

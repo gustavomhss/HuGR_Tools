@@ -210,6 +210,60 @@ describe("handleRequest — auth", () => {
   });
 });
 
+describe("handleRequest — wallet routing (CLOUDFLARE_API_BASE)", () => {
+  // Capture the upstream (non-introspect) fetch URL so we can assert the worker
+  // talks to whatever base CLOUDFLARE_API_BASE points at — the mechanism that lets
+  // a `hugrw_` token route through the a credential proxy instead of api.cloudflare.com.
+  function spyUpstream(): { urls: string[] } {
+    const urls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: unknown, init?: { body?: string }) => {
+        const url = typeof input === "string" ? input : (input as Request).url;
+        if (url.includes("/introspect")) {
+          const key = JSON.parse(init?.body ?? "{}").key as string;
+          const payload = JSON.parse(atob(key)) as Record<string, unknown>;
+          return new Response(
+            JSON.stringify({ active: true, claims: { client_id: payload["sub"] ?? "u", plan: payload["plan"] ?? "free", scopes: payload["scopes"] ?? [], ...payload } }),
+            { status: 200 },
+          );
+        }
+        urls.push(url);
+        return new Response(JSON.stringify({ success: true, errors: [], messages: [], result: [] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }),
+    );
+    return { urls };
+  }
+
+  it("routes upstream calls through CLOUDFLARE_API_BASE when set (credential proxy)", async () => {
+    const cap = spyUpstream();
+    const req = mockRequest({
+      method: "tools/call",
+      params: { name: "cf_model_catalog_explorer", arguments: { account_id: "test" } },
+      id: 7,
+    });
+    await handleRequest(req, { ...TEST_ENV, CLOUDFLARE_API_BASE: "https://api.example.com" });
+    expect(cap.urls.length).toBeGreaterThan(0);
+    expect(cap.urls.every((u) => u.startsWith("https://api.example.com/"))).toBe(true);
+    expect(cap.urls.some((u) => u.startsWith("https://api.cloudflare.com"))).toBe(false);
+  });
+
+  it("defaults to api.cloudflare.com when CLOUDFLARE_API_BASE is unset", async () => {
+    const cap = spyUpstream();
+    const req = mockRequest({
+      method: "tools/call",
+      params: { name: "cf_model_catalog_explorer", arguments: { account_id: "test" } },
+      id: 8,
+    });
+    await handleRequest(req, TEST_ENV);
+    expect(cap.urls.length).toBeGreaterThan(0);
+    expect(cap.urls.every((u) => u.startsWith("https://api.cloudflare.com/client/v4/"))).toBe(true);
+  });
+});
+
 describe("handleRequest — Zod validation", () => {
   it("returns 400 for invalid tool params", async () => {
     const req = mockRequest({
