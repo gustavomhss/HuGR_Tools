@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
 import { hugrAuthIdentity } from "../../src/identity/hugr-auth.js";
 import { signHs256 } from "../../src/identity/hmac.js";
+import { signRs256 } from "../../src/identity/rs256.js";
 import { ToolExecutionError } from "../../src/formatter/errors.js";
 import type { User } from "../../src/ports/identity.js";
 
@@ -390,6 +391,138 @@ describe("hugrAuthIdentity — HMAC local-verify mode", () => {
     const user = (await identity.authenticate(
       makeRequest({ Authorization: `Bearer ${token}`, "CF-API-TOKEN": "cf-secret" }),
       { HUGR_INLINE_HMAC_SECRET: SECRET },
+    )) as User;
+    expect((user.extras as Record<string, unknown>)["providerToken"]).toBe("cf-secret");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Mode A1 — RS256 asymmetric local verify (HUGR_INLINE_RS256_PUBLIC_KEY set;
+// worker holds only the PUBLIC key; no /introspect call). Mirrors the HMAC-mode
+// suite above (valid / forged / wrong-key / expired / precedence / providerToken).
+// ---------------------------------------------------------------------------
+function bytesToBase64(bytes: Uint8Array): string {
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+function wrapPem(label: string, der: ArrayBuffer): string {
+  const b64 = bytesToBase64(new Uint8Array(der));
+  const lines = b64.match(/.{1,64}/g)?.join("\n") ?? b64;
+  return `-----BEGIN ${label}-----\n${lines}\n-----END ${label}-----\n`;
+}
+async function generateKeypairPem(): Promise<{ publicPem: string; privatePem: string }> {
+  // See rs256.test.ts: the CF-Workers-types overload returns a union; an RSA generateKey
+  // is always a CryptoKeyPair and exportKey returns ArrayBuffer here.
+  const pair = (await crypto.subtle.generateKey(
+    {
+      name: "RSASSA-PKCS1-v1_5",
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([0x01, 0x00, 0x01]),
+      hash: "SHA-256",
+    },
+    true,
+    ["sign", "verify"],
+  )) as CryptoKeyPair;
+  const spki = (await crypto.subtle.exportKey("spki", pair.publicKey)) as ArrayBuffer;
+  const pkcs8 = (await crypto.subtle.exportKey("pkcs8", pair.privateKey)) as ArrayBuffer;
+  return { publicPem: wrapPem("PUBLIC KEY", spki), privatePem: wrapPem("PRIVATE KEY", pkcs8) };
+}
+
+describe("hugrAuthIdentity — RS256 asymmetric local-verify mode", () => {
+  let publicPem: string;
+  let privatePem: string;
+  let attackerPrivatePem: string; // an unrelated keypair's private key (wrong-key case)
+
+  beforeAll(async () => {
+    ({ publicPem, privatePem } = await generateKeypairPem());
+    ({ privatePem: attackerPrivatePem } = await generateKeypairPem());
+  });
+
+  it("authenticates a validly signed token using only the public key, without /introspect", async () => {
+    const fetchFn = vi.fn();
+    const identity = hugrAuthIdentity({ fetch: fetchFn as unknown as typeof fetch });
+    const token = await signRs256({ sub: "u-rs256", plan: "team", scopes: ["hugr:tools"] }, privatePem);
+    const user = (await identity.authenticate(makeRequest({ Authorization: `Bearer ${token}` }), {
+      HUGR_INLINE_RS256_PUBLIC_KEY: publicPem,
+    })) as User;
+    expect(user.id).toBe("u-rs256");
+    expect(user.plan).toBe("team");
+    expect(fetchFn).not.toHaveBeenCalled(); // local verify, no network
+  });
+
+  it("rejects a forged base64-only token (the old exploit) with auth_invalid", async () => {
+    const identity = hugrAuthIdentity();
+    const forged = btoa(JSON.stringify({ sub: "attacker", plan: "enterprise", scopes: ["hugr:tools"] }));
+    await expect(
+      identity.authenticate(makeRequest({ Authorization: `Bearer ${forged}` }), {
+        HUGR_INLINE_RS256_PUBLIC_KEY: publicPem,
+      }),
+    ).rejects.toSatisfy((e: unknown) => e instanceof ToolExecutionError && e.code === "auth_invalid");
+  });
+
+  it("rejects a token signed by a different (wrong) private key", async () => {
+    const identity = hugrAuthIdentity();
+    const token = await signRs256({ sub: "u", plan: "enterprise" }, attackerPrivatePem);
+    await expect(
+      identity.authenticate(makeRequest({ Authorization: `Bearer ${token}` }), {
+        HUGR_INLINE_RS256_PUBLIC_KEY: publicPem,
+      }),
+    ).rejects.toSatisfy((e: unknown) => e instanceof ToolExecutionError && e.code === "auth_invalid");
+  });
+
+  it("rejects an RS256→HS256 algorithm-confusion token (public key abused as HMAC secret)", async () => {
+    const identity = hugrAuthIdentity();
+    // Attacker signs HS256 using the public key bytes as the secret, hoping for confusion.
+    const forged = await signHs256({ sub: "attacker", plan: "enterprise" }, publicPem);
+    await expect(
+      identity.authenticate(makeRequest({ Authorization: `Bearer ${forged}` }), {
+        HUGR_INLINE_RS256_PUBLIC_KEY: publicPem,
+      }),
+    ).rejects.toSatisfy((e: unknown) => e instanceof ToolExecutionError && e.code === "auth_invalid");
+  });
+
+  it("rejects an expired signed token", async () => {
+    const identity = hugrAuthIdentity();
+    const token = await signRs256({ sub: "u", plan: "pro", exp: 1 }, privatePem); // exp=1s → long past
+    await expect(
+      identity.authenticate(makeRequest({ Authorization: `Bearer ${token}` }), {
+        HUGR_INLINE_RS256_PUBLIC_KEY: publicPem,
+      }),
+    ).rejects.toSatisfy((e: unknown) => e instanceof ToolExecutionError && e.code === "auth_invalid");
+  });
+
+  it("fails closed with auth_failed when the configured public key is malformed", async () => {
+    const identity = hugrAuthIdentity();
+    const token = await signRs256({ sub: "u", plan: "pro" }, privatePem);
+    await expect(
+      identity.authenticate(makeRequest({ Authorization: `Bearer ${token}` }), {
+        HUGR_INLINE_RS256_PUBLIC_KEY: "-----BEGIN PUBLIC KEY-----\nnope!!!\n-----END PUBLIC KEY-----",
+      }),
+    ).rejects.toSatisfy((e: unknown) => e instanceof ToolExecutionError && e.code === "auth_failed");
+  });
+
+  it("RS256 takes precedence over both HMAC and introspect when all are configured", async () => {
+    const fetchFn = vi.fn();
+    const identity = hugrAuthIdentity({
+      introspectUrl: "https://auth.hugr.dev/introspect",
+      fetch: fetchFn as unknown as typeof fetch,
+    });
+    const token = await signRs256({ sub: "u-precedence", plan: "pro" }, privatePem);
+    const user = (await identity.authenticate(makeRequest({ Authorization: `Bearer ${token}` }), {
+      HUGR_INLINE_RS256_PUBLIC_KEY: publicPem,
+      HUGR_INLINE_HMAC_SECRET: "shared-secret-key-32-bytes-minimum-length",
+    })) as User;
+    expect(user.id).toBe("u-precedence");
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("merges providerTokenHeader into extras in RS256 mode", async () => {
+    const identity = hugrAuthIdentity({ providerTokenHeader: "CF-API-TOKEN" });
+    const token = await signRs256({ sub: "cf", plan: "pro" }, privatePem);
+    const user = (await identity.authenticate(
+      makeRequest({ Authorization: `Bearer ${token}`, "CF-API-TOKEN": "cf-secret" }),
+      { HUGR_INLINE_RS256_PUBLIC_KEY: publicPem },
     )) as User;
     expect((user.extras as Record<string, unknown>)["providerToken"]).toBe("cf-secret");
   });

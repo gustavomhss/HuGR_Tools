@@ -16,6 +16,7 @@
 import type { IdentityProvider, User, Plan } from "../ports/identity.js";
 import { ToolExecutionError } from "../formatter/errors.js";
 import { verifyHs256 } from "./hmac.js";
+import { importRs256PublicKey, verifyRs256 } from "./rs256.js";
 
 export interface HugrAuthIdentityConfig {
   /**
@@ -42,6 +43,15 @@ export interface HugrAuthIdentityConfig {
    * and usable before the the host endpoint exists. Default: "HUGR_INLINE_HMAC_SECRET".
    */
   hmacSecretEnvKey?: string;
+  /**
+   * Optional. Env key holding an RS256 (asymmetric) SPKI **public** key in PEM form.
+   * When that env var is set, the worker verifies bearers as RS256 JWTs locally (no
+   * /introspect call) using only the public key — the signer (the host) alone holds the
+   * private key. This eliminates the single-shared-HMAC blast radius: compromising a
+   * worker leaks a public key, which cannot forge tokens. RS256 takes precedence over
+   * HMAC when both are configured. Default: "HUGR_INLINE_RS256_PUBLIC_KEY".
+   */
+  rs256PublicKeyEnvKey?: string;
   /** Optional. Client-side cache TTL for introspect responses in ms. Default: 60_000. Set 0 to disable. */
   cacheTtlMs?: number;
   /** Optional. Timeout for the /introspect HTTP request in ms. Default: 5_000. */
@@ -142,6 +152,7 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
     providerTokenHeader,
     introspectUrlEnvKey = "HUGR_INTROSPECT_URL",
     hmacSecretEnvKey = "HUGR_INLINE_HMAC_SECRET",
+    rs256PublicKeyEnvKey = "HUGR_INLINE_RS256_PUBLIC_KEY",
     cacheTtlMs = 60_000,
     timeoutMs = 5_000,
   } = config;
@@ -182,6 +193,16 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
     return fromEnv;
   }
 
+  // Memoised RS256 verifying key, imported once from the PEM in env on first use.
+  // Keyed by the PEM string so a key rotation (new PEM in env) is picked up automatically.
+  let rs256Key: { pem: string; key: Promise<CryptoKey> } | null = null;
+  function resolveRs256Key(pem: string): Promise<CryptoKey> {
+    if (rs256Key === null || rs256Key.pem !== pem) {
+      rs256Key = { pem, key: importRs256PublicKey(pem) };
+    }
+    return rs256Key.key;
+  }
+
   // Simple in-memory cache keyed by bearer token.
   const cache = new Map<string, CacheEntry>();
 
@@ -210,9 +231,51 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
           ? u
           : { ...u, extras: { ...u.extras, providerToken } };
 
-      // Mode A — HMAC local verify. When a shared secret is configured, verify the
+      // Mode A1 — RS256 asymmetric local verify. When an SPKI public key is configured,
+      // verify the bearer's RS256 signature locally (no network) with only the PUBLIC key.
+      // This is the prod-grade alternative to the shared HMAC: a worker can verify but not
+      // forge, so a compromised worker cannot mint tokens for all 37 workers. Takes precedence
+      // over HMAC when both are set (RS256 is strictly stronger).
+      const rs256PublicKey = env[rs256PublicKeyEnvKey];
+      if (typeof rs256PublicKey === "string" && rs256PublicKey.length > 0) {
+        let key: CryptoKey;
+        try {
+          key = await resolveRs256Key(rs256PublicKey);
+        } catch {
+          // A malformed PEM is a worker misconfiguration, not a client error — fail closed.
+          throw new ToolExecutionError(
+            "auth_failed",
+            "Authentication is not configured correctly.",
+            `${rs256PublicKeyEnvKey} must be a valid SPKI public key in PEM form.`,
+          );
+        }
+        const claims = await verifyRs256(bearer, key);
+        if (claims === null) {
+          throw new ToolExecutionError(
+            "auth_invalid",
+            "Invalid token signature.",
+            "Present a token signed with the RS256 private key.",
+          );
+        }
+        if (claims.expiresAt !== null && now >= claims.expiresAt) {
+          throw new ToolExecutionError(
+            "auth_invalid",
+            "Token expired.",
+            "Obtain a freshly signed token.",
+          );
+        }
+        return withProviderToken({
+          id: claims.id,
+          plan: claims.plan,
+          scopes: claims.scopes,
+          extras: claims.raw,
+        });
+      }
+
+      // Mode A2 — HMAC local verify. When a shared secret is configured, verify the
       // bearer's HS256 signature locally (no network) instead of calling /introspect.
-      // Unforgeable, and usable before the the host endpoint exists. Takes precedence.
+      // Unforgeable, and usable before the the host endpoint exists. Takes precedence
+      // over introspect, but is superseded by RS256 above.
       const hmacSecret = env[hmacSecretEnvKey];
       if (typeof hmacSecret === "string" && hmacSecret.length > 0) {
         const claims = await verifyHs256(bearer, hmacSecret);
