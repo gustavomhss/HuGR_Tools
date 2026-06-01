@@ -1,0 +1,50 @@
+{
+  "$comment": [
+    "SLO gate — the single source of truth for load + chaos pass/fail verdicts.",
+    "Consumed by scripts/load-test/runner.ts and scripts/chaos-bench/runner.ts via",
+    "scripts/load-test/lib/slo-gate.ts. Three verdict bands per metric:",
+    "  value <= warn            -> PASS",
+    "  warn  <  value <= fail   -> WARN",
+    "  value >  fail            -> FAIL",
+    "A scenario's verdict is the worst band across all of its evaluated metrics.",
+    "The overall run verdict is the worst scenario verdict. Exit codes:",
+    "  PASS -> 0, WARN -> 0 (non-blocking by default), FAIL -> 1.",
+    "Override the failOnWarn flag to make WARN block (exit 1) in CI.",
+    "Per-scenario overrides live under `scenarioOverrides` keyed by scenario name",
+    "(load) or scenario id (chaos, e.g. 'ch01'); a partial override merges over the",
+    "defaults. Set a threshold to null to disable that metric for a scenario."
+  ],
+  "version": 1,
+  "failOnWarn": false,
+  "defaults": {
+    "latencyP95Ms": { "warn": 800, "fail": 2000 },
+    "latencyP99Ms": { "warn": 1500, "fail": 3000 },
+    "errorRate": { "warn": 0.01, "fail": 0.05 },
+    "rssGrowthMb": { "warn": 50, "fail": 150 }
+  },
+  "scenarioOverrides": {
+    "tools/list cold start": {
+      "$comment": "Single user, cold path — first request pays Zod/manifest cost; relax p99.",
+      "latencyP99Ms": { "warn": 2500, "fail": 5000 }
+    },
+    "tools/call burst 1000 users": {
+      "$comment": "1000 concurrent connections — queueing inflates tail latency; relax p95/p99, hold error-rate.",
+      "latencyP95Ms": { "warn": 1500, "fail": 4000 },
+      "latencyP99Ms": { "warn": 3000, "fail": 6000 }
+    },
+    "rate-limit stress (single user spam)": {
+      "$comment": "Rate-limited responses are EXPECTED here; error-rate is excluded from the verdict (handled in-runner).",
+      "errorRate": null
+    },
+    "ch03": {
+      "$comment": "Sustained 100KB-1MB bodies — RSS growth and GC churn are inherent; relax RSS + p99.",
+      "rssGrowthMb": { "warn": 150, "fail": 400 },
+      "latencyP99Ms": { "warn": 3000, "fail": 6000 }
+    },
+    "ch06": {
+      "$comment": "Slow-loris drip connections — tail latency dominated by drip timeouts; relax latency.",
+      "latencyP95Ms": null,
+      "latencyP99Ms": null
+    }
+  }
+}

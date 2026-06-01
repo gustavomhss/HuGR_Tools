@@ -75,6 +75,28 @@ export function toolCallLabels(
 }
 
 /**
+ * Label set for the error path, adding an `error_code` dimension so alerts and
+ * dashboards can break the error rate down by failure class (e.g. distinguish
+ * a provider `auth_error` spike from a `rate_limited` spike).
+ *
+ * Keep `error_code` **low-cardinality** — use the stable `ToolExecutionError`
+ * code, never a free-text message — or it will blow up your metrics backend's
+ * cardinality budget.
+ *
+ * @param toolName - The resolved tool name.
+ * @param plan - The user's billing plan.
+ * @param errorCode - Stable error classification (defaults to "unknown").
+ * @returns A flat label map with `status: "error"` and an `error_code`.
+ */
+export function toolErrorLabels(
+  toolName: string,
+  plan: string,
+  errorCode: string = "unknown",
+): MetricLabels {
+  return { tool_name: toolName, plan, status: "error", error_code: errorCode };
+}
+
+/**
  * Records the standard 3-event metric burst for a single tool call:
  * 1. `tool_calls` counter (always).
  * 2. `tool_errors` counter (on error path only).
@@ -85,9 +107,14 @@ export function toolCallLabels(
  * @param plan - Authenticated user's plan.
  * @param durationMs - Handler wall-clock duration.
  * @param status - Outcome of the call.
+ * @param errorCode - Optional stable error classification. When supplied on the
+ *   error path, the `tool_errors` counter is tagged with an `error_code` label
+ *   so the error rate can be sliced by failure class. Ignored on success.
  *
  * @example
  * recordToolMetrics(sink, "cf_zones", "pro", 342, "ok");
+ * @example
+ * recordToolMetrics(sink, "cf_zones", "pro", 980, "error", "provider_auth_error");
  */
 export function recordToolMetrics(
   sink: MetricsSink,
@@ -95,12 +122,17 @@ export function recordToolMetrics(
   plan: string,
   durationMs: number,
   status: "ok" | "error",
+  errorCode?: string,
 ): void | Promise<void> {
   const labels = toolCallLabels(toolName, plan, status);
   const results: Array<void | Promise<void>> = [];
   results.push(sink.inc("tool_calls", labels));
   if (status === "error") {
-    results.push(sink.inc("tool_errors", labels));
+    // Only attach the `error_code` dimension when a code was supplied — keeps
+    // the default emission identical to the historical 3-label shape.
+    const errLabels =
+      errorCode !== undefined ? toolErrorLabels(toolName, plan, errorCode) : labels;
+    results.push(sink.inc("tool_errors", errLabels));
   }
   results.push(sink.observe("tool_duration_ms", durationMs, labels));
   // If any result is a Promise, use allSettled so every rejection is handled

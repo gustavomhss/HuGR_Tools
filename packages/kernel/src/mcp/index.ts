@@ -18,3 +18,29 @@ export type { MetricsSink, CounterMetric, HistogramMetric, MetricLabels } from "
 export { createHealthHandler } from "./health.js";
 export type { HealthResponse, HealthHandlerConfig } from "./health.js";
 export { isCrawler, robotsResponse, blockedResponse, hardenHeaders } from "./hardening.js";
+// distributed rate-limit & abuse protection.
+export {
+  MemoryRateLimitStore,
+  DurableObjectRateLimitStore,
+  KVRateLimitStore,
+  resolveRateLimitStore,
+  preAuthSourceKey,
+  DEFAULT_PRE_AUTH_GATE,
+} from "./rate-limit.js";
+export type {
+  RateLimitStore,
+  RateLimitStrategy,
+  RateLimitVerdict,
+  PreAuthGateConfig,
+} from "./rate-limit.js";
+export { RateLimiter, MemoryDurableStorage } from "./durable/index.js";
+export type {
+  ConsumeRequest,
+  ConsumeResponse,
+  DurableObjectNamespace,
+  DurableObjectStub,
+  DurableObjectId,
+  DurableObjectState,
+  DurableStorage,
+  KVNamespace,
+} from "./durable/index.js";
