@@ -175,20 +175,16 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
 
   /**
    * Resolve the introspect URL: prefer the construction-time value, otherwise read it
-   * from `env[introspectUrlEnvKey]` and validate it once. Fails closed (auth_failed)
-   * when no URL is configured — never falls back to an insecure default.
+   * from `env[introspectUrlEnvKey]` and validate it once. Returns `null` when no URL is
+   * configured (so the caller can decide the right fail-closed error) — but a URL that
+   * IS present yet malformed still throws (a worker misconfiguration). Never falls back
+   * to an insecure default.
    */
-  function resolveIntrospectUrl(env: Record<string, unknown>): string {
+  function tryResolveIntrospectUrl(env: Record<string, unknown>): string | null {
     if (introspectUrl !== undefined) return introspectUrl;
     if (resolvedFromEnv !== null) return resolvedFromEnv;
     const fromEnv = env[introspectUrlEnvKey];
-    if (typeof fromEnv !== "string" || fromEnv.length === 0) {
-      throw new ToolExecutionError(
-        "auth_failed",
-        "Authentication is not configured.",
-        `Set ${introspectUrlEnvKey} (the an /introspect URL) for this worker.`,
-      );
-    }
+    if (typeof fromEnv !== "string" || fromEnv.length === 0) return null;
     validateIntrospectUrl(fromEnv);
     resolvedFromEnv = fromEnv;
     return fromEnv;
@@ -232,11 +228,20 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
           ? u
           : { ...u, extras: { ...u.extras, providerToken } };
 
+      // Verifiers are tried strongest-first: RS256 → HMAC → introspect. A token that a
+      // CONFIGURED local verifier rejects FALLS THROUGH to the next one — this is what
+      // makes a zero-downtime RS256 migration possible (a worker may hold both the public
+      // key and the HMAC secret during rollout; RS256 tokens verify via RS256, legacy
+      // HS256 tokens via HMAC). `localRejection` records that a token WAS presented and
+      // rejected by every local verifier, so if none accept it we return auth_invalid
+      // (the token is bad), not auth_failed (nothing configured). A valid token returns
+      // immediately and never reaches a weaker verifier — no downgrade.
+      let localRejection: ToolExecutionError | null = null;
+
       // Mode A1 — RS256 asymmetric local verify. When an SPKI public key is configured,
       // verify the bearer's RS256 signature locally (no network) with only the PUBLIC key.
-      // This is the prod-grade alternative to the shared HMAC: a worker can verify but not
-      // forge, so a compromised worker cannot mint tokens for all 37 workers. Takes precedence
-      // over HMAC when both are set (RS256 is strictly stronger).
+      // A worker can verify but not forge, so a compromised worker cannot mint tokens for
+      // all 37 workers — the prod-grade replacement for the shared HMAC.
       const rs256PublicKey = env[rs256PublicKeyEnvKey];
       if (typeof rs256PublicKey === "string" && rs256PublicKey.length > 0) {
         let key: ImportedCryptoKey;
@@ -251,26 +256,20 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
           );
         }
         const claims = await verifyRs256(bearer, key);
-        if (claims === null) {
-          throw new ToolExecutionError(
-            "auth_invalid",
-            "Invalid token signature.",
-            "Present a token signed with the RS256 private key.",
-          );
+        if (claims !== null && !(claims.expiresAt !== null && now >= claims.expiresAt)) {
+          return withProviderToken({
+            id: claims.id,
+            plan: claims.plan,
+            scopes: claims.scopes,
+            extras: claims.raw,
+          });
         }
-        if (claims.expiresAt !== null && now >= claims.expiresAt) {
-          throw new ToolExecutionError(
-            "auth_invalid",
-            "Token expired.",
-            "Obtain a freshly signed token.",
-          );
-        }
-        return withProviderToken({
-          id: claims.id,
-          plan: claims.plan,
-          scopes: claims.scopes,
-          extras: claims.raw,
-        });
+        localRejection = new ToolExecutionError(
+          "auth_invalid",
+          claims === null ? "Invalid token signature." : "Token expired.",
+          "Present a valid, unexpired token.",
+        );
+        // fall through to the next configured verifier
       }
 
       // Mode A2 — HMAC local verify. When a shared secret is configured, verify the
@@ -280,31 +279,35 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
       const hmacSecret = env[hmacSecretEnvKey];
       if (typeof hmacSecret === "string" && hmacSecret.length > 0) {
         const claims = await verifyHs256(bearer, hmacSecret);
-        if (claims === null) {
-          throw new ToolExecutionError(
-            "auth_invalid",
-            "Invalid token signature.",
-            "Present a token signed with the shared secret.",
-          );
+        if (claims !== null && !(claims.expiresAt !== null && now >= claims.expiresAt)) {
+          return withProviderToken({
+            id: claims.id,
+            plan: claims.plan,
+            scopes: claims.scopes,
+            extras: claims.raw,
+          });
         }
-        if (claims.expiresAt !== null && now >= claims.expiresAt) {
-          throw new ToolExecutionError(
-            "auth_invalid",
-            "Token expired.",
-            "Obtain a freshly signed token.",
-          );
-        }
-        return withProviderToken({
-          id: claims.id,
-          plan: claims.plan,
-          scopes: claims.scopes,
-          extras: claims.raw,
-        });
+        // Keep the strongest verifier's rejection reason if RS256 already set one.
+        localRejection ??= new ToolExecutionError(
+          "auth_invalid",
+          claims === null ? "Invalid token signature." : "Token expired.",
+          "Present a valid, unexpired token.",
+        );
+        // fall through to introspect
       }
 
-      // Mode B — an /introspect. Resolve the URL (construction value or env,
-      // fail-closed when neither HMAC secret nor introspect URL is configured).
-      const resolvedUrl = resolveIntrospectUrl(env);
+      // Mode B — an /introspect. If no introspect URL is configured, decide the
+      // final fail-closed error: a token rejected by the local verifiers above is
+      // auth_invalid (the token is bad); nothing configured at all is auth_failed.
+      const resolvedUrl = tryResolveIntrospectUrl(env);
+      if (resolvedUrl === null) {
+        if (localRejection) throw localRejection;
+        throw new ToolExecutionError(
+          "auth_failed",
+          "Authentication is not configured.",
+          `Set ${rs256PublicKeyEnvKey}, ${hmacSecretEnvKey}, or ${introspectUrlEnvKey} for this worker.`,
+        );
+      }
 
       // 2. Cache lookup — return cached User if still valid.
       // Hash the bearer before using it as a cache key so raw tokens
