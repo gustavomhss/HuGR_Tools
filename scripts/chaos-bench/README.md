@@ -21,10 +21,41 @@
 pnpm bench:chaos                       # run all 8
 pnpm bench:chaos -- --only ch01,ch03   # run specific
 pnpm bench:chaos -- --skip ch06        # skip specific
+pnpm bench:chaos -- --fail-on-warn     # treat WARN as a failure (exit 1)
 
 # Individual scenarios
 pnpm tsx scripts/chaos-bench/scenarios/ch01-random-provider-failure.ts
 ```
+
+## Verdict
+
+Each scenario self-reports a `result=PASS|WARN|FAIL` headline (and the same in
+its JSON artifact), derived from its own pass conditions — no hung requests
+(CH-01), bounded RSS (CH-03/06), clean schema rejects (CH-07), no retry storm
+(CH-08), etc. The runner parses that headline and aggregates:
+
+- **scenario crashes** (non-zero exit) → `FAIL`
+- **scenario exits 0 but prints no verdict** → `FAIL` (never a silent pass)
+- **suite verdict** = the worst scenario verdict
+
+`FAIL` exits `1`; `WARN` exits `0` unless `--fail-on-warn` (or `"failOnWarn": true`
+in [`../load-test/slo-gate.json`](../load-test/slo-gate.json), which the chaos
+runner shares for that policy). Per-scenario metric thresholds (e.g. CH-03's
+relaxed RSS ceiling) live in `slo-gate.json` under `scenarioOverrides` keyed by
+scenario id (`ch01`, `ch03`, …).
+
+### Live target (`--target`)
+
+```sh
+pnpm bench:chaos -- --target https://hugr.<account>.workers.dev
+```
+
+The 8 scenarios inject faults by booting an in-process worker-host with chaos
+env toggles (`PROVIDER_CHAOS`, time-skew, slow-loris sockets) that a deployed
+Worker cannot be coerced into honouring. Running chaos against a live URL
+therefore needs **chaos-instrumented staging builds** — a blocker. `--target`
+is accepted today and forwarded as `HUGR_CHAOS_TARGET` for forward-compat, but
+is a no-op until those builds exist.
 
 ## Results
 

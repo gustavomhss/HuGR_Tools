@@ -23,10 +23,27 @@ pnpm loadtest
 pnpm loadtest -- --scenario "tools/call burst 1000 users"
 ```
 
-### Point at an already-running server (skip worker-host)
+### Point at a live target (skip the in-process worker-host)
 
 ```sh
+# canonical flag
+pnpm loadtest -- --target https://hugr-cloudflare.<account>.workers.dev
+# --host is kept as a backwards-compatible alias
 pnpm loadtest -- --host http://127.0.0.1:8787
+```
+
+When `--target` (or `--host`) is given the runner does **not** spawn the mock
+worker-host — it hammers the URL you pass. Against a real Worker the tokens are
+the inline-JWT fixtures (`makeToken`); a live target with real auth will reject
+them unless you point it at a staging build that trusts the load-test signer.
+**Running against a live target is gated on a deployed staging/prod URL** (see
+the campaign's U-1/U-3/U-5 unblocks) — until then the harness self-hosts the
+mock so the wiring is push-button.
+
+### CI-strict mode (treat WARN as a failure)
+
+```sh
+pnpm loadtest -- --fail-on-warn          # WARN verdict also exits 1
 ```
 
 ### What it measures
@@ -51,15 +68,38 @@ For each scenario in `fixtures/scenarios.json`:
 | `rate-limit stress (single user spam)` | 200 | 30 s | Rate-limit enforcement — single userId key |
 | `tools/list vs tools/call mixed` | 50 | 20 s | Mixed workload, hot manifest cache |
 
-### Pass/fail thresholds
+### Pass/fail thresholds — the SLO gate
+
+Verdicts are **not** hard-coded in the runner; they come from a single shared
+gate file, [`slo-gate.json`](./slo-gate.json), evaluated by
+[`lib/slo-gate.ts`](./lib/slo-gate.ts). The same gate drives `pnpm bench:chaos`.
+
+Four metrics per scenario, each with a two-band threshold (`warn`, `fail`):
+
+| Metric | Default `warn` | Default `fail` |
+|---|---|---|
+| `latencyP95Ms` | 800 ms | 2 000 ms |
+| `latencyP99Ms` | 1 500 ms | 3 000 ms |
+| `errorRate` | 1 % | 5 % |
+| `rssGrowthMb` | 50 MB | 150 MB |
+
+Banding (all metrics are "lower is better"):
 
 | Level | Condition |
 |---|---|
-| `PASS` | error rate < 1 % |
-| `WARN` | error rate 1–5 % |
-| `FAIL` | error rate > 5 % |
+| `PASS` | `value <= warn` |
+| `WARN` | `warn < value <= fail` |
+| `FAIL` | `value > fail` |
 
-The rate-limit stress scenario is excluded from the exit-1 check (rate-limited responses are expected and counted separately).
+A scenario's verdict is the **worst band across its metrics**; the run verdict
+is the **worst scenario verdict**. `FAIL` exits `1`; `WARN` exits `0` unless
+`--fail-on-warn` (or `"failOnWarn": true` in the gate) is set.
+
+**Per-scenario overrides** live under `scenarioOverrides` in `slo-gate.json`
+(keyed by scenario name). They relax thresholds where high tail latency or RSS
+is inherent (1000-user burst, cold start) and **disable** the metric where it
+would mislead — e.g. the rate-limit stress scenario sets `errorRate: null`
+because rate-limited responses are expected and counted separately.
 
 ### Adding a scenario
 

@@ -16,13 +16,28 @@
  * Usage:
  *   pnpm loadtest
  *   pnpm loadtest -- --scenario "tools/call burst 1000 users"
- *   pnpm loadtest -- --host http://127.0.0.1:8787  # point at running server
+ *   pnpm loadtest -- --target https://hugr-cloudflare.example.workers.dev  # live target
+ *   pnpm loadtest -- --host http://127.0.0.1:8787  # alias for --target
+ *   pnpm loadtest -- --fail-on-warn  # make WARN block (exit 1) in CI
+ *
+ * Pass/fail verdicts come from the shared SLO gate (scripts/load-test/slo-gate.json
+ * via scripts/load-test/lib/slo-gate.ts): p95/p99 latency, error-rate, RSS growth.
  */
 
 import { spawn, type ChildProcess } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Buffer } from "node:buffer";
+import {
+  loadSloGate,
+  resolveThresholds,
+  evaluateScenario,
+  overallVerdict,
+  explain,
+  type Metrics,
+  type ScenarioVerdict,
+  type Verdict,
+} from "./lib/slo-gate.js";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -289,12 +304,11 @@ async function runScenario(
 
 // ─── Output formatting ─────────────────────────────────────────────────────
 
-function printResult(result: ScenarioResult): void {
+function printResult(result: ScenarioResult, verdict: ScenarioVerdict): void {
   const sep = "─".repeat(68);
-  const pass = result.errorRate < 0.01 ? "PASS" : result.errorRate < 0.05 ? "WARN" : "FAIL";
   console.log(`\n${sep}`);
   console.log(`  ${result.name}`);
-  console.log(`  Status  : ${pass}`);
+  console.log(`  Status  : ${verdict.verdict}  — ${explain(verdict)}`);
   console.log(`${sep}`);
   console.log(`  Throughput  : ${result.rps.toFixed(1)} rps  (${result.totalRequests} reqs / ${(result.durationMs / 1000).toFixed(1)} s)`);
   console.log(`  Latency p50 : ${result.latencyMs.p50.toFixed(1)} ms`);
@@ -313,23 +327,23 @@ function printResult(result: ScenarioResult): void {
   console.log(`  RSS growth  : ${result.memoryRss.growthMb > 0 ? "+" : ""}${result.memoryRss.growthMb.toFixed(1)} MB`);
 }
 
-function printSummary(results: ScenarioResult[]): void {
+function printSummary(
+  rows: Array<{ result: ScenarioResult; verdict: ScenarioVerdict }>,
+  overall: Verdict,
+): void {
   const sep = "═".repeat(68);
   console.log(`\n${sep}`);
-  console.log("  LOAD TEST SUMMARY");
+  console.log("  LOAD TEST SUMMARY (verdicts from slo-gate.json)");
   console.log(sep);
 
-  let anyFail = false;
-  for (const r of results) {
-    const pass = r.errorRate < 0.01 ? "PASS" : r.errorRate < 0.05 ? "WARN" : "FAIL";
-    if (pass === "FAIL") anyFail = true;
+  for (const { result: r, verdict } of rows) {
     const rpsStr = `${r.rps.toFixed(0)} rps`.padEnd(12);
     const p99Str = `p99=${r.latencyMs.p99.toFixed(0)}ms`.padEnd(14);
     const errStr = `err=${(r.errorRate * 100).toFixed(1)}%`.padEnd(12);
-    console.log(`  [${pass}] ${r.name.slice(0, 40).padEnd(40)} ${rpsStr} ${p99Str} ${errStr}`);
+    console.log(`  [${verdict.verdict.padEnd(4)}] ${r.name.slice(0, 38).padEnd(38)} ${rpsStr} ${p99Str} ${errStr}`);
   }
   console.log(sep);
-  console.log(`  Overall: ${anyFail ? "FAIL (some scenarios exceeded 5% error threshold)" : "PASS"}`);
+  console.log(`  Overall: ${overall}`);
   console.log(sep);
 }
 
@@ -360,23 +374,33 @@ async function waitForServer(baseUrl: string, maxWaitMs = 10_000): Promise<void>
 
 interface CliArgs {
   scenario?: string;
-  host?: string;
+  /** Live target base URL. When set, the in-process worker-host is NOT spawned. */
+  target?: string;
   skipHost: boolean;
+  /** When true, a WARN verdict also exits non-zero (CI-strict mode). */
+  failOnWarn: boolean;
 }
 
 function parseArgs(argv: string[]): CliArgs {
-  const args: CliArgs = { skipHost: false };
+  const args: CliArgs = { skipHost: false, failOnWarn: false };
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--scenario" && argv[i + 1]) {
+    const cur = argv[i];
+    if (cur === "--scenario" && argv[i + 1]) {
       args.scenario = argv[++i];
-    } else if (argv[i]?.startsWith("--scenario=")) {
-      args.scenario = argv[i]!.slice("--scenario=".length);
-    } else if (argv[i] === "--host" && argv[i + 1]) {
-      args.host = argv[++i];
-      args.skipHost = true; // external host — don't spawn worker-host
-    } else if (argv[i]?.startsWith("--host=")) {
-      args.host = argv[i]!.slice("--host=".length);
+    } else if (cur?.startsWith("--scenario=")) {
+      args.scenario = cur.slice("--scenario=".length);
+    } else if ((cur === "--target" || cur === "--host") && argv[i + 1]) {
+      // --target is the canonical flag; --host is kept as a backwards-compatible alias.
+      args.target = argv[++i];
+      args.skipHost = true; // external target — don't spawn worker-host
+    } else if (cur?.startsWith("--target=")) {
+      args.target = cur.slice("--target=".length);
       args.skipHost = true;
+    } else if (cur?.startsWith("--host=")) {
+      args.target = cur.slice("--host=".length);
+      args.skipHost = true;
+    } else if (cur === "--fail-on-warn") {
+      args.failOnWarn = true;
     }
   }
   return args;
@@ -400,8 +424,13 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
+  // Load the SLO gate up-front so a malformed gate fails fast, before we
+  // spend minutes hammering a target.
+  const gate = loadSloGate();
+  const failOnWarn = args.failOnWarn || gate.failOnWarn;
+
   const port = 8787;
-  const baseUrl = args.host ?? `http://127.0.0.1:${port}`;
+  const baseUrl = args.target ?? `http://127.0.0.1:${port}`;
 
   let workerProc: ChildProcess | null = null;
 
@@ -434,34 +463,44 @@ async function main(): Promise<void> {
   }
 
   console.log(`\n[runner] Running ${scenarios.length} scenario(s)…`);
-  const results: ScenarioResult[] = [];
+  const rows: Array<{ result: ScenarioResult; verdict: ScenarioVerdict }> = [];
 
   for (const scenario of scenarios) {
     console.log(`\n[runner] → ${scenario.name} (connections=${scenario.connections}, duration=${scenario.duration}s)`);
     if (scenario.description) console.log(`         ${scenario.description}`);
 
     const result = await runScenario(scenario, baseUrl);
-    results.push(result);
-    printResult(result);
+
+    // Map the measured result onto the SLO gate's metric vocabulary, then
+    // evaluate against this scenario's resolved thresholds.
+    const metrics: Metrics = {
+      latencyP95Ms: result.latencyMs.p95,
+      latencyP99Ms: result.latencyMs.p99,
+      errorRate: result.errorRate,
+      rssGrowthMb: result.memoryRss.growthMb,
+    };
+    const thresholds = resolveThresholds(gate, scenario.name);
+    const verdict = evaluateScenario(scenario.name, metrics, thresholds);
+
+    rows.push({ result, verdict });
+    printResult(result, verdict);
   }
 
-  printSummary(results);
-
-  // Teardown
+  // Teardown before the final verdict so the host is freed even if we exit(1).
   if (workerProc) {
     workerProc.kill("SIGTERM");
     console.log("\n[runner] worker-host stopped");
   }
 
-  // Exit non-zero if any scenario failed hard (>5% errors excluding rate-limits from rate-limit stress test)
-  const hardFails = results.filter((r) => {
-    // The rate-limit scenario expects some rate-limited responses — don't fail the run for them
-    if (r.name.includes("rate-limit")) return false;
-    return r.errorRate > 0.05;
-  });
-  if (hardFails.length > 0) {
-    console.error(`[runner] ${hardFails.length} scenario(s) exceeded error threshold`);
-    process.exit(1);
+  const { verdict: overall, exitCode } = overallVerdict(
+    rows.map((r) => r.verdict),
+    failOnWarn,
+  );
+  printSummary(rows, overall);
+
+  if (exitCode !== 0) {
+    console.error(`[runner] Overall verdict ${overall} → exit ${exitCode} (failOnWarn=${failOnWarn})`);
+    process.exit(exitCode);
   }
 }
 
