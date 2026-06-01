@@ -173,7 +173,10 @@ describe("W8 #2 — tools/list is rate-limited with a high cap", () => {
     expect(overflow.status).toBe(429);
 
     vi.useRealTimers();
-  });
+    // 1001 sequential handleRequest calls is genuinely slow on a loaded CI host —
+    // raise the per-test timeout well above the 5s default so it isn't flaky under
+    // contention (it completes in well under a second on an idle machine).
+  }, 30_000);
 });
 
 // ── #4 _resetRateLimitStore production guard ──────────────────────────────────
