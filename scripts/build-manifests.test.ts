@@ -178,4 +178,41 @@ describe("build-manifests", () => {
     const unique = new Set(commits);
     expect(unique.size).toBe(1);
   });
+
+  // prod endpoint URL parameterization via HUGR_PROD_BASE.
+  describe("HUGR_PROD_BASE prod endpoint URLs", () => {
+    function endpointUrl(pkg: string): string {
+      return (readManifest(pkg)!.endpoint as Record<string, string>).url;
+    }
+
+    it("template form ({bundle}) substitutes the package name per bundle", () => {
+      execFileSync(TSX, [SCRIPT], {
+        cwd: ROOT,
+        stdio: "pipe",
+        encoding: "utf8",
+        env: { ...process.env, HUGR_PROD_BASE: "https://hugr-{bundle}.example.workers.dev/mcp" },
+      });
+      expect(endpointUrl("cloudflare")).toBe("https://hugr-cloudflare.example.workers.dev/mcp");
+      expect(endpointUrl("aws-s3")).toBe("https://hugr-aws-s3.example.workers.dev/mcp");
+    });
+
+    it("path form appends /<bundle> and normalizes a trailing slash", () => {
+      execFileSync(TSX, [SCRIPT], {
+        cwd: ROOT,
+        stdio: "pipe",
+        encoding: "utf8",
+        env: { ...process.env, HUGR_PROD_BASE: "https://mcp.example.dev/" },
+      });
+      expect(endpointUrl("cloudflare")).toBe("https://mcp.example.dev/cloudflare");
+      expect(endpointUrl("stripe")).toBe("https://mcp.example.dev/stripe");
+    });
+
+    it("falls back to the deploy-time placeholder when unset", () => {
+      // Re-run without HUGR_PROD_BASE to restore the default placeholder.
+      const env = { ...process.env };
+      delete (env as Record<string, string | undefined>).HUGR_PROD_BASE;
+      execFileSync(TSX, [SCRIPT], { cwd: ROOT, stdio: "pipe", encoding: "utf8", env });
+      expect(endpointUrl("cloudflare")).toBe("<populated at deploy time>");
+    });
+  });
 });
