@@ -526,4 +526,52 @@ describe("hugrAuthIdentity — RS256 asymmetric local-verify mode", () => {
     )) as User;
     expect((user.extras as Record<string, unknown>)["providerToken"]).toBe("cf-secret");
   });
+
+  // --- Zero-downtime migration: RS256 preferred, HMAC accepted as fallback during rollout ---
+  const MIGRATION_HMAC = "shared-secret-key-32-bytes-minimum-length";
+
+  it("falls back to a legacy HMAC token when BOTH RS256 and HMAC are configured (migration)", async () => {
+    const identity = hugrAuthIdentity();
+    const hmacToken = await signHs256({ sub: "legacy-client", plan: "pro" }, MIGRATION_HMAC);
+    const user = (await identity.authenticate(makeRequest({ Authorization: `Bearer ${hmacToken}` }), {
+      HUGR_INLINE_RS256_PUBLIC_KEY: publicPem,
+      HUGR_INLINE_HMAC_SECRET: MIGRATION_HMAC,
+    })) as User;
+    expect(user.id).toBe("legacy-client");
+  });
+
+  it("a valid RS256 token still uses RS256 (no downgrade) when both are configured", async () => {
+    const identity = hugrAuthIdentity();
+    const token = await signRs256({ sub: "rs-client", plan: "team" }, privatePem);
+    const user = (await identity.authenticate(makeRequest({ Authorization: `Bearer ${token}` }), {
+      HUGR_INLINE_RS256_PUBLIC_KEY: publicPem,
+      HUGR_INLINE_HMAC_SECRET: MIGRATION_HMAC,
+    })) as User;
+    expect(user.id).toBe("rs-client");
+    expect(user.plan).toBe("team");
+  });
+
+  it("rejects the RS256→HS256 confusion token even when an HMAC secret is also set (no key abuse)", async () => {
+    const identity = hugrAuthIdentity();
+    // Attacker signs HS256 with the PUBLIC key bytes, hoping the HMAC fallback verifies it.
+    // The HMAC fallback uses the REAL shared secret, not the public key, so it must reject.
+    const confusion = await signHs256({ sub: "attacker", plan: "enterprise" }, publicPem);
+    await expect(
+      identity.authenticate(makeRequest({ Authorization: `Bearer ${confusion}` }), {
+        HUGR_INLINE_RS256_PUBLIC_KEY: publicPem,
+        HUGR_INLINE_HMAC_SECRET: MIGRATION_HMAC,
+      }),
+    ).rejects.toSatisfy((e: unknown) => e instanceof ToolExecutionError && e.code === "auth_invalid");
+  });
+
+  it("a token rejected by every local verifier is auth_invalid, not auth_failed", async () => {
+    const identity = hugrAuthIdentity();
+    const bad = await signRs256({ sub: "x", plan: "pro" }, attackerPrivatePem);
+    await expect(
+      identity.authenticate(makeRequest({ Authorization: `Bearer ${bad}` }), {
+        HUGR_INLINE_RS256_PUBLIC_KEY: publicPem,
+        HUGR_INLINE_HMAC_SECRET: MIGRATION_HMAC,
+      }),
+    ).rejects.toSatisfy((e: unknown) => e instanceof ToolExecutionError && e.code === "auth_invalid");
+  });
 });
