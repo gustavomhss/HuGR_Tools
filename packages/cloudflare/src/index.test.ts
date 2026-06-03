@@ -106,3 +106,39 @@ describe("CF index — prefix routing (N5)", () => {
     expect(res.status).toBe(200);
   });
 });
+
+describe("CF index — pre-auth rate gate", () => {
+  it("allows requests up to the per-IP ceiling, then returns 429", async () => {
+    const headers = { "CF-Connecting-IP": "203.0.113.7" };
+    // DEFAULT_PRE_AUTH_GATE allows 300 requests / 60 s per source.
+    for (let i = 0; i < 300; i++) {
+      const res = await worker.fetch(new Request("https://example.com/", { headers }), {});
+      expect(res.status).not.toBe(429);
+    }
+    const blocked = await worker.fetch(new Request("https://example.com/", { headers }), {});
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("Retry-After")).toBeTruthy();
+    const body = (await blocked.json()) as { error?: { data?: { error?: string } } };
+    expect(body.error?.data?.error).toBe("rate_limited");
+  });
+
+  it("keeps a separate budget per source IP", async () => {
+    // A fresh IP is unaffected by another IP having tripped the gate above.
+    const res = await worker.fetch(
+      new Request("https://example.com/", { headers: { "CF-Connecting-IP": "203.0.113.9" } }),
+      {},
+    );
+    expect(res.status).not.toBe(429);
+  });
+
+  it("falls back to per-isolate memory limiting when no DO binding is present", async () => {
+    // env carries no RATE_LIMITER binding here — resolveRateLimitStore degrades to
+    // the memory fallback rather than failing open, and routing still proceeds.
+    const res = await worker.fetch(
+      new Request("https://example.com/dns", { headers: { "CF-Connecting-IP": "203.0.113.11" } }),
+      {},
+    );
+    expect(res.status).not.toBe(429);
+    expect(await res.text()).toBe("dns");
+  });
+});
