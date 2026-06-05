@@ -1,20 +1,22 @@
 // AWS Lambda adapter — factory function for LambdaClient.
-// Auth: AWS default credential chain (env vars, IAM role, SSO, etc.)
+// BYOK: credentials and region are supplied PER REQUEST by the caller (see
+// server.ts buildProvider). createAwsClient always receives explicit creds, so the
+// SDK signs SigV4 with the caller's credentials and never falls back to the
+// your default credential chain (env vars, ~/.aws, IAM role, SSO).
 // SDK handles retry, backoff, and credential rotation automatically.
 
 import { LambdaClient, type LambdaClientConfig } from "@aws-sdk/client-lambda";
-import { AWS_DEFAULT_REGION } from "../constants.js";
 
 // === Client config ===
 
 export interface AwsClientConfig {
-  /** AWS region. Resolved from buildProvider env["AWS_REGION"]; falls back to AWS_DEFAULT_REGION constant when env does not provide it. */
-  region?: string;
-  /** Explicit access key ID. If omitted, SDK uses default credential chain. */
-  accessKeyId?: string;
-  /** Explicit secret access key. Required if accessKeyId is provided. */
-  secretAccessKey?: string;
-  /** Optional session token for temporary credentials (STS). */
+  /** AWS region for the caller's request (BYOK — supplied from the AWS-REGION header). */
+  region: string;
+  /** Caller's access key ID (BYOK — supplied from the AWS-ACCESS-KEY-ID header). */
+  accessKeyId: string;
+  /** Caller's secret access key (BYOK — supplied from the AWS-SECRET-ACCESS-KEY header). */
+  secretAccessKey: string;
+  /** Optional session token for temporary credentials (STS — AWS-SESSION-TOKEN header). */
   sessionToken?: string;
   /** Optional endpoint override for testing (e.g., LocalStack). */
   endpoint?: string;
@@ -23,36 +25,28 @@ export interface AwsClientConfig {
 // === Client factory ===
 
 /**
- * Create an AWS LambdaClient with configurable credentials.
+ * Create an AWS LambdaClient signed with the caller's BYOK credentials.
  *
- * Credential resolution order:
- * 1. Explicit credentials (if accessKeyId provided)
- * 2. AWS default credential chain:
- *    - Environment variables (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY)
- *    - Shared credentials file (~/.aws/credentials)
- *    - IAM role (EC2/ECS/Lambda)
- *    - SSO credentials
+ * Credentials are always explicit: the SDK uses exactly the passed creds and
+ * never reaches for the your default credential chain.
  */
 export interface LambdaProvider {
   lambda: LambdaClient;
 }
 
-export function createAwsClient(config?: AwsClientConfig): LambdaProvider {
-  const region = config?.region ?? AWS_DEFAULT_REGION;
-
-  const clientConfig: LambdaClientConfig = { region };
-
-  // Explicit credentials override default chain
-  if (config?.accessKeyId) {
-    clientConfig.credentials = {
+export function createAwsClient(config: AwsClientConfig): LambdaProvider {
+  const clientConfig: LambdaClientConfig = {
+    region: config.region,
+    // Explicit credentials — pins the SDK to the caller's creds, no default chain.
+    credentials: {
       accessKeyId: config.accessKeyId,
-      secretAccessKey: config.secretAccessKey!,
+      secretAccessKey: config.secretAccessKey,
       sessionToken: config.sessionToken,
-    };
-  }
+    },
+  };
 
   // Endpoint override for local testing (e.g., LocalStack)
-  if (config?.endpoint) {
+  if (config.endpoint) {
     clientConfig.endpoint = config.endpoint;
   }
 
