@@ -8,23 +8,29 @@ import { PagerDutyClient } from "./adapter/client.js";
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from "./constants.js";
 import { tools } from "./manifest.js";
 
+// BYOK: each caller brings their OWN PagerDuty API token per request, via the
+// PAGERDUTY-API-TOKEN header. There is deliberately NO env-key fallback — a
+// worker-stored token would serve the your PagerDuty data to every
+// authenticated user, so a missing header fails closed instead.
 const identity = hugrAuthIdentity({
   headerName: "Authorization",
+  providerTokenHeader: "PAGERDUTY-API-TOKEN",
 });
 
 export const server = createServer<PagerDutyClient>({
   name: MCP_SERVER_NAME,
   corsOrigins: [],
+  corsHeaders: ["PAGERDUTY-API-TOKEN"],
   version: MCP_SERVER_VERSION,
   identity,
   tools,
-  buildProvider: (_user, env) => {
-    const token = typeof env["PAGERDUTY_API_TOKEN"] === "string" ? (env["PAGERDUTY_API_TOKEN"] as string) : undefined;
+  buildProvider: (user) => {
+    const token = (user.extras as { providerToken?: string } | undefined)?.providerToken;
     if (!token) {
       throw new ToolExecutionError(
         "auth_missing",
-        "Missing PagerDuty API token.",
-        "Set PAGERDUTY_API_TOKEN env var.",
+        "Missing PagerDuty credentials.",
+        "Include a 'PAGERDUTY-API-TOKEN' request header.",
       );
     }
     return new PagerDutyClient({ apiToken: token });

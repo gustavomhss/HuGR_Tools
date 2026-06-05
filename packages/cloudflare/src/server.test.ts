@@ -31,15 +31,19 @@ async function parseResponse(response: Response): Promise<unknown> {
 
 const INTROSPECT_URL = "https://auth.hugr.dev/introspect";
 
+// PURE BYOK: the Cloudflare token is NOT in env — it must travel per-request via the
+// CF-API-TOKEN header. Env only carries the HuGR introspect URL.
 const TEST_ENV = {
-  CLOUDFLARE_API_TOKEN: "test-token-that-is-at-least-40-characters-long",
   // hugrAuthIdentity resolves the introspect URL from env (lazy — CF Workers have no
   // env at module top-level). The fetch stub below maps the base64 bearer → claims.
   HUGR_INTROSPECT_URL: INTROSPECT_URL,
 };
 
-// Env for the header-only-token cases (provider token via CF-API-TOKEN header).
-const INTROSPECT_ENV = { HUGR_INTROSPECT_URL: INTROSPECT_URL };
+// Alias kept for the header-only-token cases (provider token via CF-API-TOKEN header).
+const INTROSPECT_ENV = TEST_ENV;
+
+// The per-request Cloudflare BYOK token, supplied via the CF-API-TOKEN header.
+const CF_TOKEN_HEADER = { "CF-API-TOKEN": "test-cf-token-long-enough-for-validation" };
 
 // Stub global fetch so /introspect echoes the base64 bearer as introspect claims —
 // this preserves the inline-token test fixtures (pro vs free) under hugrAuthIdentity.
@@ -210,12 +214,28 @@ describe("handleRequest — auth", () => {
   });
 });
 
-describe("handleRequest — wallet routing (CLOUDFLARE_API_BASE)", () => {
-  // Capture the upstream (non-introspect) fetch URL so we can assert the worker
-  // talks to whatever base CLOUDFLARE_API_BASE points at — the mechanism that lets
-  // a `hugrw_` token route through the a credential proxy instead of api.cloudflare.com.
-  function spyUpstream(): { urls: string[] } {
-    const urls: string[] = [];
+describe("handleRequest — BYOK fail-closed (no env fallback)", () => {
+  // PURE BYOK: a valid HuGR identity but NO CF-API-TOKEN header must fail closed with
+  // auth_missing — never silently fall back to an operator env key (multi-tenant leak).
+  it("returns auth_missing when the CF-API-TOKEN header is absent", async () => {
+    const req = mockRequest(
+      {
+        method: "tools/call",
+        params: { name: "cf_model_catalog_explorer", arguments: { account_id: "test" } },
+        id: 7,
+      },
+      {}, // no CF-API-TOKEN header
+    );
+    // Even if an operator key were present in env, it must NOT be used.
+    const res = await handleRequest(req, { ...TEST_ENV, CLOUDFLARE_API_TOKEN: "operator-key-should-be-ignored-xxxxxxxxxx" });
+    const body = await parseResponse(res) as { result?: { isError?: boolean; content?: Array<{ text: string }> }; error?: { data?: { error?: string } } };
+    // buildProvider throws ToolExecutionError("auth_missing", …); the kernel surfaces
+    // it either as a JSON-RPC error envelope or a degraded ToolResult — assert either.
+    const surfaced = body.error?.data?.error ?? (body.result?.content?.[0]?.text ?? "");
+    expect(surfaced).toContain("auth_missing");
+  });
+
+  it("succeeds when the CF-API-TOKEN header is supplied (BYOK happy path)", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: unknown, init?: { body?: string }) => {
@@ -228,39 +248,25 @@ describe("handleRequest — wallet routing (CLOUDFLARE_API_BASE)", () => {
             { status: 200 },
           );
         }
-        urls.push(url);
         return new Response(JSON.stringify({ success: true, errors: [], messages: [], result: [] }), {
           status: 200,
           headers: { "Content-Type": "application/json" },
         });
       }),
     );
-    return { urls };
-  }
-
-  it("routes upstream calls through CLOUDFLARE_API_BASE when set (credential proxy)", async () => {
-    const cap = spyUpstream();
-    const req = mockRequest({
-      method: "tools/call",
-      params: { name: "cf_model_catalog_explorer", arguments: { account_id: "test" } },
-      id: 7,
-    });
-    await handleRequest(req, { ...TEST_ENV, CLOUDFLARE_API_BASE: "https://api.example.com" });
-    expect(cap.urls.length).toBeGreaterThan(0);
-    expect(cap.urls.every((u) => u.startsWith("https://api.example.com/"))).toBe(true);
-    expect(cap.urls.some((u) => u.startsWith("https://api.cloudflare.com"))).toBe(false);
-  });
-
-  it("defaults to api.cloudflare.com when CLOUDFLARE_API_BASE is unset", async () => {
-    const cap = spyUpstream();
-    const req = mockRequest({
-      method: "tools/call",
-      params: { name: "cf_model_catalog_explorer", arguments: { account_id: "test" } },
-      id: 8,
-    });
-    await handleRequest(req, TEST_ENV);
-    expect(cap.urls.length).toBeGreaterThan(0);
-    expect(cap.urls.every((u) => u.startsWith("https://api.cloudflare.com/client/v4/"))).toBe(true);
+    const req = mockRequest(
+      {
+        method: "tools/call",
+        params: { name: "cf_model_catalog_explorer", arguments: { account_id: "test" } },
+        id: 8,
+      },
+      CF_TOKEN_HEADER,
+    );
+    const res = await handleRequest(req, TEST_ENV);
+    // Reached the handler (no auth_missing) — i.e. the header token was used.
+    expect(res.status).toBe(200);
+    const body = await parseResponse(res) as { error?: { data?: { error?: string } } };
+    expect(body.error?.data?.error).not.toBe("auth_missing");
   });
 });
 

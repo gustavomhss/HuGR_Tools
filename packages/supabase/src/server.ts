@@ -8,34 +8,42 @@ import { SupabaseManagementClient, GoTrueAdminClient, type SupabaseProvider } fr
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from "./constants.js";
 import { tools } from "./manifest.js";
 
+// BYOK: each caller brings their OWN Supabase credentials per request, via headers.
+// There is deliberately NO env-key fallback — a worker-stored token would serve the
+// your Supabase data to every authenticated user, so a missing required header
+// fails closed instead. SUPABASE-ACCESS-TOKEN (the management PAT) is REQUIRED; it is
+// used by every management-plane tool. The data-plane project_ref is supplied per tool
+// call via tool arguments, so it is NOT a required header. SUPABASE-PROJECT-REF and
+// SUPABASE-SERVICE-ROLE-KEY are OPTIONAL headers used only to build the GoTrue Admin
+// client (data-plane auth API); the GoTrue client is constructed only when BOTH are
+// present — gotrue tools fail closed otherwise.
+const BYOK_HEADERS = ["SUPABASE-ACCESS-TOKEN", "SUPABASE-PROJECT-REF", "SUPABASE-SERVICE-ROLE-KEY"];
+
 const identity = hugrAuthIdentity({
   headerName: "Authorization",
+  providerHeaders: BYOK_HEADERS,
 });
 
 export const server = createServer<SupabaseProvider>({
   name: MCP_SERVER_NAME,
   corsOrigins: [],
+  corsHeaders: BYOK_HEADERS,
   version: MCP_SERVER_VERSION,
   identity,
   tools,
-  buildProvider: (_user, env) => {
-    const token = typeof env["SUPABASE_ACCESS_TOKEN"] === "string"
-      ? (env["SUPABASE_ACCESS_TOKEN"] as string)
-      : undefined;
+  buildProvider: (user) => {
+    const h = (user.extras as { providerHeaders?: Record<string, string> } | undefined)?.providerHeaders ?? {};
+    const token = h["SUPABASE-ACCESS-TOKEN"];
     if (!token) {
       throw new ToolExecutionError(
         "auth_missing",
-        "Missing Supabase access token.",
-        "Set SUPABASE_ACCESS_TOKEN env var.",
+        "Missing Supabase credentials.",
+        "Include a 'SUPABASE-ACCESS-TOKEN' request header (your Supabase management access token).",
       );
     }
     const supabase = new SupabaseManagementClient({ apiToken: token });
-    const projectRef = typeof env["SUPABASE_PROJECT_REF"] === "string"
-      ? (env["SUPABASE_PROJECT_REF"] as string)
-      : undefined;
-    const serviceRoleKey = typeof env["SUPABASE_SERVICE_ROLE_KEY"] === "string"
-      ? (env["SUPABASE_SERVICE_ROLE_KEY"] as string)
-      : undefined;
+    const projectRef = h["SUPABASE-PROJECT-REF"] || undefined;
+    const serviceRoleKey = h["SUPABASE-SERVICE-ROLE-KEY"] || undefined;
     const gotrue = projectRef && serviceRoleKey
       ? new GoTrueAdminClient({ projectRef, serviceRoleKey })
       : undefined;

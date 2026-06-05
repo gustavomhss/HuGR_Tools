@@ -95,11 +95,19 @@ function mockCloudflareApi() {
 // Pro user test fixture — base64(JSON.stringify({sub, email, plan, scopes}))
 const PRO_USER_TOKEN = "eyJzdWIiOiJ0ZXN0LXVzZXIiLCJlbWFpbCI6InRlc3RAZXhhbXBsZS5jb20iLCJwbGFuIjoicHJvIiwic2NvcGVzIjpbImh1Z3I6dG9vbHMiXX0=";
 
+// PURE BYOK: the Cloudflare token travels per-request via the CF-API-TOKEN header,
+// not env. Env carries only the HuGR introspect URL.
 const TEST_ENV = {
-  CLOUDFLARE_API_TOKEN: "test-token-that-is-at-least-40-characters-long-yes",
   // hugrAuthIdentity resolves the introspect URL from env; the fetch mocks above
   // intercept it and echo the base64 bearer back as claims.
   HUGR_INTROSPECT_URL: "https://auth.hugr.dev/introspect",
+};
+
+// Per-request Cloudflare BYOK token header used by every tools/call request below.
+const CF_HEADERS = {
+  "Content-Type": "application/json",
+  "Authorization": `Bearer ${PRO_USER_TOKEN}`,
+  "CF-API-TOKEN": "test-cf-token-that-is-at-least-40-characters-long",
 };
 
 describe("E2E: Full MCP tools/call flow", () => {
@@ -117,7 +125,7 @@ describe("E2E: Full MCP tools/call flow", () => {
   it("complete flow: tools/call → handler → API → formatted response", async () => {
     const request = new Request("https://localhost/mcp", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${PRO_USER_TOKEN}` },
+      headers: CF_HEADERS,
       body: JSON.stringify({
         jsonrpc: "2.0",
         method: "tools/call",
@@ -170,7 +178,7 @@ describe("E2E: Full MCP tools/call flow", () => {
   it("handler enriches models with finetune data", async () => {
     const request = new Request("https://localhost/mcp", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${PRO_USER_TOKEN}` },
+      headers: CF_HEADERS,
       body: JSON.stringify({
         jsonrpc: "2.0",
         method: "tools/call",
@@ -226,7 +234,7 @@ describe("E2E: Full MCP tools/call flow", () => {
 
     const request = new Request("https://localhost/mcp", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${PRO_USER_TOKEN}` },
+      headers: CF_HEADERS,
       body: JSON.stringify({
         jsonrpc: "2.0",
         method: "tools/call",
@@ -264,7 +272,7 @@ describe("E2E: Full MCP tools/call flow", () => {
 
     const request = new Request("https://localhost/mcp", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${PRO_USER_TOKEN}` },
+      headers: CF_HEADERS,
       body: JSON.stringify({
         jsonrpc: "2.0",
         method: "tools/call",

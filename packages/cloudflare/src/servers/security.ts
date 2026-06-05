@@ -39,14 +39,11 @@ export const securityServer = createServer<CloudflareClient>({
   version: MCP_SERVER_VERSION,
   identity,
   tools,
-  buildProvider: (user, env) => {
-    const headerToken = (user.extras as { providerToken?: string } | undefined)?.providerToken;
-    const envToken = typeof env["CLOUDFLARE_API_TOKEN"] === "string"
-      ? (env["CLOUDFLARE_API_TOKEN"] as string)
-      : undefined;
-    const apiToken = headerToken ?? envToken;
+  buildProvider: (user) => {
+    // PURE BYOK (fail-closed): token must arrive per-request via CF-API-TOKEN header.
+    const apiToken = (user.extras as { providerToken?: string } | undefined)?.providerToken;
     if (!apiToken) {
-      throw new ToolExecutionError("auth_missing", "Missing Cloudflare API token.", "Include 'CF-API-TOKEN' header or set CLOUDFLARE_API_TOKEN env var.");
+      throw new ToolExecutionError("auth_missing", "Missing Cloudflare API token.", "Include 'CF-API-TOKEN' header.");
     }
     return new CloudflareClient({ apiToken });
   },

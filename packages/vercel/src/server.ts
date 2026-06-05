@@ -8,30 +8,32 @@ import { VercelClient } from "./adapter/client.js";
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from "./constants.js";
 import { tools } from "./manifest.js";
 
+// BYOK: each caller brings their OWN Vercel token per request, via the
+// VERCEL-API-TOKEN header. There is deliberately NO env-key fallback — a
+// worker-stored token would serve the your Vercel data to every
+// authenticated user, so a missing header fails closed instead.
 const identity = hugrAuthIdentity({
   headerName: "Authorization",
+  providerTokenHeader: "VERCEL-API-TOKEN",
 });
 
 export const server = createServer<VercelClient>({
   name: MCP_SERVER_NAME,
   corsOrigins: [],
+  corsHeaders: ["VERCEL-API-TOKEN"],
   version: MCP_SERVER_VERSION,
   identity,
   tools,
-  buildProvider: (_user, env) => {
-    const token = typeof env["VERCEL_TOKEN"] === "string" ? (env["VERCEL_TOKEN"] as string) : undefined;
-    if (!token) {
+  buildProvider: (user) => {
+    const apiToken = (user.extras as { providerToken?: string } | undefined)?.providerToken;
+    if (!apiToken) {
       throw new ToolExecutionError(
         "auth_missing",
-        "Missing Vercel API token.",
-        "Set VERCEL_TOKEN env var.",
+        "Missing Vercel credentials.",
+        "Include a 'VERCEL-API-TOKEN' request header.",
       );
     }
-    // Optional base-URL override. Point VERCEL_API_BASE at the a credential proxy
-    // (https://api.example.com) and pass a `hugrw_` masked token as VERCEL_TOKEN
-    // to route through the zero-knowledge credential proxy; unset → api.vercel.com.
-    const apiBase = typeof env["VERCEL_API_BASE"] === "string" ? (env["VERCEL_API_BASE"] as string) : undefined;
-    return new VercelClient({ apiToken: token, apiBase });
+    return new VercelClient({ apiToken });
   },
 });
 

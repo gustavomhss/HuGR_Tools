@@ -8,30 +8,32 @@ import { StripeClient } from "./adapter/client.js";
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from "./constants.js";
 import { tools } from "./manifest.js";
 
+// BYOK: each caller brings their OWN Stripe key per request, via the STRIPE-API-KEY
+// header. There is deliberately NO env-key fallback — a worker-stored key would serve
+// the your Stripe data to every authenticated user, so a missing header fails
+// closed instead.
 const identity = hugrAuthIdentity({
   headerName: "Authorization",
+  providerTokenHeader: "STRIPE-API-KEY",
 });
 
 export const server = createServer<StripeClient>({
   name: MCP_SERVER_NAME,
   corsOrigins: [],
+  corsHeaders: ["STRIPE-API-KEY"],
   version: MCP_SERVER_VERSION,
   identity,
   tools,
-  buildProvider: (_user, env) => {
-    const token = typeof env["STRIPE_API_KEY"] === "string" ? (env["STRIPE_API_KEY"] as string) : undefined;
+  buildProvider: (user) => {
+    const token = (user.extras as { providerToken?: string } | undefined)?.providerToken;
     if (!token) {
       throw new ToolExecutionError(
         "auth_missing",
-        "Missing Stripe API key.",
-        "Set STRIPE_API_KEY env var.",
+        "Missing Stripe credentials.",
+        "Include a 'STRIPE-API-KEY' request header.",
       );
     }
-    // Optional base-URL override. Point STRIPE_API_BASE at the a credential proxy
-    // (https://api.example.com) and pass a `hugrw_` masked token as STRIPE_API_KEY
-    // to route through the zero-knowledge credential proxy; unset → api.stripe.com.
-    const apiBase = typeof env["STRIPE_API_BASE"] === "string" ? (env["STRIPE_API_BASE"] as string) : undefined;
-    return new StripeClient({ apiToken: token, apiBase });
+    return new StripeClient({ apiToken: token });
   },
 });
 

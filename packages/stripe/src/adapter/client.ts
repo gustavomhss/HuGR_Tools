@@ -11,7 +11,6 @@ const STRIPE_API_BASE = "https://api.stripe.com";
 
 export interface StripeClientConfig {
   apiToken: string;
-  apiBase?: string;
 }
 
 type LegacyParams = Record<string, string | number | boolean | undefined> | undefined;
@@ -31,12 +30,12 @@ export class StripeClient extends BaseHttpClient {
     if (!config.apiToken || config.apiToken.length < 10) {
       throw new ToolExecutionError(
         "auth_failed",
-        "Invalid STRIPE_API_KEY: expected a valid API key.",
-        "Check that STRIPE_API_KEY is set and contains a valid key.",
+        "Invalid Stripe credentials: expected a valid API key.",
+        "Include a 'STRIPE-API-KEY' request header with a valid key.",
       );
     }
     super({
-      baseUrl: config.apiBase ?? STRIPE_API_BASE,
+      baseUrl: STRIPE_API_BASE,
       headers: {
         Authorization: `Bearer ${config.apiToken}`,
         "Content-Type": "application/x-www-form-urlencoded",

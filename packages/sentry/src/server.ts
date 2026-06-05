@@ -8,33 +8,32 @@ import { SentryClient } from "./adapter/client.js";
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from "./constants.js";
 import { tools } from "./manifest.js";
 
+// BYOK: each caller brings their OWN Sentry auth token per request, via the
+// SENTRY-AUTH-TOKEN header. There is deliberately NO env-key fallback — a
+// worker-stored token would serve the your Sentry data to every
+// authenticated user, so a missing header fails closed instead.
 const identity = hugrAuthIdentity({
   headerName: "Authorization",
+  providerTokenHeader: "SENTRY-AUTH-TOKEN",
 });
 
 export const server = createServer<SentryClient>({
   name: MCP_SERVER_NAME,
   corsOrigins: [],
+  corsHeaders: ["SENTRY-AUTH-TOKEN"],
   version: MCP_SERVER_VERSION,
   identity,
   tools,
-  buildProvider: (_user, env) => {
-    const token = typeof env["SENTRY_AUTH_TOKEN"] === "string"
-      ? (env["SENTRY_AUTH_TOKEN"] as string)
-      : undefined;
+  buildProvider: (user) => {
+    const token = (user.extras as { providerToken?: string } | undefined)?.providerToken;
     if (!token) {
       throw new ToolExecutionError(
         "auth_missing",
-        "Missing Sentry auth token.",
-        "Set SENTRY_AUTH_TOKEN env var.",
+        "Missing Sentry credentials.",
+        "Include a 'SENTRY-AUTH-TOKEN' request header.",
       );
     }
-    // Optional base-URL override. Point SENTRY_API_BASE at the a credential proxy
-    // (https://api.example.com) and pass a `hugrw_` masked token as SENTRY_AUTH_TOKEN
-    // to route through the zero-knowledge credential proxy; unset → sentry.io/api/0.
-    // (The wallet ref's upstream_url must carry the /api/0 path prefix.)
-    const apiBase = typeof env["SENTRY_API_BASE"] === "string" ? (env["SENTRY_API_BASE"] as string) : undefined;
-    return new SentryClient({ apiToken: token, apiBase });
+    return new SentryClient({ apiToken: token });
   },
 });
 

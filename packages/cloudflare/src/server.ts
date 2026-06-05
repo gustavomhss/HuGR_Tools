@@ -20,25 +20,20 @@ export const server = createServer<CloudflareClient>({
   version: MCP_SERVER_VERSION,
   identity,
   tools,
-  buildProvider: (user, env) => {
-    const headerToken = (user.extras as { providerToken?: string } | undefined)?.providerToken;
-    const envToken = typeof env["CLOUDFLARE_API_TOKEN"] === "string"
-      ? (env["CLOUDFLARE_API_TOKEN"] as string)
-      : undefined;
-    const apiToken = headerToken ?? envToken;
+  buildProvider: (user) => {
+    // PURE BYOK (fail-closed): the Cloudflare token MUST arrive per-request via the
+    // CF-API-TOKEN header (surfaced as user.extras.providerToken). No env fallback —
+    // in a multi-tenant worker an env key would silently leak the OPERATOR's data to
+    // any caller who forgot the header.
+    const apiToken = (user.extras as { providerToken?: string } | undefined)?.providerToken;
     if (!apiToken) {
       throw new ToolExecutionError(
         "auth_missing",
         "Missing Cloudflare API token.",
-        "Include 'CF-API-TOKEN: <your-cloudflare-token>' header or set CLOUDFLARE_API_TOKEN env var.",
+        "Include 'CF-API-TOKEN: <your-cloudflare-token>' header.",
       );
     }
-    // Optional base-URL override. Point CLOUDFLARE_API_BASE at the a credential proxy
-    // (https://api.example.com) and pass a `hugrw_` masked token to route through
-    // the zero-knowledge credential proxy; unset → api.cloudflare.com/client/v4.
-    // (The wallet ref's upstream_url must carry the /client/v4 path prefix.)
-    const apiBase = typeof env["CLOUDFLARE_API_BASE"] === "string" ? (env["CLOUDFLARE_API_BASE"] as string) : undefined;
-    return new CloudflareClient({ apiToken, apiBase });
+    return new CloudflareClient({ apiToken });
   },
   corsHeaders: ["CF-API-TOKEN"],
 });
