@@ -437,7 +437,7 @@ describe("hugrAuthIdentity — RS256 asymmetric local-verify mode", () => {
   beforeAll(async () => {
     ({ publicPem, privatePem } = await generateKeypairPem());
     ({ privatePem: attackerPrivatePem } = await generateKeypairPem());
-  });
+  }, 30_000); // two RSA-2048 keygens; the default 10s hook timeout is flaky on a loaded/shared CI runner.
 
   it("authenticates a validly signed token using only the public key, without /introspect", async () => {
     const fetchFn = vi.fn();

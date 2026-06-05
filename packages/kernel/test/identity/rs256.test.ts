@@ -52,7 +52,7 @@ let otherPrivatePem: string;
 beforeAll(async () => {
   ({ publicPem, privatePem } = await generateKeypairPem());
   ({ publicPem: otherPublicPem, privatePem: otherPrivatePem } = await generateKeypairPem());
-});
+}, 30_000); // two RSA-2048 keygens; the default 10s hook timeout is flaky on a loaded/shared CI runner.
 
 describe("rs256 — signRs256 / verifyRs256 round-trip", () => {
   it("verifies a token it just signed (valid)", async () => {
