@@ -324,6 +324,71 @@ describe("hugrAuthIdentity — providerTokenHeader", () => {
 });
 
 // ---------------------------------------------------------------------------
+// providerHeaders — multi-credential BYOK (e.g. Datadog DD-API-KEY + DD-APPLICATION-KEY)
+// ---------------------------------------------------------------------------
+describe("hugrAuthIdentity — providerHeaders (multi-credential BYOK)", () => {
+  const extrasOf = (u: User) =>
+    (u.extras as { providerHeaders?: Record<string, string> }).providerHeaders ?? {};
+
+  it("collects each configured header that is present into user.extras.providerHeaders", async () => {
+    const fetchFn = mockFetch(introspectActive({ client_id: "dd-user" }));
+    const identity = hugrAuthIdentity({
+      introspectUrl: "https://auth.hugr.dev/introspect",
+      providerHeaders: ["DD-API-KEY", "DD-APPLICATION-KEY", "DD-SITE"],
+      fetch: fetchFn,
+    });
+    const user = (await identity.authenticate(
+      makeRequest({ Authorization: "Bearer tok", "DD-API-KEY": "api-123", "DD-APPLICATION-KEY": "app-456", "DD-SITE": "us5.datadoghq.com" }),
+      {},
+    )) as User;
+    const h = extrasOf(user);
+    expect(h["DD-API-KEY"]).toBe("api-123");
+    expect(h["DD-APPLICATION-KEY"]).toBe("app-456");
+    expect(h["DD-SITE"]).toBe("us5.datadoghq.com");
+  });
+
+  it("omits absent headers (so buildProvider can fail closed on what it needs)", async () => {
+    const fetchFn = mockFetch(introspectActive({ client_id: "dd-user" }));
+    const identity = hugrAuthIdentity({
+      introspectUrl: "https://auth.hugr.dev/introspect",
+      providerHeaders: ["DD-API-KEY", "DD-APPLICATION-KEY", "DD-SITE"],
+      fetch: fetchFn,
+    });
+    // Only the API key is sent — the optional DD-SITE and the required DD-APPLICATION-KEY are absent.
+    const user = (await identity.authenticate(
+      makeRequest({ Authorization: "Bearer tok", "DD-API-KEY": "api-123" }),
+      {},
+    )) as User;
+    const h = extrasOf(user);
+    expect(h["DD-API-KEY"]).toBe("api-123");
+    expect("DD-APPLICATION-KEY" in h).toBe(false);
+    expect("DD-SITE" in h).toBe(false);
+  });
+
+  it("re-injects the per-request headers on a cache hit (not the stale ones)", async () => {
+    const fetchFn = mockFetch(introspectActive({ client_id: "dd-user" }));
+    const identity = hugrAuthIdentity({
+      introspectUrl: "https://auth.hugr.dev/introspect",
+      providerHeaders: ["DD-API-KEY"],
+      cacheTtlMs: 60_000,
+      fetch: fetchFn,
+    });
+    const first = (await identity.authenticate(makeRequest({ Authorization: "Bearer same", "DD-API-KEY": "key-A" }), {})) as User;
+    const second = (await identity.authenticate(makeRequest({ Authorization: "Bearer same", "DD-API-KEY": "key-B" }), {})) as User;
+    expect(fetchFn).toHaveBeenCalledOnce(); // introspect cached
+    expect(extrasOf(first)["DD-API-KEY"]).toBe("key-A");
+    expect(extrasOf(second)["DD-API-KEY"]).toBe("key-B");
+  });
+
+  it("leaves extras untouched when providerHeaders is not set", async () => {
+    const fetchFn = mockFetch(introspectActive({ client_id: "no-ph" }));
+    const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", fetch: fetchFn });
+    const user = (await identity.authenticate(makeRequest({ Authorization: "Bearer tok", "DD-API-KEY": "ignored" }), {})) as User;
+    expect((user.extras as Record<string, unknown>)["providerHeaders"]).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Mode A — HMAC local verify (HUGR_INLINE_HMAC_SECRET set; no /introspect call)
 // ---------------------------------------------------------------------------
 describe("hugrAuthIdentity — HMAC local-verify mode", () => {

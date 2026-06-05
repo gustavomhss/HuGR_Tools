@@ -36,6 +36,15 @@ export interface HugrAuthIdentityConfig {
    * that some workers (e.g. cloudflare's CF-API-TOKEN) rely on in buildProvider.
    */
   providerTokenHeader?: string;
+  /**
+   * Optional. A list of request header names extracted per-request into
+   * `user.extras.providerHeaders` (a `Record<headerName, value>`, only the headers
+   * that were present). This is the multi-credential BYOK path — e.g. Datadog needs
+   * DD-API-KEY + DD-APPLICATION-KEY (+ DD-SITE), AWS needs its SigV4 set — which a
+   * single `providerTokenHeader` cannot carry. Like providerToken, it is request-scoped
+   * and never cached.
+   */
+  providerHeaders?: string[];
   /** Optional. Env key holding the introspect URL when `introspectUrl` is omitted. Default: "HUGR_INTROSPECT_URL". */
   introspectUrlEnvKey?: string;
   /**
@@ -151,6 +160,7 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
     introspectUrl,
     headerName = "Authorization",
     providerTokenHeader,
+    providerHeaders,
     introspectUrlEnvKey = "HUGR_INTROSPECT_URL",
     hmacSecretEnvKey = "HUGR_INLINE_HMAC_SECRET",
     rs256PublicKeyEnvKey = "HUGR_INLINE_RS256_PUBLIC_KEY",
@@ -223,10 +233,22 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
       const providerToken = providerTokenHeader
         ? (request.headers.get(providerTokenHeader) ?? undefined)
         : undefined;
-      const withProviderToken = (u: User): User =>
-        providerTokenHeader === undefined
-          ? u
-          : { ...u, extras: { ...u.extras, providerToken } };
+      // Multi-credential BYOK: copy each configured header that is PRESENT into a map.
+      // Absent headers are simply omitted, so buildProvider can fail closed on what it needs.
+      const providerHeaderMap: Record<string, string> = {};
+      if (providerHeaders) {
+        for (const name of providerHeaders) {
+          const v = request.headers.get(name);
+          if (v !== null) providerHeaderMap[name] = v;
+        }
+      }
+      const withProviderToken = (u: User): User => {
+        if (providerTokenHeader === undefined && providerHeaders === undefined) return u;
+        const extras: Record<string, unknown> = { ...u.extras };
+        if (providerTokenHeader !== undefined) extras.providerToken = providerToken;
+        if (providerHeaders !== undefined) extras.providerHeaders = providerHeaderMap;
+        return { ...u, extras };
+      };
 
       // Verifiers are tried strongest-first: RS256 → HMAC → introspect. A token that a
       // CONFIGURED local verifier rejects FALLS THROUGH to the next one — this is what
