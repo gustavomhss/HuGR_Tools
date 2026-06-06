@@ -20,6 +20,7 @@ export const server = createServer<DatadogClient>({
   name: "hugr-datadog-apm",
   corsOrigins: [],
   corsHeaders: ["DD-API-KEY", "DD-APPLICATION-KEY", "DD-SITE"],
+  preAuthGate: true, // per-IP pre-auth flood ceiling (300/60s) before the auth/introspect cost
   version: "1.0.0",
   identity,
   tools,

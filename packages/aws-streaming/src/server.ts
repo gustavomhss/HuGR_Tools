@@ -22,6 +22,7 @@ export const server = createServer<AwsStreamingProvider>({
   name: MCP_SERVER_NAME,
   corsOrigins: [],
   corsHeaders: ["AWS-ACCESS-KEY-ID", "AWS-SECRET-ACCESS-KEY", "AWS-REGION", "AWS-SESSION-TOKEN"],
+  preAuthGate: true, // per-IP pre-auth flood ceiling (300/60s) before the auth/introspect cost
   version: MCP_SERVER_VERSION,
   identity,
   tools,

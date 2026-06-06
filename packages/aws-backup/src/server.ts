@@ -20,6 +20,8 @@ const identity = hugrAuthIdentity({
 export const server = createServer<AwsBackupProvider>({
   name: "hugr-aws-backup",
   corsOrigins: [],
+  corsHeaders: ["AWS-ACCESS-KEY-ID", "AWS-SECRET-ACCESS-KEY", "AWS-REGION", "AWS-SESSION-TOKEN"],
+  preAuthGate: true, // per-IP pre-auth flood ceiling (300/60s) before the auth/introspect cost
   version: "1.0.0",
   identity,
   tools,

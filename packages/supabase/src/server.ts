@@ -28,6 +28,7 @@ export const server = createServer<SupabaseProvider>({
   name: MCP_SERVER_NAME,
   corsOrigins: [],
   corsHeaders: BYOK_HEADERS,
+  preAuthGate: true, // per-IP pre-auth flood ceiling (300/60s) before the auth/introspect cost
   version: MCP_SERVER_VERSION,
   identity,
   tools,
