@@ -32,6 +32,9 @@ parser-meta.json
 # Agent worktree clone mirrors
 .clone/
 
+# TechLead hook local state (per-session budget/scratch; machine-local, never repo content)
+.techlead/
+
 # Security-review scratch — generated probe outputs / temp files (committed results.json
 # files are kept; only regeneratable result dirs and temp scratch are ignored)
 scripts/security-review/**/results/

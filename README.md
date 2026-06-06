@@ -75,7 +75,7 @@ For architecture detail see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Per-package index
 
-Each package has its own `README.md` (created as part of ). Links resolve after  lands.
+Each package has its own `README.md` with its full tool table, BYOK credential headers, and install snippet.
 
 | Package | Tools | Description |
 |---|---:|---|
