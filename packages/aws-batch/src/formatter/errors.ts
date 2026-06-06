@@ -24,7 +24,7 @@ export function handleError(error: unknown): ToolError {
       return {
         error: "auth_failed",
         message: "AWS credentials not found or invalid.",
-        hint: "Configure AWS credentials via environment variables (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY), IAM role, or AWS SSO.",
+        hint: "Include 'AWS-ACCESS-KEY-ID', 'AWS-SECRET-ACCESS-KEY' and 'AWS-REGION' request headers (and 'AWS-SESSION-TOKEN' for temporary credentials).",
       };
     }
 

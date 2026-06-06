@@ -3,26 +3,45 @@
 
 import { createServer, createHealthHandler } from "@hugr/kernel/mcp";
 import { hugrAuthIdentity } from "@hugr/kernel/identity";
+import { ToolExecutionError } from "@hugr/kernel/formatter";
 import { createAwsManagementProvider, type AwsManagementProvider } from "./adapter/client.js";
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from "./constants.js";
 import { tools } from "./manifest.js";
 
+// BYOK: each caller brings their OWN AWS credentials per request, via headers.
+// No env-key fallback and no SDK default credential chain — a worker-stored key (or
+// your machine / IAM-role creds) would serve the your AWS data to
+// every authenticated caller, so missing required credentials fail closed instead.
+// The SDK signs SigV4 with the caller's creds.
 const identity = hugrAuthIdentity({
   headerName: "Authorization",
+  providerHeaders: ["AWS-ACCESS-KEY-ID", "AWS-SECRET-ACCESS-KEY", "AWS-REGION", "AWS-SESSION-TOKEN"],
 });
 
 export const server = createServer<AwsManagementProvider>({
   name: MCP_SERVER_NAME,
   corsOrigins: [],
+  corsHeaders: ["AWS-ACCESS-KEY-ID", "AWS-SECRET-ACCESS-KEY", "AWS-REGION", "AWS-SESSION-TOKEN"],
   version: MCP_SERVER_VERSION,
   identity,
   tools,
-  buildProvider: (_user, env) => createAwsManagementProvider({
-    region: typeof env["AWS_REGION"] === "string" ? (env["AWS_REGION"] as string) : undefined,
-    accessKeyId: typeof env["AWS_ACCESS_KEY_ID"] === "string" ? (env["AWS_ACCESS_KEY_ID"] as string) : undefined,
-    secretAccessKey: typeof env["AWS_SECRET_ACCESS_KEY"] === "string" ? (env["AWS_SECRET_ACCESS_KEY"] as string) : undefined,
-    sessionToken: typeof env["AWS_SESSION_TOKEN"] === "string" ? (env["AWS_SESSION_TOKEN"] as string) : undefined,
-  }),
+  buildProvider: (user) => {
+    const h = (user.extras as { providerHeaders?: Record<string, string> } | undefined)?.providerHeaders ?? {};
+    const accessKeyId = h["AWS-ACCESS-KEY-ID"];
+    const secretAccessKey = h["AWS-SECRET-ACCESS-KEY"];
+    const region = h["AWS-REGION"];
+    if (!accessKeyId || !secretAccessKey || !region) {
+      throw new ToolExecutionError(
+        "auth_missing",
+        "Missing AWS credentials.",
+        "Include 'AWS-ACCESS-KEY-ID', 'AWS-SECRET-ACCESS-KEY' and 'AWS-REGION' request headers (and 'AWS-SESSION-TOKEN' for temporary credentials).",
+      );
+    }
+    const sessionToken = h["AWS-SESSION-TOKEN"] || undefined;
+    // Pass the caller's creds explicitly so the SDK never reaches the your
+    // default credential chain (env vars, ~/.aws, IAM role, SSO).
+    return createAwsManagementProvider({ region, accessKeyId, secretAccessKey, sessionToken });
+  },
 });
 
 export const { handleRequest, listTools } = server;

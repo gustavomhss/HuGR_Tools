@@ -7,27 +7,34 @@ import { ToolExecutionError } from "@hugr/kernel/formatter";
 import { DatadogClient } from "./adapter/client.js";
 import { tools } from "./manifest.js";
 
+// BYOK: each caller brings their OWN Datadog credentials per request, via headers.
+// There is deliberately NO env-key fallback — a worker-stored key would serve the
+// your Datadog data to every authenticated user, so a missing header fails
+// closed instead.
 const identity = hugrAuthIdentity({
   headerName: "Authorization",
+  providerHeaders: ["DD-API-KEY", "DD-APPLICATION-KEY", "DD-SITE"],
 });
 
 export const server = createServer<DatadogClient>({
   name: "hugr-datadog-dashboards",
   corsOrigins: [],
+  corsHeaders: ["DD-API-KEY", "DD-APPLICATION-KEY", "DD-SITE"],
   version: "1.0.0",
   identity,
   tools,
-  buildProvider: (_user, env) => {
-    const apiKey = typeof env["DATADOG_API_KEY"] === "string" ? (env["DATADOG_API_KEY"] as string) : undefined;
-    const appKey = typeof env["DATADOG_APP_KEY"] === "string" ? (env["DATADOG_APP_KEY"] as string) : undefined;
+  buildProvider: (user) => {
+    const h = (user.extras as { providerHeaders?: Record<string, string> } | undefined)?.providerHeaders ?? {};
+    const apiKey = h["DD-API-KEY"];
+    const appKey = h["DD-APPLICATION-KEY"];
     if (!apiKey || !appKey) {
       throw new ToolExecutionError(
         "auth_missing",
         "Missing Datadog credentials.",
-        "Set DATADOG_API_KEY and DATADOG_APP_KEY env vars.",
+        "Include 'DD-API-KEY' and 'DD-APPLICATION-KEY' request headers (and optional 'DD-SITE', e.g. us5.datadoghq.com).",
       );
     }
-    const site = typeof env["DATADOG_SITE"] === "string" ? (env["DATADOG_SITE"] as string) : undefined;
+    const site = h["DD-SITE"] || undefined;
     return new DatadogClient({ apiKey, appKey, site });
   },
 });
