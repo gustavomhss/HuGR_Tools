@@ -287,9 +287,15 @@ npm run deploy  # runs: wrangler deploy
 
 ### Set secrets
 
+**Credential model: BYOK.** The Cloudflare API token is **not** stored on the worker — each
+caller sends their own token in the per-request `CF-API-TOKEN` header, and the worker fails
+closed (`"Missing Cloudflare credentials"`) when it is absent. There is **no
+`wrangler secret put CLOUDFLARE_API_TOKEN`**. The only worker config to set is the toolkit's
+own auth / mode:
+
 ```bash
-wrangler secret put CLOUDFLARE_API_TOKEN
-wrangler secret put HUGR_DEV_MODE  # set to "false" for production
+wrangler secret put HUGR_INLINE_HMAC_SECRET  # dev inline-JWT auth secret
+wrangler secret put HUGR_DEV_MODE            # set to "false" for production
 ```
 
 ### Verify deployment
@@ -307,21 +313,22 @@ Expected: `200 OK` with `protocolVersion: "2024-11-05"`.
 
 ## How to Validate Against Real Cloudflare API
 
-The handler smoke tests use mocked fetch. To validate against the real API:
+The handler smoke tests use mocked fetch. To validate against the real API (BYOK — the
+Cloudflare token is sent as the `CF-API-TOKEN` request header, never stored on the worker):
 
-1. Set up `.dev.vars`:
+1. Set up `.dev.vars` (worker auth only — **no provider token here**):
    ```
-   CLOUDFLARE_API_TOKEN=<real-token>
    HUGR_DEV_MODE=true
    ```
 
 2. Start the dev server: `npm run dev`
 
-3. Send a real tool call:
+3. Send a real tool call, passing your Cloudflare token in the `CF-API-TOKEN` header:
    ```bash
    curl -X POST http://localhost:8787/mcp \
      -H "Content-Type: application/json" \
      -H "Authorization: Bearer dev-token" \
+     -H "CF-API-TOKEN: <real-cloudflare-token>" \
      -d '{
        "method": "tools/call",
        "params": {

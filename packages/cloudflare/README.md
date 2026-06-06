@@ -110,10 +110,15 @@ Or consume `packages/cloudflare/dist/manifest.json` to introspect tools programm
 
 ## Configuration
 
-| Env var | Required? | Purpose |
-|---|---|---|
-| `CLOUDFLARE_API_TOKEN` | yes | Cloudflare API token with read permissions. Obtain from Cloudflare dashboard > My Profile > API Tokens. |
-| `HUGR_DEV_MODE` | no | Set to `"true"` to bypass HuGR auth for local development only. |
+**Credential model: BYOK (bring-your-own-key).** The Cloudflare API token is **not** a worker
+env var — each caller sends their own token in the per-request `CF-API-TOKEN` HTTP header, and
+the worker fails closed (`"Missing Cloudflare credentials"`) when it is absent. Nothing is
+stored on the worker.
+
+| Setting | How supplied | Required? | Purpose |
+|---|---|---|---|
+| `CF-API-TOKEN` | **per-request HTTP header (BYOK)** | yes | Cloudflare API token with read permissions. Obtain from Cloudflare dashboard > My Profile > API Tokens. |
+| `HUGR_DEV_MODE` | worker env | no | Set to `"true"` to bypass HuGR auth for local development only. |
 
 ## Premium tools
 

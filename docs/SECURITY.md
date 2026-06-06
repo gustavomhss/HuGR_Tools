@@ -45,13 +45,22 @@ All public types exported from `@hugr/kernel/mcp` are fully typed. Internal `as 
 
 ## 3. Secret handling
 
-| Secret | Location | Access pattern |
+**Credential model: BYOK (bring-your-own-key).** Provider credentials are **never** stored on
+a worker. Every worker reads the **caller's** provider credentials from **per-request HTTP
+headers** (e.g. `CF-API-TOKEN`, `DD-API-KEY` + `DD-APPLICATION-KEY`,
+`AWS-ACCESS-KEY-ID` + `AWS-SECRET-ACCESS-KEY` + `AWS-REGION`) and **fails closed**
+(`"Missing <provider> credentials"`) when a required header is absent. This is a multi-tenant
+requirement: a worker-stored provider key would serve the your provider data to every
+user. See `docs/architecture/WALLET_ROUTING.md` for the full header map and mechanism.
+
+| Secret / credential | Location | Access pattern |
 |---|---|---|
 | HuGR API key (caller identity) | `Authorization` request header | Read once in `IdentityProvider.authenticate`; never stored |
-| Provider API tokens (e.g. `CLOUDFLARE_API_TOKEN`) | Cloudflare Workers environment secret | Read once in `buildProvider`; not logged, not forwarded |
+| Provider credentials (e.g. `CF-API-TOKEN`) | **Caller's per-request HTTP header (BYOK)** | Lifted into `user.extras` by `hugrAuthIdentity`, read by `buildProvider` per request; never stored on the worker, not logged, not forwarded |
+| Platform auth (`HUGR_INLINE_HMAC_SECRET` / `HUGR_INTROSPECT_URL`) | Worker env/secret | The toolkit's own bearer-verification config — **not** a provider credential |
 | Dev mode flag | `HUGR_DEV_MODE` env var | Bypasses authentication **only** in development; never set in production Workers |
 
-**Rule:** `process.env` reads are only permitted inside `buildProvider` factories and config helpers. Handler modules and tool modules must not read environment variables directly. Violation: see `GOLIVE_ROADMAP.md §2.1`.
+**Rule:** `process.env` reads are only permitted inside `buildProvider` factories and config helpers. Handler modules and tool modules must not read environment variables directly. Provider credentials are never read from env — they arrive per-request as headers. Violation: see `GOLIVE_ROADMAP.md §2.1`.
 
 ---
 

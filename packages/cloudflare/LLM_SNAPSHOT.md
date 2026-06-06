@@ -307,18 +307,19 @@ npm run typecheck     # tsc --noEmit (strict mode)
 
 ```bash
 npm run deploy                             # wrangler deploy
-wrangler secret put CLOUDFLARE_API_TOKEN   # production CF token
+# BYOK: the Cloudflare API token is NOT stored on the worker — callers send it as the
+# per-request CF-API-TOKEN header. No `wrangler secret put CLOUDFLARE_API_TOKEN`.
 wrangler secret put HUGR_DEV_MODE          # "false" for production
 ```
 
 ### Local development
 
 ```bash
-# Create .dev.vars
-echo 'CLOUDFLARE_API_TOKEN=<your-token>' > .dev.vars
-echo 'HUGR_DEV_MODE=true' >> .dev.vars
+# Create .dev.vars (worker auth only — no provider token here)
+echo 'HUGR_DEV_MODE=true' > .dev.vars
 
 npm run dev  # wrangler dev (localhost:8787)
+# Pass your CF token per request: -H "CF-API-TOKEN: <your-token>"
 ```
 
 ---

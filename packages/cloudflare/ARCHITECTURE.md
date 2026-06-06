@@ -138,8 +138,9 @@ packages/cloudflare/
         |
         v
   [7] buildProvider(user, env) → CloudflareClient
-        |  - Extracts apiToken from user.extras.providerToken or env.CLOUDFLARE_API_TOKEN
-        |  - Throws ToolExecutionError("auth_missing") if both absent
+        |  - BYOK: extracts apiToken from user.extras.providerToken (the caller's
+        |    per-request CF-API-TOKEN header). No env.CLOUDFLARE_API_TOKEN fallback.
+        |  - Throws ToolExecutionError("auth_missing", "Missing Cloudflare credentials") if absent
         |  - Returns CloudflareClient({ apiToken })
         |
         v
