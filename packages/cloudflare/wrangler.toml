@@ -64,7 +64,7 @@ new_sqlite_classes = ["RateLimiter"]
 # ---------------------------------------------------------------------------
 [env.prod]
 name = "hugr-cloudflare-prod"
-account_id = "<HOST_CF_ACCOUNT_ID>"
+account_id = "<cf-account-id>"
 
 [env.prod.vars]
 # REQUIRED by hugrAuthIdentity (packages/kernel/src/identity/hugr-auth.ts).

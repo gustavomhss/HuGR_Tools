@@ -45,7 +45,7 @@ HUGR_INTROSPECT_URL = "https://<your-introspect-endpoint>/internal/v1/auth/intro
 # ---------------------------------------------------------------------------
 [env.prod]
 name = "hugr-aws-streaming-prod"
-account_id = "<HOST_CF_ACCOUNT_ID>"
+account_id = "<cf-account-id>"
 
 [env.prod.vars]
 # REQUIRED by hugrAuthIdentity (packages/kernel/src/identity/hugr-auth.ts).
