@@ -9,22 +9,25 @@ function makeRequest(headers: Record<string, string> = {}): Request {
   return new Request("https://example.com", { headers });
 }
 
-function mockFetch(body: unknown): typeof fetch {
+function mockFetch(
+  body: unknown,
+  init: { ok?: boolean; status?: number } = {},
+): typeof fetch {
+  const { ok = true, status = 200 } = init;
   return vi.fn().mockResolvedValue({
+    ok,
+    status,
     json: vi.fn().mockResolvedValue(body),
   } as unknown as Response);
 }
 
-function introspectActive(overrides: Record<string, unknown> = {}): unknown {
+// the introspect endpoint response shape: { valid, tenant_id, plan }.
+function introspectValid(overrides: Record<string, unknown> = {}): unknown {
   return {
-    active: true,
-    claims: {
-      client_id: "client-abc",
-      plan: "pro",
-      scopes: ["hugr:tools"],
-      expires_at: Date.now() + 3_600_000,
-      ...overrides,
-    },
+    valid: true,
+    tenant_id: "tenant-abc",
+    plan: "free",
+    ...overrides,
   };
 }
 
@@ -82,15 +85,18 @@ describe("hugrAuthIdentity", () => {
   });
 
   // 1. Happy path.
-  it("returns a User on active introspect response", async () => {
+  it("returns a User on valid introspect response", async () => {
+    // the introspection provider tier "solo" maps to our "pro"; scopes derive from the plan.
     const fetchFn = mockFetch(
-      introspectActive({ client_id: "user-xyz", plan: "pro", scopes: ["hugr:tools"] }),
+      introspectValid({ tenant_id: "user-xyz", plan: "solo" }),
     );
     const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", fetch: fetchFn });
     const user = (await identity.authenticate(makeRequest({ Authorization: "Bearer tok-valid" }), {})) as User;
     expect(user.id).toBe("user-xyz");
     expect(user.plan).toBe("pro");
-    expect(user.scopes).toContain("hugr:tools");
+    expect(user.scopes).toContain("hugr:toolkits:read");
+    expect(user.scopes).toContain("hugr:toolkits:premium");
+    expect(user.scopes).toContain("hugr:toolkits:provider:*");
     expect(fetchFn).toHaveBeenCalledOnce();
   });
 
@@ -114,27 +120,28 @@ describe("hugrAuthIdentity", () => {
     );
   });
 
-  // 4. active: false.
-  it("throws auth_invalid when introspect returns active:false", async () => {
-    const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", fetch: mockFetch({ active: false }) });
+  // 4. valid: false.
+  it("throws auth_invalid when introspect returns valid:false", async () => {
+    const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", fetch: mockFetch({ valid: false }) });
     await expect(identity.authenticate(makeRequest({ Authorization: "Bearer tok-revoked" }), {})).rejects.toSatisfy(
       (e: unknown) => e instanceof ToolExecutionError && e.code === "auth_invalid",
     );
   });
 
-  // 5. Expired claim — cache must not store an already-expired entry.
-  it("does not cache when claim expires_at is in the past", async () => {
-    const fetchFn = mockFetch(introspectActive({ expires_at: Date.now() - 1 }));
+  // 5. Non-OK introspect response is fail-closed (the introspection provider has no token expiry;
+  //    this ports the old "do not trust on a bad response" coverage to the new path).
+  it("throws auth_failed on a non-OK introspect response (503)", async () => {
+    const fetchFn = mockFetch({}, { ok: false, status: 503 });
     const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", cacheTtlMs: 60_000, fetch: fetchFn });
-    const req = makeRequest({ Authorization: "Bearer tok-expired" });
-    await identity.authenticate(req, {});
-    await identity.authenticate(req, {});
-    expect(fetchFn).toHaveBeenCalledTimes(2);
+    const req = makeRequest({ Authorization: "Bearer tok-503" });
+    await expect(identity.authenticate(req, {})).rejects.toSatisfy(
+      (e: unknown) => e instanceof ToolExecutionError && e.code === "auth_failed",
+    );
   });
 
   // 6. Cache hit.
   it("returns cached User on repeated call within TTL", async () => {
-    const fetchFn = mockFetch(introspectActive());
+    const fetchFn = mockFetch(introspectValid());
     const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", cacheTtlMs: 60_000, fetch: fetchFn });
     const req = makeRequest({ Authorization: "Bearer tok-cached" });
     const first = (await identity.authenticate(req, {})) as User;
@@ -145,7 +152,7 @@ describe("hugrAuthIdentity", () => {
 
   // Extra: custom header name.
   it("reads bearer from a custom headerName", async () => {
-    const fetchFn = mockFetch(introspectActive({ client_id: "u-custom" }));
+    const fetchFn = mockFetch(introspectValid({ tenant_id: "u-custom" }));
     const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", headerName: "X-Hugr-Token", fetch: fetchFn });
     const user = (await identity.authenticate(makeRequest({ "X-Hugr-Token": "Bearer tok-custom" }), {})) as User;
     expect(user.id).toBe("u-custom");
@@ -153,7 +160,7 @@ describe("hugrAuthIdentity", () => {
 
   // Extra: cache disabled.
   it("always re-fetches when cacheTtlMs is 0", async () => {
-    const fetchFn = mockFetch(introspectActive());
+    const fetchFn = mockFetch(introspectValid());
     const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", cacheTtlMs: 0, fetch: fetchFn });
     const req = makeRequest({ Authorization: "Bearer tok-nocache" });
     await identity.authenticate(req, {});
@@ -161,20 +168,20 @@ describe("hugrAuthIdentity", () => {
     expect(fetchFn).toHaveBeenCalledTimes(2);
   });
 
-  // Extra: full claims in extras.
-  it("maps full claims into user.extras", async () => {
-    const fetchFn = mockFetch(introspectActive({ seat: "seat-1", jti: "jti-abc" }));
+  // Extra: extras carry tenant_id + tier (the introspection provider extras shape, not raw claims).
+  it("maps tenant_id and tier into user.extras", async () => {
+    const fetchFn = mockFetch(introspectValid({ tenant_id: "tenant-extras", plan: "solo" }));
     const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", fetch: fetchFn });
     const user = (await identity.authenticate(makeRequest({ Authorization: "Bearer tok-extras" }), {})) as User;
-    expect((user.extras as Record<string, unknown>)?.["seat"]).toBe("seat-1");
-    expect((user.extras as Record<string, unknown>)?.["jti"]).toBe("jti-abc");
+    expect((user.extras as Record<string, unknown>)?.["tenant_id"]).toBe("tenant-extras");
+    expect((user.extras as Record<string, unknown>)?.["tier"]).toBe("solo");
   });
 
-  // Extra: missing client_id in active response.
-  it("throws auth_failed when claims.client_id is missing", async () => {
+  // Extra: missing tenant_id in valid response.
+  it("throws auth_failed when tenant_id is missing", async () => {
     const identity = hugrAuthIdentity({
       introspectUrl: "https://auth.hugr.dev/introspect",
-      fetch: mockFetch({ active: true, claims: { plan: "pro" } }),
+      fetch: mockFetch({ valid: true }),
     });
     await expect(identity.authenticate(makeRequest({ Authorization: "Bearer tok-noid" }), {})).rejects.toSatisfy(
       (e: unknown) => e instanceof ToolExecutionError && e.code === "auth_failed",
@@ -189,7 +196,7 @@ describe("hugrAuthIdentity", () => {
     // positive property instead: a second call with the SAME bearer is served from
     // cache (fetch called once), which means the hashed key round-trips correctly.
     const bearer = "tok-hash-verify";
-    const fetchFn = mockFetch(introspectActive({ client_id: "hashed-user" }));
+    const fetchFn = mockFetch(introspectValid({ tenant_id: "hashed-user" }));
     const identity = hugrAuthIdentity({
       introspectUrl: "https://auth.hugr.dev/introspect",
       cacheTtlMs: 60_000,
@@ -231,7 +238,7 @@ describe("hugrAuthIdentity — lazy introspectUrl from env", () => {
   });
 
   it("resolves introspectUrl from env.HUGR_INTROSPECT_URL at authenticate time", async () => {
-    const fetchFn = mockFetch(introspectActive({ client_id: "env-user" }));
+    const fetchFn = mockFetch(introspectValid({ tenant_id: "env-user" }));
     const identity = hugrAuthIdentity({ fetch: fetchFn });
     const user = (await identity.authenticate(makeRequest({ Authorization: "Bearer tok" }), {
       HUGR_INTROSPECT_URL: "https://auth.hugr.dev/introspect",
@@ -241,7 +248,7 @@ describe("hugrAuthIdentity — lazy introspectUrl from env", () => {
   });
 
   it("honours a custom introspectUrlEnvKey", async () => {
-    const fetchFn = mockFetch(introspectActive({ client_id: "custom-env" }));
+    const fetchFn = mockFetch(introspectValid({ tenant_id: "custom-env" }));
     const identity = hugrAuthIdentity({ fetch: fetchFn, introspectUrlEnvKey: "MY_AUTH_URL" });
     const user = (await identity.authenticate(makeRequest({ Authorization: "Bearer tok" }), {
       MY_AUTH_URL: "https://auth.hugr.dev/introspect",
@@ -250,7 +257,7 @@ describe("hugrAuthIdentity — lazy introspectUrl from env", () => {
   });
 
   it("fails closed (auth_failed) when no introspect URL is configured", async () => {
-    const fetchFn = mockFetch(introspectActive());
+    const fetchFn = mockFetch(introspectValid());
     const identity = hugrAuthIdentity({ fetch: fetchFn });
     await expect(
       identity.authenticate(makeRequest({ Authorization: "Bearer tok" }), {}),
@@ -259,7 +266,7 @@ describe("hugrAuthIdentity — lazy introspectUrl from env", () => {
   });
 
   it("rejects an insecure env introspect URL (http://attacker.com)", async () => {
-    const fetchFn = mockFetch(introspectActive());
+    const fetchFn = mockFetch(introspectValid());
     const identity = hugrAuthIdentity({ fetch: fetchFn });
     await expect(
       identity.authenticate(makeRequest({ Authorization: "Bearer tok" }), {
@@ -271,11 +278,67 @@ describe("hugrAuthIdentity — lazy introspectUrl from env", () => {
 });
 
 // ---------------------------------------------------------------------------
+// the introspection provider call contract — body uses { token }, call-auth header forwarded
+// ---------------------------------------------------------------------------
+describe("hugrAuthIdentity — the introspect endpoint call contract", () => {
+  it("POSTs { token } and forwards the x-hugr-internal-auth header from env", async () => {
+    const fetchFn = mockFetch(introspectValid({ tenant_id: "t-1" }));
+    const identity = hugrAuthIdentity({ introspectUrl: "https://introspect.example/introspect", fetch: fetchFn });
+    await identity.authenticate(makeRequest({ Authorization: "Bearer the-pat" }), {
+      HUGR_INTROSPECT_AUTH_TOKEN: "svc-token-xyz",
+    });
+    const init = (fetchFn as unknown as ReturnType<typeof vi.fn>).mock.calls[0]![1] as RequestInit;
+    expect(JSON.parse(init.body as string)).toEqual({ token: "the-pat" });
+    expect((init.headers as Record<string, string>)["x-hugr-internal-auth"]).toBe("svc-token-xyz");
+    expect((init.headers as Record<string, string>)["Content-Type"]).toBe("application/json");
+  });
+
+  it("omits the call-auth header when no service token is configured (dev/test introspect)", async () => {
+    const fetchFn = mockFetch(introspectValid());
+    const identity = hugrAuthIdentity({ introspectUrl: "https://introspect.example/introspect", fetch: fetchFn });
+    await identity.authenticate(makeRequest({ Authorization: "Bearer p" }), {});
+    const init = (fetchFn as unknown as ReturnType<typeof vi.fn>).mock.calls[0]![1] as RequestInit;
+    expect("x-hugr-internal-auth" in (init.headers as Record<string, string>)).toBe(false);
+  });
+
+  it("honours a custom introspectAuthHeaderName / introspectAuthTokenEnvKey", async () => {
+    const fetchFn = mockFetch(introspectValid());
+    const identity = hugrAuthIdentity({
+      introspectUrl: "https://introspect.example/introspect",
+      introspectAuthHeaderName: "x-internal",
+      introspectAuthTokenEnvKey: "MY_SVC_TOKEN",
+      fetch: fetchFn,
+    });
+    await identity.authenticate(makeRequest({ Authorization: "Bearer p" }), { MY_SVC_TOKEN: "abc" });
+    const init = (fetchFn as unknown as ReturnType<typeof vi.fn>).mock.calls[0]![1] as RequestInit;
+    expect((init.headers as Record<string, string>)["x-internal"]).toBe("abc");
+  });
+
+  it("503 from introspect → auth_failed (fail closed), not active", async () => {
+    const fetchFn = mockFetch({ valid: true, tenant_id: "t" }, { ok: false, status: 503 });
+    const identity = hugrAuthIdentity({ introspectUrl: "https://introspect.example/introspect", fetch: fetchFn });
+    await expect(
+      identity.authenticate(makeRequest({ Authorization: "Bearer p" }), {}),
+    ).rejects.toSatisfy((e: unknown) => e instanceof ToolExecutionError && e.code === "auth_failed");
+  });
+
+  it("derives scopes from the mapped plan (paid tier → premium + provider:*)", async () => {
+    const fetchFn = mockFetch(introspectValid({ tenant_id: "t-paid", plan: "enterprise" }));
+    const identity = hugrAuthIdentity({ introspectUrl: "https://introspect.example/introspect", fetch: fetchFn });
+    const user = (await identity.authenticate(makeRequest({ Authorization: "Bearer p" }), {})) as User;
+    expect(user.plan).toBe("enterprise");
+    expect(user.scopes).toEqual(
+      expect.arrayContaining(["hugr:toolkits:read", "hugr:toolkits:premium", "hugr:toolkits:provider:*"]),
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
 // providerTokenHeader — request-scoped token merged into extras (cloudflare parity)
 // ---------------------------------------------------------------------------
 describe("hugrAuthIdentity — providerTokenHeader", () => {
   it("merges the provider token header into user.extras.providerToken", async () => {
-    const fetchFn = mockFetch(introspectActive({ client_id: "cf-user" }));
+    const fetchFn = mockFetch(introspectValid({ tenant_id: "cf-user" }));
     const identity = hugrAuthIdentity({
       introspectUrl: "https://auth.hugr.dev/introspect",
       providerTokenHeader: "CF-API-TOKEN",
@@ -286,12 +349,12 @@ describe("hugrAuthIdentity — providerTokenHeader", () => {
       {},
     )) as User;
     expect((user.extras as Record<string, unknown>)["providerToken"]).toBe("cf-secret");
-    // Claims are preserved alongside the merged token.
-    expect((user.extras as Record<string, unknown>)["client_id"]).toBe("cf-user");
+    // the introspection provider identity (tenant_id) is preserved alongside the merged token.
+    expect((user.extras as Record<string, unknown>)["tenant_id"]).toBe("cf-user");
   });
 
   it("re-injects the per-request provider token on cache hit (not the stale one)", async () => {
-    const fetchFn = mockFetch(introspectActive({ client_id: "cf-user" }));
+    const fetchFn = mockFetch(introspectValid({ tenant_id: "cf-user" }));
     const identity = hugrAuthIdentity({
       introspectUrl: "https://auth.hugr.dev/introspect",
       providerTokenHeader: "CF-API-TOKEN",
@@ -313,7 +376,7 @@ describe("hugrAuthIdentity — providerTokenHeader", () => {
   });
 
   it("leaves extras untouched when providerTokenHeader is not set", async () => {
-    const fetchFn = mockFetch(introspectActive({ client_id: "no-pt" }));
+    const fetchFn = mockFetch(introspectValid({ tenant_id: "no-pt" }));
     const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", fetch: fetchFn });
     const user = (await identity.authenticate(
       makeRequest({ Authorization: "Bearer tok", "CF-API-TOKEN": "ignored" }),
@@ -331,7 +394,7 @@ describe("hugrAuthIdentity — providerHeaders (multi-credential BYOK)", () => {
     (u.extras as { providerHeaders?: Record<string, string> }).providerHeaders ?? {};
 
   it("collects each configured header that is present into user.extras.providerHeaders", async () => {
-    const fetchFn = mockFetch(introspectActive({ client_id: "dd-user" }));
+    const fetchFn = mockFetch(introspectValid({ tenant_id: "dd-user" }));
     const identity = hugrAuthIdentity({
       introspectUrl: "https://auth.hugr.dev/introspect",
       providerHeaders: ["DD-API-KEY", "DD-APPLICATION-KEY", "DD-SITE"],
@@ -348,7 +411,7 @@ describe("hugrAuthIdentity — providerHeaders (multi-credential BYOK)", () => {
   });
 
   it("omits absent headers (so buildProvider can fail closed on what it needs)", async () => {
-    const fetchFn = mockFetch(introspectActive({ client_id: "dd-user" }));
+    const fetchFn = mockFetch(introspectValid({ tenant_id: "dd-user" }));
     const identity = hugrAuthIdentity({
       introspectUrl: "https://auth.hugr.dev/introspect",
       providerHeaders: ["DD-API-KEY", "DD-APPLICATION-KEY", "DD-SITE"],
@@ -366,7 +429,7 @@ describe("hugrAuthIdentity — providerHeaders (multi-credential BYOK)", () => {
   });
 
   it("re-injects the per-request headers on a cache hit (not the stale ones)", async () => {
-    const fetchFn = mockFetch(introspectActive({ client_id: "dd-user" }));
+    const fetchFn = mockFetch(introspectValid({ tenant_id: "dd-user" }));
     const identity = hugrAuthIdentity({
       introspectUrl: "https://auth.hugr.dev/introspect",
       providerHeaders: ["DD-API-KEY"],
@@ -381,7 +444,7 @@ describe("hugrAuthIdentity — providerHeaders (multi-credential BYOK)", () => {
   });
 
   it("leaves extras untouched when providerHeaders is not set", async () => {
-    const fetchFn = mockFetch(introspectActive({ client_id: "no-ph" }));
+    const fetchFn = mockFetch(introspectValid({ tenant_id: "no-ph" }));
     const identity = hugrAuthIdentity({ introspectUrl: "https://auth.hugr.dev/introspect", fetch: fetchFn });
     const user = (await identity.authenticate(makeRequest({ Authorization: "Bearer tok", "DD-API-KEY": "ignored" }), {})) as User;
     expect((user.extras as Record<string, unknown>)["providerHeaders"]).toBeUndefined();

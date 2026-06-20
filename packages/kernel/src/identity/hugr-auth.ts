@@ -48,6 +48,37 @@ export interface HugrAuthIdentityConfig {
   /** Optional. Env key holding the introspect URL when `introspectUrl` is omitted. Default: "HUGR_INTROSPECT_URL". */
   introspectUrlEnvKey?: string;
   /**
+   * Optional. Header name carrying the introspection call-auth service token.
+   * the introspection provider gates `/internal/v1/auth/introspect` with `x-hugr-internal-auth`.
+   * Default: "x-hugr-internal-auth".
+   */
+  introspectAuthHeaderName?: string;
+  /**
+   * Optional. Env key holding the introspection call-auth service token (a secret,
+   * provisioned per env). When set, it is sent as `introspectAuthHeaderName` on every
+   * introspect call. Default: "HUGR_INTROSPECT_AUTH_TOKEN".
+   */
+  introspectAuthTokenEnvKey?: string;
+  /**
+   * Optional. JSON body key carrying the caller's bearer in the introspect POST.
+   * the introspection provider expects `{ "token": <pat> }`. Default: "token".
+   */
+  introspectTokenBodyKey?: string;
+  /**
+   * Optional. Maps the introspection provider's tier string → our {@link Plan}.
+   * the introspection provider is authoritative for the user's commercial tier; we translate it.
+   * Default: the default tier map (see {@link DEFAULT_TIER_TO_PLAN}).
+   */
+  tierToPlan?: Record<string, Plan>;
+  /**
+   * Optional. Derives the caller's scopes from their resolved {@link Plan}. HuGR is
+   * authoritative for toolkit scopes (the introspection provider does not know the toolkit surface), so
+   * scopes come from the plan, not from the introspect response. Default: free →
+   * [read]; paid → [read, premium, provider:*] (the wildcard is honored by the scope
+   * gate, see identity/scope.ts).
+   */
+  scopesForPlan?: (plan: Plan) => string[];
+  /**
    * Optional. Env key holding a shared HMAC secret. When that env var is set, the
    * worker verifies bearers as HS256 JWTs locally (no /introspect call) — unforgeable
    * and usable before the the host endpoint exists. Default: "HUGR_INLINE_HMAC_SECRET".
@@ -70,16 +101,47 @@ export interface HugrAuthIdentityConfig {
   fetch?: typeof fetch;
 }
 
-/** Shape of the an /introspect response. */
+/**
+ * Shape of the introspection response.
+ *   200 valid   → { valid: true,  tenant_id, plan, max_concurrency?, max_vcpu_h? }
+ *   200 invalid → { valid: false }                     (uniform; no tenant oracle)
+ *   401/503     → handled as non-OK before parse (fail closed).
+ * `max_concurrency`/`max_vcpu_h` are Runners-only and ignored here.
+ */
 interface IntrospectResponse {
-  active: boolean;
-  claims?: {
-    client_id: string;
-    plan: string;
-    scopes?: string[];
-    expires_at?: number;
-    [key: string]: unknown;
-  };
+  valid: boolean;
+  tenant_id?: string;
+  plan?: string;
+  [key: string]: unknown;
+}
+
+/**
+ * Default provider-tier → HuGR {@link Plan} map. the introspection provider owns the commercial tier;
+ * HuGR maps it to the four plan tiers that gate premium tools. Override via
+ * {@link HugrAuthIdentityConfig.tierToPlan}. (Source: the introspection integration §4.)
+ */
+const DEFAULT_TIER_TO_PLAN: Record<string, Plan> = {
+  free: "free",
+  solo: "pro",
+  starter: "pro",
+  pro: "team",
+  max: "team",
+  team: "team",
+  org: "team",
+  enterprise: "enterprise",
+};
+
+/**
+ * Default HuGR plan → scopes policy. the introspection provider is not authoritative for toolkit
+ * scopes, so we derive them from the plan: free callers get read-only; any paid
+ * plan gets read + premium + every provider surface (the `:*` wildcard is honored
+ * by the scope gate). Override via {@link HugrAuthIdentityConfig.scopesForPlan} to
+ * gate providers per-user from a HuGR entitlement store.
+ */
+function defaultScopesForPlan(plan: Plan): string[] {
+  return plan === "free"
+    ? ["hugr:toolkits:read"]
+    : ["hugr:toolkits:read", "hugr:toolkits:premium", "hugr:toolkits:provider:*"];
 }
 
 interface CacheEntry {
@@ -98,19 +160,6 @@ async function hashBearer(bearer: string): Promise<string> {
   return Array.from(new Uint8Array(buf))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
-}
-
-function parsePlan(value: unknown): Plan {
-  if (value === "free" || value === "pro" || value === "team" || value === "enterprise") {
-    return value;
-  }
-  return "free";
-}
-
-function parseScopes(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map(String);
-  if (typeof value === "string" && value.length > 0) return value.split(",").map((s) => s.trim());
-  return [];
 }
 
 /**
@@ -162,6 +211,11 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
     providerTokenHeader,
     providerHeaders,
     introspectUrlEnvKey = "HUGR_INTROSPECT_URL",
+    introspectAuthHeaderName = "x-hugr-internal-auth",
+    introspectAuthTokenEnvKey = "HUGR_INTROSPECT_AUTH_TOKEN",
+    introspectTokenBodyKey = "token",
+    tierToPlan = DEFAULT_TIER_TO_PLAN,
+    scopesForPlan = defaultScopesForPlan,
     hmacSecretEnvKey = "HUGR_INLINE_HMAC_SECRET",
     rs256PublicKeyEnvKey = "HUGR_INLINE_RS256_PUBLIC_KEY",
     cacheTtlMs = 60_000,
@@ -318,7 +372,7 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
         // fall through to introspect
       }
 
-      // Mode B — an /introspect. If no introspect URL is configured, decide the
+      // Mode B — the introspect endpointion. If no introspect URL is configured, decide the
       // final fail-closed error: a token rejected by the local verifiers above is
       // auth_invalid (the token is bad); nothing configured at all is auth_failed.
       const resolvedUrl = tryResolveIntrospectUrl(env);
@@ -342,7 +396,15 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
         }
       }
 
-      // 3. POST to /introspect with a timeout signal.
+      // 3. POST { token } to the introspection provider /introspect with the call-auth header and a
+      //    timeout. The service token (x-hugr-internal-auth) gates the endpoint;
+      //    it is sent only when configured so a test/dev introspect without auth still
+      //    works (a real the introspection provider call without it 401s → fail closed below).
+      const introspectHeaders: Record<string, string> = { "Content-Type": "application/json" };
+      const introspectAuthToken = env[introspectAuthTokenEnvKey];
+      if (typeof introspectAuthToken === "string" && introspectAuthToken.length > 0) {
+        introspectHeaders[introspectAuthHeaderName] = introspectAuthToken;
+      }
       let response: Response;
       try {
         const controller = new AbortController();
@@ -350,14 +412,15 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
         try {
           response = await fetchFn(resolvedUrl, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ key: bearer }),
+            headers: introspectHeaders,
+            body: JSON.stringify({ [introspectTokenBodyKey]: bearer }),
             signal: controller.signal,
           });
         } finally {
           clearTimeout(timerId);
         }
       } catch {
+        // Network error / timeout → fail closed (deny + retry), never "active".
         throw new ToolExecutionError(
           "auth_failed",
           "Authentication service unreachable.",
@@ -365,7 +428,18 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
         );
       }
 
-      // 4. Parse the introspect response body.
+      // 4. Non-OK status is fail-closed: 401 = our service token is wrong (worker
+      //    misconfig), 503 = the introspection provider tier/backend fault. Either denies + retries —
+      //    it is never treated as a valid token.
+      if (!response.ok) {
+        throw new ToolExecutionError(
+          "auth_failed",
+          "Authentication service is unavailable.",
+          "The introspection endpoint returned a non-OK status; retry shortly.",
+        );
+      }
+
+      // 5. Parse the the introspection provider response body: { valid, tenant_id, plan }.
       let body: IntrospectResponse;
       try {
         body = (await response.json()) as IntrospectResponse;
@@ -377,7 +451,8 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
         );
       }
 
-      if (!body.active) {
+      // 200 { valid: false } is the uniform "bad/revoked token" answer (no oracle).
+      if (body.valid !== true) {
         throw new ToolExecutionError(
           "auth_invalid",
           "Token is invalid or revoked.",
@@ -385,36 +460,27 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
         );
       }
 
-      const claims: Record<string, unknown> = body.claims ?? {};
-      const id = String(claims["client_id"] ?? "");
+      const id = String(body.tenant_id ?? "");
       if (!id) {
         throw new ToolExecutionError(
           "auth_failed",
-          "Authentication service returned a token without client_id.",
-          "The /introspect claims must include client_id.",
+          "Authentication service returned no tenant_id.",
+          "The introspect response must include tenant_id when valid.",
         );
       }
 
-      // 5. Map claims → User.
-      const plan = parsePlan(claims["plan"]);
-      const scopes = parseScopes(claims["scopes"]);
-      const expiresAt = typeof claims["expires_at"] === "number" ? claims["expires_at"] : null;
+      // 6. Map tier → plan (the introspection provider-authoritative), derive scopes from plan
+      //    (HuGR-authoritative). the introspection provider returns no token expiry; the cache TTL
+      //    (≤ 60s) is the revocation-propagation window.
+      const plan = tierToPlan[String(body.plan ?? "").toLowerCase()] ?? "free";
+      const scopes = scopesForPlan(plan);
+      const user: User = { id, plan, scopes, extras: { tenant_id: id, tier: body.plan ?? null } };
 
-      const user: User = { id, plan, scopes, extras: claims };
-
-      // 6. Store in cache with TTL = min(cacheTtlMs, time-until-claim-expiry).
-      // cacheKey is the SHA-256 hash of the bearer — raw tokens never enter the Map.
+      // 7. Store in cache with TTL = cacheTtlMs. cacheKey is the SHA-256 hash of the
+      //    bearer — raw tokens never enter the Map. The cached User holds identity
+      //    only; the request-scoped providerToken is merged on return, never persisted.
       if (cacheTtlMs > 0) {
-        let cacheExpiry = now + cacheTtlMs;
-        if (expiresAt !== null) {
-          cacheExpiry = Math.min(cacheExpiry, expiresAt);
-        }
-        // Only cache if the entry is not already expired by claims.expires_at.
-        // The cached User holds claims only — the request-scoped providerToken is
-        // merged on return, never persisted.
-        if (cacheExpiry > now) {
-          cache.set(cacheKey, { user, expiresAt: cacheExpiry });
-        }
+        cache.set(cacheKey, { user, expiresAt: now + cacheTtlMs });
       }
 
       return withProviderToken(user);

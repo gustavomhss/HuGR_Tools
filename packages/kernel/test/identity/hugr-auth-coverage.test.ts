@@ -25,19 +25,12 @@ function bearerRequest(token = "tok-test"): Request {
   return makeRequest({ Authorization: `Bearer ${token}` });
 }
 
-function activeBody(
-  overrides: Record<string, unknown> = {},
-  claimOverrides: Record<string, unknown> = {},
-): unknown {
+// the introspect endpoint "valid" body: { valid, tenant_id, plan }.
+function validBody(overrides: Record<string, unknown> = {}): unknown {
   return {
-    active: true,
-    claims: {
-      client_id: "cid-default",
-      plan: "pro",
-      scopes: ["hugr:tools"],
-      expires_at: Date.now() + 3_600_000,
-      ...claimOverrides,
-    },
+    valid: true,
+    tenant_id: "tenant-default",
+    plan: "free",
     ...overrides,
   };
 }
@@ -67,7 +60,7 @@ function mockFetchNetworkError(err: Error = new Error("ECONNREFUSED")): typeof f
 describe("W16-MUT-FIX F-MUT-06 — hashBearer determinism (via cache behaviour)", () => {
 
   it("same bearer token → same cache key (cache hit on repeat call)", async () => {
-    const fetchFn = mockFetch(activeBody());
+    const fetchFn = mockFetch(validBody());
     const id = hugrAuthIdentity({
       introspectUrl: "https://auth.example.com/introspect",
       cacheTtlMs: 60_000,
@@ -81,7 +74,7 @@ describe("W16-MUT-FIX F-MUT-06 — hashBearer determinism (via cache behaviour)"
   });
 
   it("different bearer tokens → different cache keys (independent fetch calls)", async () => {
-    const fetchFn = mockFetch(activeBody({ claims: { client_id: "cid-a", plan: "pro", scopes: [] } }));
+    const fetchFn = mockFetch(validBody({ tenant_id: "tenant-a", plan: "pro" }));
     const id = hugrAuthIdentity({
       introspectUrl: "https://auth.example.com/introspect",
       cacheTtlMs: 60_000,
@@ -131,7 +124,7 @@ describe("W16-MUT-FIX F-MUT-06 — hashBearer determinism (via cache behaviour)"
 describe("W16-MUT-FIX F-MUT-06 — cacheTtlMs=0 disables caching", () => {
 
   it("every call hits introspect when cacheTtlMs=0", async () => {
-    const fetchFn = mockFetch(activeBody());
+    const fetchFn = mockFetch(validBody());
     const id = hugrAuthIdentity({
       introspectUrl: "https://auth.example.com/introspect",
       cacheTtlMs: 0,
@@ -147,7 +140,9 @@ describe("W16-MUT-FIX F-MUT-06 — cacheTtlMs=0 disables caching", () => {
   it("cacheTtlMs=0 does not store any entry — subsequent failure still propagates", async () => {
     const failingFetch = vi.fn()
       .mockResolvedValueOnce({
-        json: vi.fn().mockResolvedValue(activeBody()),
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue(validBody()),
       })
       .mockRejectedValueOnce(new Error("network down"));
 
@@ -159,7 +154,7 @@ describe("W16-MUT-FIX F-MUT-06 — cacheTtlMs=0 disables caching", () => {
 
     const req = bearerRequest("tok-fail-second");
     const user = (await id.authenticate(req, {})) as User;
-    expect(user.id).toBe("cid-default");
+    expect(user.id).toBe("tenant-default");
 
     // Second call should NOT hit cache — should propagate the network error
     await expect(id.authenticate(req, {})).rejects.toSatisfy(
@@ -182,7 +177,7 @@ describe("W16-MUT-FIX F-MUT-06 — cacheTtlMs>0 cache semantics", () => {
   });
 
   it("cache hit returns same User, fetch called once", async () => {
-    const fetchFn = mockFetch(activeBody({}, { client_id: "cid-cached" }));
+    const fetchFn = mockFetch(validBody({ tenant_id: "tenant-cached" }));
     const id = hugrAuthIdentity({
       introspectUrl: "https://auth.example.com/introspect",
       cacheTtlMs: 60_000,
@@ -192,36 +187,36 @@ describe("W16-MUT-FIX F-MUT-06 — cacheTtlMs>0 cache semantics", () => {
     const u1 = (await id.authenticate(req, {})) as User;
     const u2 = (await id.authenticate(req, {})) as User;
     expect(fetchFn).toHaveBeenCalledOnce();
-    expect(u1.id).toBe("cid-cached");
-    expect(u2.id).toBe("cid-cached");
+    expect(u1.id).toBe("tenant-cached");
+    expect(u2.id).toBe("tenant-cached");
   });
 
-  it("cache entry expired by expiresAt triggers re-introspect", async () => {
-    const expiresAt = Date.now() + 1000; // 1 s from now
-    const fetchFn = mockFetch(activeBody({}, { client_id: "cid-expiry", expires_at: expiresAt }));
+  it("cache entry expired by cacheTtlMs triggers re-introspect", async () => {
+    // the introspection provider returns no token expiry; the cache TTL is simply cacheTtlMs.
+    const fetchFn = mockFetch(validBody({ tenant_id: "tenant-expiry" }));
     const id = hugrAuthIdentity({
       introspectUrl: "https://auth.example.com/introspect",
-      cacheTtlMs: 60_000,
+      cacheTtlMs: 1_000, // 1 s TTL
       fetch: fetchFn,
     });
     const req = bearerRequest("tok-expires-soon");
 
-    // First call — cache populated with expiresAt = now+1000
+    // First call — cache populated with expiresAt = now + cacheTtlMs (now+1000)
     const u1 = (await id.authenticate(req, {})) as User;
-    expect(u1.id).toBe("cid-expiry");
+    expect(u1.id).toBe("tenant-expiry");
     expect(fetchFn).toHaveBeenCalledOnce();
 
-    // Advance time past the entry's expiresAt
-    vi.setSystemTime(new Date(expiresAt + 1));
+    // Advance time past the entry's TTL
+    vi.setSystemTime(new Date(Date.now() + 1_001));
 
     // Second call — cache entry is expired, re-introspect required
     const u2 = (await id.authenticate(req, {})) as User;
-    expect(u2.id).toBe("cid-expiry");
+    expect(u2.id).toBe("tenant-expiry");
     expect(fetchFn).toHaveBeenCalledTimes(2);
   });
 
   it("cache entry NOT expired stays in cache until TTL passes", async () => {
-    const fetchFn = mockFetch(activeBody());
+    const fetchFn = mockFetch(validBody());
     const id = hugrAuthIdentity({
       introspectUrl: "https://auth.example.com/introspect",
       cacheTtlMs: 30_000,
@@ -241,8 +236,8 @@ describe("W16-MUT-FIX F-MUT-06 — cacheTtlMs>0 cache semantics", () => {
 
   it("multiple users have independent cache entries — no cross-contamination", async () => {
     const fetchFn = vi.fn()
-      .mockResolvedValueOnce({ json: vi.fn().mockResolvedValue(activeBody({}, { client_id: "user-A" })) })
-      .mockResolvedValueOnce({ json: vi.fn().mockResolvedValue(activeBody({}, { client_id: "user-B" })) });
+      .mockResolvedValueOnce({ ok: true, status: 200, json: vi.fn().mockResolvedValue(validBody({ tenant_id: "user-A" })) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: vi.fn().mockResolvedValue(validBody({ tenant_id: "user-B" })) });
 
     const id = hugrAuthIdentity({
       introspectUrl: "https://auth.example.com/introspect",
@@ -270,20 +265,20 @@ describe("W16-MUT-FIX F-MUT-06 — cacheTtlMs>0 cache semantics", () => {
 
 describe("W16-MUT-FIX F-MUT-06 — introspect failure modes", () => {
 
-  it("active:false → throws ToolExecutionError('auth_invalid')", async () => {
+  it("valid:false → throws ToolExecutionError('auth_invalid')", async () => {
     const id = hugrAuthIdentity({
       introspectUrl: "https://auth.example.com/introspect",
-      fetch: mockFetch({ active: false }),
+      fetch: mockFetch({ valid: false }),
     });
     await expect(id.authenticate(bearerRequest("tok-revoked"), {})).rejects.toSatisfy(
       (e: unknown) => e instanceof ToolExecutionError && e.code === "auth_invalid",
     );
   });
 
-  it("active:false message is descriptive", async () => {
+  it("valid:false message is descriptive", async () => {
     const id = hugrAuthIdentity({
       introspectUrl: "https://auth.example.com/introspect",
-      fetch: mockFetch({ active: false }),
+      fetch: mockFetch({ valid: false }),
     });
     await expect(id.authenticate(bearerRequest("tok-revoked-2"), {})).rejects.toSatisfy(
       (e: unknown) => e instanceof ToolExecutionError && typeof e.message === "string" && e.message.length > 0,
@@ -354,27 +349,39 @@ describe("W16-MUT-FIX F-MUT-06 — introspect failure modes", () => {
   });
 });
 
-// ── Section 5: parsePlan — all branches ──────────────────────────────────────
+// ── Section 5: tierToPlan — the introspection provider tier → HuGR plan mapping ─────────────────
+// (Ported from the old parsePlan coverage: parsePlan is gone; the tier map is now
+// verified via the public authenticate path, asserting the MAPPED plan.)
 
-describe("W16-MUT-FIX F-MUT-06 — parsePlan: all plan values and unknown fallback", () => {
+describe("W16-MUT-FIX F-MUT-06 — tierToPlan: all the introspection provider tiers and unknown fallback", () => {
 
-  const plans = ["free", "pro", "team", "enterprise"] as const;
+  // the introspection provider tier (response) → resolved HuGR plan (mapped).
+  const tierMap: ReadonlyArray<readonly [string, string]> = [
+    ["free", "free"],
+    ["solo", "pro"],
+    ["starter", "pro"],
+    ["pro", "team"],
+    ["max", "team"],
+    ["team", "team"],
+    ["org", "team"],
+    ["enterprise", "enterprise"],
+  ];
 
-  for (const plan of plans) {
-    it(`plan="${plan}" → returned as-is`, async () => {
-      const fetchFn = mockFetch(activeBody({}, { client_id: "cid-plan", plan }));
+  for (const [tier, plan] of tierMap) {
+    it(`tier="${tier}" → plan "${plan}"`, async () => {
+      const fetchFn = mockFetch(validBody({ tenant_id: "tenant-plan", plan: tier }));
       const id = hugrAuthIdentity({
         introspectUrl: "https://auth.example.com/introspect",
         cacheTtlMs: 0,
         fetch: fetchFn,
       });
-      const user = (await id.authenticate(bearerRequest(`tok-plan-${plan}`), {})) as User;
+      const user = (await id.authenticate(bearerRequest(`tok-tier-${tier}`), {})) as User;
       expect(user.plan).toBe(plan);
     });
   }
 
-  it('unknown plan value → falls back to "free"', async () => {
-    const fetchFn = mockFetch(activeBody({}, { client_id: "cid-unknown-plan", plan: "platinum" }));
+  it('unknown tier value → falls back to "free"', async () => {
+    const fetchFn = mockFetch(validBody({ tenant_id: "tenant-unknown-plan", plan: "platinum" }));
     const id = hugrAuthIdentity({
       introspectUrl: "https://auth.example.com/introspect",
       cacheTtlMs: 0,
@@ -384,8 +391,8 @@ describe("W16-MUT-FIX F-MUT-06 — parsePlan: all plan values and unknown fallba
     expect(user.plan).toBe("free");
   });
 
-  it("null plan value → falls back to 'free'", async () => {
-    const fetchFn = mockFetch(activeBody({}, { client_id: "cid-null-plan", plan: null }));
+  it("null tier value → falls back to 'free'", async () => {
+    const fetchFn = mockFetch(validBody({ tenant_id: "tenant-null-plan", plan: null }));
     const id = hugrAuthIdentity({
       introspectUrl: "https://auth.example.com/introspect",
       cacheTtlMs: 0,
@@ -395,11 +402,8 @@ describe("W16-MUT-FIX F-MUT-06 — parsePlan: all plan values and unknown fallba
     expect(user.plan).toBe("free");
   });
 
-  it("missing plan claim → falls back to 'free'", async () => {
-    const fetchFn = mockFetch({
-      active: true,
-      claims: { client_id: "cid-no-plan" },
-    });
+  it("missing plan field → falls back to 'free'", async () => {
+    const fetchFn = mockFetch({ valid: true, tenant_id: "tenant-no-plan" });
     const id = hugrAuthIdentity({
       introspectUrl: "https://auth.example.com/introspect",
       cacheTtlMs: 0,
@@ -410,97 +414,78 @@ describe("W16-MUT-FIX F-MUT-06 — parsePlan: all plan values and unknown fallba
   });
 });
 
-// ── Section 6: parseScopes — all branches ────────────────────────────────────
+// ── Section 6: scopesForPlan — scopes derived from plan, not the response ──────
+// (Ported from the old parseScopes coverage: scopes no longer come from the
+// introspect body — HuGR derives them from the resolved plan. We assert the
+// derived scope set via the public authenticate path. The introspect `scopes`
+// field is now ignored entirely.)
 
-describe("W16-MUT-FIX F-MUT-06 — parseScopes: array, csv, missing, null, mixed", () => {
+describe("W16-MUT-FIX F-MUT-06 — scopesForPlan: scopes derived from the resolved plan", () => {
 
-  it("array of strings → returned as string array", async () => {
-    const fetchFn = mockFetch(activeBody({}, {
-      client_id: "cid-scopes-array",
-      scopes: ["hugr:read", "hugr:write"],
+  it("free plan → read-only scope", async () => {
+    const fetchFn = mockFetch(validBody({ tenant_id: "tenant-free", plan: "free" }));
+    const id = hugrAuthIdentity({
+      introspectUrl: "https://auth.example.com/introspect",
+      cacheTtlMs: 0,
+      fetch: fetchFn,
+    });
+    const user = (await id.authenticate(bearerRequest("tok-free-scopes"), {})) as User;
+    expect(user.scopes).toEqual(["hugr:toolkits:read"]);
+  });
+
+  it("paid plan (solo→pro) → read + premium + provider:* scopes", async () => {
+    const fetchFn = mockFetch(validBody({ tenant_id: "tenant-paid", plan: "solo" }));
+    const id = hugrAuthIdentity({
+      introspectUrl: "https://auth.example.com/introspect",
+      cacheTtlMs: 0,
+      fetch: fetchFn,
+    });
+    const user = (await id.authenticate(bearerRequest("tok-paid-scopes"), {})) as User;
+    expect(user.scopes).toContain("hugr:toolkits:read");
+    expect(user.scopes).toContain("hugr:toolkits:premium");
+    expect(user.scopes).toContain("hugr:toolkits:provider:*");
+  });
+
+  it("enterprise plan → read + premium + provider:* scopes", async () => {
+    const fetchFn = mockFetch(validBody({ tenant_id: "tenant-ent", plan: "enterprise" }));
+    const id = hugrAuthIdentity({
+      introspectUrl: "https://auth.example.com/introspect",
+      cacheTtlMs: 0,
+      fetch: fetchFn,
+    });
+    const user = (await id.authenticate(bearerRequest("tok-ent-scopes"), {})) as User;
+    expect(user.scopes).toContain("hugr:toolkits:read");
+    expect(user.scopes).toContain("hugr:toolkits:premium");
+    expect(user.scopes).toContain("hugr:toolkits:provider:*");
+  });
+
+  it("missing plan → free plan → read-only scope (no premium)", async () => {
+    const fetchFn = mockFetch({ valid: true, tenant_id: "tenant-no-plan-scopes" });
+    const id = hugrAuthIdentity({
+      introspectUrl: "https://auth.example.com/introspect",
+      cacheTtlMs: 0,
+      fetch: fetchFn,
+    });
+    const user = (await id.authenticate(bearerRequest("tok-no-plan-scopes"), {})) as User;
+    expect(user.scopes).toEqual(["hugr:toolkits:read"]);
+    expect(user.scopes).not.toContain("hugr:toolkits:premium");
+  });
+
+  it("response scopes field is ignored — scopes come from the plan, not the body", async () => {
+    // Even if the introspection provider were to send a scopes array, HuGR ignores it and derives
+    // scopes from the plan (free → read-only).
+    const fetchFn = mockFetch(validBody({
+      tenant_id: "tenant-ignore-scopes",
+      plan: "free",
+      scopes: ["hugr:admin", "hugr:toolkits:premium"],
     }));
     const id = hugrAuthIdentity({
       introspectUrl: "https://auth.example.com/introspect",
       cacheTtlMs: 0,
       fetch: fetchFn,
     });
-    const user = (await id.authenticate(bearerRequest("tok-array-scopes"), {})) as User;
-    expect(user.scopes).toEqual(["hugr:read", "hugr:write"]);
-  });
-
-  it("csv string → split and trimmed into array", async () => {
-    const fetchFn = mockFetch(activeBody({}, {
-      client_id: "cid-csv-scopes",
-      scopes: "hugr:read, hugr:write, hugr:admin",
-    }));
-    const id = hugrAuthIdentity({
-      introspectUrl: "https://auth.example.com/introspect",
-      cacheTtlMs: 0,
-      fetch: fetchFn,
-    });
-    const user = (await id.authenticate(bearerRequest("tok-csv-scopes"), {})) as User;
-    expect(user.scopes).toEqual(["hugr:read", "hugr:write", "hugr:admin"]);
-  });
-
-  it("missing scopes → empty array", async () => {
-    const fetchFn = mockFetch({
-      active: true,
-      claims: { client_id: "cid-no-scopes", plan: "pro" },
-    });
-    const id = hugrAuthIdentity({
-      introspectUrl: "https://auth.example.com/introspect",
-      cacheTtlMs: 0,
-      fetch: fetchFn,
-    });
-    const user = (await id.authenticate(bearerRequest("tok-no-scopes"), {})) as User;
-    expect(user.scopes).toEqual([]);
-  });
-
-  it("null scopes → empty array", async () => {
-    const fetchFn = mockFetch(activeBody({}, { client_id: "cid-null-scopes", scopes: null }));
-    const id = hugrAuthIdentity({
-      introspectUrl: "https://auth.example.com/introspect",
-      cacheTtlMs: 0,
-      fetch: fetchFn,
-    });
-    const user = (await id.authenticate(bearerRequest("tok-null-scopes"), {})) as User;
-    expect(user.scopes).toEqual([]);
-  });
-
-  it("empty string scopes → empty array (length check)", async () => {
-    const fetchFn = mockFetch(activeBody({}, { client_id: "cid-empty-scopes", scopes: "" }));
-    const id = hugrAuthIdentity({
-      introspectUrl: "https://auth.example.com/introspect",
-      cacheTtlMs: 0,
-      fetch: fetchFn,
-    });
-    const user = (await id.authenticate(bearerRequest("tok-empty-scopes"), {})) as User;
-    expect(user.scopes).toEqual([]);
-  });
-
-  it("array with mixed types → all converted to strings via String()", async () => {
-    const fetchFn = mockFetch(activeBody({}, {
-      client_id: "cid-mixed-scopes",
-      scopes: ["hugr:read", 42, true, null],
-    }));
-    const id = hugrAuthIdentity({
-      introspectUrl: "https://auth.example.com/introspect",
-      cacheTtlMs: 0,
-      fetch: fetchFn,
-    });
-    const user = (await id.authenticate(bearerRequest("tok-mixed-scopes"), {})) as User;
-    expect(user.scopes).toEqual(["hugr:read", "42", "true", "null"]);
-  });
-
-  it("numeric scopes value → empty array (not string, not array)", async () => {
-    const fetchFn = mockFetch(activeBody({}, { client_id: "cid-num-scopes", scopes: 42 }));
-    const id = hugrAuthIdentity({
-      introspectUrl: "https://auth.example.com/introspect",
-      cacheTtlMs: 0,
-      fetch: fetchFn,
-    });
-    const user = (await id.authenticate(bearerRequest("tok-num-scopes"), {})) as User;
-    expect(user.scopes).toEqual([]);
+    const user = (await id.authenticate(bearerRequest("tok-ignore-scopes"), {})) as User;
+    expect(user.scopes).toEqual(["hugr:toolkits:read"]);
   });
 });
 

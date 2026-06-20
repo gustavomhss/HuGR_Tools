@@ -8,6 +8,7 @@ import { DEFAULT_RATE_LIMIT_POLICY } from "./types.js";
 import { corsPreflightResponse, corsOriginHeaders, corsJsonHeaders, warnIfWildcardInProduction } from "./cors.js";
 import { jsonResponse, errorStatusCode } from "./jsonrpc.js";
 import { handleError, ToolExecutionError } from "../formatter/errors.js";
+import { missingScopes } from "../identity/scope.js";
 import { systemClock } from "../ports/clock.js";
 import type { ToolResult } from "../tool/types.js";
 import { createLogger, nullLogSink } from "./logging.js";
@@ -463,10 +464,13 @@ export function createServer<TProvider>(
         }
 
         // Step 6.5: Scope check — required_scope is enforced if present on the tool.
-        // Subset semantics: every entry in required_scope must appear in user.scopes.
+        // Subset semantics with hierarchical wildcards: every entry in
+        // required_scope must be satisfied by user.scopes, where a granted
+        // `a:b:*` covers any `a:b:<x>` (see identity/scope.ts). This lets a paid
+        // plan carry `hugr:toolkits:provider:*` instead of every provider scope.
         if (tool.required_scope && tool.required_scope.length > 0) {
           const userScopes = new Set(Array.isArray(user.scopes) ? user.scopes : []);
-          const missing = tool.required_scope.filter((s) => !userScopes.has(s));
+          const missing = missingScopes(userScopes, tool.required_scope);
           if (missing.length > 0) {
             const toolError = handleError(
               new ToolExecutionError(

@@ -47,10 +47,12 @@ beforeEach(() => {
     vi.fn(async (input: unknown, init?: { body?: string }) => {
       const url = typeof input === "string" ? input : String((input as { url?: string }).url ?? input);
       if (url.includes("/introspect")) {
-        const key = JSON.parse(init?.body ?? "{}").key as string;
-        const payload = JSON.parse(atob(key)) as Record<string, unknown>;
+        const token = JSON.parse(init?.body ?? "{}").token as string;
+        const payload = JSON.parse(atob(token)) as Record<string, unknown>;
         return new Response(
-          JSON.stringify({ active: true, claims: { client_id: payload["sub"], plan: payload["plan"], scopes: payload["scopes"], ...payload } }),
+          JSON.stringify({ valid: true,
+            tenant_id: payload["sub"],
+            plan: payload["plan"], }),
           { status: 200 },
         );
       }

@@ -4,27 +4,24 @@ import { handleRequest } from "./server.js";
 // Mock the global fetch to intercept Cloudflare API calls
 const originalFetch = globalThis.fetch;
 
-// hugrAuthIdentity POSTs the bearer to /introspect. This helper echoes the base64
-// bearer back as introspect claims, preserving the inline-token fixtures under the
-// new auth provider. Returns null for non-introspect URLs so CF API mocks handle them.
+// hugrAuthIdentity POSTs the bearer to the introspection provider /introspect as { token }. This helper
+// echoes the base64 bearer back in the the introspection provider response shape { valid, tenant_id, plan },
+// preserving the inline-token fixtures under the new auth provider. Returns null for
+// non-introspect URLs so CF API mocks handle them.
 function introspectResponse(urlStr: string, init?: RequestInit): Response | null {
   if (!urlStr.includes("/introspect")) return null;
-  const key = JSON.parse((init?.body as string) ?? "{}").key as string;
+  const token = JSON.parse((init?.body as string) ?? "{}").token as string;
   let payload: Record<string, unknown>;
   try {
-    payload = JSON.parse(atob(key)) as Record<string, unknown>;
+    payload = JSON.parse(atob(token)) as Record<string, unknown>;
   } catch {
-    return new Response(JSON.stringify({ active: false }), { status: 200 });
+    return new Response(JSON.stringify({ valid: false }), { status: 200 });
   }
   return new Response(
     JSON.stringify({
-      active: true,
-      claims: {
-        client_id: payload["sub"] ?? payload["id"] ?? "test-user",
-        plan: payload["plan"] ?? payload["tier"] ?? "free",
-        scopes: payload["scopes"] ?? [],
-        ...payload,
-      },
+      valid: true,
+      tenant_id: payload["sub"] ?? payload["id"] ?? "test-user",
+      plan: payload["plan"] ?? payload["tier"] ?? "free",
     }),
     { status: 200 },
   );

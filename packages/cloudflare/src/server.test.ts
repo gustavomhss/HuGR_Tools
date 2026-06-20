@@ -55,22 +55,18 @@ beforeEach(() => {
     vi.fn(async (input: unknown, init?: { body?: string }) => {
       const url = typeof input === "string" ? input : (input as Request).url;
       if (url.includes("/introspect")) {
-        const key = JSON.parse(init?.body ?? "{}").key as string;
+        const token = JSON.parse(init?.body ?? "{}").token as string;
         let payload: Record<string, unknown>;
         try {
-          payload = JSON.parse(atob(key)) as Record<string, unknown>;
+          payload = JSON.parse(atob(token)) as Record<string, unknown>;
         } catch {
-          return new Response(JSON.stringify({ active: false }), { status: 200 });
+          return new Response(JSON.stringify({ valid: false }), { status: 200 });
         }
         return new Response(
           JSON.stringify({
-            active: true,
-            claims: {
-              client_id: payload["sub"] ?? payload["id"] ?? "test-user",
-              plan: payload["plan"] ?? payload["tier"] ?? "free",
-              scopes: payload["scopes"] ?? [],
-              ...payload,
-            },
+            valid: true,
+            tenant_id: payload["sub"] ?? payload["id"] ?? "test-user",
+            plan: payload["plan"] ?? payload["tier"] ?? "free",
           }),
           { status: 200 },
         );
@@ -241,10 +237,10 @@ describe("handleRequest — BYOK fail-closed (no env fallback)", () => {
       vi.fn(async (input: unknown, init?: { body?: string }) => {
         const url = typeof input === "string" ? input : (input as Request).url;
         if (url.includes("/introspect")) {
-          const key = JSON.parse(init?.body ?? "{}").key as string;
-          const payload = JSON.parse(atob(key)) as Record<string, unknown>;
+          const token = JSON.parse(init?.body ?? "{}").token as string;
+          const payload = JSON.parse(atob(token)) as Record<string, unknown>;
           return new Response(
-            JSON.stringify({ active: true, claims: { client_id: payload["sub"] ?? "u", plan: payload["plan"] ?? "free", scopes: payload["scopes"] ?? [], ...payload } }),
+            JSON.stringify({ valid: true, tenant_id: payload["sub"] ?? "u", plan: payload["plan"] ?? "free" }),
             { status: 200 },
           );
         }
