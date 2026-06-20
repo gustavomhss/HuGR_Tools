@@ -18,7 +18,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20260619.1",
+    "@cloudflare/workers-types": "^4.20260620.1",
     "@vitest/coverage-v8": "^4.1.9",
     "fast-check": "^4.6.0",
     "typescript": "^5.9.3",
