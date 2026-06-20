@@ -10,7 +10,7 @@
 // import { hugrAuthIdentity } from "@hugr/kernel/identity";
 // const identity = hugrAuthIdentity({ headerName: "Authorization" });
 // export const server = createServer({ identity, name, version, tools, buildProvider });
-// // wrangler.toml: [vars] HUGR_INTROSPECT_URL = "https://auth.hugr.dev/introspect"
+// // wrangler.toml: [vars] HUGR_INTROSPECT_URL = "https://<your-introspect-endpoint>/internal/v1/auth/introspect"
 // ```
 
 import type { IdentityProvider, User, Plan } from "../ports/identity.js";
@@ -21,7 +21,7 @@ import { importRs256PublicKey, verifyRs256 } from "./rs256.js";
 
 export interface HugrAuthIdentityConfig {
   /**
-   * The the host's /introspect URL. Optional: when omitted, it is resolved lazily
+   * The introspect URL (external, in prod). Optional: when omitted, it is resolved lazily
    * from `env.HUGR_INTROSPECT_URL` at authenticate time. This is the correct mode
    * for CF Workers, where `env` is not available at module top-level (construction).
    * When provided, it is validated at construction; when resolved from env, it is
@@ -81,13 +81,13 @@ export interface HugrAuthIdentityConfig {
   /**
    * Optional. Env key holding a shared HMAC secret. When that env var is set, the
    * worker verifies bearers as HS256 JWTs locally (no /introspect call) — unforgeable
-   * and usable before the the host endpoint exists. Default: "HUGR_INLINE_HMAC_SECRET".
+   * and usable before the introspect endpoint exists. Default: "HUGR_INLINE_HMAC_SECRET".
    */
   hmacSecretEnvKey?: string;
   /**
    * Optional. Env key holding an RS256 (asymmetric) SPKI **public** key in PEM form.
    * When that env var is set, the worker verifies bearers as RS256 JWTs locally (no
-   * /introspect call) using only the public key — the signer (the host) alone holds the
+   * /introspect call) using only the public key — the signer alone holds the
    * private key. This eliminates the single-shared-HMAC blast radius: compromising a
    * worker leaks a public key, which cannot forge tokens. RS256 takes precedence over
    * HMAC when both are configured. Default: "HUGR_INLINE_RS256_PUBLIC_KEY".
@@ -350,7 +350,7 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
 
       // Mode A2 — HMAC local verify. When a shared secret is configured, verify the
       // bearer's HS256 signature locally (no network) instead of calling /introspect.
-      // Unforgeable, and usable before the the host endpoint exists. Takes precedence
+      // Unforgeable, and usable before the introspect endpoint exists. Takes precedence
       // over introspect, but is superseded by RS256 above.
       const hmacSecret = env[hmacSecretEnvKey];
       if (typeof hmacSecret === "string" && hmacSecret.length > 0) {

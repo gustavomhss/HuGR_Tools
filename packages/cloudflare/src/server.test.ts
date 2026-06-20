@@ -166,7 +166,7 @@ describe("handleRequest — auth", () => {
 
   it("returns 403 when free user calls premium tool", async () => {
     // Create a free-tier user token
-    const freeToken = btoa(JSON.stringify({ sub: "user1", email: "free@test.com", tier: "free" }));
+    const freeToken = btoa(JSON.stringify({ sub: "user1", email: "free@test.com", plan: "free" }));
     const req = new Request("https://localhost/mcp", {
       method: "POST",
       headers: {
@@ -188,7 +188,7 @@ describe("handleRequest — auth", () => {
   });
 
   it("allows free user to call free tool", async () => {
-    const freeToken = btoa(JSON.stringify({ sub: "user1", email: "free@test.com", tier: "free" }));
+    const freeToken = btoa(JSON.stringify({ sub: "user1", email: "free@test.com", plan: "free" }));
     const req = new Request("https://localhost/mcp", {
       method: "POST",
       headers: {
