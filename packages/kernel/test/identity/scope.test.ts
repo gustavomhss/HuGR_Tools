@@ -12,8 +12,13 @@ describe("scopeGranted", () => {
     expect(scopeGranted(set("hugr:toolkits:read"), "hugr:toolkits:premium")).toBe(false);
   });
 
-  it("the global wildcard '*' satisfies anything", () => {
-    expect(scopeGranted(set("*"), "hugr:toolkits:provider:aws")).toBe(true);
+  it("a lone global '*' grants NOTHING (F2: no superuser via a smuggled scope)", () => {
+    // Deliberate: `*` is never issued by the scope policy, so honoring it would only
+    // be an amplification vector for a bearer that smuggled it in. It must not match.
+    expect(scopeGranted(set("*"), "hugr:toolkits:provider:aws")).toBe(false);
+    expect(scopeGranted(set("*"), "hugr:toolkits:read")).toBe(false);
+    // A real grant must name the prefix wildcard or the exact scope.
+    expect(scopeGranted(set("*", "hugr:toolkits:read"), "hugr:toolkits:read")).toBe(true);
   });
 
   it("a prefix wildcard covers a concrete child scope", () => {

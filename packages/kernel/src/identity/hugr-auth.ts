@@ -336,7 +336,7 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
           return withProviderToken({
             id: claims.id,
             plan: claims.plan,
-            scopes: claims.scopes,
+            scopes: scopesForPlan(claims.plan),
             extras: claims.raw,
           });
         }
@@ -359,7 +359,7 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
           return withProviderToken({
             id: claims.id,
             plan: claims.plan,
-            scopes: claims.scopes,
+            scopes: scopesForPlan(claims.plan),
             extras: claims.raw,
           });
         }

@@ -522,6 +522,21 @@ describe("hugrAuthIdentity — HMAC local-verify mode", () => {
     )) as User;
     expect((user.extras as Record<string, unknown>)["providerToken"]).toBe("cf-secret");
   });
+
+  // F2 hardening: scopes are HuGR-derived from the plan, NEVER taken from the token.
+  // A locally-verified token cannot self-assign scopes (incl. a smuggled "*").
+  it("ignores token-supplied scopes — derives them from plan (no self-assign / no '*')", async () => {
+    const identity = hugrAuthIdentity();
+    // A free-plan token that tries to grant itself superuser via scopes.
+    const token = await signHs256({ sub: "u", plan: "free", scopes: ["*", "hugr:toolkits:premium"] }, SECRET);
+    const user = (await identity.authenticate(makeRequest({ Authorization: `Bearer ${token}` }), {
+      HUGR_INLINE_HMAC_SECRET: SECRET,
+    })) as User;
+    // Derived from plan "free" → read-only; the token's "*"/"premium" are discarded.
+    expect(user.scopes).toEqual(["hugr:toolkits:read"]);
+    expect(user.scopes).not.toContain("*");
+    expect(user.scopes).not.toContain("hugr:toolkits:premium");
+  });
 });
 
 // ---------------------------------------------------------------------------
