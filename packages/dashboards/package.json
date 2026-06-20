@@ -14,7 +14,7 @@
   "dependencies": {
     "@hugr-datadog/shared": "workspace:*",
     "@hugr/kernel": "workspace:*",
-    "zod": "^4.3.6"
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260619.1",

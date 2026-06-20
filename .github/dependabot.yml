@@ -23,12 +23,6 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
-      # zod 4.4 tightens `.default()` input typing and drops the 1-arg `z.record()`
-      # overload, which breaks packages/forge's config/schema typecheck (16 TS2769/
-      # TS2554 errors). Hold zod at 4.3.x until forge is migrated to the 4.4 API.
-      # Drop this ignore when taking on that migration.
-      - dependency-name: "zod"
-        versions: [">=4.4.0"]
 
   - package-ecosystem: github-actions
     directory: /
