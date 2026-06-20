@@ -14,9 +14,9 @@ compatibility_flags = ["nodejs_compat"]
 # is warning-free. The bare `dev` env intentionally keeps no vars (live,
 # unchanged) and resolves its config via secrets/CLI as it does today.
 #
-# HUGR_INTROSPECT_URL — REQUIRED by hugrAuthIdentity (the an /introspect
+# HUGR_INTROSPECT_URL — REQUIRED by hugrAuthIdentity (the external introspect
 # URL). Auth fails closed until it is set; HUGR_INLINE_HMAC_SECRET (a secret)
-# is the bridge until the endpoint is live (U-4). See the [env.*.vars] blocks.
+# is the bridge until the introspect endpoint is live. The introspect call also needs the secret HUGR_INTROSPECT_AUTH_TOKEN (sent as x-hugr-internal-auth; >=32 chars or ignored). See the [env.*.vars] blocks.
 #
 # Secrets go via: wrangler secret put <KEY> --env <env>
 # Required secrets are listed in scripts/secrets/list-required.sh
@@ -35,8 +35,8 @@ name = "hugr-aws-ml-dev"
 name = "hugr-aws-ml-staging"
 
 [env.staging.vars]
-# an /introspect endpoint for the staging tier.
-HUGR_INTROSPECT_URL = "https://auth-staging.hugr.dev/introspect"
+# introspect endpoint for the staging tier.
+HUGR_INTROSPECT_URL = "https://<your-introspect-endpoint>/internal/v1/auth/introspect"
 
 # ---------------------------------------------------------------------------
 # prod — your CF account. account_id is a placeholder; swap it across all 37
@@ -49,8 +49,8 @@ account_id = "<HOST_CF_ACCOUNT_ID>"
 
 [env.prod.vars]
 # REQUIRED by hugrAuthIdentity (packages/kernel/src/identity/hugr-auth.ts).
-# Canonical the host production introspect endpoint (gated on U-4 going live).
-HUGR_INTROSPECT_URL = "https://auth.hugr.dev/introspect"
+# Canonical production introspect endpoint (gated on U-4: introspect token provisioning).
+HUGR_INTROSPECT_URL = "https://<your-introspect-endpoint>/internal/v1/auth/introspect"
 
 # --- Custom domain / route (gated on U-5) --------------------------------
 # Uncomment and fill once the production worker subdomain / custom domain is
