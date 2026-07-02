@@ -1,4 +1,4 @@
-# Architecture — hugr-toolkits
+# Architecture — HuGR Tools
 
 This is the navigation hub. Read the documents below in the order that matches your goal.
 
@@ -62,7 +62,7 @@ And the **superfile rules**: hard 500-LOC cap, no god-dicts (`descriptions.ts`, 
 
 **[handoff/HOST_INTEGRATION.md](handoff/HOST_INTEGRATION.md)**
 
-The integration contract between `hugr-toolkits` (TS/Cloudflare Workers) and the host (Python/FastMCP). Covers:
+The integration contract between HuGR Tools (TS/Cloudflare Workers) and the host (Python/FastMCP). Covers:
 
 - The recommended integration strategy (B — HTTP federation bridge: Workers stay in place, the host grows a `mcp_tools/http_proxy.py` adapter that reads `manifest.json` and proxies calls)
 - The `manifest.json` schema per bundle

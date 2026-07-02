@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run mutation testing on all 50 handlers sequentially
-cd /Users/gustavoschneiter/Documents/hugr-datadog-toolkit/packages/stripe
+cd "$(git rev-parse --show-toplevel)/packages/stripe"
 
 mkdir -p stryker-results
 

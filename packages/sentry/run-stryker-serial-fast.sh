@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run Stryker sequentially but with NO concurrency config (uses default)
-cd /Users/gustavoschneiter/Documents/hugr-datadog-toolkit/packages/sentry
+cd "$(git rev-parse --show-toplevel)/packages/sentry"
 RDIR="$(pwd)/stryker-results"
 rm -f "$RDIR"/tl_*.json 2>/dev/null
 

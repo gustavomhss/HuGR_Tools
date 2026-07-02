@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run Stryker on all 27 handlers, 5 in parallel
-cd /Users/gustavoschneiter/Documents/hugr-datadog-toolkit/packages/sentry
+cd "$(git rev-parse --show-toplevel)/packages/sentry"
 
 RESULTS_DIR="/tmp/stryker-results"
 mkdir -p "$RESULTS_DIR"

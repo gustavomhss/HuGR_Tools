@@ -3,7 +3,7 @@
 Generated 2026-05-30 on Darwin 24.3.0 / x86_64 with Node v22.17.1.
 
 This document is the output of the BENCH-EVIL adversarial benchmark suite —
-10 scenarios designed to break the kernel and the bridge under pathological
+20 scenarios designed to break the kernel and the bridge under pathological
 conditions, not to prove they're fast. Every number below comes from a real
 run; the raw JSON for each result lives in `scripts/load-test/results/`
 (filename includes the ISO timestamp).

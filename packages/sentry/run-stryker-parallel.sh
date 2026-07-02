@@ -1,5 +1,5 @@
 #!/bin/bash
-cd /Users/gustavoschneiter/Documents/hugr-datadog-toolkit/packages/sentry
+cd "$(git rev-parse --show-toplevel)/packages/sentry"
 RDIR="$(pwd)/stryker-results"
 mkdir -p "$RDIR"
 

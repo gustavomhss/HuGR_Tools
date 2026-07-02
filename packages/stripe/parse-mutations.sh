@@ -1,6 +1,6 @@
 #!/bin/bash
 # Parse all mutation results and output a summary
-cd /Users/gustavoschneiter/Documents/hugr-datadog-toolkit/packages/stripe
+cd "$(git rev-parse --show-toplevel)/packages/stripe"
 
 echo "=== MUTATION TESTING SUMMARY ==="
 echo ""

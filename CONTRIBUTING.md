@@ -1,6 +1,6 @@
-# Contributing to hugr-toolkits
+# Contributing to HuGR Tools
 
-This document explains how to contribute code and documentation to `hugr-toolkits`. Read it before opening a PR.
+This document explains how to contribute code and documentation to HuGR Tools (workspace root package: `hugr-tools`). Read it before opening a PR.
 
 ---
 

@@ -13,14 +13,14 @@ A monorepo of MCP toolkits for Cloudflare Workers, built on a shared `@hugr/kern
 
 A modular monolith of MCP tool servers. Provider packages share a single kernel (`@hugr/kernel`) that handles HTTP, auth, rate limiting, the error taxonomy, and JSON-RPC dispatch — written once, frozen. Each toolkit deploys as a standalone Cloudflare Worker and versions independently.
 
-The workspace holds 41 packages:
+The workspace holds 40 packages:
 
 - **37 deployable Cloudflare Workers** — 630 tools total:
   - 6 SaaS providers: cloudflare (84), stripe (50), vercel (40), sentry (27), pagerduty (34), supabase (35)
-  - 26 AWS surface packages: 295 tools across the AWS API
+  - 26 AWS surface packages: 282 tools across the AWS API
   - 5 Datadog packages: apm, core, dashboards, logs, monitors — 78 tools
 - **`@hugr/kernel`** — the shared contract every worker builds on
-- **3 internal packages** — `shared` (Datadog family internals), `forge` (OpenAPI→MCP codegen; generated the AWS surface), `ci` (helpers)
+- **2 internal packages** — `shared` (Datadog family internals) and `forge` (OpenAPI→MCP codegen; generated the AWS surface) — plus a `ci/` helper directory
 
 Architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
@@ -84,7 +84,7 @@ The 37 workers was tested to exhaustion before release, and every claim traces t
 |---|---|
 | Unit + integration — 8,538 passing, 1,928 credential-gated skips, 0 failing (v1.0.0 CI) | [CI run 27887641262](https://github.com/HumanGuardrail/HuGR_Tools/actions/runs/27887641262) |
 | Live smoke against real provider APIs (BYOK read-only tokens; honest outcome taxonomy: OK / REACHED / DEGRADED / DENIED / FAIL) | [`docs/SMOKE_PILOT.md`](docs/SMOKE_PILOT.md) |
-| Adversarial load, 10 scenarios (`bench:evil`) — e.g. 100,000 requests, 0 errors | [`docs/architecture/BENCHMARKS.md`](docs/architecture/BENCHMARKS.md) |
+| Adversarial load, 20 scenarios (`bench:evil`) — e.g. 100,000 requests, 0 errors | [`docs/architecture/BENCHMARKS.md`](docs/architecture/BENCHMARKS.md) |
 | Fault injection, 8 chaos scenarios (`bench:chaos`) — provider chaos, state corruption, memory pressure, clock skew, slow-network, schema floods | [`docs/architecture/CHAOS_BENCHMARKS.md`](docs/architecture/CHAOS_BENCHMARKS.md) |
 | MCP spec conformance, 10 scenarios incl. the official SDK `Client` end-to-end (`bench:mcp`) | [`docs/architecture/MCP_CONFORMANCE.md`](docs/architecture/MCP_CONFORMANCE.md) |
 | Mutation testing over kernel + shared, Stryker (`bench:mutation`) — full kill/survive breakdown published, including the unflattering rows | [`docs/architecture/MUTATION_BENCHMARKS.md`](docs/architecture/MUTATION_BENCHMARKS.md) |
@@ -116,7 +116,7 @@ pnpm -r typecheck
 pnpm -F @hugr/cloudflare dev
 ```
 
-Requirements: Node >= 20, pnpm >= 9, wrangler >= 4.
+Requirements: Node >= 20 for development (CI runs Node 20; deploys use Node 22, required by wrangler 4). Worker code itself keeps Node 18 API compatibility, enforced by `check:node18` — that is why the workspace `engines` floor reads `>=18.17`.
 
 ---
 

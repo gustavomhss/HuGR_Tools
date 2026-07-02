@@ -1,5 +1,5 @@
 {
-  "name": "hugr-toolkits",
+  "name": "hugr-tools",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "dev": "npm run dev -w @hugr-datadog/core",
     "dev:core": "npm run dev -w @hugr-datadog/core",
     "typecheck": "tsc --noEmit -p packages/shared/tsconfig.json",
-    "test": "npm run test -w @hugr-datadog/core",
+    "test": "pnpm -r test",
     "test:all": "npm run test --workspaces --if-present",
     "test:coverage": "npm run test:coverage -w @hugr-datadog/core",
     "smoke": "tsx scripts/smoke/runner.ts",
