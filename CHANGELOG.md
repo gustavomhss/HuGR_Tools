@@ -72,7 +72,7 @@ synthetic monitor.
 ### Known limitations (deferred, tracked)
 
 - **Staging and prod are not isolated** — both fleets share one Cloudflare account
-  (`[cloudflare-account-id]`, a personal account) and one introspect endpoint + service token.
+  (`[cloudflare-account-id]`, your account) and one introspect endpoint + service token.
   A compromise/outage hits both tiers. The owner will resolve this later (dedicated org CF
   account for prod + a separate prod introspect token). See `CLAUDE.md`.
 

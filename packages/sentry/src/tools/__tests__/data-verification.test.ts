@@ -20,7 +20,7 @@ import { postmortemBuilderHandler } from "../tl_postmortem_builder/handler.js";
 import { replayEvidenceHarvestHandler } from "../tl_replay_evidence_harvest/handler.js";
 
 const SENTRY_TOKEN = process.env.SENTRY_AUTH_TOKEN ?? "";
-const ORG_SLUG = "hugr-teste";
+const ORG_SLUG = "example-org";
 
 let ctx: ToolContext;
 

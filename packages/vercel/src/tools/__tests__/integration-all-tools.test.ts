@@ -283,7 +283,7 @@ describe.skipIf(!process.env.VERCEL_TOKEN)("Vercel Integration Tests — All 40 
     await runTool(
       "tl_sso_lockout_diagnosis",
       ssoLockoutDiagnosisHandler,
-      { team_id: TEAM_ID, user_email: "<cf-subdomain>@gmail.com" },
+      { team_id: TEAM_ID, user_email: "owner@example.com" },
       true,
     );
   });

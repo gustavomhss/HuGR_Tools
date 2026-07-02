@@ -11,10 +11,10 @@
  *
  * Environment:
  *   SENTRY_AUTH_TOKEN — Sentry user auth token (sntryu_...)
- *   ORG: hugr-teste
+ *   ORG: example-org
  *   Projects: hugr-api, hugr-web, hugr-worker
- *   Teams: hugr-teste, platform
- *   Member: <cf-subdomain>@gmail.com (owner)
+ *   Teams: example-org, platform
+ *   Member: owner@example.com (owner)
  */
 
 import { describe, it, expect, beforeAll } from "vitest";
@@ -36,9 +36,9 @@ import { memberTeamReadinessHandler } from "../tl_member_team_readiness/handler.
 
 // Constants
 const SENTRY_TOKEN = process.env.SENTRY_AUTH_TOKEN ?? "";
-const ORG_SLUG = "hugr-teste";
+const ORG_SLUG = "example-org";
 const PROJECT_SLUG = "hugr-api";
-const MEMBER_EMAIL = "<cf-subdomain>@gmail.com";
+const MEMBER_EMAIL = "owner@example.com";
 
 let ctx: ToolContext;
 
@@ -319,7 +319,7 @@ describe.skipIf(!SENTRY_TOKEN)("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeo
   // 7. tl_team_migration_verifier
   // ═══════════════════════════════════════════════════════════════
   describe("tl_team_migration_verifier — DEEP VERIFY", () => {
-    it("verifies real team migration from hugr-teste to platform", async () => {
+    it("verifies real team migration from example-org to platform", async () => {
       // Direct API: verify both teams exist
       const teams = await ctx.provider.get<Array<{
         slug: string; name: string; memberCount: number;
@@ -327,28 +327,28 @@ describe.skipIf(!SENTRY_TOKEN)("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeo
         `/organizations/${ORG_SLUG}/teams/`,
       );
 
-      const sourceTeam = teams.find(t => t.slug === "hugr-teste");
+      const sourceTeam = teams.find(t => t.slug === "example-org");
       expect(sourceTeam).toBeDefined();
 
       // Direct API: fetch source team members
       const sourceMembers = await ctx.provider.get<Array<{
         id: string; email: string;
       }>>(
-        `/teams/${ORG_SLUG}/hugr-teste/members/`,
+        `/teams/${ORG_SLUG}/example-org/members/`,
       );
 
       // Tool call
       const result = await teamMigrationVerifierHandler(
         {
           organization_slug: ORG_SLUG,
-          source_team_slug: "hugr-teste",
+          source_team_slug: "example-org",
           new_team_slugs: ["platform"],
         },
         ctx,
       );
 
       // Cross-reference: source team name and slug should appear
-      expect(result.content).toContain("hugr-teste");
+      expect(result.content).toContain("example-org");
       expect(result.content).toContain("Pre-flight Baseline");
       expect(result.content).toContain(`Member Count: ${sourceTeam!.memberCount}`);
 
@@ -374,7 +374,7 @@ describe.skipIf(!SENTRY_TOKEN)("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeo
       assertNoTokenLeak(result);
       assertTokenBudget(result);
 
-      console.log(`VERIFIED: tl_team_migration_verifier — source team hugr-teste (${sourceTeam!.memberCount} members), conflict with platform: ${platformExists}`);
+      console.log(`VERIFIED: tl_team_migration_verifier — source team example-org (${sourceTeam!.memberCount} members), conflict with platform: ${platformExists}`);
     });
   });
 
@@ -494,14 +494,14 @@ describe.skipIf(!SENTRY_TOKEN)("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeo
         `/organizations/${ORG_SLUG}/teams/`,
       );
 
-      const targetTeam = teams.find(t => t.slug === "hugr-teste");
+      const targetTeam = teams.find(t => t.slug === "example-org");
       expect(targetTeam).toBeDefined();
 
       // Tool call
       const result = await memberTeamReadinessHandler(
         {
           organization_slug: ORG_SLUG,
-          team_slug: "hugr-teste",
+          team_slug: "example-org",
           member_email: MEMBER_EMAIL,
         },
         ctx,
@@ -515,7 +515,7 @@ describe.skipIf(!SENTRY_TOKEN)("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeo
       const hasVerdict = result.content.includes("Verdict: GO") || result.content.includes("Verdict: NO-GO");
       expect(hasVerdict).toBe(true);
 
-      // Since the member is already on hugr-teste, should be NO-GO (already member)
+      // Since the member is already on example-org, should be NO-GO (already member)
       expect(result.content).toContain("Verdict: NO-GO");
       expect(result.content).toContain("already assigned");
 
@@ -532,7 +532,7 @@ describe.skipIf(!SENTRY_TOKEN)("DEEP VERIFICATION ROUND 2 — 10 Tools", { timeo
       assertNoTokenLeak(result);
       assertTokenBudget(result);
 
-      console.log(`VERIFIED: tl_member_team_readiness — ${MEMBER_EMAIL} already on hugr-teste (NO-GO)`);
+      console.log(`VERIFIED: tl_member_team_readiness — ${MEMBER_EMAIL} already on example-org (NO-GO)`);
     });
 
     it("checks readiness for member to join a different team (platform)", async () => {

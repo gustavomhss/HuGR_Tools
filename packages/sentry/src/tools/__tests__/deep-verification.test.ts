@@ -9,9 +9,9 @@
  *
  * Environment:
  *   SENTRY_AUTH_TOKEN — Sentry user auth token (sntryu_...)
- *   ORG_SLUG — hugr-teste
+ *   ORG_SLUG — example-org
  *   Projects: hugr-api, hugr-web, hugr-worker
- *   Teams: hugr-teste, platform
+ *   Teams: example-org, platform
  *   Issues: 40+ across 3 projects
  *   Releases: 22 (1.0.0-1.5.0 range)
  *   Alert rules: 8
@@ -42,7 +42,7 @@ import { cronCheckinDiagnosisHandler } from "../tl_cron_checkin_diagnosis/handle
 
 // Constants
 const SENTRY_TOKEN = process.env.SENTRY_AUTH_TOKEN ?? "";
-const ORG_SLUG = "hugr-teste";
+const ORG_SLUG = "example-org";
 const PROJECT_SLUG = "hugr-api";
 
 let ctx: ToolContext;

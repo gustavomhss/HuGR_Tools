@@ -5,9 +5,9 @@
  *
  * Environment:
  *   SENTRY_AUTH_TOKEN  — Sentry user auth token (sntryu_...)
- *   ORG_SLUG           — hugr-teste
+ *   ORG_SLUG           — example-org
  *   Projects:            hugr-api, hugr-web, hugr-worker
- *   Teams:               hugr-teste, platform
+ *   Teams:               example-org, platform
  *   Issues:              2 in hugr-api
  *   Alert rules:         1 in hugr-api
  *
@@ -55,10 +55,10 @@ import { teamMigrationVerifierHandler } from "../tl_team_migration_verifier/hand
 // ─── Constants ───────────────────────────────────────────────────
 
 const SENTRY_TOKEN = process.env.SENTRY_AUTH_TOKEN ?? "";
-const ORG_SLUG = "hugr-teste";
+const ORG_SLUG = "example-org";
 const PROJECT_SLUG = "hugr-api";
 const PROJECT_SLUGS = ["hugr-api", "hugr-web", "hugr-worker"];
-const TEAM_SLUG = "hugr-teste";
+const TEAM_SLUG = "example-org";
 const TEAM_SLUG_2 = "platform";
 
 // ─── Shared context builder ──────────────────────────────────────
@@ -100,7 +100,7 @@ const ALL_TOOLS: ToolSpec[] = [
     name: "tl_cron_checkin_diagnosis",
     handler: cronCheckinDiagnosisHandler,
     params: { organization_slug: ORG_SLUG, monitor_slug: "nonexistent-monitor" },
-    skipReason: "No cron monitors configured in hugr-teste",
+    skipReason: "No cron monitors configured in example-org",
   },
   {
     name: "tl_dashboard_template_audit",
@@ -111,13 +111,13 @@ const ALL_TOOLS: ToolSpec[] = [
     name: "tl_deploy_regression_report",
     handler: deployRegressionReportHandler,
     params: { organization_slug: ORG_SLUG, version: "v0.0.0-test", project_slug: PROJECT_SLUG },
-    skipReason: "No releases configured in hugr-teste",
+    skipReason: "No releases configured in example-org",
   },
   {
     name: "tl_detector_health_check",
     handler: detectorHealthCheckHandler,
     params: { organization_slug: ORG_SLUG, detector_id: "0" },
-    skipReason: "No detectors configured in hugr-teste",
+    skipReason: "No detectors configured in example-org",
   },
   {
     name: "tl_discover_query_validator",
@@ -179,7 +179,7 @@ const ALL_TOOLS: ToolSpec[] = [
     name: "tl_postmortem_builder",
     handler: postmortemBuilderHandler,
     params: { organization_slug: ORG_SLUG, incident_id: "0" },
-    skipReason: "No resolved incidents in hugr-teste",
+    skipReason: "No resolved incidents in example-org",
   },
   {
     name: "tl_pre_deploy_baseline_snapshot",
@@ -195,7 +195,7 @@ const ALL_TOOLS: ToolSpec[] = [
     name: "tl_release_regression_analysis",
     handler: releaseRegressionAnalysisHandler,
     params: { organization_slug: ORG_SLUG, version: "v0.0.0-test", project: PROJECT_SLUG },
-    skipReason: "No releases configured in hugr-teste",
+    skipReason: "No releases configured in example-org",
   },
   {
     name: "tl_replay_evidence_harvest",

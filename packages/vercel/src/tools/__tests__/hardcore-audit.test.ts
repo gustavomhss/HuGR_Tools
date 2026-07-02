@@ -302,7 +302,7 @@ const ALL_TOOLS: ToolSpec[] = [
   {
     name: "tl_sso_lockout_diagnosis",
     handler: ssoLockoutDiagnosisHandler,
-    params: { team_id: TEAM_ID, user_email: "<cf-subdomain>@gmail.com" },
+    params: { team_id: TEAM_ID, user_email: "owner@example.com" },
   },
   {
     name: "tl_vendor_offboard_precheck",
@@ -931,7 +931,7 @@ describe.skipIf(!process.env.VERCEL_TOKEN)("SECTION 1: ALL 40 TOOLS — INTEGRAT
     it("returns SSO data or legit no-data", async () => {
       try {
         const result = await ssoLockoutDiagnosisHandler(
-          { team_id: TEAM_ID, user_email: "<cf-subdomain>@gmail.com" },
+          { team_id: TEAM_ID, user_email: "owner@example.com" },
           ctx,
         );
         expect(result.content.length).toBeGreaterThan(10);

@@ -22,7 +22,7 @@ compatibility_flags = ["nodejs_compat"]
 # Required secrets are listed in scripts/secrets/list-required.sh
 
 # ---------------------------------------------------------------------------
-# dev — LIVE on the personal CF account (*.<cf-subdomain>.workers.dev). Kept exactly
+# dev — on your CF account (*.<subdomain>.workers.dev). Kept exactly
 # as-is: name only. Introspect URL + secrets are provisioned via the CLI.
 # ---------------------------------------------------------------------------
 [env.dev]
