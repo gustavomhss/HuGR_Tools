@@ -38,40 +38,10 @@ This document is the source of truth for any new package or kernel extension. Th
 
 ---
 
-## How packages were migrated
+## Conventions
 
-**[MIGRATION_PLAYBOOK.md](architecture/MIGRATION_PLAYBOOK.md)**
-
-Step-by-step guide for migrating a self-contained Worker package to `@hugr/kernel`. Covers:
-
-1. Mapping existing `src/` files to their fate (keep, replace, delete)
-2. Adding `@hugr/kernel` dependency
-3. Converting the provider client into an adapter (`extends BaseHttpClient`)
-4. Building `manifest.ts` (the integration surface)
-5. Replacing `server.ts` with `createServer(...)` from the kernel
-6. Deleting obsolete files (`formatter/*`, `middleware/*`, `server-factory.ts`)
-7. Running tests
-
-Also contains the **ABORT-on-precondition rule** (mandatory reading for any agent or contributor making changes): if a precondition fails, stop and report — do not attempt to create or fix it yourself.
-
-And the **superfile rules**: hard 500-LOC cap, no god-dicts (`descriptions.ts`, `schemas/index.ts`), vertical-slice split pattern for large handlers.
-
----
-
-## Integration with the host
-
-**[handoff/HOST_INTEGRATION.md](handoff/HOST_INTEGRATION.md)**
-
-The integration contract between HuGR Tools (TS/Cloudflare Workers) and the host (Python/FastMCP). Covers:
-
-- The recommended integration strategy (B — HTTP federation bridge: Workers stay in place, the host grows a `mcp_tools/http_proxy.py` adapter that reads `manifest.json` and proxies calls)
-- The `manifest.json` schema per bundle
-- The `hugrAuthIdentity` identity provider (swap from `inlineJwtIdentity` — one line per `server.ts`)
-- Nine open design decisions for the the host team (strategy, bearer forwarding, bundle layout, tool naming, scope model, versioning, observability, secrets, CI)
-- Per-bundle inventory: all 37 packages, tool counts, test counts, validation tier
-- The wire protocol (JSON-RPC 2.0 `tools/call` request/response shapes)
-
-Read this before starting any integration or deployment work.
+- **ABORT-on-precondition rule:** if a precondition fails, stop and report — do not attempt to create or fix it yourself.
+- **Superfile rules:** hard 500-LOC cap, no god-dicts (`descriptions.ts`, `schemas/index.ts`), vertical-slice split pattern for large handlers.
 
 ---
 

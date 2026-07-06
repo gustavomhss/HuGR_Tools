@@ -1,6 +1,6 @@
 # Rate-limit & abuse protection
 
-> See also: [KERNEL_SPEC](./KERNEL_SPEC.md), [HANDOFF_CHECKLIST](../handoff/HANDOFF_CHECKLIST.md)
+> See also: [KERNEL_SPEC](./KERNEL_SPEC.md)
 >
 > ** (Distributed rate-limit & abuse protection)** replaced the per-isolate
 > in-memory limiter with a pluggable strategy whose production backend is a

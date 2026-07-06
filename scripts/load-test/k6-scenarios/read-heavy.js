@@ -92,7 +92,7 @@ const TOOL_PAYLOADS = [
       name: "cf_zone_readiness_check",
       arguments: {
         domain_name: "acme-corp-demo.com",
-        account_id: "<cf-account-id>",
+        account_id: process.env.CF_ACCOUNT_ID ?? "<cf-account-id>",
       },
     },
   },
@@ -103,7 +103,7 @@ const TOOL_PAYLOADS = [
     params: {
       name: "cf_storage_usage_analysis",
       arguments: {
-        account_id: "<cf-account-id>",
+        account_id: process.env.CF_ACCOUNT_ID ?? "<cf-account-id>",
       },
     },
   },

@@ -19,7 +19,7 @@ compatibility_flags = ["nodejs_compat"]
 # is the bridge until the introspect endpoint is live. The introspect call also needs the secret HUGR_INTROSPECT_AUTH_TOKEN (sent as x-hugr-internal-auth; >=32 chars or ignored). See the [env.*.vars] blocks.
 #
 # Secrets go via: wrangler secret put <KEY> --env <env>
-# Required secrets are listed in scripts/secrets/list-required.sh
+# Required secrets are listed in your secrets manifest
 
 # ---------------------------------------------------------------------------
 # dev — on your CF account (*.<subdomain>.workers.dev). Kept exactly
@@ -40,12 +40,12 @@ HUGR_INTROSPECT_URL = "https://<your-introspect-endpoint>/internal/v1/auth/intro
 
 # ---------------------------------------------------------------------------
 # prod — your CF account. account_id is a placeholder; swap it across all 37
-# workers in one shot with:  tsx scripts/deploy/set-account-id.ts <real-id>
+# workers in one shot with:  your own deploy step
 # 
 # ---------------------------------------------------------------------------
 [env.prod]
 name = "hugr-sentry-prod"
-account_id = "<cf-account-id>"
+account_id = "<your-cloudflare-account-id>"
 
 [env.prod.vars]
 # REQUIRED by hugrAuthIdentity (packages/kernel/src/identity/hugr-auth.ts).
@@ -54,7 +54,7 @@ HUGR_INTROSPECT_URL = "https://<your-introspect-endpoint>/internal/v1/auth/intro
 
 # --- Custom domain / route (gated on U-5) --------------------------------
 # Uncomment and fill once the production worker subdomain / custom domain is
-# assigned. Pattern mirrors docs/operations/RUNBOOK.md:
+# assigned. Pattern mirrors your deploy runbook:
 #   hugr-<package>.<worker-subdomain>.workers.dev
 # routes = [{ pattern = "hugr-sentry.<HOST_PROD_DOMAIN>", custom_domain = true }]
 

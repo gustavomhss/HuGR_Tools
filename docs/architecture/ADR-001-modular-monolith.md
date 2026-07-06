@@ -71,4 +71,3 @@ packages/
 ## See also
 
 - [`KERNEL_SPEC.md`](./KERNEL_SPEC.md) — exact contracts and type signatures.
-- [`MIGRATION_PLAYBOOK.md`](./MIGRATION_PLAYBOOK.md) — step-by-step for migrating one package; the briefing for L2 agents.

@@ -2,7 +2,7 @@
 
 **630 tools · 37 deployable workers · one frozen kernel · 8,538 tests passing · 1,928 credential-gated integration tests skipped in CI · 0 failing.**
 
-A monorepo of MCP toolkits for Cloudflare Workers, built on a shared `@hugr/kernel`. Each toolkit is an independent JSON-RPC 2.0 server that plugs into any MCP host — including the host via HTTP federation ([`docs/handoff/HOST_INTEGRATION.md`](docs/handoff/HOST_INTEGRATION.md)).
+A monorepo of MCP toolkits for Cloudflare Workers, built on a shared `@hugr/kernel`. Each toolkit is an independent JSON-RPC 2.0 server that plugs into any MCP host over HTTP.
 
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/HumanGuardrail/HuGR_Tools/actions/workflows/ci.yml/badge.svg)](https://github.com/HumanGuardrail/HuGR_Tools/actions/workflows/ci.yml)
@@ -113,7 +113,7 @@ Don't run a deployed worker with no auth at all: BYOK means callers bring their 
 
 ## Deploy
 
-Staged canary — `pilot → datadog → batch → saas → aws` — with a per-worker live smoke gate and auto-rollback, plus a synthetic uptime monitor scheduled in CI. v1.0.0 went live 2026-06-20.
+Each toolkit is a standard Cloudflare Worker. Run one locally with `wrangler dev`, or deploy to your own account with `wrangler deploy --env <env>`. Fill in `account_id` and your auth config (the introspect endpoint, or `HUGR_INLINE_HMAC_SECRET` for local HS256 verification — see below) in each `packages/<pkg>/wrangler.toml`; the committed values are placeholders.
 
 ---
 
@@ -124,13 +124,10 @@ The 37 workers was tested to exhaustion before release, and every claim traces t
 | What was tested | Record |
 |---|---|
 | Unit + integration — 8,538 passing, 1,928 credential-gated skips, 0 failing (v1.0.0 CI) | [CI run 27887641262](https://github.com/HumanGuardrail/HuGR_Tools/actions/runs/27887641262) |
-| Live smoke against real provider APIs (BYOK read-only tokens; honest outcome taxonomy: OK / REACHED / DEGRADED / DENIED / FAIL) | [`docs/SMOKE_PILOT.md`](docs/SMOKE_PILOT.md) |
 | Adversarial load, 20 scenarios (`bench:evil`) — e.g. 100,000 requests, 0 errors | [`docs/architecture/BENCHMARKS.md`](docs/architecture/BENCHMARKS.md) |
 | Fault injection, 8 chaos scenarios (`bench:chaos`) — provider chaos, state corruption, memory pressure, clock skew, slow-network, schema floods | [`docs/architecture/CHAOS_BENCHMARKS.md`](docs/architecture/CHAOS_BENCHMARKS.md) |
 | MCP spec conformance, 10 scenarios incl. the official SDK `Client` end-to-end (`bench:mcp`) | [`docs/architecture/MCP_CONFORMANCE.md`](docs/architecture/MCP_CONFORMANCE.md) |
 | Mutation testing over kernel + shared, Stryker (`bench:mutation`) — full kill/survive breakdown published, including the unflattering rows | [`docs/architecture/MUTATION_BENCHMARKS.md`](docs/architecture/MUTATION_BENCHMARKS.md) |
-| Security — black-box leak-hunt (~1,500 probes, zero credential leak in any response) + 6 targeted reviews: headers, TLS, protocol fuzzing, endpoints, auth bypass, wrangler config | [`docs/architecture/security-review/`](docs/architecture/security-review/) |
-| Deploy verification — 37/37 workers pass `wrangler deploy --dry-run` | [`docs/deploy-verification.md`](docs/deploy-verification.md) |
 | Also on record: security, observability, quality and supply-chain benches; Node 18 compat | [`docs/architecture/`](docs/architecture/) |
 
 These records are point-in-time (each is dated). Provider APIs drift; the credential-gated integration suites re-verify against live APIs whenever run with real credentials.
@@ -225,8 +222,6 @@ Test figures are from the v1.0.0 CI run on `main` (GitHub Actions run 2788764126
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | High-level navigation hub — start here |
 | [`docs/architecture/ADR-001-modular-monolith.md`](docs/architecture/ADR-001-modular-monolith.md) | Why modular monolith + shared kernel |
 | [`docs/architecture/KERNEL_SPEC.md`](docs/architecture/KERNEL_SPEC.md) | Kernel API contracts (frozen) |
-| [`docs/architecture/MIGRATION_PLAYBOOK.md`](docs/architecture/MIGRATION_PLAYBOOK.md) | How packages were migrated to `@hugr/kernel` |
-| [`docs/handoff/HOST_INTEGRATION.md`](docs/handoff/HOST_INTEGRATION.md) | Integration contract with the host |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Branching, commit format, ABORT rules, DoD |
 | [`CHANGELOG.md`](CHANGELOG.md) | Version history |
 

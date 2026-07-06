@@ -113,7 +113,7 @@ import { zoneReadinessCheckHandler } from "../tl_zone_readiness_check/handler.js
 // --- Constants ---
 
 const CF_TOKEN = process.env.CLOUDFLARE_API_TOKEN ?? "";
-const ACCOUNT_ID = "<cf-account-id>";
+const ACCOUNT_ID = "00000000000000000000000000000000";
 const ZONE_ID = "7510958be9b64d90bcad9ea7d1208ccb";
 const DOMAIN = "acme-corp-demo.com";
 
