@@ -220,24 +220,22 @@ async function fetchDeploys(
   to: number,
 ): Promise<DeployEvent[]> {
   const filter = `service:${service} env:${env} type:deployment`;
+  // /v1/events returns { events: [{ date_happened (unix sec), title, text }] },
+  // NOT { data: [{ attributes }] }. Reading the wrong shape left deploy
+  // correlation permanently empty; match the sibling tools (rootCause etc.).
   const raw = (await ctx.provider.searchEvents(filter, from, to)) as {
-    data?: Array<{
-      attributes?: {
-        timestamp?: string;
-        message?: string;
-        evt?: { name?: string };
-      };
+    events?: Array<{
+      date_happened?: number;
+      title?: string;
+      text?: string;
     }>;
   };
 
-  return (raw.data ?? [])
-    .map((e) => {
-      const attrs = e.attributes ?? {};
-      return {
-        timestamp: attrs.timestamp ? new Date(attrs.timestamp).getTime() : Date.now(),
-        description: attrs.message ?? attrs.evt?.name ?? "deploy",
-      };
-    })
+  return (raw.events ?? [])
+    .map((e) => ({
+      timestamp: e.date_happened ? e.date_happened * 1000 : Date.now(),
+      description: e.text ?? e.title ?? "deploy",
+    }))
     .sort((a, b) => b.timestamp - a.timestamp); // Most recent first
 }
 

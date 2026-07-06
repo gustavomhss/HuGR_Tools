@@ -227,7 +227,7 @@ export const sessionCompromiseAssessmentHandler= async (rawParams: Record<string
     hints.push(`User last signed in ${userProfile.daysSinceLastSignIn} days ago — verify if recent session activity is expected`);
   }
   if (compromiseIndicators.length === 0) {
-    hints.push("No compromise indicators detected — consider running tl_oauth_chain_investigation for deeper forensic analysis");
+    hints.push("No compromise indicators detected in the user's identity and sign-in state");
   }
   if (userProfile.role === "service_role" || userProfile.role === "supabase_admin") {
     hints.push("Elevated role account detected — escalate immediately per incident response playbook");

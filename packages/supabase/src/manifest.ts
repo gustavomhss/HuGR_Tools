@@ -20,7 +20,6 @@ import { tool as t_jit_access_review } from "./tools/tl_jit_access_review/index.
 import { tool as t_jwt_rotation_scope } from "./tools/tl_jwt_rotation_scope/index.js";
 import { tool as t_jwt_signing_key_audit } from "./tools/tl_jwt_signing_key_audit/index.js";
 import { tool as t_network_threat_view } from "./tools/tl_network_threat_view/index.js";
-import { tool as t_oauth_chain_investigation } from "./tools/tl_oauth_chain_investigation/index.js";
 import { tool as t_oauth_provider_setup } from "./tools/tl_oauth_provider_setup/index.js";
 import { tool as t_oidc_provider_migration } from "./tools/tl_oidc_provider_migration/index.js";
 import { tool as t_pgsodium_encryption_audit } from "./tools/tl_pgsodium_encryption_audit/index.js";
@@ -57,7 +56,6 @@ export const tools: ToolModule<unknown, SupabaseProvider>[] = [
   t_jwt_rotation_scope,
   t_jwt_signing_key_audit,
   t_network_threat_view,
-  t_oauth_chain_investigation,
   t_oauth_provider_setup,
   t_oidc_provider_migration,
   t_pgsodium_encryption_audit,

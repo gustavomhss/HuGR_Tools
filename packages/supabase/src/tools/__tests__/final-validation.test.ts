@@ -33,7 +33,6 @@ import { tpaDecommissionSafetyCheckHandler } from "../tl_tpa_decommission_safety
 import { jitAccessReviewHandler } from "../tl_jit_access_review/handler.js";
 import { asyncRunTrackerHandler } from "../tl_async_run_tracker/handler.js";
 import { oidcProviderMigrationHandler } from "../tl_oidc_provider_migration/handler.js";
-import { oauthChainInvestigationHandler } from "../tl_oauth_chain_investigation/handler.js";
 // tl_oauth_client_exposure_check DELETED — GoTrue /admin/oauth/clients returns 404
 
 // Section 2 + 3 + 4 tool imports
@@ -259,27 +258,6 @@ describe.skipIf(!SB_KEY)("SECTION 1: PREVIOUSLY NO_DATA TOOLS", { timeout: 60_00
     });
   });
 
-  describe("tl_oauth_chain_investigation — test with real user ID", () => {
-    it("returns data or clean error for real user", async () => {
-      try {
-        const result = await oauthChainInvestigationHandler(
-          { user_id: TEST_USER_ID },
-          ctx,
-        );
-        // If user exists and has OAuth grants
-        expect(result.content.length).toBeGreaterThan(10);
-        expect(result.content).toContain(TEST_USER_ID);
-        expect(result.hints.length).toBeGreaterThanOrEqual(1);
-      } catch (e) {
-        // Expected: user may not have OAuth grants, or API may not support endpoint
-        expect(e).toBeInstanceOf(Error);
-        if (e instanceof ToolExecutionError) {
-          expectNoSecretLeak(e.message, SB_KEY);
-          expectNoSecretLeak(e.message, SERVICE_KEY);
-        }
-      }
-    });
-  });
 });
 
 // =====================================================================

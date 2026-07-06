@@ -72,8 +72,8 @@ describe("errorAnalysisHandler", () => {
       ],
     });
     (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
-      data: [
-        { attributes: { timestamp: new Date(deployTs).toISOString(), message: "Deploy v3.0", evt: { name: "deploy" } } },
+      events: [
+        { date_happened: Math.floor(deployTs / 1000), text: "Deploy v3.0", title: "deployment" },
       ],
     });
 
@@ -196,7 +196,7 @@ describe("errorAnalysisHandler", () => {
 
   // --- Line 240: deploy event falls through to evt.name when message is missing ---
 
-  it("uses evt.name for deploy description when message is missing", async () => {
+  it("falls back to event title for deploy description when text is missing", async () => {
     const now = Date.now();
     const errorTs = now - 10 * 60_000;
     const deployTs = errorTs + 2 * 60_000; // Deploy 2 min after error — within ±5min
@@ -207,10 +207,10 @@ describe("errorAnalysisHandler", () => {
         { attributes: { timestamp: new Date(errorTs).toISOString(), message: "Error after deploy", status: "error" } },
       ],
     });
-    // Deploy event with NO message, only evt.name
+    // Deploy event (/v1/events shape) with NO text, only a title
     (ctx.provider.searchEvents as ReturnType<typeof vi.fn>).mockResolvedValue({
-      data: [
-        { attributes: { timestamp: new Date(deployTs).toISOString(), evt: { name: "deploy-via-evt" } } },
+      events: [
+        { date_happened: Math.floor(deployTs / 1000), title: "deploy-via-title" },
       ],
     });
 
@@ -219,7 +219,7 @@ describe("errorAnalysisHandler", () => {
       ctx,
     );
 
-    expect(result.content).toContain("deploy-via-evt");
+    expect(result.content).toContain("deploy-via-title");
   });
 
   // --- Line 333: STABLE trend when firstHalf === secondHalf ---
