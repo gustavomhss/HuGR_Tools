@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_audit_config_drift_detector" as const,
-  description: `Detects configuration drift by comparing current resource states against AWS Config baselines. Use during change management reviews to identify resources that deviate from expected configuration.`,
+  description: `Lists AWS Config non-compliant resources. Does not compare current state against a baseline; it reports non-compliance, not state drift.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_waf_rule_effectiveness" as const,
-  description: `Analyzes WAF rule group match rates and blocked request counts. Use during security operations to identify underperforming or conflicting WAF rules and optimize rule ordering.`,
+  description: `Lists the configured rules of a WAF Web ACL (priority/name/action). Does not measure match rates or blocked-request counts.`,
 };

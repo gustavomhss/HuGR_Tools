@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_ext_macie_sensitive_data_scan" as const,
-  description: `Retrieves Amazon Macie sensitive data discovery results for a given S3 bucket. Use during data privacy audits to identify buckets containing PII or regulated data requiring protection.`,
+  description: `Lists Amazon Macie classification jobs (name/status/type/created). Does not return sensitive-data discovery results or per-bucket PII.`,
 };

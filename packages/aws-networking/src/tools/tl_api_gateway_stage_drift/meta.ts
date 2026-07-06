@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_networking_api_gateway_stage_drift" as const,
-  description: `Detects API Gateway stage configuration drift between stages and expected settings. Use during deployment reviews to identify stages with divergent logging, throttling, or caching settings.`,
+  description: `Lists API Gateway stages (deployment id / last-updated). Does not diff stages against each other or expected settings.`,
 };

@@ -7,7 +7,7 @@ AWS MCP toolkit — 13 tools covering CloudTrail + Config.
 | Tool | Description | Tier |
 |---|---|---|
 | `aws_audit_compliance_dashboard` | Summarizes AWS Config rule compliance status across all rules in the accoun... | free |
-| `aws_audit_config_drift_detector` | Detects configuration drift by comparing current resource states against AW... | free |
+| `aws_audit_config_drift_detector` | Lists AWS Config non-compliant resources. Does not compare current state against a baseline; it reports non-compliance, not state drift. | free |
 | `aws_audit_config_recorder_status` | Checks AWS Config recorder status and whether continuous resource recording... | free |
 | `aws_audit_config_rule_detail` | Retrieves detailed configuration and scope for a specific AWS Config rule. ... | free |
 | `aws_audit_config_rule_remediation` | Describes the remediation configuration for a specific AWS Config rule. Use... | free |

@@ -11,7 +11,7 @@ Sentry MCP toolkit — 27 tools covering error tracking, issues, releases, perfo
 | `sentry_cron_checkin_diagnosis` | Diagnoses missed or failed Sentry cron monitor check-ins by retrieving moni... | free |
 | `sentry_dashboard_template_audit` | Audits existing Sentry dashboards to extract template configurations — widg... | free |
 | `sentry_deploy_regression_report` | Post-deploy regression report that correlates release metadata, deploy wind... | free |
-| `sentry_detector_health_check` | Assess whether a Detector firing represents an isolated false positive or a... | free |
+| `sentry_detector_health_check` | Reports how many detectors are enabled across the org's projects and whether this detector's project is an outlier by that count. Does not evaluate this detector's firing history, event volume, or thresholds, so it cannot distinguish a false positive from a real regression. | free |
 | `sentry_discover_query_validator` | Audit the organization's saved Discover query library for product analyst w... | free |
 | `sentry_error_backlog_overview` | Lists P1 (high priority) and P2 (medium priority) unresolved issues for an ... | free |
 | `sentry_external_link_governance` | Audits external tracker linkage between Sentry issues and third-party tools... | free |
@@ -19,7 +19,7 @@ Sentry MCP toolkit — 27 tools covering error tracking, issues, releases, perfo
 | `sentry_incident_triage` | Lists active Sentry incidents for an organization, retrieves full detail fo... | free |
 | `sentry_integration_health_inspector` | Inspects the health and authentication state of third-party integrations (e... | free |
 | `sentry_issue_triage_and_forensics` | Drill into Sentry issues and events for rapid P1 triage and deep forensic a... | free |
-| `sentry_latency_spike_investigation` | Investigates latency and error-rate spikes during live incidents by reading... | free |
+| `sentry_latency_spike_investigation` | Locates the saved Discover queries and dashboard widgets relevant to a service during an incident. Does not fetch or compute any latency or error-rate metric values. | free |
 | `sentry_member_access_profile` | Builds a complete security access profile for a flagged organization member... | free |
 | `sentry_member_team_readiness` | Checks whether a specific org member can be immediately added to a target t... | free |
 | `sentry_monitor_env_coverage` | Identifies which cron monitors lack coverage for a specified deployment env... | free |

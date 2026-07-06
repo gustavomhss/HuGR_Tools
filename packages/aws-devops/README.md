@@ -12,14 +12,14 @@ AWS MCP toolkit — 18 tools covering AutoScaling + CodeBuild + CodePipeline + E
 | `aws_devops_build_failure_triage` | Retrieves failed CodeBuild build details including phase failures and log r... | free |
 | `aws_devops_build_project_inventory` | Inventories CodeBuild projects with their source type, environment image, a... | free |
 | `aws_devops_container_image_scan` | Reports ECR image vulnerability scan findings by severity for a given repos... | free |
-| `aws_devops_deployment_readiness` | Checks deployment readiness across CodeDeploy, CodePipeline, and ASG config... | free |
-| `aws_devops_distributed_trace_analysis` | Analyzes AWS X-Ray traces for latency outliers and error rates across servi... | free |
+| `aws_devops_deployment_readiness` | Reports the current state of a CodePipeline. Does not check CodeDeploy or Auto Scaling Group readiness. | free |
+| `aws_devops_distributed_trace_analysis` | Lists X-Ray trace summaries with duration and fault/error flags. Does not compute latency outliers or per-segment error rates. | free |
 | `aws_devops_ecr_lifecycle_audit` | Audits ECR repository lifecycle policies to verify image retention rules ar... | free |
 | `aws_devops_ecr_repository_overview` | Lists ECR repositories with image count, scan-on-push setting, and encrypti... | free |
 | `aws_devops_pipeline_execution_history` | Retrieves CodePipeline execution history with stage outcomes and artifact d... | free |
 | `aws_devops_pipeline_health_dashboard` | Summarizes CodePipeline execution state across all pipelines in the account... | free |
-| `aws_devops_pipeline_stage_analysis` | Analyzes CodePipeline stage execution history and identifies bottleneck or ... | free |
-| `aws_devops_scaling_policy_analyzer` | Analyzes Auto Scaling Group scaling policies and their CloudWatch metric tr... | free |
+| `aws_devops_pipeline_stage_analysis` | Reports the current stage/action status of a CodePipeline. Does not analyze execution history or bottlenecks (see tl_pipeline_execution_history). | free |
+| `aws_devops_scaling_policy_analyzer` | Lists an Auto Scaling group's scaling policies (name/type/target). Does not retrieve their CloudWatch alarm triggers. | free |
 | `aws_devops_ssm_fleet_compliance` | Reports Systems Manager patch compliance status across the managed instance... | free |
 | `aws_devops_ssm_maintenance_windows` | Lists Systems Manager Maintenance Windows with their schedules and register... | free |
 | `aws_devops_ssm_parameter_explorer` | Lists AWS Systems Manager Parameter Store parameters with their types, tier... | free |

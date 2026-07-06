@@ -6,8 +6,8 @@ AWS MCP toolkit — 19 tools covering GuardDuty + Inspector + KMS + SecretsManag
 
 | Tool | Description | Tier |
 |---|---|---|
-| `aws_security_encryption_key_audit` | Audits KMS key usage across AWS services to verify encryption coverage. Use... | free |
-| `aws_security_findings_unified` | Aggregates security findings from GuardDuty, Security Hub, and Inspector in... | free |
+| `aws_security_encryption_key_audit` | Inventories KMS keys and their rotation status. Does not scan per-service key usage or distinguish AWS-managed keys from customer CMKs across services. | free |
+| `aws_security_findings_unified` | Returns aggregated findings from AWS Security Hub. GuardDuty and Inspector feed Security Hub via integration; they are not queried directly. | free |
 | `aws_security_guardduty_detector_status` | Audits GuardDuty detector configuration and feature status per region. Use ... | free |
 | `aws_security_guardduty_finding_details` | Lists GuardDuty findings for a detector filtered by minimum severity, retur... | free |
 | `aws_security_inspector_coverage_report` | Reports Amazon Inspector coverage across EC2 instances and ECR repositories... | free |
@@ -19,12 +19,12 @@ AWS MCP toolkit — 19 tools covering GuardDuty + Inspector + KMS + SecretsManag
 | `aws_security_secrets_policy_analyzer` | Analyzes Secrets Manager secret resource policies for cross-account or over... | free |
 | `aws_security_secrets_rotation_compliance` | Verifies Secrets Manager secret rotation compliance by checking rotation en... | free |
 | `aws_security_securityhub_insight_explorer` | Lists Security Hub insight definitions with name, group-by attribute, and f... | free |
-| `aws_security_securityhub_standards_compliance` | Reports Security Hub standards compliance scores and failing control counts... | free |
-| `aws_security_threat_detection_dashboard` | Summarizes active threats detected by GuardDuty across severity levels and ... | free |
-| `aws_security_vulnerability_triage` | Triages Amazon Inspector vulnerability findings by severity and exploitabil... | free |
+| `aws_security_securityhub_standards_compliance` | Lists enabled Security Hub standards and their status. Does not compute compliance scores or failing-control counts. | free |
+| `aws_security_threat_detection_dashboard` | Reports GuardDuty / Security Hub / coverage service enablement (ACTIVE/INACTIVE). Does not summarize detected threats, severities, or categories. | free |
+| `aws_security_vulnerability_triage` | Lists Amazon Inspector findings sorted by severity. Priority reflects sort order; exploitability is not evaluated. | free |
 | `aws_security_waf_acl_inventory` | Lists WAF Web ACLs by name, ID, and description for a given scope (REGIONAL... | free |
 | `aws_security_waf_ip_set_inspector` | Lists WAF IP sets by name, ID, and description for a given scope (REGIONAL ... | free |
-| `aws_security_waf_rule_effectiveness` | Analyzes WAF rule group match rates and blocked request counts. Use during ... | free |
+| `aws_security_waf_rule_effectiveness` | Lists the configured rules of a WAF Web ACL (priority/name/action). Does not measure match rates or blocked-request counts. | free |
 
 > Descriptions are truncated for readability. Consume `packages/aws-security/dist/manifest.json` for the full schema (parameters, descriptions, required scopes).
 

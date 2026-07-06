@@ -20,7 +20,7 @@ AWS MCP toolkit — 15 tools covering EventBridge + SFN + SNS + SQS.
 | `aws_messaging_sqs_consumer_health` | Returns message counts (visible, in-flight, delayed) and visibility timeout... | free |
 | `aws_messaging_sqs_queue_inventory` | Inventories SQS queues with their type, visibility timeout, and message ret... | free |
 | `aws_messaging_topic_subscription_audit` | Audits SNS topic subscriptions including protocol, endpoint, and confirmati... | free |
-| `aws_messaging_workflow_execution_triage` | Retrieves Step Functions state machine execution failures with event histor... | free |
+| `aws_messaging_workflow_execution_triage` | Lists failed Step Functions executions (name/status). Does not fetch execution event history or error details. | free |
 
 > Descriptions are truncated for readability. Consume `packages/aws-messaging/dist/manifest.json` for the full schema (parameters, descriptions, required scopes).
 

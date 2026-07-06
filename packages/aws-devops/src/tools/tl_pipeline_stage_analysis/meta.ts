@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_devops_pipeline_stage_analysis" as const,
-  description: `Analyzes CodePipeline stage execution history and identifies bottleneck or failing stages. Use during CI/CD performance reviews to pinpoint slow or flaky pipeline stages.`,
+  description: `Reports the current stage/action status of a CodePipeline. Does not analyze execution history or bottlenecks (see tl_pipeline_execution_history).`,
 };

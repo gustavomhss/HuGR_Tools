@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_threat_detection_dashboard" as const,
-  description: `Summarizes active threats detected by GuardDuty across severity levels and threat categories. Use during security operations reviews to understand current threat exposure and prioritize investigation.`,
+  description: `Reports GuardDuty / Security Hub / coverage service enablement (ACTIVE/INACTIVE). Does not summarize detected threats, severities, or categories.`,
 };

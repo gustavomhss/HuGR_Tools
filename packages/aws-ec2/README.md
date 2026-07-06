@@ -18,7 +18,7 @@ AWS MCP toolkit — 17 tools covering EC2.
 | `aws_ec2_nat_gateway_overview` | Lists NAT Gateways with their state, subnet placement, and Elastic IP. Use ... | free |
 | `aws_ec2_network_interface_diagnosis` | Diagnoses EC2 network interfaces including attachment status, security grou... | free |
 | `aws_ec2_region_service_map` | Lists enabled AWS regions and the services available in each. Use during ar... | free |
-| `aws_ec2_route_table_analysis` | Analyzes VPC route tables including subnet associations and route entries. ... | free |
+| `aws_ec2_route_table_analysis` | Lists a VPC's route tables and their route entries and associations. Does not detect misconfigured or blackhole routes. | free |
 | `aws_ec2_security_group_audit` | Audits EC2 security group rules for overly permissive ingress and egress. U... | free |
 | `aws_ec2_snapshot_lifecycle_audit` | Audits EBS snapshot age, size, and lifecycle policy coverage across the acc... | free |
 | `aws_ec2_subnet_capacity_overview` | Reports available IP address capacity across VPC subnets by AZ. Use during ... | free |

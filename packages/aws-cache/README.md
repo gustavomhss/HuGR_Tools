@@ -9,7 +9,7 @@ AWS MCP toolkit — 6 tools covering ElastiCache + Redshift.
 | `aws_cache_cluster_health` | Reports ElastiCache cluster and replication group health including node sta... | free |
 | `aws_cache_parameter_audit` | Audits ElastiCache parameter groups for non-default settings across all cac... | free |
 | `aws_cache_redshift_cluster_status` | Describes Amazon Redshift cluster status, node configuration, and maintenan... | free |
-| `aws_cache_redshift_query_performance` | Reviews Amazon Redshift reserved node utilization and cluster performance m... | free |
+| `aws_cache_redshift_query_performance` | Inventories Redshift cluster nodes and reserved-node coverage/pricing. Does not read query data or cluster performance metrics. | free |
 | `aws_cache_redshift_snapshot_compliance` | Lists Amazon Redshift snapshots and verifies retention compliance for each ... | free |
 | `aws_cache_security_review` | Reviews ElastiCache cluster security settings including encryption-at-rest,... | free |
 

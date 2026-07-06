@@ -23,7 +23,7 @@ Supabase MCP toolkit — 35 tools covering projects, databases, auth (GoTrue), e
 | `supabase_jwt_signing_key_audit` | Supports both planned quarterly and emergency JWT signing key rotation work... | free |
 | `supabase_network_threat_view` | Correlates active IP-level network bans and CIDR-based network restriction ... | free |
 | `supabase_oauth_chain_investigation` | Forensic 4-entity OAuth chain analysis correlating AuthUser identity, OAuth... | free |
-| `supabase_oauth_provider_setup` | Inspects the current AuthConfig to surface all enabled OAuth providers and ... | free |
+| `supabase_oauth_provider_setup` | Surfaces the project's configured OAuth providers from auth config. Does no... | free |
 | `supabase_oidc_provider_migration` | Supports the migration of an enterprise customer from a CustomOAuthProvider... | free |
 | `supabase_pgsodium_encryption_audit` | Audits pgsodium transparent column-level encryption configuration and Postg... | free |
 | `supabase_pitr_restore_readiness` | Validates PITR restore feasibility for a Supabase project by correlating ba... | free |
@@ -33,11 +33,11 @@ Supabase MCP toolkit — 35 tools covering projects, databases, auth (GoTrue), e
 | `supabase_schema_deploy_gate` | Pre-deploy safety gate that correlates pending schema migrations with datab... | free |
 | `supabase_secret_inventory` | Lists all secrets for a project with optional name filtering. Provides a co... | free |
 | `supabase_service_config_read` | Fetches PostgREST and Realtime service configurations in parallel for a Sup... | free |
-| `supabase_session_compromise_assessment` | URGENT first-pass triage tool for security incident responders to assess se... | free |
+| `supabase_session_compromise_assessment` | Triages a suspected account compromise from the user's identity, role, and ... | free |
 | `supabase_ssl_policy_check` | Retrieves the current SSL enforcement configuration for a project, confirmi... | free |
 | `supabase_sso_provider_status` | Serves two SSO provider workflows for enterprise customers: in onboarding m... | free |
 | `supabase_storage_compliance_snapshot` | Delivers a compliance snapshot of the Supabase Storage service configuratio... | free |
-| `supabase_tpa_decommission_safety_check` | Safety-critical pre-decommission validation tool for tpa_migration_engineer... | free |
+| `supabase_tpa_decommission_safety_check` | Checks whether a third-party-auth provider is the last one configured befor... | free |
 | `supabase_tpa_setup_verification` | Supports setup validation for two types of external auth provider integrati... | free |
 | `supabase_user_mfa_profile` | Retrieves user MFA enrollment status and factor details for individual inve... | free |
 | `supabase_user_profile_lookup` | Retrieve the complete account profile of a Supabase Auth user by their user... | free |

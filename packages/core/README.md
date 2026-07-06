@@ -17,9 +17,9 @@ Datadog MCP toolkit — 15 tools covering core metrics and infrastructure.
 | `oncall_brief` | Generates a consolidated on-call handoff briefing: what happened during the... | free |
 | `root_cause` | Collects and correlates data from ALL available Datadog sources for a servi... | free |
 | `service_health` | Returns a health snapshot of a service: current metrics (latency, errors, t... | free |
-| `slo_status` | Shows SLO status for a service: target vs current, error budget remaining, ... | free |
+| `slo_status` | Reports SLO status per service: target, current attainment, and error-budge... | free |
 | `slow_endpoints` | Ranks the slowest endpoints of a service by p99 latency, with delta vs 24h ... | free |
-| `suggest_monitors` | Analyzes monitoring coverage for a service by comparing metrics tracked in ... | free |
+| `suggest_monitors` | Flags monitoring-coverage gaps by comparing a service's existing Datadog mo... | free |
 | `what_changed` | Returns all recent changes for a service: deployments, config changes, feat... | free |
 
 > Descriptions are truncated for readability. Consume `packages/core/dist/manifest.json` for the full schema (parameters, descriptions, required scopes).

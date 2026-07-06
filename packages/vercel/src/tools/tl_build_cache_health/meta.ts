@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "vercel_build_cache_health" as const,
-  description: `Investigates Turborepo Remote Cache hit rate regressions by correlating artifact cache status with recent deployment build metadata to identify the exact deployment where build times degraded.`,
+  description: `Detects build-time regressions by comparing a deployment's build duration against the mean of recent builds. Does not measure Turborepo cache hit rates (not exposed by the Vercel API).`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_networking_route53_record_drift" as const,
-  description: `Detects Route 53 DNS record configuration drift by comparing records against expected values. Use during deployment reviews and incident investigations to identify unexpected DNS changes.`,
+  description: `Lists a hosted zone's Route 53 records and TTLs. Does not compare against an expected baseline (no drift diff).`,
 };

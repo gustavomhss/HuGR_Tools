@@ -7,7 +7,7 @@ AWS MCP toolkit — 13 tools covering DynamoDB.
 | Tool | Description | Tier |
 |---|---|---|
 | `aws_dynamodb_backup_compliance_check` | Verifies DynamoDB table backup compliance including point-in-time recovery ... | free |
-| `aws_dynamodb_capacity_utilization_audit` | Reports DynamoDB table consumed vs provisioned capacity to detect throttlin... | free |
+| `aws_dynamodb_capacity_utilization_audit` | Reports provisioned RCU/WCU and a config heuristic per table. Does not read consumed capacity or throttling (no CloudWatch metrics). | free |
 | `aws_dynamodb_contributor_insights_audit` | Checks DynamoDB Contributor Insights status for tables and GSIs. Use during... | free |
 | `aws_dynamodb_global_table_topology` | Describes DynamoDB Global Table replication configuration across regions. U... | free |
 | `aws_dynamodb_kinesis_destination_check` | Verifies DynamoDB table Kinesis Data Streams destination configuration for ... | free |

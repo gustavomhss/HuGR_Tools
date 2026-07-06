@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_lambda_security_posture" as const,
-  description: `Assesses Lambda function security posture including execution role permissions, VPC placement, and code signing. Use for security reviews to identify functions with overprivileged roles or missing controls.`,
+  description: `Checks Lambda code signing, function-URL auth, and deprecated runtimes. Does not inspect the execution role/IAM permissions or VPC placement.`,
 };

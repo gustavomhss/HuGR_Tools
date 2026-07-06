@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_networking_api_gateway_usage_analysis" as const,
-  description: `Analyzes API Gateway usage plan allocation and API key usage metrics. Use during capacity and monetization reviews to understand API consumption patterns and throttle limit adequacy.`,
+  description: `Lists API Gateway usage plans (rate/burst/quota). Does not retrieve actual API-key usage metrics.`,
 };

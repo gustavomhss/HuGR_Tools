@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_encryption_key_audit" as const,
-  description: `Audits KMS key usage across AWS services to verify encryption coverage. Use for compliance reviews to identify services or resources using default AWS-managed keys instead of CMKs.`,
+  description: `Inventories KMS keys and their rotation status. Does not scan per-service key usage or distinguish AWS-managed keys from customer CMKs across services.`,
 };

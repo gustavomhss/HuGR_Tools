@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_cache_redshift_query_performance" as const,
-  description: `Reviews Amazon Redshift reserved node utilization and cluster performance metrics. Use for cost optimization and performance tuning to identify underutilized Redshift clusters.`,
+  description: `Inventories Redshift cluster nodes and reserved-node coverage/pricing. Does not read query data or cluster performance metrics.`,
 };

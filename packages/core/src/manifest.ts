@@ -593,8 +593,8 @@ Call: incident_timeline(service="payments-api", duration="2h")
   },
   {
     name: "slo_status",
-    description: `Shows SLO status for a service: target vs current, error budget remaining,
-burn rate, and projected time-to-exhaustion.
+    description: `Reports SLO status per service: target, current attainment, and error-budget consumed/remaining.
+Does not project time-to-exhaustion; use forecast_risk for burn-trend extrapolation.
 
 USE this tool when:
 - User asks "how are our SLOs?", "error budget status"
@@ -618,9 +618,8 @@ Call: slo_status()
 </examples>
 
 <hints>
-- burn_rate of 1.0x = consuming budget at exactly the allowed rate.
-- burn_rate > 1.0x = consuming faster than allowed. > 10x = urgent.
-- exhaustion_eta shows when budget runs out at current rate.
+- Reports error budget consumed/remaining, not a burn-rate projection.
+- Does not compute exhaustion_eta; use forecast_risk for burn-trend extrapolation.
 - AT_RISK flag on SLOs with < 10% budget remaining.
 </hints>`,
     schema: SloStatusInput,
@@ -738,9 +737,9 @@ Call: forecast_risk(service="checkout-service", risk_window="7d")
   },
   {
     name: "suggest_monitors",
-    description: `Analyzes monitoring coverage for a service by comparing metrics tracked in the
-Service Catalog against existing Datadog monitors. Identifies unmonitored metrics
-and coverage gaps. Read-only — does not create or modify monitors.
+    description: `Flags monitoring-coverage gaps by comparing a service's existing Datadog monitors
+against a fixed four-metric checklist (p99, p50, error rate, throughput). The Service
+Catalog supplies service names, not the metric set. Read-only — does not create or modify monitors.
 
 USE this tool when:
 - Auditing monitor coverage ("what metrics are unmonitored?")
@@ -767,8 +766,8 @@ Call: suggest_monitors()
 
 <hints>
 - Omit service to scan all services (returns top 20 by gap count).
-- Coverage = (monitored metrics / total metrics in catalog) as percentage.
-- Gaps are identified by metric type (latency, error_rate, throughput, saturation).
+- Coverage = (checklist metrics with a monitor / four checklist metrics) as percentage.
+- Checklist is fixed: p99, p50, error rate, throughput.
 </hints>`,
     schema: SuggestMonitorsInput,
     handler: suggestMonitorsHandler as ToolModule<unknown, DatadogClient>["handler"],

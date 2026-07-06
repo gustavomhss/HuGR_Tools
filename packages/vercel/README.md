@@ -12,7 +12,7 @@ Vercel MCP toolkit — 40 tools covering deployments, domains, projects, logs, a
 | `vercel_billing_analysis` | Retrieve billing charges, contract commitments, and team plan details in pa... | free |
 | `vercel_billing_period_readiness` | Retrieves billing period readiness state for all marketplace installations,... | free |
 | `vercel_broken_env_recovery_check` | Diagnoses a broken production environment variable by verifying the env var... | free |
-| `vercel_build_cache_health` | Investigates Turborepo Remote Cache hit rate regressions by correlating art... | free |
+| `vercel_build_cache_health` | Detects build-time regressions by comparing a deployment's build duration against the mean of recent builds. Does not measure Turborepo cache hit rates (not exposed by the Vercel API). | free |
 | `vercel_canary_health_snapshot` | Provides an adaptive health snapshot for a project's canary/rolling release... | free |
 | `vercel_canary_rollback_context` | Assembles the complete rollback package for aborting a canary release: acti... | free |
 | `vercel_check_config_audit` | Audits CI/CD check configurations for a new project against a reference pro... | free |
@@ -41,7 +41,7 @@ Vercel MCP toolkit — 40 tools covering deployments, domains, projects, logs, a
 | `vercel_route_exposure_audit` | Enumerates routes across multiple Vercel projects to identify publicly expo... | free |
 | `vercel_sandbox_governance_reporter` | ADAPTIVE governance reporter for compute sandboxes — aggregates fleet-wide ... | free |
 | `vercel_sandbox_incident_inspector` | Fleet-wide sandbox anomaly detection across three adaptive modes: hanging c... | free |
-| `vercel_snapshot_restore_validator` | Diagnoses sandbox snapshot restore failures using 4-layer sequential eviden... | free |
+| `vercel_snapshot_restore_validator` | Attributes a sandbox restore failure to the capture vs restore stage using snapshot and sandbox status. Filesystem state and command history are reported for context but not factored into the attribution. | free |
 | `vercel_ssl_cert_health` | ADAPTIVE SSL/TLS certificate health check for Vercel domains. Supports inci... | free |
 | `vercel_sso_lockout_diagnosis` | Diagnoses SSO lockout root cause for a given team and user by inspecting te... | free |
 | `vercel_vendor_offboard_precheck` | Maps all active dependencies (integration configuration, log drains, and ma... | free |

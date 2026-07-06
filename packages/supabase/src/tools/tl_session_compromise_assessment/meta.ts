@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "supabase_session_compromise_assessment" as const,
-  description: `URGENT first-pass triage tool for security incident responders to assess session compromise scope. Correlates AuthUser identity with active OAuthToken grants to establish the blast radius of a suspected account compromise.`,
+  description: `Triages a suspected account compromise from the user's identity, role, and recent sign-in indicators. OAuth-grant blast-radius correlation is not available and is not included.`,
 };

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_securityhub_standards_compliance" as const,
-  description: `Reports Security Hub standards compliance scores and failing control counts. Use for security posture reviews to track compliance against CIS, FSBP, and PCI DSS standards.`,
+  description: `Lists enabled Security Hub standards and their status. Does not compute compliance scores or failing-control counts.`,
 };

@@ -7,8 +7,8 @@ AWS MCP toolkit — 16 tools covering APIGateway + CloudFront + ELB + Route53.
 | Tool | Description | Tier |
 |---|---|---|
 | `aws_networking_api_gateway_inventory` | Inventories REST and HTTP API Gateway APIs with their stage count and endpo... | free |
-| `aws_networking_api_gateway_stage_drift` | Detects API Gateway stage configuration drift between stages and expected s... | free |
-| `aws_networking_api_gateway_usage_analysis` | Analyzes API Gateway usage plan allocation and API key usage metrics. Use d... | free |
+| `aws_networking_api_gateway_stage_drift` | Lists API Gateway stages (deployment id / last-updated). Does not diff stages against each other or expected settings. | free |
+| `aws_networking_api_gateway_usage_analysis` | Lists API Gateway usage plans (rate/burst/quota). Does not retrieve actual API-key usage metrics. | free |
 | `aws_networking_cdn_distribution_review` | Reviews CloudFront distribution configuration including origins, cache beha... | free |
 | `aws_networking_cdn_invalidation_tracker` | Tracks CloudFront invalidation requests and their completion status. Use du... | free |
 | `aws_networking_cdn_origin_shield_review` | Reports Origin Shield enabled/disabled status and region for each origin of... | free |
@@ -19,7 +19,7 @@ AWS MCP toolkit — 16 tools covering APIGateway + CloudFront + ELB + Route53.
 | `aws_networking_elb_listener_rule_audit` | Audits ALB listener rules including priority, conditions, and target group ... | free |
 | `aws_networking_elb_security_policy_audit` | Audits ELB HTTPS listener SSL/TLS security policies for deprecated cipher s... | free |
 | `aws_networking_load_balancer_health` | Reports Application, Network, and Classic Load Balancer health including li... | free |
-| `aws_networking_route53_record_drift` | Detects Route 53 DNS record configuration drift by comparing records agains... | free |
+| `aws_networking_route53_record_drift` | Lists a hosted zone's Route 53 records and TTLs. Does not compare against an expected baseline (no drift diff). | free |
 | `aws_networking_ssl_certificate_expiry` | Checks ACM and IAM certificate expiration dates across the account. Use for... | free |
 | `aws_networking_target_group_drain` | Reports ALB target group draining status and in-flight request counts. Use ... | free |
 

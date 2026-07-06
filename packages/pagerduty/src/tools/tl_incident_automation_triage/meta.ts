@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "pd_incident_automation_triage" as const,
-  description: `Real-time triage tool for live P1 incidents: surfaces relevant runbook automation actions and checks incident workflow execution status to accelerate response during bridge calls.`,
+  description: `Surfaces a service's runbook automation actions and incident-workflow definitions. Action matching is a service-name substring (falling back to all actions); it lists workflow definitions, not execution status, and does not branch on the mode input.`,
 };

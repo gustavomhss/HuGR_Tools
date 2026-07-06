@@ -7,11 +7,11 @@ AWS MCP toolkit — 8 tools covering Detective + FMS + Macie2 + SSO Admin.
 | Tool | Description | Tier |
 |---|---|---|
 | `aws_security_ext_detective_finding_groups` | Retrieves Amazon Detective finding groups and their member resource profile... | free |
-| `aws_security_ext_detective_graph_investigation` | Investigates an entity within an Amazon Detective graph to surface associat... | free |
+| `aws_security_ext_detective_graph_investigation` | Lists Amazon Detective behavior graphs and their enrolled member accounts. Does not investigate an entity, trace lateral movement, or compute blast radius. | free |
 | `aws_security_ext_firewall_manager_policy_audit` | Audits AWS Firewall Manager policies for compliance coverage across account... | free |
 | `aws_security_ext_macie_bucket_inventory` | Lists Amazon Macie-monitored S3 buckets and their sensitivity classificatio... | free |
 | `aws_security_ext_macie_finding_summary` | Summarizes Amazon Macie findings by severity and finding type across monito... | free |
-| `aws_security_ext_macie_sensitive_data_scan` | Retrieves Amazon Macie sensitive data discovery results for a given S3 buck... | free |
+| `aws_security_ext_macie_sensitive_data_scan` | Lists Amazon Macie classification jobs (name/status/type/created). Does not return sensitive-data discovery results or per-bucket PII. | free |
 | `aws_security_ext_sso_account_assignment_review` | Reviews AWS SSO account assignments mapping permission sets to users and gr... | free |
 | `aws_security_ext_sso_permission_set_audit` | Lists IAM Identity Center permission sets with name, ARN, session duration,... | free |
 

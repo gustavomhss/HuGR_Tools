@@ -257,7 +257,7 @@ export const tools: ToolModule<unknown, DatadogClient>[] = [
   },
   {
     name: "log_patterns",
-    description: `Aggregate logs by message pattern to identify recurring log structures in a service. Returns CSV with pattern, count, pct_of_total, and sample_message columns. Groups similar log messages together using Datadog's message pattern recognition, replacing variable parts with placeholders. Computes each pattern's percentage of total log volume. Useful for understanding the distribution of log types and identifying noisy patterns that may warrant suppression or indexing changes. PRO tier required. Supports environment selection, configurable timeframes, and concise/detailed output modes.`,
+    description: `Aggregate logs by message pattern to identify recurring log structures in a service. Returns CSV with pattern, count, pct_of_total, and sample_message columns; sample_message shows the normalized pattern, not a raw log line. Groups similar log messages together using Datadog's message pattern recognition, replacing variable parts with placeholders. Computes each pattern's percentage of total log volume. Useful for understanding the distribution of log types and identifying noisy patterns that may warrant suppression or indexing changes. PRO tier required. Supports environment selection, configurable timeframes, and concise/detailed output modes.`,
     schema: LogPatternsInput,
     premium: true,
     handler: logPatternsHandler as ToolModule<unknown, DatadogClient>["handler"],

@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "sentry_detector_health_check" as const,
-  description: `Assess whether a Detector firing represents an isolated false positive or a systemic regression by comparing the detector's configuration and status against the organization-wide detector landscape and its associated project context.`,
+  description: `Reports how many detectors are enabled across the org's projects and whether this detector's project is an outlier by that count. Does not evaluate this detector's firing history, event volume, or thresholds, so it cannot distinguish a false positive from a real regression.`,
 };

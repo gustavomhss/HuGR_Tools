@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "aws_security_findings_unified" as const,
-  description: `Aggregates security findings from GuardDuty, Security Hub, and Inspector into a unified view. Use during incident response and security reviews for a single-pane-of-glass threat summary.`,
+  description: `Returns aggregated findings from AWS Security Hub. GuardDuty and Inspector feed Security Hub via integration; they are not queried directly.`,
 };

@@ -17,7 +17,7 @@ PagerDuty MCP toolkit — 34 tools covering incidents, alerts, schedules, escala
 | `pd_extension_health_diagnosis` | Diagnoses health issues for a specific PagerDuty service extension. Perform... | free |
 | `pd_extension_setup_template` | Assembles a ready-to-use extension creation package for a new service by di... | free |
 | `pd_inactive_license_hunter` | Identifies inactive PagerDuty license holders by cross-referencing license ... | free |
-| `pd_incident_automation_triage` | Real-time triage tool for live P1 incidents: surfaces relevant runbook auto... | free |
+| `pd_incident_automation_triage` | Surfaces a service's runbook automation actions and incident-workflow definitions. Action matching is a service-name substring (falling back to all actions); it lists workflow definitions, not execution status, and does not branch on the mode input. | free |
 | `pd_incident_context` | Assembles full incident context for active response across three modes: TRI... | free |
 | `pd_incident_health_snapshot` | Real-time P1 health snapshot across status dashboards, impacted business se... | free |
 | `pd_oncall_contact_resolver` | Resolves who is currently on-call for a given escalation policy in real-tim... | free |

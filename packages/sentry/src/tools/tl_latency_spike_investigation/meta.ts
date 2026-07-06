@@ -3,5 +3,5 @@
 
 export const meta = {
   name: "sentry_latency_spike_investigation" as const,
-  description: `Investigates latency and error-rate spikes during live incidents by reading dashboard widget configuration, resolving affected project context, and surfacing relevant saved Discover queries for immediate triage. Designed for the platform observability engineer persona under a sub-10-minute stand-up SLA.`,
+  description: `Locates the saved Discover queries and dashboard widgets relevant to a service during an incident. Does not fetch or compute any latency or error-rate metric values.`,
 };
