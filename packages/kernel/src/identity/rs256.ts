@@ -5,7 +5,7 @@
 // = the whole fleet). RS256 splits the key in two: the signer (the host) holds the PRIVATE
 // key and is the only party that can mint tokens; every worker holds only the PUBLIC key,
 // which can verify but NOT sign. Compromising a worker leaks a public key — useless to a
-// forger. See docs/architecture/AUTH_PROD.md for the full threat model and migration path.
+// forger.
 //
 // Token format is the same JWT shape as hmac.ts:
 //   `base64url(header).base64url(payload).base64url(signature)`

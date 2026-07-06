@@ -45,19 +45,9 @@ This document is the source of truth for any new package or kernel extension. Th
 
 ---
 
-## Delivery roadmap
+## How this was built
 
-**[GOLIVE_ROADMAP.md](GOLIVE_ROADMAP.md)**
-
-The master contract for Phase 1 (10 parallel WPs). Covers:
-
-- WP catalog (which agent owns which files — strictly disjoint)
-- Quality standards: code quality, test discipline, documentation, git hygiene, reporting
-- Individual WP contracts: goal, files touched, contract, DoD checklist
-- Phase 2/3/cutover sequencing
-- Post-release backlog (mutation testing only)
-
-Each executor agent reads their WP section + section 2 (quality standards). The techlead reads the whole document.
+This toolkit was built by an orchestrated fleet of AI coding agents, each working a disjoint, file-scoped slice against the frozen `@hugr/kernel` contract. The modular structure — one kernel, N independent workers, a uniform `tl_*/{handler,schema}.ts` tool shape — is precisely what made that parallel, machine-driven construction tractable: agents could work in parallel without touching the same files, and the frozen contract kept them consistent. That's the part worth studying here.
 
 ---
 
@@ -65,10 +55,7 @@ Each executor agent reads their WP section + section 2 (quality standards). The 
 
 | Path | Contents |
 |---|---|
-| `docs/operations/` | RUNBOOK, INCIDENT_RESPONSE, SLA, ESCALATION |
 | `docs/specs/` | Provider-specific spec notes (owned by individual packages) |
-| `docs/forge/` | forge code-gen pipeline documentation (internal tooling) |
-| `docs/flow/` | Forge output flow documentation |
 
 ---
 

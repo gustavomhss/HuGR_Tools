@@ -2,7 +2,7 @@
  * mint-token — issue HuGR auth tokens for the inline (local-verify) auth modes.
  *
  * The 37 workers verify bearer tokens locally in one of two unforgeable modes
- * (see docs/architecture/AUTH_PROD.md):
+ *:
  *   - HS256 — shared HMAC secret (the current stopgap; one secret across all 37 workers).
  *   - RS256 — asymmetric; the signer holds the PRIVATE key, workers hold only the
  *             PUBLIC key. This is the prod-grade target that removes the shared-secret

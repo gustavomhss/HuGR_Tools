@@ -224,10 +224,8 @@ scale, fails open at adversarial scale.
 **W11-MANIFEST-EVICTION close** (`s6-manifest-cache-bomb-2026-05-30T16-33-15-546Z.json`):
 
 LRU eviction with `MAX_MANIFEST_CACHE_SIZE = 100` was added to
-`scripts/bridge-reference/proxy.ts` (TS) and
-`docs/handoff/py-bridge-skeleton/proxy.py` (Python). Both use
-insertion-order LRU: TS uses `Map` deletion + re-insertion; Python uses
-`collections.OrderedDict.move_to_end()`.
+`scripts/bridge-reference/proxy.ts`. It uses insertion-order LRU:
+`Map` deletion + re-insertion.
 
 Post-fix re-run (same 10K distinct `file://` manifests, concurrency 200):
 
@@ -731,10 +729,9 @@ partial response. 5 000 reqs at c=50, 30 s per-request timeout.
 ### S20 — Bridge end-to-end concurrent (Python)
 **Goal**: validate the the host handoff path end-to-end with the Python
 proxy.
-**Setup**: 1 000 concurrent `call_bridged_tool` calls from Python →
-`/mcp` endpoint → mocked provider, using
-`docs/handoff/py-bridge-skeleton/proxy.py`. file:// manifest, c=50,
-one shared `httpx.AsyncClient`.
+**Setup**: 1 000 concurrent `call_bridged_tool` calls from a reference
+bridge proxy → `/mcp` endpoint → mocked provider. file:// manifest, c=50,
+one shared async client.
 **Results**:
 - 1 000 / 1 000 OK in 7.0 s (~143 rps end-to-end).
 - Python-side p50 327 ms, p95 423 ms, p99 439 ms.

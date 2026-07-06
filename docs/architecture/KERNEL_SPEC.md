@@ -409,7 +409,7 @@ File: `packages/kernel/src/identity/inline-jwt.ts`
 
 ### `hugrAuthIdentity` (the host integration)
 
-Delegates authentication to a remote HuGR auth service by `POST`ing the bearer token to a configurable `/introspect` endpoint. Intended as the production identity provider once the host integration (Strategy B, `docs/handoff/HOST_INTEGRATION.md`) is live.
+Delegates authentication to a remote auth service by `POST`ing the bearer token to a configurable `/introspect` endpoint. Intended as the production identity provider when a remote introspection service is available.
 
 File: `packages/kernel/src/identity/hugr-auth.ts`
 

@@ -211,6 +211,8 @@ Each package has its own `README.md` with its full tool table, BYOK credential h
 
 **As an engineering artifact.** The notable part is the structure: 37 independently-deployable workers sharing one frozen kernel contract (HTTP, auth, rate limiting, error taxonomy, JSON-RPC dispatch — written once); a BYOK fail-closed multi-tenant credential model; staged deploys; an OpenAPI→MCP codegen forge that generated the AWS surface (now maintained as a separate project); and the test / mutation / chaos / leak-hunt discipline behind it.
 
+**Built by an agent fleet.** This toolkit was constructed by an orchestrated fleet of AI coding agents, each working a disjoint, file-scoped slice against the frozen kernel contract — which is exactly what made a parallel, machine-driven build tractable. Stated plainly rather than passed off as hand-crafted; the interesting engineering is the structure that let it work.
+
 Test figures are from the v1.0.0 CI run on `main` (GitHub Actions run 27887641262, 2026-06-20): 8,538 passing, 1,928 skipped, 0 failing (kernel alone: 514). The skips are credential-gated provider-integration suites (`describe.skipIf(!HAS_CREDS)`) that run only with real provider credentials.
 
 ---

@@ -88,4 +88,4 @@ All tools in this package are available to free-tier callers.
 - Credential model: [`docs/secrets/CREDENTIALS.md`](../../docs/secrets/CREDENTIALS.md)
 - Architecture: [`docs/architecture/ADR-001-modular-monolith.md`](../../docs/architecture/ADR-001-modular-monolith.md)
 - Kernel spec: [`docs/architecture/KERNEL_SPEC.md`](../../docs/architecture/KERNEL_SPEC.md)
-- Deployment: [`docs/DEPLOYMENT.md`](../../docs/DEPLOYMENT.md)
+- Deployment: [root README](../../README.md#deploy)

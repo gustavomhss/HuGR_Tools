@@ -194,4 +194,4 @@ Tools marked **premium** require a paid HuGR plan (pro / team / enterprise):
 
 - Architecture: `docs/architecture/ADR-001-modular-monolith.md`
 - Kernel spec: `docs/architecture/KERNEL_SPEC.md`
-- Deployment: `docs/DEPLOYMENT.md`
+- Deployment: see the root README

@@ -59,7 +59,7 @@ STRIPE_SECRET_KEY=sk_test_xxx \
   pnpm -F @hugr/stripe test src/tools/__tests__/integration-all-tools.test.ts
 ```
 
-**CI stage:** NOT in the standard PR pipeline. Runs manually or in Phase 3 (`P3-SMOKE-ALL`) after real credentials are available. See `docs/GOLIVE_ROADMAP.md §0`.
+**CI stage:** NOT in the standard PR pipeline. Runs manually, or in CI when real provider credentials are available.
 
 ---
 

@@ -19,7 +19,7 @@ This document describes the threat model, security controls, and operational gui
 | Invalid or oversized inputs | Low–Medium | Zod schema validation at every `tools/call` boundary |
 | Audit gap — no record of what was called | Low | `auditSink` hook emits per-call event; no-op default, injectable in prod |
 
-Out of scope for this document: network-layer DDoS (handled by Cloudflare), secret rotation (see `docs/DEPLOYMENT.md`), and platform-level identity federation (see `docs/architecture/KERNEL_SPEC.md`).
+Out of scope for this document: network-layer DDoS (handled by Cloudflare), secret rotation (operator-managed), and platform-level identity federation (see `docs/architecture/KERNEL_SPEC.md`).
 
 ---
 
@@ -60,7 +60,7 @@ user. See `docs/architecture/WALLET_ROUTING.md` for the full header map and mech
 | Platform auth (`HUGR_INLINE_HMAC_SECRET` / `HUGR_INTROSPECT_URL`) | Worker env/secret | The toolkit's own bearer-verification config — **not** a provider credential |
 | Dev mode flag | `HUGR_DEV_MODE` env var | Bypasses authentication **only** in development; never set in production Workers |
 
-**Rule:** `process.env` reads are only permitted inside `buildProvider` factories and config helpers. Handler modules and tool modules must not read environment variables directly. Provider credentials are never read from env — they arrive per-request as headers. Violation: see `GOLIVE_ROADMAP.md §2.1`.
+**Rule:** `process.env` reads are only permitted inside `buildProvider` factories and config helpers. Handler modules and tool modules must not read environment variables directly. Provider credentials are never read from env — they arrive per-request as headers.
 
 ---
 

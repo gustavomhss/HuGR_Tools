@@ -25,7 +25,6 @@ const ALL_SCENARIOS = [
   "s17-stringify-profile",
   "s18-max-pages",
   "s19-provider-chaos",
-  "s20-bridge-e2e",
 ];
 
 function parseArgs(argv: string[]): { only?: string[]; skip?: string[] } {

@@ -5,8 +5,7 @@
 // branch with one entry. This is the convention the the introspection provider auth integration
 // uses: a paid plan carries `hugr:toolkits:provider:*`, which covers every
 // concrete `hugr:toolkits:provider:<x>` a tool requires — instead of enumerating
-// all providers in the token. See docs/handoff/INTROSPECT_AUTH_INTEGRATION.md §4
-// and docs/architecture/AUTH_PROD.md.
+// all providers in the token..
 //
 // Rules:
 //   - exact: a granted scope equal to the required scope satisfies it.
@@ -27,7 +26,7 @@
  * amplification vector — a bearer that smuggled a `*` scope (e.g. via a leaked
  * local-verify signing key) would jump from "some access" to "all access". Closing
  * it here makes the gate the single chokepoint regardless of which auth mode ran.
- * See AUTH_PROD.md (F2 hardening) and identity/hugr-auth.ts (scopes are HuGR-derived
+ * See identity/hugr-auth.ts (scopes are HuGR-derived
  * from plan, never taken from the token).
  */
 export function scopeGranted(granted: ReadonlySet<string>, required: string): boolean {

@@ -63,5 +63,4 @@ export const server = createServer({
 ## Reference
 
 - Full contract: `docs/architecture/KERNEL_SPEC.md`
-- Migration context: `docs/architecture/MIGRATION_PLAYBOOK.md`
 - Architecture: `docs/architecture/ADR-001-modular-monolith.md`

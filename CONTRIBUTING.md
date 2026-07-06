@@ -31,13 +31,13 @@ test(stripe): add integration suite for subscription tools
 - `test` — new or changed tests only; no production code change
 - `refactor` — internal restructuring with no functional change
 
-One commit per WP when executing roadmap work (see `docs/GOLIVE_ROADMAP.md §2.4`).
+One commit per logical unit of work.
 
 ---
 
 ## 3. ABORT-on-precondition rule
 
-**This rule is mandatory.** It was added after agent C created an inconsistent state during the kernel migration by attempting to "fix" a precondition that was out of scope (see `docs/architecture/MIGRATION_PLAYBOOK.md §Preconditions`).
+**This rule is mandatory.** It was added after an agent created an inconsistent state during the kernel migration by attempting to "fix" a precondition that was out of scope.
 
 **Before any work, verify your preconditions explicitly. If a precondition fails, STOP and report — do not attempt to create or fix it yourself.**
 
@@ -47,7 +47,7 @@ Example pattern (from the migration playbook):
 [ -f packages/kernel/src/mcp/server.ts ] || { echo "ABORT: kernel/mcp/server.ts missing"; exit 1; }
 ```
 
-Why: a missing precondition means either (a) an upstream WP has not landed yet, or (b) the repo is in an unexpected state. Both require the techlead to reconcile — not the agent.
+Why: a missing precondition means either (a) an upstream change has not landed yet, or (b) the repo is in an unexpected state. Both require the techlead to reconcile — not the agent.
 
 When reporting an ABORT, include:
 - Which precondition failed (exact command output)
@@ -138,7 +138,7 @@ New packages must follow the same structure as existing toolkit packages. Use `p
 - `src/server.ts` — thin call to `createServer(...)` from `@hugr/kernel/mcp`
 - `src/tools/tl_*/` — one vertical slice per tool
 - `package.json` — depends on `@hugr/kernel: workspace:*`
-- `wrangler.toml` — canonical shape (see `docs/DEPLOYMENT.md`)
+- `wrangler.toml` — canonical shape (placeholders to fill in for your account)
 
 No new package may define its own `formatter/*`, `middleware/*`, or re-implement `createServer`. Those are kernel concerns.
 
@@ -150,6 +150,4 @@ No new package may define its own `formatter/*`, `middleware/*`, or re-implement
 |---|---|
 | [`docs/architecture/ADR-001-modular-monolith.md`](docs/architecture/ADR-001-modular-monolith.md) | Architectural decision rationale |
 | [`docs/architecture/KERNEL_SPEC.md`](docs/architecture/KERNEL_SPEC.md) | Kernel contracts (frozen API) |
-| [`docs/architecture/MIGRATION_PLAYBOOK.md`](docs/architecture/MIGRATION_PLAYBOOK.md) | ABORT rules, migration steps, DoD for package migrations |
-| [`docs/GOLIVE_ROADMAP.md`](docs/GOLIVE_ROADMAP.md) | Master contract for Phase 1 deliverables |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | High-level navigation hub |
