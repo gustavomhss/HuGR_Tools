@@ -13,33 +13,74 @@ A monorepo of MCP toolkits for Cloudflare Workers, built on a shared `@hugr/kern
 
 A modular monolith of MCP tool servers. Provider packages share a single kernel (`@hugr/kernel`) that handles HTTP, auth, rate limiting, the error taxonomy, and JSON-RPC dispatch — written once, frozen. Each toolkit deploys as a standalone Cloudflare Worker and versions independently.
 
-The workspace holds 40 packages:
+The workspace holds 39 packages:
 
 - **37 deployable Cloudflare Workers** — 630 tools total:
   - 6 SaaS providers: cloudflare (84), stripe (50), vercel (40), sentry (27), pagerduty (34), supabase (35)
   - 26 AWS surface packages: 282 tools across the AWS API
   - 5 Datadog packages: apm, core, dashboards, logs, monitors — 78 tools
 - **`@hugr/kernel`** — the shared contract every worker builds on
-- **2 internal packages** — `shared` (Datadog family internals) and `forge` (OpenAPI→MCP codegen; generated the AWS surface) — plus a `ci/` helper directory
+- **1 internal package** — `shared` (Datadog family internals) — plus a `ci/` helper directory. The OpenAPI→MCP codegen forge that generated the AWS surface lives in its own project
 
 Architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ---
 
-## Flagship tools
+## Flagship tools — 25 composite tools
 
-Most of the 630 are focused single-purpose tools; these are the composite ones — one call orchestrating several provider APIs into a triage verdict, not a wrapped endpoint. Each links to its handler; every one has a dedicated test suite next to it.
+Most of the 630 are focused single-purpose primitives (typed, validated, fail-closed access to one provider endpoint — the baseline an agent needs). These 25 are the composite ones: **one call fans out to several provider APIs and correlates them into a named verdict** — `PROBABLE_CAUSE`, `TRUE_POSITIVE` / `FALSE_POSITIVE`, `GO` / `NO_GO`, `P1` / `P2` / `P3` — the output a senior analyst would produce, not a wrapped endpoint.
+
+Each was selected by reading its **handler implementation**, not its description — every one below was confirmed to actually fan out and correlate. Each links to its handler and has a dedicated test suite beside it.
+
+**Security, threat & access forensics**
 
 | Tool | What one call does |
 |---|---|
-| [`root_cause`](packages/core/src/tools/rootCause.ts) (datadog) | Correlates events, metrics, spans, logs, monitors, SLOs and incidents in parallel around a timestamp; temporal root-cause analysis with graceful degradation per source |
-| [`tl_deployment_failure_triage`](packages/vercel/src/tools/tl_deployment_failure_triage/handler.ts) (vercel) | Deployment → detail → checks → aliases; root-causes a failed build with routing context. Proven against a real ERROR deployment in the [live smoke pilot](docs/SMOKE_PILOT.md) |
-| [`tl_quarterly_tax_reconciliation`](packages/stripe/src/tools/tl_quarterly_tax_reconciliation/handler.ts) (stripe) | Five parallel fetches (registrations, rates, invoices, customers, FX); multi-currency VAT reconciliation by jurisdiction with degraded-data handling |
-| [`tl_deployment_rca`](packages/pagerduty/src/tools/tl_deployment_rca/handler.ts) (pagerduty) | Joins an incident with change events and metrics; temporal-proximity scoring emits PROBABLE_CAUSE / POSSIBLE_CAUSE verdicts against an MTTR baseline |
-| [`tl_tpa_setup_verification`](packages/supabase/src/tools/tl_tpa_setup_verification/handler.ts) (supabase) | Crosses two services (Management API + GoTrue Admin) to detect auth-config drift across third-party providers, with audit-log corroboration |
-| [`tl_alarm_triage`](packages/aws-cloudwatch/src/tools/tl_alarm_triage/handler.ts) (aws-cloudwatch) | Fans out over the top firing alarms — metric data + state-transition history per alarm — and ranks them by severity ratio to threshold |
-| [`tl_bucket_security_audit`](packages/aws-s3/src/tools/tl_bucket_security_audit/handler.ts) (aws-s3) | Policy + ACL + public-access block + encryption in parallel; parses the bucket policy for wildcard principals and classifies findings CRITICAL→INFO |
-| [`trace_map`](packages/apm/src/tools/traceMap.ts) (datadog apm) | Rebuilds the span tree of a trace and computes its critical path — service-chain dedup included |
+| [`cf_campaign_ioc_investigation`](packages/cloudflare/src/tools/tl_campaign_ioc_investigation/handler.ts) | Extracts IOCs from a threat campaign, enriches each via domain/IP intel, then cross-references them against *your own* attack surface to score exposure; clusters by ASN to reveal shared campaign infrastructure |
+| [`cf_strategic_security_report`](packages/cloudflare/src/tools/tl_strategic_security_report/handler.ts) | Correlates active security insights against observed threat campaigns (a threat-alignment score) and computes intel coverage-gaps into a CISO briefing |
+| [`cf_dlp_violation_triage`](packages/cloudflare/src/tools/tl_dlp_violation_triage/handler.ts) | A weighted false-positive model plus a two-stage verdict that overrides `TRUE_POSITIVE`→`INCONCLUSIVE` when corroborating evidence (source device, active gateway rule) is absent |
+| [`cf_client_side_threat_analysis`](packages/cloudflare/src/tools/tl_client_side_threat_analysis/handler.ts) | Scans a PageShield script's outbound connections for exfiltration signatures; escalates to Magecart when the script sits on a checkout/payment page |
+| [`aws_iam_role_permission_blast_radius`](packages/aws-iam/src/tools/tl_role_permission_blast_radius/handler.ts) | Fans out ~40 IAM calls (role + inline/attached policies, every version) to score privilege-escalation exposure and flag "any principal can assume me" trust misconfig |
+| [`supabase_network_threat_view`](packages/supabase/src/tools/tl_network_threat_view/handler.ts) | Real CIDR subnet arithmetic to test each active IP ban against the allowlist, surfacing ban∩allowlist overlaps as a misconfiguration signal |
+
+**Incident response, RCA & observability**
+
+| Tool | What one call does |
+|---|---|
+| [`root_cause`](packages/core/src/tools/rootCause.ts) (datadog) | Correlates 8 Datadog sources (events, metrics, spans, logs, monitors, SLOs, incidents, deps) in parallel around a timestamp; temporal RCA with graceful degradation per source |
+| [`incident_timeline`](packages/core/src/tools/incidentTimeline.ts) (datadog) | Merges 5 sources into one T+0 timeline, auto-detecting the incident start and deriving metric-shift / log-spike signals rather than dumping raw events |
+| [`deploy_impact`](packages/core/src/tools/deployImpact.ts) (datadog) | Equal before/after windows classify each metric `REGRESSION` / `IMPROVEMENT` / `STABLE`, with a confound guard that warns on other deploys inside the window |
+| [`forecast_risk`](packages/core/src/tools/forecastRisk.ts) (datadog) | Extrapolates metric trend + SLO error-budget burn to project *when* a service breaches ("error_rate hits 5% in ~18h") — the only forward-looking tool |
+| [`pd_deployment_rca`](packages/pagerduty/src/tools/tl_deployment_rca/handler.ts) | Ranks change events by temporal proximity to an incident and scores against an MTTR baseline into `PROBABLE_CAUSE` / `POSSIBLE_CAUSE` |
+| [`pd_performance_report`](packages/pagerduty/src/tools/tl_performance_report/handler.ts) | Multi-dimensional (service / team / responder) analytics with >2×-median outlier detection and responder-burnout flags |
+| [`cf_provider_outage_diagnosis`](packages/cloudflare/src/tools/tl_provider_outage_diagnosis/handler.ts) | Builds a per-provider outage timeline through AI Gateway and computes a recovery verdict (`RECOVERED` / `PARTIAL` / `STILL_DEGRADED`) from pre-vs-post error rates |
+| [`aws_ec2_instance_health_triage`](packages/aws-ec2/src/tools/tl_instance_health_triage/handler.ts) | Joins instance + status checks + EBS volumes + security groups into one health verdict — failed checks, unencrypted volumes, SSH/RDP open to `0.0.0.0/0` |
+| [`sentry_issue_triage_and_forensics`](packages/sentry/src/tools/tl_issue_triage_and_forensics/handler.ts) | Adaptive drill-down into a single event: in-app stack frames, per-frame local variables, the breadcrumb trail, request/user context |
+| [`sentry_replay_evidence_harvest`](packages/sentry/src/tools/tl_replay_evidence_harvest/handler.ts) | Matches a session replay's error IDs to Issue groups and grades escalation `P1` / `P2` / `P3` — error-to-session forensics |
+
+**Billing, fraud & tax**
+
+| Tool | What one call does |
+|---|---|
+| [`stripe_quarterly_tax_reconciliation`](packages/stripe/src/tools/tl_quarterly_tax_reconciliation/handler.ts) | Reconciles a quarter of invoices against tax registrations per jurisdiction, normalizing multi-currency VAT via FX; flags unregistered-with-liability |
+| [`stripe_fraud_coverage_gap_analysis`](packages/stripe/src/tools/tl_fraud_coverage_gap_analysis/handler.ts) | Joins charges × early-fraud-warnings × disputes to score "disputed-without-EFW" gaps against Visa's real 0.1% monitoring threshold |
+| [`stripe_failed_payment_recovery`](packages/stripe/src/tools/tl_failed_payment_recovery/handler.ts) | Derives recovery viability (`FULL` / `PARTIAL` / `NO` via credit-balance math) crossed with the dunning ladder and card-expiry detection |
+| [`stripe_transaction_dispute_evidence_chain`](packages/stripe/src/tools/tl_transaction_dispute_evidence_chain/handler.ts) | Adaptive forensic walk of the Issuing dispute↔transaction↔authorization chain; flags force-capture when the authorization was declined |
+
+**Release, deploy & on-call gating**
+
+| Tool | What one call does |
+|---|---|
+| [`vercel_check_gated_promotion`](packages/vercel/src/tools/tl_check_gated_promotion/handler.ts) | Aggregates blocking CI checks + alias-swap safety into a `PASS` / `BLOCK` production-promotion verdict with a typed blocker list |
+| [`vercel_canary_health_snapshot`](packages/vercel/src/tools/tl_canary_health_snapshot/handler.ts) | Resolves the canary from the active rolling-release stage and computes an adaptive gate (`SPIKE_TRIAGE` / `STAGE_APPROVAL`) with next-stage eligibility |
+| [`pd_oncall_program_health_audit`](packages/pagerduty/src/tools/tl_oncall_program_health_audit/handler.ts) | Models rotation burden (hours per engineer across rotation layers), flags anyone >2× median, and scores escalation-policy compliance |
+
+**Cloud cost & threat intel**
+
+| Tool | What one call does |
+|---|---|
+| [`aws_rds_db_cost_optimizer`](packages/aws-rds/src/tools/tl_db_cost_optimizer/handler.ts) | Correlates instances × reserved instances to recommend right-sizing (Graviton `r5`→`r6g`, `gp2`→`gp3`, previous-gen) and map RI coverage gaps by class |
+| [`cf_weekly_threat_landscape`](packages/cloudflare/src/tools/tl_weekly_threat_landscape/handler.ts) | Computes week-over-week Radar deltas client-side (doubles the window, splits the series — no prior-week API exists) and merges BGP hijack / route-leak events into one report |
 
 The kernel itself is the other thing worth reading: a 3-tier auth verifier chain (RS256 → HMAC → fail-closed introspection, bearer tokens SHA-256-hashed before caching — [`hugr-auth.ts`](packages/kernel/src/identity/hugr-auth.ts), ~1,400 lines of dedicated tests), distributed rate limiting over Durable Objects with deterministic sharding and anti-cascade fail-open ([`rate-limit.ts`](packages/kernel/src/mcp/rate-limit.ts)), and the full dispatch pipeline — CORS → pre-auth gate → auth → tier check → rate limit → Zod validation → provider build → format → audit ([`server.ts`](packages/kernel/src/mcp/server.ts)).
 
@@ -171,9 +212,9 @@ Each package has its own `README.md` with its full tool table, BYOK credential h
 
 **As a product.** This space is commoditizing — major providers now ship official MCP servers, so a third-party 630-tool fleet carries a real, ongoing maintenance surface. Deployment today is self-hosted: one Cloudflare account, with staging and prod isolated by name suffix only. Org-account isolation is a known, deferred decision.
 
-**As an engineering artifact.** The notable part is the structure: 37 independently-deployable workers sharing one frozen kernel contract (HTTP, auth, rate limiting, error taxonomy, JSON-RPC dispatch — written once); a BYOK fail-closed multi-tenant credential model; staged deploys; the OpenAPI→MCP forge that generated the AWS surface; and the test / mutation / chaos / leak-hunt discipline behind it.
+**As an engineering artifact.** The notable part is the structure: 37 independently-deployable workers sharing one frozen kernel contract (HTTP, auth, rate limiting, error taxonomy, JSON-RPC dispatch — written once); a BYOK fail-closed multi-tenant credential model; staged deploys; an OpenAPI→MCP codegen forge that generated the AWS surface (now maintained as a separate project); and the test / mutation / chaos / leak-hunt discipline behind it.
 
-Test figures are from the v1.0.0 CI run on `main` (GitHub Actions run 27887641262, 2026-06-20): 8,538 passing, 1,928 skipped, 0 failing across 40 packages (kernel alone: 514). The skips are credential-gated provider-integration suites (`describe.skipIf(!HAS_CREDS)`) that run only with real provider credentials.
+Test figures are from the v1.0.0 CI run on `main` (GitHub Actions run 27887641262, 2026-06-20): 8,538 passing, 1,928 skipped, 0 failing (kernel alone: 514). The skips are credential-gated provider-integration suites (`describe.skipIf(!HAS_CREDS)`) that run only with real provider credentials.
 
 ---
 
