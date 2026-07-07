@@ -22,7 +22,7 @@ run; the raw JSON for each result lives in `scripts/load-test/results/`
 - Each scenario boots a **fresh** worker-host subprocess (kernel server +
   mocked Cloudflare provider) on its own port. No state leaks between
   scenarios. The host is the same `scripts/load-test/worker-host.ts` that
-  the  baseline harness uses, extended with env toggles for:
+  the baseline harness uses, extended with env toggles for:
   rate-limit policy (`RL_MAX`, `RL_WINDOW_MS`), slow metrics sink
   (`SINK_DELAY_MS`), error-rate injection (`ERROR_RATE_PCT`), and a
   deeply-nested pathological zod schema (`PATHOLOGICAL_SCHEMA=1`).
@@ -135,7 +135,7 @@ concurrency 500.
 **Interpretation**: the cap is respected to the byte under maximum
 concurrency — `counter.count >= maxRequests` followed by `counter.count++`
 on a single Node isolate is a safe pattern. The 28 fetch failures are
-explained in the  section below.
+explained in the section below.
 
 **Headline**: rate-limit enforcement is correct; client-side fetch
 limitations are the only source of "extra" errors.
@@ -301,7 +301,7 @@ The per-dispatch response time IS fixed — the `min` latency dropped from
 ~102 ms (baseline) to ~15 ms (slow-sink), proving that an individual
 `handleRequest` call now returns before the sink's 10 ms `setTimeout` fires.
 The queueMicrotask guarantee is verified: with a 50 ms sink, `handleRequest`
-returns in ~14 ms (see unit verification in `server-w11-sink-contract.test.ts`).
+returns in ~14 ms (see unit verification in `server-sink-contract.test.ts`).
 
 The p99 elevation at 100-way concurrency reflects **Node.js event-loop timer
 saturation**: 100 concurrent requests × 3 sinks × `setTimeout(10 ms)` =
@@ -417,9 +417,9 @@ the cap-50 eviction starts reclaiming entries. No leak.
 S2 (bearer hash), S3 (cap correctness), S8 (error path), S9 (in-flight
 dedup), and S10 (no leak) all PASS with no remediation needed.
 
-## Comparison vs  baseline
+## Comparison vs baseline
 
-The  baseline (committed in `f2f04e4`) reported:
+The baseline (committed in `f2f04e4`) reported:
 - 1763 rps sustained on `tools/call sustained 100 users`
 - 852 rps on `tools/call burst 1000 users`
 - **1.42 % error rate on burst-1000**
@@ -438,7 +438,7 @@ error breakdown: { 'TypeError: fetch failed': 32 }
 All 32 failures were `TypeError: fetch failed` thrown by the Node fetch
 layer before any HTTP request hit the kernel — i.e. the client never
 managed to open the socket. The error rate is highly variable with
-machine load (we saw 0.31 % on this run;  saw 1.42 %); on this CPU
+machine load (we saw 0.31 % on this run; saw 1.42 %); on this CPU
 under no other load it lands at 0.3 – 0.5 %.
 
 **Root cause**: Node 22's undici-based fetch + macOS ephemeral port
@@ -548,7 +548,7 @@ results in `scripts/load-test/results/s11-*..s20-*.json`.
 | S15 mixed-tier mass burst | PASS-with-caveat | 60K reqs; premium gating denies 15K free-user reqs cleanly; per-plan p99 ≤ 1.3 s; 0 rate-limits triggered | RL=0 expected — interleaved scheduling spread each user's 60 calls across >60s, splitting them across 2 RL windows |
 | S16 DOS variety | PASS | 800 abusive reqs; kernel stays alive; RSS 88.2→210 MB then settles | Header bomb's >8 KB headers rejected client-side by Node fetch (status 0); body bomb (5 MB) accepted; 4xx flood + garbage handled gracefully |
 | S17 stringify profile | PASS-with-finding | Cliff at 1 MB body: p50 jumps 22 → 170 ms; throughput drops 818 → 91 rps | Confirms JSON.stringify body cost is the dominant scaling factor above 100 KB |
-| S18 max-pages reality | PASS | 200 pages × 50 items = 10K items per call; p99 205 ms; peak heap +26.7 MB |  ceiling validated; 629 KB response body, well-bounded heap growth |
+| S18 max-pages reality | PASS | 200 pages × 50 items = 10K items per call; p99 205 ms; peak heap +26.7 MB | ceiling validated; 629 KB response body, well-bounded heap growth |
 | S19 provider chaos | PASS | 5 000 chaos reqs; 0 hung; 5000/5000 clean responses; p99 374 ms; 100 % handler_error | Every failure mode bubbles to ToolExecutionError; no request hangs |
 | S20 Python bridge E2E | PASS | 1000/1000 OK in 7.0 s; py-side p99 439 ms; manifest cache: 1 entry (file://) | LRU cache hit on every call after first; bridge survived 50-way asyncio concurrency |
 
@@ -697,7 +697,7 @@ consider streaming or chunked transfer, or paginate at the tool level.
 Confirms BENCH-EVIL-1's "703 KB body is remaining bottleneck" call-out.
 
 ### S18 — HUGR_MAX_PAGES=200 reality
-**Goal**: validate  ceiling under enterprise-scale aggregation.
+**Goal**: validate ceiling under enterprise-scale aggregation.
 **Setup**: `max_pages_aggregator` tool that loops 200 pages × 50 items
 = 10 000 items per single call. `HUGR_MAX_PAGES=200`. 30 reqs at c=5.
 **Results**:
@@ -708,7 +708,7 @@ Confirms BENCH-EVIL-1's "703 KB body is remaining bottleneck" call-out.
 
 **Headline**: the 10 000-item ceiling is comfortably handled —
 response body is < 1 MB, p99 stays under 250 ms, heap stays bounded.
- ceiling validated.
+ceiling validated.
 
 ### S19 — Catastrophic provider chain
 **Goal**: production resilience to provider chaos.
@@ -829,7 +829,7 @@ the Python bridge if it spawns multiple kernels in one Node process).
 **S13 post-fix re-run** (`s13-concurrent-servers-2026-05-30T17-24-09-160Z.json`):
 - In-process isolation: **PASS** (`rlA=3 rlB=0 isolated=true`)
 - 5 subprocesses × 500 reqs = 2 500 reqs in 4.5 s; total RSS 436→503 MB
-- Regression test: `packages/kernel/test/mcp/server-w12-rl-isolation.test.ts`
+- Regression test: `packages/kernel/test/mcp/server-rl-isolation.test.ts`
   (3 tests, all green — 2-server independence, 2×maxRequests total, per-instance reset isolation)
 
 **Status: CLOSED (HIGH → fixed).**
@@ -878,7 +878,7 @@ estimate assumed localhost transfer is free. At 25 concurrent 785 KB
 responses, even localhost bandwidth saturates. The per-request stringify cost
 is eliminated; what remains is socket write time for the 785 KB body.
 
-**Envelope byte-identical**: verified by `server-w12-list-cache.test.ts`
+**Envelope byte-identical**: verified by `server-list-cache.test.ts`
 test "response body from cached path equals JSON.stringify of the same
 tools object" (passing).
 

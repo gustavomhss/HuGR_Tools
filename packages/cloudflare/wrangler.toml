@@ -59,8 +59,8 @@ new_sqlite_classes = ["RateLimiter"]
 
 # ---------------------------------------------------------------------------
 # prod — your CF account. account_id is a placeholder; swap it across all 37
-# workers in one shot with:  your own deploy step
-# 
+# workers across all 37 with your own deploy step
+#
 # ---------------------------------------------------------------------------
 [env.prod]
 name = "hugr-cloudflare-prod"
@@ -68,16 +68,16 @@ account_id = "<your-cloudflare-account-id>"
 
 [env.prod.vars]
 # REQUIRED by hugrAuthIdentity (packages/kernel/src/identity/hugr-auth.ts).
-# Canonical production introspect endpoint (gated on U-4: introspect token provisioning).
+# Canonical production introspect endpoint.
 HUGR_INTROSPECT_URL = "https://<your-introspect-endpoint>/internal/v1/auth/introspect"
 
-# --- Custom domain / route (gated on U-5) --------------------------------
+# --- Custom domain / route --------------------------------
 # Uncomment and fill once the production worker subdomain / custom domain is
 # assigned. Pattern mirrors your deploy runbook:
 #   hugr-<package>.<worker-subdomain>.workers.dev
 # routes = [{ pattern = "hugr-cloudflare.<HOST_PROD_DOMAIN>", custom_domain = true }]
 
-# --- Distributed rate-limit Durable Object (binding spec from ) -------
+# --- Distributed rate-limit Durable Object (binding spec) -------
 # Backs the pre-auth abuse gate in src/index.ts. The RateLimiter class is now
 # exported from the worker entrypoint (export { RateLimiter }), so the binding
 # is active across all envs.

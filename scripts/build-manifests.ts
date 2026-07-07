@@ -4,7 +4,7 @@
  * Usage (from repo root):  pnpm build:manifests
  *
  * Output: packages/<pkg>/dist/manifest.json for every package that has src/manifest.ts,
- * skipping kernel, forge, ci, and shared.
+ * skipping kernel, ci, and shared.
  *
  * Design:
  * - Uses zod v4's native toJSONSchema (draft 2020-12).
@@ -44,7 +44,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = resolve(fileURLToPath(import.meta.url), "../..");
 const PACKAGES_DIR = join(ROOT, "packages");
-const SKIP = new Set(["kernel", "forge", "ci", "shared"]);
+const SKIP = new Set(["kernel", "ci", "shared"]);
 const TSX = resolve(ROOT, "node_modules/.bin/tsx");
 
 // commit SHA env — derived once in main, forwarded to all child extractors.

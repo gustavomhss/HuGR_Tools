@@ -1,6 +1,6 @@
 {
   "$comment": [
-    "Typecheck entrypoint for the  load/chaos/SLO harness.",
+    "Typecheck entrypoint for the load/chaos/SLO harness.",
     "Run:  node_modules/.bin/tsc --noEmit -p scripts/load-test/tsconfig.typecheck.json",
     "",
     "Scope: the self-contained harness surface — the SLO gate, the load runner,",

@@ -1,4 +1,4 @@
-// Pluggable rate-limit strategy —  (distributed rate-limit & abuse protection).
+// Pluggable rate-limit strategy (distributed rate-limit & abuse protection).
 //
 // PROBLEM
 // The legacy limiter was a `Map` inside the `createServer` closure: correct on a

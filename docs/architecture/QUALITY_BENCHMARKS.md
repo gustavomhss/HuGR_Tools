@@ -22,7 +22,7 @@ are persisted in `scripts/quality-bench/results/`. Re-run with
 ## Q1 — Descriptions, schemas, field docs
 
 **Corpus:** 552 tool meta files across 32 packages (the 10 remaining
-workspace packages — `apm`, `ci`, `core`, `dashboards`, `forge`,
+workspace packages — `apm`, `ci`, `core`, `dashboards`,
 `kernel`, `logs`, `monitors`, `shared` — contain no tools).
 
 | Metric                          | Result                          |
@@ -299,7 +299,7 @@ Raw result JSONs: `scripts/quality-bench/results/q2-*.json`.
 | `timeout` | 1 | domain (aws-cloudwatch) |
 | `invalid_api_key` | 1 | domain (shared) |
 | `invalid_app_key` | 1 | domain (shared) |
-| `api_error` | 2 | domain (forge templates) |
+| `api_error` | 2 | domain (codegen templates) |
 | `tier_restricted` | 1 | kernel |
 | `rate_limited` | 3 | kernel |
 
@@ -313,7 +313,7 @@ Raw result JSONs: `scripts/quality-bench/results/q2-*.json`.
 
 4. `monitors/src/server.ts:24` — `auth_missing` / message: `"Missing Datadog credentials."` — message says "credentials" (vague); hint `"Set DATADOG_API_KEY and DATADOG_APP_KEY env vars."` is good but the message should match.
 
-5. `forge/templates/b0/gen-client.ts:324` — `api_error` / hint: `"This may be a temporary issue. Check ${config.statusPage}"` — template literal; quality depends on codegen substitution being correct.
+5. the codegen client template — `api_error` / hint: `"This may be a temporary issue. Check ${config.statusPage}"` — template literal; quality depends on codegen substitution being correct.
 
 **Top 5 best error messages (sample):**
 
@@ -376,7 +376,7 @@ Raw result JSONs: `scripts/quality-bench/results/q2-*.json`.
 
 ### Q2.3 — Pagination contract consistency
 
-**Scope**: All handlers returning `pagination:` (excluding `forge/` generated output). N = 33.
+**Scope**: All handlers returning `pagination:` (excluding generated output). N = 33.
 
 The kernel `PaginationInfo` contract (`packages/kernel/src/tool/types.ts:12`):
 ```ts
@@ -716,7 +716,7 @@ Every tool in the catalog has at least one test file and one test case. The 38.1
 
 ### Q3.3 DoS / Abusive Input Resilience
 
-**Method:** Random sample of 30 schema files (seed=42, excluding forge/ package).
+**Method:** Random sample of 30 schema files (seed=42, excluding the codegen package).
 **Full scan:** 552 schema files (all meta.ts-based tools). DD tools use inline schemas in manifest.ts.
 
 #### Cap Coverage
@@ -1045,7 +1045,7 @@ rejected with HTTP 413 and a JSON-RPC `payload_too_large` error.
 - Default limit: **1 MB (1_048_576 bytes)**
 - Configurable via `ServerConfig.maxRequestBodyBytes`
 - Rejection is pre-auth (auth is never called for oversized requests)
-- Tests: `packages/kernel/test/mcp/server-w13-body-limit.test.ts` (+8 tests)
+- Tests: `packages/kernel/test/mcp/server-body-limit.test.ts` (+8 tests)
 
 ```ts
 // ServerConfig addition
@@ -1095,7 +1095,7 @@ are covered.
 - All caps are set well above typical valid input sizes.
 - Layer 1 (body limit) prevents raw byte abuse before schema parsing.
 - Existing passing tests are unaffected — no valid test input exceeds the caps.
-- `packages/kernel/test/mcp/server-w13-body-limit.test.ts`: 8 new tests, all passing.
+- `packages/kernel/test/mcp/server-body-limit.test.ts`: 8 new tests, all passing.
 
 ---
 

@@ -437,7 +437,7 @@ if (MAX_PAGES_TOOL) {
   }).strict();
   loadTestTools.push({
     name: "max_pages_aggregator",
-    description: "Aggregates up to HUGR_MAX_PAGES pages × 50 items each. Validates  ceiling.",
+    description: "Aggregates up to HUGR_MAX_PAGES pages × 50 items each. Validates ceiling.",
     schema: maxPagesSchema,
     premium: false,
     handler: async (_input: { account_id: string }) => {

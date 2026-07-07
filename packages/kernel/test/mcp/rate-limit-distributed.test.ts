@@ -13,7 +13,7 @@
 //
 // Assertion: the COMBINED accepted requests across both isolates == maxRequests
 // (strict global cap), NOT 2 × maxRequests (the per-isolate bug, which the
-// existing server-w12-rl-isolation.test.ts deliberately exhibits for the memory
+// existing server-rl-isolation.test.ts deliberately exhibits for the memory
 // backend).
 
 import { describe, it, expect, vi } from "vitest";
@@ -85,7 +85,7 @@ function makeSharedDOEnv(): { env: Record<string, unknown>; storage: MemoryDurab
 
 // ── Distributed property ───────────────────────────────────────────────────────
 
-describe(" distributed rate-limit — DO cap holds across simulated isolates", () => {
+describe("distributed rate-limit — DO cap holds across simulated isolates", () => {
   it("combined accepted across 2 isolates == maxRequests (NOT 2 × maxRequests)", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const MAX = 4;

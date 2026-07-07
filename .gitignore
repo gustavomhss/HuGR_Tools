@@ -21,7 +21,7 @@ stryker-results/
 reports/mutation/
 *.log
 
-# Forge generated parser caches (regeneratable from OpenAPI specs)
+# OpenAPI codegen parser caches (regeneratable from specs)
 parser-meta.json
 
 # OS

@@ -50,7 +50,7 @@ function makeConfig(
   };
 }
 
-describe(" pre-auth gate", () => {
+describe("pre-auth gate", () => {
   it("is DISABLED by default — authenticate runs on every request", async () => {
     const authenticate = vi.fn().mockResolvedValue(makeUser());
     const server = createServer(makeConfig(authenticate));

@@ -8,7 +8,7 @@
  *   - Response body size
  *   - Total handler latency
  *
- * Validates the  ceiling under enterprise-scale aggregation.
+ * Validates the ceiling under enterprise-scale aggregation.
  */
 
 import { startHost, makeToken, callPayload, postRpc, summarise, serverRssMb, writeResult, runWithConcurrency } from "../lib/host.js";

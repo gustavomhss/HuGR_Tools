@@ -102,7 +102,7 @@ async function runProbes(): Promise<void> {
     if (u.hostname !== "api.datadoghq.com") throw new Error("URL parse failed");
   });
 
-  // 7. structuredClone — found only in test files (packages/forge/tests).
+  // 7. structuredClone — found only in test files.
   //    Available since Node 17.0.0. Not used in production hot paths.
   await probe("structuredClone (test-only usage)", "17.0.0", () => {
     const clone = structuredClone({ a: 1, b: [2, 3] });

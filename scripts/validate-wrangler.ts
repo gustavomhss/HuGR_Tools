@@ -247,7 +247,7 @@ function validateToml(filePath: string): ValidationResult {
   const requiredEnvs = ["env.dev", "env.staging", "env.prod"];
   for (const envKey of requiredEnvs) {
     if (!sections.includes(envKey)) {
-      result.errors.push(`Missing required [${envKey}] block (needed for deploy.yml -e flag)`);
+      result.errors.push(`Missing required [${envKey}] block (needed for `wrangler deploy --env`)`);
     } else {
       // Validate the name inside the env block follows hugr-<base>-<env> pattern
       const envNameKey = `${envKey}.name`;
@@ -357,7 +357,7 @@ function pad(s: string, n: number): string {
 }
 
 console.log("");
-console.log(" Wrangler TOML Validation Report");
+console.log("Wrangler TOML Validation Report");
 console.log("=".repeat(100));
 console.log(
   pad("FILE", COL_FILE) +

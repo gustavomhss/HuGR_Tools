@@ -45,22 +45,21 @@ provider keys.
 
 Two platform variables gate every worker's request lifecycle. **These are the only
 worker-stored auth values** — they are the toolkit's own bearer-verification config, wholly
-unrelated to provider BYOK. They are provisioned **across all workers**, identically across all
-37, not per-package.
+unrelated to provider BYOK. Set them per worker, or identically across all 37.
 
-| Variable | Kind | State today | Meaning |
-|---|---|---|---|
-| `HUGR_INLINE_HMAC_SECRET` | **secret** | **set** | Shared HS256 secret. When present, each worker verifies bearer tokens as HS256 JWTs **locally** (no network), via `hugrAuthIdentity` Mode A. This is the **local-verify mode** until the host `/introspect` endpoint exists. Forged tokens are rejected; tokens signed with this secret are accepted. |
-| `HUGR_INTROSPECT_URL` | **var** (`wrangler.toml [vars]`, not a secret) | **UNSET** | the host `/introspect` URL. When set, `hugrAuthIdentity` switches from local HMAC verify (Mode A) to remote introspection (Mode B). Set this in `wrangler.toml`, *not* via `set-secrets.sh`. |
+| Variable | Kind | Meaning |
+|---|---|---|
+| `HUGR_INLINE_HMAC_SECRET` | **secret** | Shared HS256 secret. When present, each worker verifies bearer tokens as HS256 JWTs **locally** (no network), via `hugrAuthIdentity` Mode A. Forged tokens are rejected; tokens signed with this secret are accepted. |
+| `HUGR_INTROSPECT_URL` | **var** (`wrangler.toml [vars]`, not a secret) | An external `/introspect` URL. When set, `hugrAuthIdentity` switches from local HMAC verify (Mode A) to remote introspection (Mode B). Set this in `wrangler.toml`, *not* via `wrangler secret put`. |
 
 **Precedence (see `packages/kernel/src/identity/hugr-auth.ts`):** if
-`HUGR_INLINE_HMAC_SECRET` is set, HMAC verify wins and `/introspect` is never called.
-So today, with the shared secret set and `HUGR_INTROSPECT_URL` unset, all 37 authenticate
-locally. Cutover (P4) sets `HUGR_INTROSPECT_URL` and retires the shared secret.
+`HUGR_INLINE_HMAC_SECRET` is set, HMAC verify wins and `/introspect` is never called. A
+deployment can run entirely on local HMAC verification (no network), or switch to remote
+introspection by setting `HUGR_INTROSPECT_URL`.
 
-> **Blast-radius note:** the single shared HMAC secret means a leak forges tokens for all
-> 37 workers.  replaces this with per-service keys / RS256 before production. Treat
-> `HUGR_INLINE_HMAC_SECRET` as a high-value secret and rotate it on the  schedule.
+> **Blast-radius note:** a single shared HMAC secret means a leak forges tokens for every
+> worker that shares it. Prefer per-service keys / RS256 for production, and treat
+> `HUGR_INLINE_HMAC_SECRET` as a high-value secret to rotate on a schedule.
 
 Neither variable is a provider credential, and neither is ever printed; tooling that checks
 them reports only the expected state (HMAC set, introspect unset) and whether a `tools/call`
@@ -221,8 +220,9 @@ propagation window.
 
 **Special cases:**
 - `HUGR_INLINE_HMAC_SECRET` (all 37, worker secret — toolkit auth, not a provider key):
-  rotating it invalidates every outstanding bearer. Coordinate with token minting — push the new secret to all 37, then re-issue tokens. This
-  is the  migration's responsibility; until then rotate the shared secret only during a
+  rotating it invalidates every outstanding bearer. Coordinate with token minting (
+  `scripts/auth/mint-token.ts`) — push the new secret to all 37, then re-issue tokens. This
+  is the migration's responsibility; until then rotate the shared secret only during a
   maintenance window.
 - `SUPABASE-SERVICE-ROLE-KEY` (U-6): scheduled rotation is a go/no-go gate item; treat as
   the highest-value credential in the set. As BYOK, it is rotated provider-side by the

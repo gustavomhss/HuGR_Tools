@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(fileURLToPath(import.meta.url), "../..");
 const PKGS = join(ROOT, "packages");
-const SKIP = new Set(["kernel", "cloudflare", "forge", "ci", "shared"]);
+const SKIP = new Set(["kernel", "cloudflare", "ci", "shared"]);
 
 // ── 1. Parse the root README per-package table → { pkg: descriptionSurface } ──
 const rootReadme = readFileSync(join(ROOT, "README.md"), "utf8");

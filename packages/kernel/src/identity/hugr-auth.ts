@@ -399,7 +399,7 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
       // 3. POST { token } to the introspection provider /introspect with the call-auth header and a
       //    timeout. The service token (x-hugr-internal-auth) gates the endpoint;
       //    it is sent only when configured so a test/dev introspect without auth still
-      //    works (a real the introspection provider call without it 401s → fail closed below).
+      //    works (a real introspection-provider call without it 401s → fail closed below).
       const introspectHeaders: Record<string, string> = { "Content-Type": "application/json" };
       const introspectAuthToken = env[introspectAuthTokenEnvKey];
       if (typeof introspectAuthToken === "string" && introspectAuthToken.length > 0) {

@@ -20,7 +20,7 @@ This is the source of truth. The kernel implementation must match these signatur
 
 ## Ports
 
-### `Identity` — preenchido pelo host (Worker hoje, the host amanhã)
+### `Identity` — preenchido pelo host (Worker hoje, serviço de introspecção remoto amanhã)
 
 ```ts
 // @hugr/kernel/ports
@@ -241,7 +241,7 @@ export interface ServerConfig<TProvider> {
   /**
    * Structured log sink for tool-call events. Default is `nullLogSink` (no-op).
    * Each tool/call dispatch emits one `ToolCallLogEntry`.
-   * Added in Wave 3.
+   * Added in a later revision.
    *
    * @example logSink: { write: (e) => console.log(JSON.stringify(e)) }
    */
@@ -249,7 +249,7 @@ export interface ServerConfig<TProvider> {
   /**
    * Metrics sink for tool-call counters and histograms. Default is `nullMetricsSink` (no-op).
    * Emits: tool_calls counter, tool_errors counter (on error), tool_duration_ms histogram.
-   * Added in Wave 3.
+   * Added in a later revision.
    *
    * @example metricsSink: { inc: (m, l) => ..., observe: (m, v, l) => ... }
    */
@@ -407,7 +407,7 @@ Decodes a base64-encoded JSON payload carried in the Authorization (or custom) h
 
 File: `packages/kernel/src/identity/inline-jwt.ts`
 
-### `hugrAuthIdentity` (the host integration)
+### `hugrAuthIdentity` (remote introspection integration)
 
 Delegates authentication to a remote auth service by `POST`ing the bearer token to a configurable `/introspect` endpoint. Intended as the production identity provider when a remote introspection service is available.
 
@@ -416,7 +416,7 @@ File: `packages/kernel/src/identity/hugr-auth.ts`
 ```ts
 // packages/kernel/src/identity/hugr-auth.ts
 export interface HugrAuthIdentityConfig {
-  /** Required. The the host's /introspect URL. */
+  /** Required. The host's /introspect URL. */
   introspectUrl: string;
   /** Optional. Request header carrying the bearer token. Default: "Authorization". */
   headerName?: string;
@@ -447,7 +447,7 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig): IdentityProvid
 import { inlineJwtIdentity } from "@hugr/kernel/identity";
 const identity = inlineJwtIdentity({ headerName: "Authorization", devModeEnvKey: "HUGR_DEV_MODE" });
 
-// After (production the host integration):
+// After (production remote-introspection integration):
 import { hugrAuthIdentity } from "@hugr/kernel/identity";
 const identity = hugrAuthIdentity({ introspectUrl: env.HUGR_INTROSPECT_URL });
 ```

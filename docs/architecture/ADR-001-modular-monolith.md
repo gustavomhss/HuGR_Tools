@@ -44,7 +44,7 @@ packages/
 ### Key invariants
 
 1. **Tools never import `process.env` or env vars directly.** They receive everything via `ToolContext`.
-2. **Tools never import `auth`, `rateLimit`, or any "user/tier" logic.** Identity is a port injected by the host (today: Worker; tomorrow: The host).
+2. **Tools never import `auth`, `rateLimit`, or any "user/tier" logic.** Identity is a port injected by the host (today: Worker; tomorrow: a remote introspection service).
 3. **Tools never define their own JSON-RPC, CORS, or MCP boilerplate.** They are pure: `(input, ctx) => Promise<ToolResult>`.
 4. **Provider client lives in `adapter/`** and extends `BaseHttpClient` from the kernel. Provider-specific response envelope, error parsing, auth header — that's the only provider-aware code in the module.
 5. **`manifest.ts` is the integration surface.** Lists the `ToolModule[]` the package exposes. When we plug into the host, the manifest is what gets bridged to `MCP_TOOL` entries.

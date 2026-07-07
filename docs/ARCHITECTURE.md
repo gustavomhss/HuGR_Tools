@@ -8,7 +8,7 @@ This is the navigation hub. Read the documents below in the order that matches y
 
 A monorepo of 37 MCP toolkit packages + 1 shared kernel, all on Cloudflare Workers. Each toolkit package exposes a set of `ToolModule` entries (name, description, Zod schema, handler) via a `manifest.ts`. The kernel handles everything else: HTTP, auth, rate limiting, JSON-RPC dispatch, error formatting.
 
-**The numbers:** 630 tools, 8,538 tests passed / 1,928 credential-gated skips / 0 failed (v1.0.0 CI run 2026-06-20); 37 deployable workers + @hugr/kernel (+3 internal packages: shared, forge, ci).
+**The numbers:** 630 tools, 8,538 tests passed / 1,928 credential-gated skips / 0 failed (v1.0.0 CI run 2026-06-20); 37 deployable workers + @hugr/kernel (+2 internal packages: shared, ci).
 
 ---
 
@@ -102,6 +102,5 @@ packages/
   logs/            18 tools — Datadog logs
   monitors/        16 tools — Datadog monitors
   shared/          @hugr-datadog/shared (Datadog family internal)
-  forge/           OpenAPI->MCP code-gen pipeline
   ci/              CI helpers
 ```

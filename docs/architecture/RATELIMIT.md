@@ -2,13 +2,13 @@
 
 > See also: [KERNEL_SPEC](./KERNEL_SPEC.md)
 >
-> ** (Distributed rate-limit & abuse protection)** replaced the per-isolate
+> **(Distributed rate-limit & abuse protection)** replaced the per-isolate
 > in-memory limiter with a pluggable strategy whose production backend is a
 > **Durable Object** — a strict, global, per-user cap that holds across CF's
 > distributed isolates. The legacy in-memory path is preserved (and is the
 > default) for local/single-isolate/test use.
 
-## The problem  solves
+## The problem solves
 
 CF Workers run a deployment across **many isolates**, each with its own
 module/closure state. The previous limiter was a `Map` inside the `createServer`
@@ -97,7 +97,7 @@ startup) are never blocked. Unchanged from prior behaviour.
 | Scope | Effective cap |
 |-------|--------------|
 | Single isolate (`memory`) | `maxRequests` |
-| Full deployment, `memory` | `N_isolates × maxRequests` (the bug  fixes) |
+| Full deployment, `memory` | `N_isolates × maxRequests` (the bug fixes) |
 | Full deployment, `durable` | `maxRequests` (strict) |
 | Full deployment, `kv` | `≈ maxRequests` (soft; small overshoot possible) |
 | `tools/list` | `max(1000, maxRequests × 10)` |
@@ -107,14 +107,14 @@ startup) are never blocked. Unchanged from prior behaviour.
 
 ## Wrangler binding spec — handed to 
 
- owns every `wrangler.toml`. To enable the Durable-Object limiter on a
-Worker,  must add the following (and the Worker entrypoint must **re-export
+owns every `wrangler.toml`. To enable the Durable-Object limiter on a
+Worker, must add the following (and the Worker entrypoint must **re-export
 the `RateLimiter` class** — see note below).
 
 ### `[[durable_objects.bindings]]` block (paste into each Worker's wrangler.toml)
 
 ```toml
-#  distributed rate-limiter. The DO class lives in @hugr/kernel
+# distributed rate-limiter. The DO class lives in @hugr/kernel
 # (packages/kernel/src/mcp/durable/RateLimiter.ts) and MUST be re-exported from
 # this Worker's entry module (see src/index.ts) so `class_name` resolves.
 [[durable_objects.bindings]]
@@ -131,7 +131,7 @@ Per-env (`[env.dev]`, `[env.staging]`, `[env.prod]`) wrangler does **not** inher
 top-level `[[durable_objects.bindings]]`; repeat the binding block under each env
 that should enforce the global cap (or rely on the memory fallback for `dev`).
 
-### Worker entrypoint re-export (the Worker package, NOT kernel — /host)
+### Worker entrypoint re-export (the Worker package, NOT kernel/host)
 
 CF requires the DO class to be exported from the script `main` points at:
 
@@ -171,6 +171,6 @@ topology: **two** `createServer` instances (two isolates, each with its own
 per-instance memory store) share **one** `RateLimiter` DO via the same `env`
 namespace. It asserts the combined accepted requests across both isolates equals
 `maxRequests` (strict global cap) — **not** `2 × maxRequests` (the per-isolate
-bug that `server-w12-rl-isolation.test.ts` deliberately exhibits for the memory
+bug that `server-rl-isolation.test.ts` deliberately exhibits for the memory
 backend). Also covered: isolate-switch bypass attempt, global window reset, the
 DO `fetch` protocol, the KV backend, the factory fallback, and the pre-auth gate.

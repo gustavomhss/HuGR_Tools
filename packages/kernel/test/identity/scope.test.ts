@@ -67,7 +67,7 @@ describe("missingScopes", () => {
     ).toEqual(["hugr:toolkits:premium", "hugr:toolkits:provider:aws"]);
   });
 
-  it("a paid the introspection provider user (read+premium+provider:*) covers a premium provider tool", () => {
+  it("a paid introspection-provider user (read+premium+provider:*) covers a premium provider tool", () => {
     // End-to-end of the §4 mapping: this is the scope set scopesForPlan() derives for a paid plan.
     const paid = set("hugr:toolkits:read", "hugr:toolkits:premium", "hugr:toolkits:provider:*");
     expect(missingScopes(paid, ["hugr:toolkits:read", "hugr:toolkits:provider:cloudflare", "hugr:toolkits:premium"])).toEqual([]);

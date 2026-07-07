@@ -4,7 +4,7 @@
 // rate-limit plumbing compiles identically on Node (tests/local) and on Workers,
 // and so a mock store can implement the exact same shape in unit tests.
 //
-//  (distributed rate-limit). These mirror the public CF API:
+// (distributed rate-limit). These mirror the public CF API:
 //   - DurableObjectNamespace.idFromName(name) -> DurableObjectId
 //   - DurableObjectNamespace.get(id)          -> DurableObjectStub
 //   - DurableObjectStub.fetch(request)        -> Promise<Response>

@@ -90,17 +90,6 @@ else
   TOTAL=$((TOTAL + 1))
 fi
 
-# Phase 4: LLM Validation
-if [ -f "$ROOT_DIR/packages/forge/goldens/${TOOLKIT}.json" ]; then
-  run_phase "LLM Validation (10 Dimensions)" \
-    "cd '$ROOT_DIR/packages/forge' && npx tsx run-llm-validation.ts generate-deterministic --toolkit $TOOLKIT 2>&1 | tail -3 && npx tsx run-${TOOLKIT}-validation.ts 2>&1 | tail -5" \
-    "4"
-else
-  echo ""
-  echo "  ⚠️  Phase 4: SKIPPED (no goldens/${TOOLKIT}.json — run generate-deterministic first)"
-  TOTAL=$((TOTAL + 1))
-fi
-
 # TypeScript compilation check
 echo ""
 echo "── TypeScript Compilation ──"

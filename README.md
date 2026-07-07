@@ -20,7 +20,7 @@ The workspace holds 39 packages:
   - 26 AWS surface packages: 282 tools across the AWS API
   - 5 Datadog packages: apm, core, dashboards, logs, monitors — 78 tools
 - **`@hugr/kernel`** — the shared contract every worker builds on
-- **1 internal package** — `shared` (Datadog family internals) — plus a `ci/` helper directory. The OpenAPI→MCP codegen forge that generated the AWS surface lives in its own project
+- **1 internal package** — `shared` (Datadog family internals) — plus a `ci/` helper directory.
 
 Architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
@@ -93,7 +93,7 @@ The kernel itself is the other thing worth reading: a 3-tier auth verifier chain
 
 ### Self-hosting (no external auth service needed)
 
-Platform auth is a pluggable `IdentityProvider`, and the bundled one resolves its mode from env, strongest-first: **RS256 → HMAC → introspection** ([`hugr-auth.ts`](packages/kernel/src/identity/hugr-auth.ts)). The introspection mode is how all 37 workers ran in a multi-tenant deployment; a self-hoster needs none of it:
+Platform auth is a pluggable `IdentityProvider`, and the bundled one resolves its mode from env, strongest-first: **RS256 → HMAC → introspection** ([`hugr-auth.ts`](packages/kernel/src/identity/hugr-auth.ts)). The introspection mode targets a multi-tenant deployment; a self-hoster needs none of it:
 
 ```bash
 # 1. Set one secret on your worker (local HS256 verification, no network call)
@@ -207,9 +207,9 @@ Each package has its own `README.md` with its full tool table, BYOK credential h
 
 ## Status & honest assessment
 
-**As a product.** This space is commoditizing — major providers now ship official MCP servers, so a third-party 630-tool fleet carries a real, ongoing maintenance surface. Deployment today is self-hosted: one Cloudflare account, with staging and prod isolated by name suffix only. Org-account isolation is a known, deferred decision.
+**As a product.** This space is commoditizing — major providers now ship official MCP servers, so a third-party 630-tool suite carries a real, ongoing maintenance surface. Each worker deploys to your own Cloudflare account; how you isolate environments (separate accounts vs. name suffixes) is your call.
 
-**As an engineering artifact.** The notable part is the structure: 37 independently-deployable workers sharing one frozen kernel contract (HTTP, auth, rate limiting, error taxonomy, JSON-RPC dispatch — written once); a BYOK fail-closed multi-tenant credential model; staged deploys; an OpenAPI→MCP codegen forge that generated the AWS surface (now maintained as a separate project); and the test / mutation / chaos / leak-hunt discipline behind it.
+**As an engineering artifact.** The notable part is the structure: 37 independently-deployable workers sharing one frozen kernel contract (HTTP, auth, rate limiting, error taxonomy, JSON-RPC dispatch — written once); a BYOK fail-closed credential model; an OpenAPI→MCP codegen step that generated the AWS surface; and the test / mutation / chaos / leak-hunt discipline behind it.
 
 **Built by an agent fleet.** This toolkit was constructed by an orchestrated fleet of AI coding agents, each working a disjoint, file-scoped slice against the frozen kernel contract — which is exactly what made a parallel, machine-driven build tractable. Stated plainly rather than passed off as hand-crafted; the interesting engineering is the structure that let it work.
 

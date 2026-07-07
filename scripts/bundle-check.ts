@@ -407,7 +407,7 @@ function generateReport(results: BundleResult[], top5: BundleResult[]): string {
 // ---------------------------------------------------------------------------
 
 async function main() {
-  console.log(" Bundle Size Validator");
+  console.log("Bundle Size Validator");
   console.log("============================");
   console.log(`Worktree: ${WORKTREE_ROOT}`);
   console.log(`Wrangler: ${WRANGLER_BIN ?? "NOT FOUND"}`);
