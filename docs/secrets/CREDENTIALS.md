@@ -10,11 +10,10 @@ privilege, which workers consume which credentials, and which header carries eac
 > set on any worker. Every worker reads the **caller's** provider credentials from
 > **per-request HTTP headers** and **fails closed** (`"Missing <provider> credentials"`) when
 > a required header is absent. This is a multi-tenant requirement: a worker-stored provider
-> key would serve the *your* provider data to every user. The only worker-stored
+> key would serve *your* provider data to every user. The only worker-stored
 > secrets are the toolkit's own platform-auth values in §1 (`HUGR_INLINE_HMAC_SECRET` /
-> `HUGR_INTROSPECT_URL`) — never a provider key. See
-> `docs/architecture/WALLET_ROUTING.md` for the mechanism (kernel `hugrAuthIdentity` +
-> `buildProvider`).
+> `HUGR_INTROSPECT_URL`) — never a provider key. The mechanism lives in the kernel
+> (`hugrAuthIdentity` + each worker's `buildProvider`).
 
 ---
 
@@ -51,7 +50,7 @@ unrelated to provider BYOK. They are provisioned **across all workers**, identic
 
 | Variable | Kind | State today | Meaning |
 |---|---|---|---|
-| `HUGR_INLINE_HMAC_SECRET` | **secret** | **set** | Shared HS256 secret. When present, each worker verifies bearer tokens as HS256 JWTs **locally** (no network), via `hugrAuthIdentity` Mode A. This is the **local-verify mode** until the the host `/introspect` endpoint exists. Forged tokens are rejected; tokens signed with this secret are accepted. |
+| `HUGR_INLINE_HMAC_SECRET` | **secret** | **set** | Shared HS256 secret. When present, each worker verifies bearer tokens as HS256 JWTs **locally** (no network), via `hugrAuthIdentity` Mode A. This is the **local-verify mode** until the host `/introspect` endpoint exists. Forged tokens are rejected; tokens signed with this secret are accepted. |
 | `HUGR_INTROSPECT_URL` | **var** (`wrangler.toml [vars]`, not a secret) | **UNSET** | the host `/introspect` URL. When set, `hugrAuthIdentity` switches from local HMAC verify (Mode A) to remote introspection (Mode B). Set this in `wrangler.toml`, *not* via `set-secrets.sh`. |
 
 **Precedence (see `packages/kernel/src/identity/hugr-auth.ts`):** if

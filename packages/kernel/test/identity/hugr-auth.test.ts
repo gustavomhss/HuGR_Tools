@@ -86,7 +86,7 @@ describe("hugrAuthIdentity", () => {
 
   // 1. Happy path.
   it("returns a User on valid introspect response", async () => {
-    // the introspection provider tier "solo" maps to our "pro"; scopes derive from the plan.
+    // The introspection provider tier "solo" maps to our "pro"; scopes derive from the plan.
     const fetchFn = mockFetch(
       introspectValid({ tenant_id: "user-xyz", plan: "solo" }),
     );
@@ -278,7 +278,7 @@ describe("hugrAuthIdentity — lazy introspectUrl from env", () => {
 });
 
 // ---------------------------------------------------------------------------
-// the introspection provider call contract — body uses { token }, call-auth header forwarded
+// The introspection provider call contract — body uses { token }, call-auth header forwarded
 // ---------------------------------------------------------------------------
 describe("hugrAuthIdentity — the introspect endpoint call contract", () => {
   it("POSTs { token } and forwards the x-hugr-internal-auth header from env", async () => {
@@ -349,7 +349,7 @@ describe("hugrAuthIdentity — providerTokenHeader", () => {
       {},
     )) as User;
     expect((user.extras as Record<string, unknown>)["providerToken"]).toBe("cf-secret");
-    // the introspection provider identity (tenant_id) is preserved alongside the merged token.
+    // The introspection provider identity (tenant_id) is preserved alongside the merged token.
     expect((user.extras as Record<string, unknown>)["tenant_id"]).toBe("cf-user");
   });
 

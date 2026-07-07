@@ -16,9 +16,8 @@ Root-level entries in this file track monorepo-wide milestones.
 
 ## [1.0.0] - 2026-06-20
 
-**Production release.** All 37 MCP toolkit workers run live on Cloudflare (staging +
-prod), authenticated end-to-end, deployed through a guarded pipeline, and watched by a
-synthetic monitor.
+**First stable release.** 37 MCP toolkit workers on a shared `@hugr/kernel`, with
+end-to-end fail-closed auth and a bring-your-own-key credential model.
 
 ### Added
 
@@ -26,29 +25,18 @@ synthetic monitor.
   credentials as per-request headers (e.g. `DD-API-KEY` + `DD-APPLICATION-KEY`, the AWS
   SigV4 set); they are request-scoped, never cached, never written onto a worker. Auth
   fails closed.
-- **Mode B introspection auth** (the sole identity provider) — every request's
-  the caller's PAT is validated against `<your-introspect-endpoint>/internal/v1/auth/introspect`
-  (service-token-gated via `x-hugr-internal-auth`). Tier→plan mapping and scopes are
-  **HuGR-derived from the plan**, never taken from the token. Implemented in
-  `packages/kernel/src/identity/hugr-auth.ts`; contract in `docs/architecture/AUTH_PROD.md`
-  §2.1 and `docs/handoff/INTROSPECT_AUTH_INTEGRATION_*.md`.
-- **Staged-canary deploy pipeline** (`.github/workflows/deploy.yml`) — `single` and
-  `staged` modes; the staged path rolls out pilot → datadog → saas → aws-core → aws-ext,
-  each worker smoke-gated live with automatic rollback on failure. The introspect service
-  token is set per-worker from GitHub Secrets at deploy (`scripts/runner/deploy-package.sh`).
-- **Synthetic monitor** (`.github/workflows/synthetic-monitor.yml` +
-  `scripts/monitor/synthetic-check.sh`) — probes all 37 workers every ~15 min for uptime, auth
-  enforcement, and introspection-path health (`auth_invalid` = green; `auth_failed` = the introspection provider
-  down). A red run is the alert. No secrets required.
+- **Pluggable introspection auth** — the caller's PAT is validated against an external
+  introspect endpoint (`<your-introspect-endpoint>/internal/v1/auth/introspect`,
+  service-token-gated via `x-hugr-internal-auth`). Tier→plan mapping and scopes are
+  derived server-side from the plan, never taken from the token. Implemented in
+  `packages/kernel/src/identity/hugr-auth.ts`.
 - Per-package READMEs with resolved root-index links.
 
 ### Changed
 
-- **CI moved to GitHub-hosted runners** (`ubuntu-latest`); the self-hosted Mac runner is
-  retired.
-- **`zod` upgraded to v4** workspace-wide; `packages/forge` migrated off v3.
-- Auth provider swapped from the planned in-house path to the introspect endpoint (sole
-  provider; live workers are introspect-only, no HMAC/RS256 configured).
+- **CI moved to GitHub-hosted runners** (`ubuntu-latest`).
+- **`zod` upgraded to v4** workspace-wide.
+- Identity resolves strongest-first: RS256 → HMAC → remote introspection, all fail-closed.
 
 ### Security
 
@@ -56,25 +44,11 @@ synthetic monitor.
   plan on **all** auth paths (introspect, HMAC, RS256), never trusted from the token; the
   global `*` scope was removed from the authorization gate so a smuggled `*` grants nothing.
 - **Per-IP pre-auth flood gate** enabled across all 37 workers.
-- **Fail-closed auth** — if the introspection endpoint is unreachable/timeout/non-OK, authentication fails
-  closed (`auth_failed`); a short client-side cache (≤60s) softens transient blips.
-- Provider secrets live only in GitHub Secrets / your machine — never
-  committed; deploy sets them via `wrangler secret put`, never echoed.
-
-### Fixed
-
-- `deploy.yml`: removed duplicate `AWS_*` env keys that made `single`-mode dispatch
-  un-parseable (#65); bumped deploy jobs to Node 22 for wrangler 4.x (#66).
-- `deploy-package.sh`: worker name is read from `wrangler.toml [env.<env>].name` and fails
-  loud if empty — the Datadog bundles are `hugr-datadog-{logs,monitors,dashboards}`, not
-  `hugr-<pkg>`.
-
-### Known limitations (deferred, tracked)
-
-- **Staging and prod are not isolated** — both fleets share one Cloudflare account
-  (`[cloudflare-account-id]`, your account) and one introspect endpoint + service token.
-  A compromise/outage hits both tiers. The owner will resolve this later (dedicated org CF
-  account for prod + a separate prod introspect token). See `CLAUDE.md`.
+- **Fail-closed auth** — if the introspection endpoint is unreachable/timeout/non-OK,
+  authentication fails closed (`auth_failed`); a short client-side cache (≤60s) softens
+  transient blips.
+- Provider secrets are never committed — supplied per-request (BYOK) or via the host's
+  secret store.
 
 ---
 

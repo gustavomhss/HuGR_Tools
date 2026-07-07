@@ -28,7 +28,7 @@ export interface AwsClientConfig {
  * Create an AWS LambdaClient signed with the caller's BYOK credentials.
  *
  * Credentials are always explicit: the SDK uses exactly the passed creds and
- * never reaches for the your default credential chain.
+ * never reaches for your default credential chain.
  */
 export interface LambdaProvider {
   lambda: LambdaClient;

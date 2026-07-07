@@ -2,7 +2,7 @@
 //
 // Default semantics are exact subset (a required scope must be present verbatim),
 // but we also honor a **hierarchical wildcard** so an issuer can grant a whole
-// branch with one entry. This is the convention the the introspection provider auth integration
+// branch with one entry. This is the convention the introspection provider auth integration
 // uses: a paid plan carries `hugr:toolkits:provider:*`, which covers every
 // concrete `hugr:toolkits:provider:<x>` a tool requires — instead of enumerating
 // all providers in the token..

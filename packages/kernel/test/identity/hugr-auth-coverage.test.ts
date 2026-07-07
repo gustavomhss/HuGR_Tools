@@ -192,7 +192,7 @@ describe("W16-MUT-FIX F-MUT-06 — cacheTtlMs>0 cache semantics", () => {
   });
 
   it("cache entry expired by cacheTtlMs triggers re-introspect", async () => {
-    // the introspection provider returns no token expiry; the cache TTL is simply cacheTtlMs.
+    // The introspection provider returns no token expiry; the cache TTL is simply cacheTtlMs.
     const fetchFn = mockFetch(validBody({ tenant_id: "tenant-expiry" }));
     const id = hugrAuthIdentity({
       introspectUrl: "https://auth.example.com/introspect",
@@ -355,7 +355,7 @@ describe("W16-MUT-FIX F-MUT-06 — introspect failure modes", () => {
 
 describe("W16-MUT-FIX F-MUT-06 — tierToPlan: all the introspection provider tiers and unknown fallback", () => {
 
-  // the introspection provider tier (response) → resolved HuGR plan (mapped).
+  // The introspection provider tier (response) → resolved HuGR plan (mapped).
   const tierMap: ReadonlyArray<readonly [string, string]> = [
     ["free", "free"],
     ["solo", "pro"],

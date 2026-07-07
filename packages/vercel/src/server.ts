@@ -10,7 +10,7 @@ import { tools } from "./manifest.js";
 
 // BYOK: each caller brings their OWN Vercel token per request, via the
 // VERCEL-API-TOKEN header. There is deliberately NO env-key fallback — a
-// worker-stored token would serve the your Vercel data to every
+// worker-stored token would serve your Vercel data to every
 // authenticated user, so a missing header fails closed instead.
 const identity = hugrAuthIdentity({
   headerName: "Authorization",

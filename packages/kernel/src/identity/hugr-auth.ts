@@ -49,7 +49,7 @@ export interface HugrAuthIdentityConfig {
   introspectUrlEnvKey?: string;
   /**
    * Optional. Header name carrying the introspection call-auth service token.
-   * the introspection provider gates `/internal/v1/auth/introspect` with `x-hugr-internal-auth`.
+   * The introspection provider gates `/internal/v1/auth/introspect` with `x-hugr-internal-auth`.
    * Default: "x-hugr-internal-auth".
    */
   introspectAuthHeaderName?: string;
@@ -61,12 +61,12 @@ export interface HugrAuthIdentityConfig {
   introspectAuthTokenEnvKey?: string;
   /**
    * Optional. JSON body key carrying the caller's bearer in the introspect POST.
-   * the introspection provider expects `{ "token": <pat> }`. Default: "token".
+   * The introspection provider expects `{ "token": <pat> }`. Default: "token".
    */
   introspectTokenBodyKey?: string;
   /**
    * Optional. Maps the introspection provider's tier string → our {@link Plan}.
-   * the introspection provider is authoritative for the user's commercial tier; we translate it.
+   * The introspection provider is authoritative for the user's commercial tier; we translate it.
    * Default: the default tier map (see {@link DEFAULT_TIER_TO_PLAN}).
    */
   tierToPlan?: Record<string, Plan>;
@@ -116,7 +116,7 @@ interface IntrospectResponse {
 }
 
 /**
- * Default provider-tier → HuGR {@link Plan} map. the introspection provider owns the commercial tier;
+ * Default provider-tier → HuGR {@link Plan} map. The introspection provider owns the commercial tier;
  * HuGR maps it to the four plan tiers that gate premium tools. Override via
  * {@link HugrAuthIdentityConfig.tierToPlan}. (Source: the introspection integration §4.)
  */
@@ -132,7 +132,7 @@ const DEFAULT_TIER_TO_PLAN: Record<string, Plan> = {
 };
 
 /**
- * Default HuGR plan → scopes policy. the introspection provider is not authoritative for toolkit
+ * Default HuGR plan → scopes policy. The introspection provider is not authoritative for toolkit
  * scopes, so we derive them from the plan: free callers get read-only; any paid
  * plan gets read + premium + every provider surface (the `:*` wildcard is honored
  * by the scope gate). Override via {@link HugrAuthIdentityConfig.scopesForPlan} to
@@ -439,7 +439,7 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
         );
       }
 
-      // 5. Parse the the introspection provider response body: { valid, tenant_id, plan }.
+      // 5. Parse the introspection provider response body: { valid, tenant_id, plan }.
       let body: IntrospectResponse;
       try {
         body = (await response.json()) as IntrospectResponse;
@@ -470,7 +470,7 @@ export function hugrAuthIdentity(config: HugrAuthIdentityConfig = {}): IdentityP
       }
 
       // 6. Map tier → plan (the introspection provider-authoritative), derive scopes from plan
-      //    (HuGR-authoritative). the introspection provider returns no token expiry; the cache TTL
+      //    (HuGR-authoritative). The introspection provider returns no token expiry; the cache TTL
       //    (≤ 60s) is the revocation-propagation window.
       const plan = tierToPlan[String(body.plan ?? "").toLowerCase()] ?? "free";
       const scopes = scopesForPlan(plan);

@@ -50,8 +50,8 @@ a worker. Every worker reads the **caller's** provider credentials from **per-re
 headers** (e.g. `CF-API-TOKEN`, `DD-API-KEY` + `DD-APPLICATION-KEY`,
 `AWS-ACCESS-KEY-ID` + `AWS-SECRET-ACCESS-KEY` + `AWS-REGION`) and **fails closed**
 (`"Missing <provider> credentials"`) when a required header is absent. This is a multi-tenant
-requirement: a worker-stored provider key would serve the your provider data to every
-user. See `docs/architecture/WALLET_ROUTING.md` for the full header map and mechanism.
+requirement: a worker-stored provider key would serve one tenant.s provider data to every
+user. The per-request header map is enforced in each worker's `buildProvider` (see `packages/kernel/src/identity/hugr-auth.ts`).
 
 | Secret / credential | Location | Access pattern |
 |---|---|---|

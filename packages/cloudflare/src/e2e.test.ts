@@ -5,7 +5,7 @@ import { handleRequest } from "./server.js";
 const originalFetch = globalThis.fetch;
 
 // hugrAuthIdentity POSTs the bearer to the introspection provider /introspect as { token }. This helper
-// echoes the base64 bearer back in the the introspection provider response shape { valid, tenant_id, plan },
+// echoes the base64 bearer back in the introspection provider response shape { valid, tenant_id, plan },
 // preserving the inline-token fixtures under the new auth provider. Returns null for
 // non-introspect URLs so CF API mocks handle them.
 function introspectResponse(urlStr: string, init?: RequestInit): Response | null {

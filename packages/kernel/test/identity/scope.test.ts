@@ -22,7 +22,7 @@ describe("scopeGranted", () => {
   });
 
   it("a prefix wildcard covers a concrete child scope", () => {
-    // the introspection provider grants `provider:*` for paid plans; a tool requires `provider:aws`.
+    // The introspection provider grants `provider:*` for paid plans; a tool requires `provider:aws`.
     expect(scopeGranted(set("hugr:toolkits:provider:*"), "hugr:toolkits:provider:aws")).toBe(true);
     expect(scopeGranted(set("hugr:toolkits:provider:*"), "hugr:toolkits:provider:datadog")).toBe(true);
   });

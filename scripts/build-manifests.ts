@@ -91,7 +91,7 @@ function deriveGitCommit(): string {
   return sha;
 }
 
-// scope mapping — deterministic rule from the scope-mapping rule §4.
+// scope mapping — deterministic rule from the scope-mapping spec §4.
 // Applied at manifest-build time only; source tool index.ts files are NOT modified.
 const DATADOG_PACKAGES = new Set(["apm", "logs", "monitors", "dashboards", "core"]);
 
@@ -238,7 +238,7 @@ async function runExtractor(pkgName: string): Promise<void> {
       const raw = toJSONSchema(t.schema) as Record<string, unknown>;
       delete raw["$schema"]; // envelope carries the contract reference
       const isPremium = t.premium ?? false;
-      // apply deterministic scope mapping rule (the scope-mapping rule §4).
+      // apply deterministic scope mapping rule (scope-mapping spec §4).
       const required_scope = buildRequiredScope(t.name, pkgName, isPremium);
       return sortKeys({
         description: t.description,

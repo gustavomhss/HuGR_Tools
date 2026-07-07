@@ -10,7 +10,7 @@ import { tools } from "./manifest.js";
 
 // BYOK: each caller brings their OWN PagerDuty API token per request, via the
 // PAGERDUTY-API-TOKEN header. There is deliberately NO env-key fallback — a
-// worker-stored token would serve the your PagerDuty data to every
+// worker-stored token would serve your PagerDuty data to every
 // authenticated user, so a missing header fails closed instead.
 const identity = hugrAuthIdentity({
   headerName: "Authorization",

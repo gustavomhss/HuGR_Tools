@@ -9,7 +9,7 @@ import { tools } from "./manifest.js";
 
 // BYOK: each caller brings their OWN AWS credentials per request, via headers.
 // No env-key fallback and no SDK default credential chain — a worker-stored key (or
-// your machine / IAM-role creds) would serve the your AWS data to
+// your machine / IAM-role creds) would serve your AWS data to
 // every authenticated caller, so missing required credentials fail closed instead.
 // The SDK signs SigV4 with the caller's creds.
 const identity = hugrAuthIdentity({
@@ -38,7 +38,7 @@ export const server = createServer<SageMakerProvider>({
       );
     }
     const sessionToken = h["AWS-SESSION-TOKEN"] || undefined;
-    // Pass the caller's creds explicitly so the SDK never reaches the your
+    // Pass the caller's creds explicitly so the SDK never reaches your
     // default credential chain (env vars, ~/.aws, IAM role, SSO).
     return createAwsClient({ region, accessKeyId, secretAccessKey, sessionToken });
   },

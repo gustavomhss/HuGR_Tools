@@ -10,7 +10,7 @@ The production bridge lives in: `your-host/mcp_tools/http_proxy.py`
 
 **Cache note:** `callBridgedTool` keeps a process-lifetime in-memory LRU cache of loaded manifests. The cache is bounded to `MAX_MANIFEST_CACHE_SIZE` entries (default **100**, ≈ 1.7 MB). This is configurable — production deployments that serve more than 100 distinct bundles should set a larger cap. Hot-cache behaviour (under the cap) is identical to an unbounded Map. The Python port mirrors this with `collections.OrderedDict`-based LRU (`proxy.py:MAX_MANIFEST_CACHE_SIZE`).
 
-`proxy.ts` exports `callBridgedTool(opts)` — the single function the the host port mirrors 1:1 in Python. It:
+`proxy.ts` exports `callBridgedTool(opts)` — the single function the host port mirrors 1:1 in Python. It:
 
 1. Loads a `manifest.json` (file or HTTP URL) and caches it for the process lifetime.
 2. Finds the requested tool; raises `BridgeError("tool_not_in_bundle")` if absent.

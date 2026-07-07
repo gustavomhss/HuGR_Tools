@@ -36,7 +36,7 @@ export const server = createServer<LambdaProvider>({
       );
     }
     const sessionToken = h["AWS-SESSION-TOKEN"] || undefined;
-    // Pass the caller's creds explicitly so the SDK never reaches for the your
+    // Pass the caller's creds explicitly so the SDK never reaches for your
     // default credential chain (env vars, ~/.aws, IAM role, SSO).
     return createAwsClient({ region, accessKeyId, secretAccessKey, sessionToken });
   },

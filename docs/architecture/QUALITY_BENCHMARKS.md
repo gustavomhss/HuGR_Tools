@@ -815,7 +815,7 @@ if (tool.premium === true && user.plan === "free") {
 ```
 Gate is sound: any tool with `premium: true` will be rejected for free-plan callers. No bypass path found.
 
-**Finding:** Premium tier is technically gated but poorly communicated. 96.3% of premium tools have no keyword in their description to signal tier to users during tool discovery. the host's UI should surface the `premium` field explicitly in the tool listing rather than relying on description text.
+**Finding:** Premium tier is technically gated but poorly communicated. 96.3% of premium tools have no keyword in their description to signal tier to users during tool discovery. The host's UI should surface the `premium` field explicitly in the tool listing rather than relying on description text.
 
 ---
 

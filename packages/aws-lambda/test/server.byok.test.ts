@@ -1,6 +1,6 @@
 // BYOK contract for the AWS Lambda worker: credentials come PER REQUEST via the
 // AWS-ACCESS-KEY-ID / AWS-SECRET-ACCESS-KEY / AWS-REGION headers (plus optional
-// AWS-SESSION-TOKEN for STS), never from a worker-stored env key or the your
+// AWS-SESSION-TOKEN for STS), never from a worker-stored env key or your
 // default credential chain. A missing required header fails closed; present ones are
 // signed (SigV4) by the SDK for THAT caller.
 
@@ -103,7 +103,7 @@ describe("aws-lambda — BYOK credentials", () => {
     expect(body).not.toContain("Missing AWS credentials");
     expect(sendMock).toHaveBeenCalled();
 
-    // The client was signed with THIS caller's credentials and region — not the your.
+    // The client was signed with THIS caller's credentials and region — not your.
     expect(lastClientConfig).not.toBeNull();
     expect(lastClientConfig!.region).toBe(AWS_REGION);
     expect(lastClientConfig!.credentials?.accessKeyId).toBe(AWS_ACCESS_KEY_ID);

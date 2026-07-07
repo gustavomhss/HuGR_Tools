@@ -7,7 +7,7 @@
 
 The repo contains ~40 MCP toolkits (Cloudflare, Stripe, AWS×26, Sentry, Supabase, PagerDuty, Vercel, plus the Datadog family). Each toolkit today is a self-contained Cloudflare Worker that re-implements the same infrastructure: HTTP client with retry + circuit breaker, output formatter, error taxonomy, sanitization, MCP JSON-RPC server, auth + rate limit. The duplication is massive: **33 copies** each of `client.ts`, `formatter/output.ts`, `formatter/errors.ts`, `constants.ts`.
 
-The toolkits will plug into the **the host** (Python/FastMCP host) as a new feature — a set of `MCP_TOOL` modules discovered by convention. the host tools are *auth-bonded at the edge*: a tool is auth-agnostic; the host validates the license against the introspection endpoint and gates the session by `plan` + `scopes`. The toolkits must follow the same model.
+The toolkits are designed to plug into a **host application** (e.g. a Python/FastMCP host) as a set of `MCP_TOOL` modules discovered by convention. Host tools are *auth-bonded at the edge*: a tool is auth-agnostic; the host validates the license against the introspection endpoint and gates the session by `plan` + `scopes`. The toolkits follow the same model.
 
 ## Decision
 
@@ -44,7 +44,7 @@ packages/
 ### Key invariants
 
 1. **Tools never import `process.env` or env vars directly.** They receive everything via `ToolContext`.
-2. **Tools never import `auth`, `rateLimit`, or any "user/tier" logic.** Identity is a port injected by the host (today: Worker; tomorrow: the host).
+2. **Tools never import `auth`, `rateLimit`, or any "user/tier" logic.** Identity is a port injected by the host (today: Worker; tomorrow: The host).
 3. **Tools never define their own JSON-RPC, CORS, or MCP boilerplate.** They are pure: `(input, ctx) => Promise<ToolResult>`.
 4. **Provider client lives in `adapter/`** and extends `BaseHttpClient` from the kernel. Provider-specific response envelope, error parsing, auth header — that's the only provider-aware code in the module.
 5. **`manifest.ts` is the integration surface.** Lists the `ToolModule[]` the package exposes. When we plug into the host, the manifest is what gets bridged to `MCP_TOOL` entries.

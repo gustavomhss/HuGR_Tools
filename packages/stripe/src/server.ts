@@ -10,7 +10,7 @@ import { tools } from "./manifest.js";
 
 // BYOK: each caller brings their OWN Stripe key per request, via the STRIPE-API-KEY
 // header. There is deliberately NO env-key fallback — a worker-stored key would serve
-// the your Stripe data to every authenticated user, so a missing header fails
+// your Stripe data to every authenticated user, so a missing header fails
 // closed instead.
 const identity = hugrAuthIdentity({
   headerName: "Authorization",

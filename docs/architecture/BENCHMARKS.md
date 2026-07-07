@@ -727,7 +727,7 @@ partial response. 5 000 reqs at c=50, 30 s per-request timeout.
 `ToolExecutionError`; no request hangs; p99 stays under 400 ms.
 
 ### S20 — Bridge end-to-end concurrent (Python)
-**Goal**: validate the the host handoff path end-to-end with the Python
+**Goal**: validate the host handoff path end-to-end with the Python
 proxy.
 **Setup**: 1 000 concurrent `call_bridged_tool` calls from a reference
 bridge proxy → `/mcp` endpoint → mocked provider. file:// manifest, c=50,

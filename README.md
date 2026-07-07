@@ -88,7 +88,7 @@ The kernel itself is the other thing worth reading: a 3-tier auth verifier chain
 
 ## Auth & credentials
 
-- **Fail-closed PAT introspection.** Every worker validates the caller's PAT against an external introspection endpoint (the introspection provider) on each request. If the introspection endpoint is unreachable, auth fails closed. Scopes are derived from the caller's plan server-side — never read from the token.
+- **Fail-closed PAT introspection.** Every worker validates the caller's PAT against an external introspection endpoint on each request. If that endpoint is unreachable, auth fails closed. Scopes are derived from the caller's plan server-side — never read from the token.
 - **BYOK, zero stored secrets.** Workers hold no provider credentials. The caller supplies provider creds via per-request headers; when they are absent, the call fails closed.
 
 ### Self-hosting (no external auth service needed)
