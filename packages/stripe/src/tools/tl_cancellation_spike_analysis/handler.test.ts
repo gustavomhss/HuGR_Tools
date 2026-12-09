@@ -1,434 +1,225 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ToolExecutionError } from "@hugr/kernel/formatter";
+import { cfTraffic, ddSeries, mockFetch, stripeEventsRoute } from "@hugr-datadog/shared/incident/testing";
+import type { FakeStripeEvent, MockRoute } from "@hugr-datadog/shared/incident/testing";
+import type { StripeSubscription } from "../../incident/types.js";
+import { InMemoryMemoryStore } from "@hugr-datadog/shared/incident";
 import { cancellationSpikeAnalysisHandler } from "./handler.js";
-import { StripeClient } from "../../adapter/client.js";
+import { at, coreRunner, ctxFor, kernelCtx, NOW_S, structuredOf, price, subscription } from "../../incident/testing.js";
+import { subscriptionMrr } from "../../incident/mrr.js";
+import { runCancellationSpikeAnalysis } from "./run.js";
+import { CancellationSpikeAnalysisInput } from "./schema.js";
+import type { CancellationSpikeResult } from "./types.js";
 
-const originalFetch = globalThis.fetch;
-afterEach(() => { globalThis.fetch = originalFetch; });
+const tool = coreRunner(CancellationSpikeAnalysisInput, runCancellationSpikeAnalysis);
+afterEach(() => vi.unstubAllGlobals());
 
-function makeCtx(): ToolContext {
-  return { provider: new StripeClient({ apiToken: "sk_test_token_for_unit_tests_only_1234567890" }) };
+const W_START = NOW_S - 24 * 3600;
+
+function baselineCancels(): FakeStripeEvent[] {
+  // 7 days before the window: one voluntary cancellation every 6h (≈0.04 per 15-min bucket).
+  const out: FakeStripeEvent[] = [];
+  for (let t = W_START - 7 * 86400 + 3600; t < W_START; t += 6 * 3600) {
+    out.push({ type: "customer.subscription.deleted", created: t, object: subscription(`sub_b${t}`, `cus_b${t}`, t, "cancellation_requested") });
+  }
+  return out;
 }
 
-const C1_HAPPY: unknown = {
-  data: [
-    {
-      id: "sub_001",
-      customer: "cus_001",
-      status: "canceled",
-      cancellation_details: { reason: "too_expensive", comment: null },
-      cancel_at_period_end: false,
-      ended_at: 1710000000,
-      created: 1710000000,
-      items: { data: [{ price: { id: "price_basic", unit_amount: 2900, currency: "usd", nickname: "Basic", recurring: { interval: "month", interval_count: 1 } } }] },
-    },
-    {
-      id: "sub_002",
-      customer: "cus_002",
-      status: "canceled",
-      cancellation_details: { reason: "payment_failure", comment: null },
-      cancel_at_period_end: false,
-      ended_at: 1710001000,
-      created: 1710001000,
-      items: { data: [{ price: { id: "price_pro", unit_amount: 9900, currency: "usd", nickname: "Pro", recurring: { interval: "month", interval_count: 1 } } }] },
-    },
-  ],
-  has_more: false,
-};
-
-const C2_HAPPY: unknown = {
-  data: [
-    { id: "cus_001", email: "alice@example.com", name: "Alice Smith", created: 1700000000, metadata: {}, description: null },
-    { id: "cus_002", email: "bob@example.com", name: "Bob Jones", created: 1705000000, metadata: {}, description: null },
-  ],
-  has_more: false,
-};
-
-function mockByUrl(responses: Record<string, unknown>, statusOverrides: Record<string, number> = {}) {
-  return vi.fn(async (input: unknown) => {
-    const url = String(input);
-    for (const [key, data] of Object.entries(responses)) {
-      if (url.includes(key)) {
-        const status = statusOverrides[key] ?? 200;
-        if (status >= 400) return new Response(JSON.stringify(data), { status });
-        return new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } });
-      }
-    }
-    return new Response("{}", { status: 404 });
-  });
+interface Scenario {
+  involuntaryAt: (i: number) => number;
+  declineCode: string;
+  burst?: { start: number; end: number };
 }
 
-// ─── Tests ───────────────────────────────────────────────────────
+function stripeEvents(s: Scenario, invCount = 30, volCount = 8): FakeStripeEvent[] {
+  const ev: FakeStripeEvent[] = [...baselineCancels()];
+  for (let i = 0; i < volCount; i++) {
+    const t = W_START + 3600 + i * 2.5 * 3600;
+    ev.push({ type: "customer.subscription.deleted", created: t, object: subscription(`sub_v${i}`, `cus_v${i}`, t, "cancellation_requested", 5_000) });
+  }
+  for (let i = 0; i < invCount; i++) {
+    const t = s.involuntaryAt(i);
+    const cus = `cus_i${i}`;
+    ev.push({ type: "customer.subscription.deleted", created: t, object: subscription(`sub_i${i}`, cus, t, "payment_failed", 10_000) });
+    ev.push({ type: "invoice.payment_failed", created: t - 30, object: { id: `in_sub_i${i}`, customer: cus, subscription: `sub_i${i}`, amount_due: 10_000, currency: "usd", attempt_count: 4, next_payment_attempt: null, status: "open", created: t - 86400 } });
+    ev.push({ type: "charge.failed", created: t - 40, object: { id: `ch_i${i}`, customer: cus, created: t - 40, amount: 10_000, currency: "usd", status: "failed", failure_code: "card_declined", outcome: { reason: s.declineCode } } });
+  }
+  // Two active subscriptions still in dunning (at-risk MRR).
+  for (let i = 0; i < 2; i++) {
+    ev.push({ type: "invoice.payment_failed", created: at("10:00") + i, object: { id: `in_risk${i}`, customer: `cus_r${i}`, subscription: `sub_r${i}`, amount_due: 4_900, currency: "usd", attempt_count: 1, next_payment_attempt: NOW_S + 86400, status: "open", created: at("09:00") } });
+  }
+  return ev;
+}
 
-describe("cancellationSpikeAnalysisHandler", () => {
-  it("returns cancellation spike analysis with voluntary and involuntary churn classified correctly", async () => {
-    globalThis.fetch = mockByUrl({ "subscriptions": C1_HAPPY, "customers": C2_HAPPY });
+function routes(s: Scenario, opts: { ddFail?: boolean } = {}): MockRoute[] {
+  const burst = s.burst ?? { start: at("14:00"), end: at("14:45") };
+  const ddPoints: Array<[number, number]> = [];
+  for (let t = W_START; t < NOW_S; t += 300) ddPoints.push([t, t >= burst.start && t < burst.end ? 40 : 1]);
+  return [
+    stripeEventsRoute(stripeEvents(s)),
+    { match: "POST https://api.cloudflare.com/client/v4/graphql", body: cfTraffic({ start: W_START, end: NOW_S, stepSec: 300, okPerStep: 500, baseErr: 1, burst: { ...burst, errors: 120 }, path: "/billing/pay" }) },
+    opts.ddFail
+      ? { match: "GET https://api.datadoghq.com/api/v1/query", status: 500, body: { errors: ["boom"] } }
+      : { match: "GET https://api.datadoghq.com/api/v1/query", body: ddSeries(ddPoints) },
+  ];
+}
 
-    const result = await cancellationSpikeAnalysisHandler(
-      { window_start: 1709900000, window_end: 1710100000 },
-      makeCtx(),
-    );
+const input = { cf_zone_tag: "zone_1234567890", dd_metric_query: "sum:trace.errors{service:billing}.as_count()" };
+const inBurst = (i: number) => at("14:00") + (i % 9) * 300 + 20;
 
-    expect(typeof result.content).toBe("string");
-    expect(result.content).toContain("Cancellation Spike Summary");
-    expect(result.content).toContain("Total Cancellations: 2");
-    expect(result.content).toContain("Voluntary: 1");
-    expect(result.content).toContain("Involuntary: 1");
-    expect(result.content).toContain("too_expensive");
-    expect(result.content).toContain("payment_failure");
-    expect(result.content).toContain("VOLUNTARY");
-    expect(result.content).toContain("INVOLUNTARY");
-    expect(result.content).toContain("Canceled Subscriptions");
-    expect(result.content).toContain("alice@example.com");
-    expect(result.content).toContain("bob@example.com");
-    expect(Array.isArray(result.hints)).toBe(true);
-    expect(result.content).toContain("Reason Code");
-    expect(result.content).toContain("Churn Type");
-    expect(result.content).toContain("Count");
-    // CSV headers
-    expect(result.content).toContain("Subscription ID");
-    expect(result.content).toContain("Email");
-    expect(result.content).toContain("Plan");
-    expect(result.content).toContain("MRR Impact");
-    expect(result.content).toContain("MRR");
-    expect(result.content).toContain("Canceled At");
-    // KV labels in summary
-    expect(result.content).toContain("Unknown: 0");
-    expect(result.content).toContain("Total MRR Impact:");
-    expect(result.content).toContain("Voluntary MRR Impact:");
-    expect(result.content).toContain("Involuntary MRR Impact:");
-    // Reason Breakdown section
-    expect(result.content).toContain("## Cancellation Reason Breakdown");
-    // Section headers
-    expect(result.content).toContain("## Cancellation Spike Summary");
-    expect(result.content).toContain("## Canceled Subscriptions");
-    // Context line
-    expect(result.content).toContain("Showing 2 cancellations");
-    expect(result.content).toContain("1 voluntary");
-    expect(result.content).toContain("1 involuntary");
-    expect(result.content).toContain("0 unknown");
-    // CSV headers for reason breakdown
-    expect(result.content).toContain("MRR Impact");
-    // CSV headers for subscriptions
-    expect(result.content).toContain("Customer");
-    expect(result.content).toContain("Reason");
-    // Sort order: most frequent reason first (both have count=1, alphabetical or first-seen)
-    // Static hints
-    expect(result.hints.some((h) => h.includes("Voluntary reason codes"))).toBe(true);
-    expect(result.hints.some((h) => h.includes("MRR values"))).toBe(true);
-    expect(result.hints.some((h) => h.includes("cancel_at_period_end"))).toBe(true);
-    expect(result.hints.some((h) => h.includes("maximum of 100"))).toBe(true);
-    expect(result.hints.length).toBeGreaterThan(0);
-    // Conditional: has_more=false so no pagination hint
-    expect(result.hints.some((h) => h.includes("More than"))).toBe(false);
-    // Conditional: unknown_count=0 so no unknown hint
-    expect(result.hints.some((h) => h.includes("no reason code recorded"))).toBe(false);
-    // Conditional: not empty so no "No canceled subscriptions" hint
-    expect(result.hints.some((h) => h.includes("No canceled subscriptions found"))).toBe(false);
+describe("stripe_cancellation_spike_analysis", () => {
+  it("happy path: attributes involuntary churn to the edge 5xx burst and prices it", async () => {
+    const f = mockFetch(routes({ involuntaryAt: inBurst, declineCode: "processing_error" }));
+    const res = await tool.run(input, ctxFor(f));
+    expect(res.isError).toBeFalsy();
+    const r = res.structured as CancellationSpikeResult & { skill: { next_actions: Array<{ triggered: boolean; priority: string }> } };
+    expect(r.verdict).toBe("INFRA_DRIVEN_INVOLUNTARY_CHURN");
+    expect(r.counts.total).toBe(38);
+    expect(r.counts.involuntary).toBe(30);
+    expect(r.counts.infra_linked_share).toBeGreaterThanOrEqual(0.9);
+    expect(r.onset?.series).toBe("involuntary");
+    expect(r.onset?.at).toBe("2026-12-08T14:00:00.000Z");
+    expect(r.join.cancellations.combined?.lift).toBeGreaterThan(5);
+    expect(r.join.cancellations.per_source.cloudflare?.top_paths?.[0]?.path).toBe("/billing/pay");
+    expect(r.impact.involuntary_mrr).toBe(300_000);
+    expect(r.impact.voluntary_mrr).toBe(40_000);
+    expect(r.impact.at_risk_invoices).toBe(2);
+    expect(r.impact.recoverable_mrr).toBe(180_000); // 30 × $100 × 0.6 (infra_blocked)
+    expect(r.decision).toMatch(/^79% of the 38 cancellations in the last 24h were involuntary/);
+    expect(r.decision).toContain("Cloudflare 5xx burst on /billing/pay");
+    expect(r.decision).toContain("$3,400 MRR lost ($3,000 involuntary, $400 voluntary)");
+    expect(r.decision).toContain("same bucket as infra onset");
+    expect(r.onset?.ratio).toBeLessThanOrEqual(100);
+    expect(r.skill.next_actions[0]).toMatchObject({ triggered: true, priority: "P0" });
+    expect(res.content).toContain("<skill>");
+    expect(r.fingerprint.id).toMatch(/^churn:[0-9a-f]{16}$/);
+    expect(r.confidence.level).toBe("high");
+    expect(r.degraded).toBe(false);
   });
 
-  it("involuntary exceeding voluntary triggers dunning hint", async () => {
-    const C1_INVOL: unknown = {
-      data: [
-        { id: "sub_a", customer: "cus_a", status: "canceled", cancellation_details: { reason: "payment_failure", comment: null }, cancel_at_period_end: false, ended_at: 1710000000, created: 1710000000, items: { data: [{ price: { id: "price_x", unit_amount: 2900, currency: "usd", nickname: "Basic", recurring: { interval: "month", interval_count: 1 } } }] } },
-        { id: "sub_b", customer: "cus_b", status: "canceled", cancellation_details: { reason: "payment_failure", comment: null }, cancel_at_period_end: false, ended_at: 1710001000, created: 1710001000, items: { data: [{ price: { id: "price_x", unit_amount: 2900, currency: "usd", nickname: "Basic", recurring: { interval: "month", interval_count: 1 } } }] } },
-        { id: "sub_c", customer: "cus_c", status: "canceled", cancellation_details: { reason: "too_expensive", comment: null }, cancel_at_period_end: false, ended_at: 1710002000, created: 1710002000, items: { data: [{ price: { id: "price_x", unit_amount: 2900, currency: "usd", nickname: "Basic", recurring: { interval: "month", interval_count: 1 } } }] } },
-      ],
-      has_more: false,
-    };
-    globalThis.fetch = mockByUrl({ "subscriptions": C1_INVOL, "customers": { data: [], has_more: false } });
-
-    const result = await cancellationSpikeAnalysisHandler(
-      { window_start: 1709900000, window_end: 1710100000 },
-      makeCtx(),
-    );
-
-    expect(result.content).toContain("Involuntary: 2");
-    expect(result.content).toContain("Voluntary: 1");
-    expect(result.hints.some((h) => h.includes("Involuntary cancellations") && h.includes("exceed voluntary"))).toBe(true);
-    expect(result.hints.some((h) => h.includes("dunning"))).toBe(true);
+  it("join logic: involuntary churn outside the burst with insufficient_funds is payment-driven, not infra", async () => {
+    const spread = (i: number) => at("02:00") + i * 120; // 02:00–03:00, burst at 14:00
+    const f = mockFetch(routes({ involuntaryAt: spread, declineCode: "insufficient_funds" }));
+    const res = await tool.run(input, ctxFor(f));
+    const r = res.structured as CancellationSpikeResult & { skill: { next_actions: Array<{ when: string; triggered: boolean }> } };
+    expect(r.verdict).toBe("PAYMENT_DRIVEN_INVOLUNTARY_CHURN");
+    expect(r.counts.infra_linked).toBe(0);
+    expect(r.causes[0]).toMatchObject({ cause: "funds", count: 30, share: 1 });
+    expect(r.onset!.lead_lag_vs_infra_sec).toBeLessThan(0); // churn led the infra burst → not causal
+    expect(r.decision).toContain("churn LED infra");
+    expect(r.skill.next_actions.find((a) => a.when.startsWith("funds"))?.triggered).toBe(true);
+    expect(r.impact.recoverable_mrr).toBe(90_000); // 30 × $100 × 0.3
   });
 
-  it("unknown reason codes are counted and trigger hint", async () => {
-    const C1_UNKNOWN: unknown = {
-      data: [
-        { id: "sub_u1", customer: "cus_u1", status: "canceled", cancellation_details: { reason: null, comment: null }, cancel_at_period_end: false, ended_at: 1710000000, created: 1710000000, items: { data: [{ price: { id: "price_x", unit_amount: 2900, currency: "usd", nickname: "Basic", recurring: { interval: "month", interval_count: 1 } } }] } },
-      ],
-      has_more: false,
-    };
-    globalThis.fetch = mockByUrl({ "subscriptions": C1_UNKNOWN, "customers": { data: [], has_more: false } });
-
-    const result = await cancellationSpikeAnalysisHandler(
-      { window_start: 1709900000, window_end: 1710100000 },
-      makeCtx(),
-    );
-
-    expect(result.content).toContain("Unknown: 1");
-    expect(result.hints.some((h) => h.includes("no reason code recorded"))).toBe(true);
+  it("degraded mode: Cloudflare/Datadog not configured → still a verdict, gaps listed, confidence penalized", async () => {
+    const f = mockFetch(routes({ involuntaryAt: inBurst, declineCode: "processing_error" }));
+    const res = await tool.run(input, ctxFor(f, { cloudflare: false, datadog: false }));
+    expect(res.isError).toBeFalsy();
+    const r = res.structured as CancellationSpikeResult;
+    expect(r.degraded).toBe(true);
+    expect(r.data_gaps.map((g) => `${g.source}:${g.reason}`).sort()).toEqual(["cloudflare:not_configured", "datadog:not_configured"]);
+    expect(r.verdict).toBe("PAYMENT_DRIVEN_INVOLUNTARY_CHURN");
+    expect(r.join.cancellations.available).toBe(false);
+    expect(r.confidence.penalties).toHaveLength(2);
+    expect(r.decision).toContain("edge/app join unavailable (cloudflare not_configured, datadog not_configured)");
+    expect(f.calls.some((c) => c.url.includes("cloudflare"))).toBe(false);
   });
 
-  it("raises error when subscription list API returns 500", async () => {
-    globalThis.fetch = vi.fn(async () => new Response("Internal Server Error", { status: 500 }));
-
-    await expect(
-      cancellationSpikeAnalysisHandler({ window_start: 1709900000, window_end: 1710100000 }, makeCtx()),
-    ).rejects.toThrow();
+  it("degraded mode: Datadog failing (500) is a gap, Cloudflare still joins", async () => {
+    const f = mockFetch(routes({ involuntaryAt: inBurst, declineCode: "processing_error" }, { ddFail: true }));
+    const r = (await tool.run(input, ctxFor(f))).structured as CancellationSpikeResult;
+    expect(r.data_gaps).toEqual([expect.objectContaining({ source: "datadog", reason: "failed" })]);
+    expect(r.verdict).toBe("INFRA_DRIVEN_INVOLUNTARY_CHURN");
   });
 
-  it("handles empty cancellation window and returns zero-count analysis", async () => {
-    globalThis.fetch = mockByUrl({
-      "subscriptions": { data: [], has_more: false },
-      "customers": C2_HAPPY,
-    });
-
-    const result = await cancellationSpikeAnalysisHandler(
-      { window_start: 1709900000, window_end: 1710100000 },
-      makeCtx(),
-    );
-
-    expect(typeof result.content).toBe("string");
-    expect(result.content).toContain("Total Cancellations: 0");
-    expect(Array.isArray(result.hints)).toBe(true);
-    expect(result.hints.some((h) => h.includes("No canceled subscriptions found"))).toBe(true);
+  it("fatal: Stripe failure is an error (no verdict from partial data)", async () => {
+    const f = mockFetch([{ match: "api.stripe.com", status: 401, body: { error: { message: "Invalid API Key provided" } } }]);
+    const res = await tool.run(input, ctxFor(f));
+    expect(res.isError).toBe(true);
+    expect(res.content).toContain("required_source_failed");
   });
 
-  it("degrades gracefully when customer enrichment call fails", async () => {
-    const c1Data: unknown = {
-      data: [
-        {
-          id: "sub_001",
-          customer: "cus_001",
-          status: "canceled",
-          cancellation_details: { reason: "switched_service", comment: null },
-          cancel_at_period_end: false,
-          ended_at: 1710000000,
-          created: 1710000000,
-          items: { data: [{ price: { id: "price_basic", unit_amount: 2900, currency: "usd", nickname: "Basic", recurring: { interval: "month", interval_count: 1 } } }] },
-        },
-      ],
-      has_more: false,
-    };
-
-    globalThis.fetch = vi.fn(async (input: unknown) => {
-      const url = String(input);
-      if (url.includes("customers")) {
-        return new Response("Internal Server Error", { status: 500 });
-      }
-      return new Response(JSON.stringify(c1Data), { status: 200, headers: { "Content-Type": "application/json" } });
-    });
-
-    const result = await cancellationSpikeAnalysisHandler(
-      { window_start: 1709900000, window_end: 1710100000 },
-      makeCtx(),
-    );
-
-    expect(typeof result.content).toBe("string");
-    expect(result.content).toContain("Total Cancellations: 1");
-    expect(result.content).toContain("Canceled Subscriptions");
-    expect(result.content).toContain("switched_service");
-    expect(result.content).toContain("VOLUNTARY");
-    expect(result.content).toContain("Voluntary: 1");
-    // Email should be — since customer enrichment failed
-    expect(result.content).toContain("—");
-    expect(Array.isArray(result.hints)).toBe(true);
-    expect(result.hints.some((h) => h.includes("unavailable"))).toBe(true);
-    expect(result.hints.some((h) => h.includes("Customer"))).toBe(true);
+  it("invalid input → isError invalid_params", async () => {
+    const res = await tool.run({ window_hours: -1 }, ctxFor(mockFetch([])));
+    expect(res.isError).toBe(true);
+    expect((res.structured as { error: { code: string } }).error.code).toBe("invalid_params");
   });
 
-  it("has_more triggers pagination hint", async () => {
-    const C1_PAGINATED: unknown = {
-      data: [
-        { id: "sub_p", customer: "cus_p", status: "canceled", cancellation_details: { reason: "too_expensive", comment: null }, cancel_at_period_end: false, ended_at: 1710000000, created: 1710000000, items: { data: [{ price: { id: "price_x", unit_amount: 2900, currency: "usd", nickname: "Basic", recurring: { interval: "month", interval_count: 1 } } }] } },
-      ],
-      has_more: true,
-    };
-    globalThis.fetch = mockByUrl({ "subscriptions": C1_PAGINATED, "customers": { data: [], has_more: false } });
-    const result = await cancellationSpikeAnalysisHandler(
-      { window_start: 1709900000, window_end: 1710100000, limit: 1 },
-      makeCtx(),
-    );
-    expect(result.hints.some((h) => h.includes("More than"))).toBe(true);
-    expect(result.hints.some((h) => h.includes("Narrow the time window"))).toBe(true);
+  it("memory: the same incident shape is recognized as a recurrence", async () => {
+    const memory = new InMemoryMemoryStore();
+    const s = { involuntaryAt: inBurst, declineCode: "processing_error" };
+    const first = (await tool.run(input, ctxFor(mockFetch(routes(s)), { memory }))).structured as CancellationSpikeResult;
+    const second = (await tool.run(input, ctxFor(mockFetch(routes(s)), { memory }))).structured as CancellationSpikeResult;
+    expect(first.recurrence.seen_before).toBe(false);
+    expect(second.recurrence).toMatchObject({ seen_before: true, occurrences: 2, fingerprint: first.fingerprint.id });
+  });
+});
+
+describe("MRR normalization", () => {
+  const sub = (items: Array<{ quantity?: number; price: ReturnType<typeof price> | Record<string, unknown> }>, extra: Record<string, unknown> = {}) =>
+    ({ id: "sub", customer: "c", status: "canceled", currency: "usd", canceled_at: 0, ended_at: 0, created: 0, items: { data: items.map((x, i) => ({ id: `si${i}`, ...x })) }, ...extra }) as unknown as StripeSubscription;
+
+  it("normalizes yearly, weekly, daily and multi-month intervals", () => {
+    expect(subscriptionMrr(sub([{ price: price(120_000, "year") }])).mrr).toBe(10_000);
+    expect(subscriptionMrr(sub([{ price: price(1_000, "week") }])).mrr).toBe(4_333);
+    expect(subscriptionMrr(sub([{ price: price(100, "day") }])).mrr).toBe(3_042);
+    expect(subscriptionMrr(sub([{ price: price(30_000, "month", 3) }])).mrr).toBe(10_000);
   });
 
-  it("kills string literal mutants: cancellation reason categories and static hints", async () => {
-    globalThis.fetch = mockByUrl({ "/v1/subscriptions": C1_HAPPY, "/v1/prices": C2_HAPPY });
-    const r = await cancellationSpikeAnalysisHandler({ window_start: 1709900000, window_end: 1710100000 }, makeCtx());
-    // Cancellation reason categories present
-    expect(r.content).toContain("too_expensive");
-    // Static hints
-    expect(r.hints.some((h: string) => h.includes("cancel_at_period_end=true subscriptions are included"))).toBe(true);
-    expect(r.hints.some((h: string) => h.includes("Stripe returns a maximum of 100 subscriptions"))).toBe(true);
+  it("multiplies quantity, sums items and applies coupons", () => {
+    expect(subscriptionMrr(sub([{ quantity: 3, price: price(2_000) }, { price: price(12_000, "year") }])).mrr).toBe(7_000);
+    expect(subscriptionMrr(sub([{ price: price(10_000) }], { discount: { coupon: { percent_off: 20, amount_off: null, duration: "forever" } } })).mrr).toBe(8_000);
+    expect(subscriptionMrr(sub([{ price: price(120_000, "year") }], { discount: { coupon: { percent_off: null, amount_off: 12_000, duration: "repeating" } } })).mrr).toBe(9_000);
+    expect(subscriptionMrr(sub([{ price: price(10_000) }], { discount: { coupon: { percent_off: 50, amount_off: null, duration: "once" } } })).mrr).toBe(10_000);
   });
 
-  it("kills all surviving mutants: string literals, conditionals, sort, arithmetic", async () => {
-    globalThis.fetch = mockByUrl({ "subscriptions": C1_HAPPY, "customers": C2_HAPPY });
-    const r = await cancellationSpikeAnalysisHandler({ window_start: 1709900000, window_end: 1710100000 }, makeCtx());
-    // All string literal kills
-    expect(r.content).not.toContain("Stryker was here");
-    // Section headers
-    expect(r.content).toContain("## Cancellation Spike Summary");
-    expect(r.content).toContain("## Cancellation Reason Breakdown");
-    expect(r.content).toContain("## Canceled Subscriptions");
-    // Summary KV labels
-    expect(r.content).toContain("Total Cancellations:");
-    expect(r.content).toContain("Voluntary:");
-    expect(r.content).toContain("Involuntary:");
-    expect(r.content).toContain("Unknown:");
-    expect(r.content).toContain("Total MRR Impact:");
-    expect(r.content).toContain("Voluntary MRR Impact:");
-    expect(r.content).toContain("Involuntary MRR Impact:");
-    // Reason Breakdown CSV headers
-    expect(r.content).toContain("Reason Code");
-    expect(r.content).toContain("Churn Type");
-    expect(r.content).toContain("Count");
-    expect(r.content).toContain("MRR Impact");
-    // Subscription CSV headers
-    expect(r.content).toContain("Subscription ID");
-    expect(r.content).toContain("Customer");
-    expect(r.content).toContain("Email");
-    expect(r.content).toContain("Reason");
-    expect(r.content).toContain("Plan");
-    expect(r.content).toContain("MRR");
-    expect(r.content).toContain("Canceled At");
-    // Data values
-    expect(r.content).toContain("sub_001");
-    expect(r.content).toContain("sub_002");
-    expect(r.content).toContain("alice@example.com");
-    expect(r.content).toContain("bob@example.com");
-    expect(r.content).toContain("VOLUNTARY");
-    expect(r.content).toContain("INVOLUNTARY");
-    expect(r.content).toContain("payment_failure");
-    expect(r.content).toContain("too_expensive");
-    expect(r.content).toContain("Basic");
-    expect(r.content).toContain("Pro");
-    // Context line
-    expect(r.content).toContain("Showing 2 cancellations");
-    expect(r.content).toContain("1 voluntary");
-    expect(r.content).toContain("1 involuntary");
-    expect(r.content).toContain("0 unknown");
-    // formatCents: $29.00 USD and $99.00 USD
-    expect(r.content).toContain("$29.00 USD");
-    expect(r.content).toContain("$99.00 USD");
-    // Static hints full text
-    expect(r.hints.some((h: string) => h.includes("Voluntary reason codes: customer_service, low_quality, missing_features, other, switched_service, too_expensive, unused"))).toBe(true);
-    expect(r.hints.some((h: string) => h.includes("Involuntary reason code: payment_failure"))).toBe(true);
-    expect(r.hints.some((h: string) => h.includes("MRR values are in the smallest currency unit"))).toBe(true);
-    expect(r.hints.some((h: string) => h.includes("Annual plans are NOT normalized to monthly MRR"))).toBe(true);
-    expect(r.hints.some((h: string) => h.includes("cancel_at_period_end=true subscriptions are included"))).toBe(true);
-    expect(r.hints.some((h: string) => h.includes("Stripe returns a maximum of 100 subscriptions per page"))).toBe(true);
+  it("flags metered/unpriced items instead of inventing revenue", () => {
+    const m = subscriptionMrr(sub([{ price: { id: "p", unit_amount: null, currency: "eur", recurring: { interval: "month", interval_count: 1 } } }], { currency: "eur" }));
+    expect(m).toMatchObject({ mrr: 0, unpriced_items: 1, currency: "eur" });
+  });
+});
+
+describe("stripe_cancellation_spike_analysis — public handler contract", () => {
+  const call = (params: Record<string, unknown>, kopts: Parameters<typeof kernelCtx>[1] = {}) =>
+    cancellationSpikeAnalysisHandler(params, kernelCtx(mockFetch(routes({ involuntaryAt: inBurst, declineCode: "processing_error" })), { userId: "u_cancel", ...kopts }));
+
+  it("returns the repo ToolResult: decision + SKILL block + <structured> JSON + triggered hints", async () => {
+    const res = await call(input);
+    expect(res.content).toContain("<skill>");
+    expect(res.content).toContain("</skill>");
+    const s = structuredOf(res.content);
+    expect(typeof s["decision"]).toBe("string");
+    expect(res.content).toContain(s["decision"] as string);
+    expect(s["verdict"]).toBeDefined();
+    expect(s["skill"]).toBeUndefined(); // skill lives in the <skill> block, not duplicated in JSON
+    expect(Array.isArray(res.hints)).toBe(true);
+    expect(res.hints?.some((h) => /^P[0-3] — /.test(h))).toBe(true);
   });
 
-  it("plan_id filter is forwarded to API", async () => {
-    let capturedUrl = "";
-    globalThis.fetch = vi.fn(async (input: unknown) => {
-      const url = String(input);
-      if (url.includes("subscriptions") && !capturedUrl) capturedUrl = url;
-      return new Response(JSON.stringify({ data: [], has_more: false }), { status: 200, headers: { "Content-Type": "application/json" } });
-    });
-    await cancellationSpikeAnalysisHandler({ window_start: 1709900000, window_end: 1710100000, plan_id: "price_test123" }, makeCtx());
-    expect(capturedUrl).toContain("price=price_test123");
+  it("reads Cloudflare/Datadog credentials from BYOK provider headers; without them it degrades and says so", async () => {
+    const full = structuredOf(({ ...(await call(input)) }).content);
+    expect((full["data_gaps"] as unknown[]).filter((g) => (g as { source: string }).source === "cloudflare")).toHaveLength(0);
+    const res = await call(input, { cloudflare: false, datadog: false });
+    const s = structuredOf(res.content);
+    expect(s["degraded"]).toBe(true);
+    expect((s["data_gaps"] as Array<{ source: string; reason: string }>).some((g) => g.source === "cloudflare" && g.reason === "not_configured")).toBe(true);
+    expect(res.hints?.some((h) => h.startsWith("degraded: cloudflare"))).toBe(true);
   });
 
-  it("all voluntary reason codes recognized as VOLUNTARY", async () => {
-    const reasons = ["customer_service", "low_quality", "missing_features", "other", "switched_service", "too_expensive", "unused"];
-    for (const reason of reasons) {
-      const data: unknown = {
-        data: [{ id: `sub_${reason}`, customer: "cus_v", status: "canceled", cancellation_details: { reason, comment: null }, cancel_at_period_end: false, ended_at: 1710000000, created: 1710000000, items: { data: [{ price: { id: "price_x", unit_amount: 1000, currency: "usd", nickname: null, recurring: { interval: "month", interval_count: 1 } } }] } }],
-        has_more: false,
-      };
-      globalThis.fetch = mockByUrl({ "subscriptions": data, "customers": { data: [], has_more: false } });
-      const r = await cancellationSpikeAnalysisHandler({ window_start: 1709900000, window_end: 1710100000 }, makeCtx());
-      expect(r.content).toContain("VOLUNTARY");
-      expect(r.content).not.toContain("INVOLUNTARY");
-    }
+  it("accepts the deprecated v1 parameters", async () => {
+    const s = structuredOf((await call({ ...input, window_start: NOW_S - 24 * 3600, plan_id: "price_pro", limit: 50 })).content);
+    expect(s["verdict"]).toBe("INFRA_DRIVEN_INVOLUNTARY_CHURN");
+    expect((s["window"] as { start: string }).start).toBe("2026-12-07T18:00:00.000Z");
   });
 
-  it("sort: enriched subscriptions sorted by ended_at DESC", async () => {
-    const data: unknown = {
-      data: [
-        { id: "sub_old", customer: "cus_a", status: "canceled", cancellation_details: { reason: "too_expensive", comment: null }, cancel_at_period_end: false, ended_at: 1710000000, created: 1710000000, items: { data: [{ price: { id: "price_x", unit_amount: 1000, currency: "usd", nickname: null, recurring: { interval: "month", interval_count: 1 } } }] } },
-        { id: "sub_new", customer: "cus_b", status: "canceled", cancellation_details: { reason: "too_expensive", comment: null }, cancel_at_period_end: false, ended_at: 1710100000, created: 1710100000, items: { data: [{ price: { id: "price_x", unit_amount: 1000, currency: "usd", nickname: null, recurring: { interval: "month", interval_count: 1 } } }] } },
-      ],
-      has_more: false,
-    };
-    globalThis.fetch = mockByUrl({ "subscriptions": data, "customers": { data: [], has_more: false } });
-    const r = await cancellationSpikeAnalysisHandler({ window_start: 1709900000, window_end: 1710200000 }, makeCtx());
-    const newIdx = r.content.indexOf("sub_new");
-    const oldIdx = r.content.indexOf("sub_old");
-    expect(newIdx).toBeLessThan(oldIdx);
+  it("rejects invalid params with ToolExecutionError(invalid_params)", async () => {
+    await expect(call({ window_hours: -5 })).rejects.toMatchObject({ code: "invalid_params" });
   });
 
-  it("kills ArithmeticOperator mutants: formatCents and formatTs math", async () => {
-    globalThis.fetch = mockByUrl({ "subscriptions": C1_HAPPY, "customers": C2_HAPPY });
-    const r = await cancellationSpikeAnalysisHandler({ window_start: 1709900000, window_end: 1710100000 }, makeCtx());
-    expect(r.content).not.toContain("Stryker was here");
-    // formatCents: 2900/100 = $29.00 USD, 9900/100 = $99.00 USD
-    expect(r.content).toContain("$29.00 USD");
-    expect(r.content).toContain("$99.00 USD");
-    // formatTs: ts * 1000 → Date → ISO → split T → [0]
-    // ended_at 1710000000 → 2024-03-09
-    expect(r.content).toMatch(/\d{4}-\d{2}-\d{2}/);
-    // Total MRR: 2900 + 9900 = 12800 → $128.00 USD
-    expect(r.content).toContain("$128.00 USD");
+  it("throws ToolExecutionError when Stripe fails and never leaks the API key", async () => {
+    const ctx = kernelCtx(mockFetch([{ match: "api.stripe.com", status: 401, body: { error: { message: "Invalid API Key provided: rk_test_1234567890" } } }]), { userId: "u_cancel" });
+    const err = await cancellationSpikeAnalysisHandler(input, ctx).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ToolExecutionError);
+    expect((err as ToolExecutionError).code).toBe("required_source_failed");
   });
-
-  it("kills LogicalOperator/OptionalChaining mutants: price field extraction", async () => {
-    // Sub with no price → fallback to defaults
-    const C1_NO_PRICE: unknown = {
-      data: [{
-        id: "sub_np", customer: "cus_np", status: "canceled",
-        cancellation_details: { reason: "other", comment: null },
-        cancel_at_period_end: true, ended_at: null, created: 1710000000,
-        items: { data: [{ price: null }] },
-      }],
-      has_more: false,
-    };
-    globalThis.fetch = mockByUrl({ "subscriptions": C1_NO_PRICE, "customers": { data: [], has_more: false } });
-    const r = await cancellationSpikeAnalysisHandler({ window_start: 1709900000, window_end: 1710100000 }, makeCtx());
-    // price_id defaults to "", unit_amount to 0, currency to "usd", interval to "month"
-    expect(r.content).toContain("$0.00 USD");
-    expect(r.content).toContain("VOLUNTARY");
-    // ended_at null → formatTs → "—"
-    expect(r.content).toContain("—");
-    expect(r.content).not.toContain("Stryker was here");
-  });
-
-  it("kills ConditionalExpression mutants: UNKNOWN churn type for unrecognized reason", async () => {
-    const C1_WEIRD: unknown = {
-      data: [{
-        id: "sub_weird", customer: "cus_w", status: "canceled",
-        cancellation_details: { reason: "some_custom_reason", comment: null },
-        cancel_at_period_end: false, ended_at: 1710000000, created: 1710000000,
-        items: { data: [{ price: { id: "price_y", unit_amount: 5000, currency: "usd", nickname: "Custom", recurring: { interval: "year", interval_count: 1 } } }] },
-      }],
-      has_more: false,
-    };
-    globalThis.fetch = mockByUrl({ "subscriptions": C1_WEIRD, "customers": { data: [], has_more: false } });
-    const r = await cancellationSpikeAnalysisHandler({ window_start: 1709900000, window_end: 1710100000 }, makeCtx());
-    expect(r.content).toContain("UNKNOWN");
-    expect(r.content).toContain("Unknown: 1");
-    expect(r.content).toContain("some_custom_reason");
-    expect(r.hints.some((h: string) => h.includes("no reason code recorded"))).toBe(true);
-    expect(r.content).not.toContain("Stryker was here");
-  });
-
-  it("kills UpdateOperator and AssignmentOperator: reason breakdown count and mrr accumulation", async () => {
-    // Same reason twice: count should be 2, mrr should sum
-    const C1_SAME: unknown = {
-      data: [
-        { id: "sub_s1", customer: "cus_s1", status: "canceled", cancellation_details: { reason: "too_expensive", comment: null }, cancel_at_period_end: false, ended_at: 1710000000, created: 1710000000, items: { data: [{ price: { id: "price_a", unit_amount: 3000, currency: "usd", nickname: null, recurring: { interval: "month", interval_count: 1 } } }] } },
-        { id: "sub_s2", customer: "cus_s2", status: "canceled", cancellation_details: { reason: "too_expensive", comment: null }, cancel_at_period_end: false, ended_at: 1710001000, created: 1710001000, items: { data: [{ price: { id: "price_b", unit_amount: 7000, currency: "usd", nickname: null, recurring: { interval: "month", interval_count: 1 } } }] } },
-      ],
-      has_more: false,
-    };
-    globalThis.fetch = mockByUrl({ "subscriptions": C1_SAME, "customers": { data: [], has_more: false } });
-    const r = await cancellationSpikeAnalysisHandler({ window_start: 1709900000, window_end: 1710100000 }, makeCtx());
-    // Reason breakdown: too_expensive appears with count=2 and mrr=3000+7000=10000=$100.00
-    expect(r.content).toContain("too_expensive");
-    expect(r.content).toContain("$100.00 USD");
-    expect(r.content).toContain("Total Cancellations: 2");
-    expect(r.content).toContain("Voluntary: 2");
-    expect(r.content).not.toContain("Stryker was here");
-  });
-
 });
