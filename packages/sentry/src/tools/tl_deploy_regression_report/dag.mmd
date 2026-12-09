@@ -1,0 +1,25 @@
+%% sentry_deploy_regression_report — data/decision DAG (degraded branches dashed)
+flowchart TD
+  IN[/"input: organization_slug, version, environment?, project_slug?, correlate?"/] --> P{{"parallel (allSettled)"}}
+  P --> R["Sentry: GET /releases/{v}/ — CRITICAL (commit, dateReleased)"]
+  P --> D["Sentry: GET /releases/{v}/deploys/"]
+  P --> I["Sentry: GET /issues/?query=firstRelease:{v} is:unresolved"]
+  R -.->|fails| ABORT["noDataError(Release) — abort"]
+  D -.->|fails| DD1["degrade: deploy instant = dateReleased → −0.10"]
+  I -.->|fails| DI["degrade: 0 issues visible → −0.10"]
+  I --> TOP["Sentry: GET /issues/{top}/ (metadata, permalink)"]
+  D --> T0["deploy instant T"]
+  R --> T0
+  T0 --> J{{"crossSystemJoin: T−2h … T+4h, 5-min buckets"}}
+  I --> J
+  J --> CF["Cloudflare: edge/origin 5xx before vs after T"]
+  J --> DDM["Datadog: errors/hits before vs after T"]
+  CF -.->|no token/zone or error| PCF["−0.15"]
+  DDM -.->|no keys/service or error| PDD["−0.15"]
+  J --> ON["onset: first new issue +X min after T; first mover"]
+  ON --> CLS["REGRESSION_CONFIRMED / SUSPECTED / CLEAN / CLEAN_CODE_INFRA_DEGRADED"]
+  CLS --> IMP["impact: new-issue events × $/req vs users × $/user; $/h if not rolled back"]
+  CLS --> MEM["memory: fingerprint(top error, culprit, locus, env)"]
+  IMP --> OUT["Decision: 'release added N issues, $X' + Onset/Join/Memory/Impact/Degraded"]
+  MEM --> OUT
+  OUT --> SK["withSkill: rollback (git revert <sha>) / hold / infra pivot / assign — with when-conditions"]

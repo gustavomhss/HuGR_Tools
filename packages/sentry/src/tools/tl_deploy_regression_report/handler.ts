@@ -14,6 +14,9 @@ import type {
 } from "./types.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/sentry-output.js";
 import { noDataError } from "../../adapter/sentry-errors.js";
+import { injectVerdict, renderVerdict, withSkill } from "@hugr-datadog/shared/incident/protocol";
+import { buildDeployVerdict } from "./verdict.js";
+import { buildSkill } from "./skill.js";
 
 // ─── Fetch helpers ────────────────────────────────────────────────
 
@@ -253,7 +256,15 @@ export const deployRegressionReportHandler = async (
     hints.push(`Partial data: ${degraded.join(", ")} API(s) unavailable`);
   }
 
-  return { content: trimmed, hints, pagination };
+  // Step 5: Incident protocol — onset vs deploy, cross-system join, memory, impact, skill
+  const verdict = await buildDeployVerdict(ctx, {
+    org: params.organization_slug, release, summary: deploySummary, issues,
+    top: regressionIssues[0] ?? null, config: params.correlate, degraded,
+  });
+  return withSkill(
+    { content: injectVerdict(trimmed, renderVerdict(verdict.verdict)), hints: [verdict.verdict.decision, ...hints], pagination },
+    buildSkill(verdict),
+  );
 };
 
 void DeployRegressionReportInput;
