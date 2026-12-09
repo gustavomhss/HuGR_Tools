@@ -20,6 +20,9 @@ import {
   getMaxResults,
 } from "../../adapter/sentry-output.js";
 import { noDataError, validateRequiredString } from "../../adapter/sentry-errors.js";
+import { injectVerdict, renderVerdict, withSkill } from "@hugr-datadog/shared/incident/protocol";
+import { buildIssueVerdict, extractEvidence, type JoinableEvent } from "./verdict.js";
+import { buildSkill } from "./skill.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
@@ -116,8 +119,10 @@ interface RawEventDetail {
       level: string;
     }>;
   };
-  request?: { url: string; method: string } | null;
+  request?: { url: string; method: string; headers?: Array<[string, string]> | null } | null;
   user?: { id: string; email?: string } | null;
+  tags?: Array<{ key: string; value: string }>;
+  contexts?: { trace?: { trace_id?: string } };
 }
 
 async function fetchEventDetail(
@@ -348,6 +353,7 @@ export const issueTriageAndForensicsHandler = async (
 
   // c4: ENRICHMENT — fetch event detail for forensics (only if events exist and project slug available)
   let forensics: ForensicsData | null = null;
+  let rawEvent: JoinableEvent | null = null;
   if (!c3Failed && eventList.length > 0 && c2Response.project?.slug) {
     try {
       const firstEventId = eventList[0]!.id;
@@ -358,6 +364,7 @@ export const issueTriageAndForensicsHandler = async (
         firstEventId,
       );
       forensics = extractForensics(c4Response);
+      rawEvent = c4Response;
     } catch {
       // degrade gracefully — forensics remains null
     }
@@ -431,7 +438,14 @@ export const issueTriageAndForensicsHandler = async (
     );
   }
 
-  return { content: trimmed, hints, pagination };
+  // ── Step 4: Incident protocol — onset, cross-system join, memory, impact, skill ──
+  const nowMs = ctx.clock?.now() ?? Date.now();
+  const evidence = extractEvidence(params.organization_slug, c2Response, eventList, rawEvent, nowMs);
+  const verdict = await buildIssueVerdict(ctx, evidence, params.correlate);
+  return withSkill(
+    { content: injectVerdict(trimmed, renderVerdict(verdict.verdict)), hints: [verdict.verdict.decision, ...hints], pagination },
+    buildSkill(verdict),
+  );
 };
 
 void IssueTriageAndForensicsInput;

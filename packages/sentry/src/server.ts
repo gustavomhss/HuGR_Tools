@@ -7,6 +7,7 @@ import { ToolExecutionError } from "@hugr/kernel/formatter";
 import { SentryClient } from "./adapter/client.js";
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from "./constants.js";
 import { tools } from "./manifest.js";
+import { CROSS_SYSTEM_HEADERS } from "@hugr-datadog/shared/incident/protocol";
 
 // BYOK: each caller brings their OWN Sentry auth token per request, via the
 // SENTRY-AUTH-TOKEN header. There is deliberately NO env-key fallback — a
@@ -15,12 +16,15 @@ import { tools } from "./manifest.js";
 const identity = hugrAuthIdentity({
   headerName: "Authorization",
   providerTokenHeader: "SENTRY-AUTH-TOKEN",
+  // Optional cross-system join (incident tools): the caller may also send its OWN
+  // Cloudflare / Datadog credentials; absent headers just degrade the join.
+  providerHeaders: [...CROSS_SYSTEM_HEADERS],
 });
 
 export const server = createServer<SentryClient>({
   name: MCP_SERVER_NAME,
   corsOrigins: [],
-  corsHeaders: ["SENTRY-AUTH-TOKEN"],
+  corsHeaders: ["SENTRY-AUTH-TOKEN", ...CROSS_SYSTEM_HEADERS],
   preAuthGate: true, // per-IP pre-auth flood ceiling (300/60s) before the auth/introspect cost
   version: MCP_SERVER_VERSION,
   identity,
