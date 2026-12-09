@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CorrelateInput } from "@hugr-datadog/shared/incident/protocol";
 
 export const IssueTriageAndForensicsInput = z.object({
   organization_slug: z
@@ -38,6 +39,9 @@ export const IssueTriageAndForensicsInput = z.object({
     .describe(
       "Maximum number of issues to return from the initial list call; used in triage mode when issue_id is not provided",
     ),
+  correlate: CorrelateInput.optional().describe(
+    "Cross-system join: Cloudflare zone/host (RayID + edge 5xx) and Datadog service (APM errors + trace lookup), plus $ rates for impact. Omit to run Sentry-only with an explicit confidence penalty.",
+  ),
 }).strict();
 
 export type IssueTriageAndForensicsParams = z.infer<typeof IssueTriageAndForensicsInput>;
