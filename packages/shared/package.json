@@ -31,7 +31,8 @@
     "./aws/pagination": "./src/aws/pagination.ts",
     "./protocol": "./src/protocol/index.ts",
     "./incident": "./src/incident/index.ts",
-    "./incident/testing": "./src/incident/testing.ts"
+    "./incident/testing": "./src/incident/testing.ts",
+    "./incident/protocol": "./src/incident/protocol/index.ts"
   },
   "dependencies": {
     "@hugr/kernel": "workspace:*",
