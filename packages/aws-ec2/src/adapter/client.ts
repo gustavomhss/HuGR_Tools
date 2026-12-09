@@ -3,6 +3,8 @@
 // SDK handles retry, backoff, and credential rotation automatically.
 
 import { EC2Client, type EC2ClientConfig } from "@aws-sdk/client-ec2";
+import { CloudWatchClient } from "@aws-sdk/client-cloudwatch";
+import { CloudWatchLogsClient } from "@aws-sdk/client-cloudwatch-logs";
 import { AWS_DEFAULT_REGION } from "../constants.js";
 
 // === Client config ===
@@ -35,6 +37,21 @@ export interface AwsClientConfig {
  */
 export interface EC2Provider {
   ec2: EC2Client;
+  /** CloudWatch metrics (composite tools: instance health triage). Optional → degraded when absent. */
+  cloudwatch?: CloudWatchClient;
+  /** CloudWatch Logs (VPC Flow Logs Insights join in the security group audit). Optional. */
+  logs?: CloudWatchLogsClient;
+  /** Datadog read client (BYOK via DD-API-KEY / DD-APPLICATION-KEY headers). Optional. */
+  datadog?: DatadogReader;
+  /** "configured" | "absent" | "invalid" — lets tools explain a missing Datadog join. */
+  datadogStatus?: "configured" | "absent" | "invalid";
+  /** Region the clients were built for (memory keys, CLI commands). */
+  region?: string;
+}
+
+/** Read-only Datadog surface; `DatadogClient` from @hugr-datadog/shared satisfies it. */
+export interface DatadogReader {
+  _get<T>(path: string, params?: Record<string, string>): Promise<T>;
 }
 
 export function createAwsClient(config?: AwsClientConfig): EC2Provider {
@@ -56,7 +73,14 @@ export function createAwsClient(config?: AwsClientConfig): EC2Provider {
     clientConfig.endpoint = config.endpoint;
   }
 
-  return { ec2: new EC2Client(clientConfig) };
+  // CloudWatch / Logs share the exact same credentials + region (read-only calls only).
+  const shared = { region, credentials: clientConfig.credentials, endpoint: clientConfig.endpoint };
+  return {
+    ec2: new EC2Client(clientConfig),
+    cloudwatch: new CloudWatchClient(shared),
+    logs: new CloudWatchLogsClient(shared),
+    region,
+  };
 }
 
 // Re-export the client class and config type for handler type annotations

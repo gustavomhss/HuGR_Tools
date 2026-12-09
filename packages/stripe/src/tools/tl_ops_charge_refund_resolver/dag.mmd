@@ -1,0 +1,22 @@
+flowchart LR
+  subgraph Sources["Sources (Promise.allSettled)"]
+    C["Stripe /v1/charges<br/>window (± customer) — REQUIRED"]
+    R["Stripe /v1/refunds<br/>refund_lookback_days"]
+    CF["Cloudflare GraphQL<br/>5xx/4xx/status on checkout paths"]
+    DD["Datadog checkout errors"]
+  end
+  CF & DD --> EP["Infra episodes<br/>robust flags (median/MAD) → ranges + onset"]
+  C --> CL["Cluster duplicates<br/>payer = customer → card fp → email<br/>same amount+currency ≤ duplicate_window_sec"]
+  R --> CL
+  EP --> CL
+  CL --> PAT{"Pattern<br/>ORPHANED_CHARGE (inside episode)<br/>CLIENT_DOUBLE_SUBMIT (gap ≤10s)<br/>RETRY_WITHOUT_IDEMPOTENCY<br/>DISTINCT_ORDERS (order ids differ)"}
+  CL --> ST["State<br/>OPEN · REFUND_IN_PROGRESS · RESOLVED · DISPUTED<br/>→ refund_candidates"]
+  C & EP --> NO["Paid-no-order<br/>succeeded in episode without order_metadata_key"]
+  R --> RI["Refund issues<br/>FAILED · REQUIRES_ACTION · STUCK_PENDING + fix"]
+  PAT --> ON["Onset (excess charges, ≥15m buckets)<br/>lead/lag vs infra onset"]
+  PAT --> J["Join: excess series × infra<br/>overlap · lift · r"]
+  EP --> J
+  ST & NO & RI --> IM["Impact<br/>excess total/open/refunding · paid-no-order $<br/>dispute exposure = open·P + n·P·fee"]
+  PAT & J --> V{"Verdict"}
+  V --> FP["Fingerprint (pattern mix, paths, statuses, onset band) → MemoryStore"]
+  IM & V & FP --> CONF["Confidence × gap penalties"] --> DEC["Decision sentence"] --> SK["withSkill"]

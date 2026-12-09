@@ -1,7 +1,6 @@
-// Auto-generated meta (or humanized name fallback).
 // One file per tool — feeds ToolModule.name + .description.
 
 export const meta = {
   name: "sentry_deploy_regression_report" as const,
-  description: `Post-deploy regression report that correlates release metadata, deploy window timestamps, and new issues to produce a ranked regression list with commit SHA context. Designed for release engineers and SRE release health teams to triage error spikes immediately after deployment.`,
+  description: `Rollback-or-not verdict for a release, joined across Sentry + Cloudflare + Datadog. Leads with ONE decision sentence ("Release v42 (commit abc1234 by alice) added 4 new issues (1.8k events, 230 users), first new issue +6 min after deploy; Cloudflare 5xx 3.1%, Datadog errors 2.4%; ~$410 estimated impact, ~$900/h if not rolled back (SEV3); REGRESSION_CONFIRMED; confidence 0.86"), then Onset (minutes from deploy to first new issue, first mover across systems), Join (Cloudflare edge/origin 5xx and Datadog error rate 2h before vs 4h after the deploy, failure locus), Memory (fingerprint of the top regression matched against past releases), Impact ($ from new-issue events × $/request vs users × $/user, $/h if not rolled back, SEV), Degraded (each missing provider with its confidence penalty), and a SKILL block of next actions {action, when, expected_outcome, command} — git revert <sha>, hold-and-recheck, infra pivot when error rates rose with zero new issues, assign to the commit author. Keeps the ranked regression list, deploy summary and top-issue detail. Cross-system join needs CF-API-TOKEN / DD-API-KEY + DD-APPLICATION-KEY headers and the optional 'correlate' argument. Read-only.`,
 };

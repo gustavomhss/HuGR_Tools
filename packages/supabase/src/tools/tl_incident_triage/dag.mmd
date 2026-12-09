@@ -1,0 +1,28 @@
+%% supabase_incident_triage — data/decision DAG (degraded branches dashed)
+flowchart TD
+  IN[/"input: project_ref, mode api_error|edge_function, time_window_minutes, function_slug?, correlate?"/] --> P{{"parallel (allSettled)"}}
+  P --> C1["Supabase: usage.api-requests-count (2xx/4xx/5xx per bucket) — CRITICAL"]
+  P --> C4["Supabase: GET /projects/{ref}/functions"]
+  C1 -.->|fails| ABORT["throw — no traffic data"]
+  C4 -.->|fails| D4["degrade: no function join"]
+  C1 --> MODE{mode}
+  MODE -- api_error --> C2["Supabase: logs.all → error lines (status, path)"]
+  MODE -- edge_function --> C3["Supabase: functions.combined-stats"]
+  C2 -.->|fails| D2["degrade: no concentration"]
+  C3 -.->|fails| D3["degrade: no function stats"]
+  C1 --> J{{"crossSystemJoin: baseline = first 2/3 of window"}}
+  J --> CF["Cloudflare: edge vs origin 5xx"]
+  J --> DD["Datadog: caller service errors/hits"]
+  CF -.->|no token/zone or error| PCF["−0.15"]
+  DD -.->|no keys/service or error| PDD["−0.15"]
+  C2 --> CONC["concentration: top normalized path, status → surface (PostgREST/Auth/Storage/Functions/Realtime)"]
+  C3 --> FN["worst function by error rate / p99"]
+  J --> ON["onset of 5xx/bucket (mean+3σ), first mover, locus"]
+  CONC --> RC["code: SERVER_ERROR_INCIDENT / CLIENT_ERROR_SURGE / FUNCTION_DEGRADED / HEALTHY + root cause surface"]
+  FN --> RC
+  ON --> RC
+  RC --> IMP["impact: 5xx × $/req, $/h from last bucket"]
+  RC --> MEM["memory: fingerprint(status, path, mix, locus, project)"]
+  IMP --> OUT["Decision + Onset/Join/Memory/Impact/Degraded"]
+  MEM --> OUT
+  OUT --> SK["withSkill: supabase inspect db locks / redeploy function / auth config / logs SQL"]

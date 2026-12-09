@@ -37,6 +37,8 @@ export interface IssueRecord {
   project: { id: string; slug: string };
   assignedTo: object | null;
   firstRelease: { version: string } | null;
+  /** Distinct users affected (present on Sentry issue list items). */
+  userCount?: number;
 }
 
 export interface TopIssueDetail {

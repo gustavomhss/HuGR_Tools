@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CorrelateInput } from "@hugr-datadog/shared/incident/protocol";
 
 export const DeployRegressionReportInput = z.object({
   organization_slug: z
@@ -30,6 +31,9 @@ export const DeployRegressionReportInput = z.object({
     .describe(
       "Maximum number of regression issues to include in the ranked output list.",
     ),
+  correlate: CorrelateInput.optional().describe(
+    "Cross-system join: Cloudflare zone/host and Datadog service to measure edge 5xx and APM error rate before vs after the deploy, plus $ rates for impact. Omit to run Sentry-only with an explicit confidence penalty.",
+  ),
 }).strict();
 
 export type DeployRegressionReportParams = z.infer<

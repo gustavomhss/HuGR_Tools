@@ -1,0 +1,29 @@
+%% pd_deployment_rca — data/decision DAG (degraded branches dashed)
+flowchart TD
+  IN[/"input: incident_id, mode CORRELATION|TIMELINE, lookback_hours, baseline_days, correlate?"/] --> C1["PagerDuty: GET /incidents/{id} — CRITICAL"]
+  C1 -.->|fails| ABORT["noDataError(Incident) — abort"]
+  C1 --> P{{"parallel (allSettled)"}}
+  P --> C2["CORRELATION: GET /incidents/{id}/related_change_events"]
+  P --> C3["TIMELINE: GET /services/{sid}/change_events ±lookback"]
+  P --> C4["POST /analytics/metrics/incidents/services (MTTR baseline)"]
+  C2 -.->|fails| PE["−0.10, no candidate"]
+  C3 -.->|fails| PE
+  C4 -.->|fails| PM["−0.10, no MTTR projection"]
+  C2 --> RANK["rank by |Δt| to creation → top candidate C"]
+  C3 --> RANK
+  RANK --> GH["GitHub join: parse commit / PR links on C"]
+  RANK --> J{{"crossSystemJoin: baseline ends C−60 min, 1-min buckets"}}
+  J --> CF["Cloudflare: edge/origin 5xx/min"]
+  J --> DD["Datadog: errors/hits"]
+  CF -.->|no token/zone or error| PCF["−0.15"]
+  DD -.->|no keys/service or error| PDD["−0.15"]
+  CF --> ON["first mover onset → onset +X min after C; alert lag onset→page"]
+  DD --> ON
+  ON --> CLS["DEPLOY_CAUSED / DEPLOY_SUSPECTED / NOT_DEPLOY / NO_CHANGE_FOUND"]
+  GH --> CLS
+  C4 --> IMP["impact: failed req × $/req + min × $/min; projection to MTTR baseline"]
+  CLS --> IMP
+  CLS --> MEM["memory: fingerprint(title, service, locus, change type)"]
+  IMP --> OUT["Decision: 'Deploy at T caused incident, onset +X min' + Onset/Join/Memory/Impact/Degraded"]
+  MEM --> OUT
+  OUT --> SK["withSkill: git revert / gh pr diff / escalate when elapsed > MTTR / post note"]

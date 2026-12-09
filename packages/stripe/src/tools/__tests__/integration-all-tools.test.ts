@@ -261,7 +261,7 @@ import { transactionDisputeEvidenceChainHandler } from "../tl_transaction_disput
 import { transferReversalContextHandler } from "../tl_transfer_reversal_context/handler.js";
 import { treasuryOutboundFailureAnalysisHandler } from "../tl_treasury_outbound_failure_analysis/handler.js";
 import { treasuryProvisioningCheckHandler } from "../tl_treasury_provisioning_check/handler.js";
-import { webhookHealthInvestigationHandler } from "../tl_webhook_health_investigation/handler.js";
+import { webhookDeliveryLagVsEdgeHandler } from "../tl_webhook_delivery_lag_vs_edge/handler.js";
 
 // ─── Test helper ─────────────────────────────────────────────────
 
@@ -755,9 +755,9 @@ describe("INTEGRATION — All 50 Stripe Tools (real API, codegen IDs)", { timeou
   });
 
   // 50 — Webhook health (real webhook endpoint)
-  it("tl_webhook_health_investigation", async () => {
-    const r = await runTool("tl_webhook_health_investigation", webhookHealthInvestigationHandler, {
-      webhook_endpoint_id: IDS.webhook_endpoints.production,
+  it("tl_webhook_delivery_lag_vs_edge", async () => {
+    const r = await runTool("tl_webhook_delivery_lag_vs_edge", webhookDeliveryLagVsEdgeHandler, {
+      endpoint_id: IDS.webhook_endpoints.production,
     });
     expect(["PASS", "NO_DATA"]).toContain(r.status);
   });

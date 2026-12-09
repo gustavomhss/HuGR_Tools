@@ -37,6 +37,11 @@ export interface IssueDetailResponse {
   firstRelease: { version: string } | null;
   lastRelease: { version: string } | null;
   tags: Array<{ key: string; topValues?: Array<{ value: string }> }>;
+  /** Distinct users affected (Sentry returns it on issue detail). */
+  userCount?: number;
+  level?: string;
+  /** Event-count histograms keyed by period, e.g. { "24h": [[unixSec, count], ...] }. */
+  stats?: Record<string, Array<[number, number]>>;
 }
 
 export interface EventListItem {

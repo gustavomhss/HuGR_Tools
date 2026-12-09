@@ -1,0 +1,26 @@
+flowchart LR
+  subgraph Sources["Sources (Promise.allSettled)"]
+    S1["Stripe events<br/>customer.subscription.deleted<br/>(window) — REQUIRED"]
+    S2["Stripe events<br/>customer.subscription.deleted<br/>(trailing baseline)"]
+    S3["Stripe events<br/>invoice.payment_failed<br/>(window − 14d dunning lookback)"]
+    S4["Stripe events<br/>charge.failed (decline codes)"]
+    C1["Cloudflare GraphQL<br/>httpRequestsAdaptiveGroups<br/>5xx on billing paths"]
+    D1["Datadog v1 query / v2 logs<br/>billing app errors"]
+  end
+  S1 & S2 --> ON["Onset<br/>bucketize → baseline mean/std<br/>first bucket z≥3 ∧ ratio≥2"]
+  C1 --> SIG["Robust flags (median/MAD)<br/>episodes + infra onset"]
+  D1 --> SIG
+  ON --> J["Join<br/>overlap · lift · Pearson r · best lag<br/>lead/lag = churn onset − infra onset"]
+  SIG --> J
+  S3 & S4 --> IDX["Failure index<br/>sub → failures, customer → decline code (±15m)"]
+  IDX --> CL["Classify each cancellation<br/>kind · decline class · infra_linked"]
+  J --> CL
+  CL --> IM["Impact<br/>MRR normalize (interval, qty, coupon)<br/>lost / infra-linked / recoverable / at-risk"]
+  CL --> V{"Verdict<br/>INFRA_DRIVEN · PAYMENT_DRIVEN<br/>VOLUNTARY · MIXED · NO_SPIKE"}
+  J --> V
+  ON --> V
+  V --> FP["Fingerprint<br/>decline mix · plan mix · paths · onset band"]
+  FP --> MEM[("MemoryStore<br/>recurrence")]
+  IM & V & MEM --> CONF["Confidence<br/>weighted components × gap penalties"]
+  CONF --> DEC["Decision sentence"]
+  DEC --> SK["withSkill<br/>intent · how_to_read · next_actions(when) · caveats"]

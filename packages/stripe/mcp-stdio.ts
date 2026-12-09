@@ -62,7 +62,7 @@ import { transactionDisputeEvidenceChainHandler } from "./src/tools/tl_transacti
 import { transferReversalContextHandler } from "./src/tools/tl_transfer_reversal_context/handler.js";
 import { treasuryOutboundFailureAnalysisHandler } from "./src/tools/tl_treasury_outbound_failure_analysis/handler.js";
 import { treasuryProvisioningCheckHandler } from "./src/tools/tl_treasury_provisioning_check/handler.js";
-import { webhookHealthInvestigationHandler } from "./src/tools/tl_webhook_health_investigation/handler.js";
+import { webhookDeliveryLagVsEdgeHandler } from "./src/tools/tl_webhook_delivery_lag_vs_edge/handler.js";
 
 // Register all tools
 registerTool("tl_account_capability_audit", accountCapabilityAuditHandler);
@@ -114,7 +114,7 @@ registerTool("tl_transaction_dispute_evidence_chain", transactionDisputeEvidence
 registerTool("tl_transfer_reversal_context", transferReversalContextHandler);
 registerTool("tl_treasury_outbound_failure_analysis", treasuryOutboundFailureAnalysisHandler);
 registerTool("tl_treasury_provisioning_check", treasuryProvisioningCheckHandler);
-registerTool("tl_webhook_health_investigation", webhookHealthInvestigationHandler);
+registerTool("tl_webhook_delivery_lag_vs_edge", webhookDeliveryLagVsEdgeHandler);
 
 // stdio MCP transport: read JSON-RPC from stdin, write to stdout
 const rl = readline.createInterface({ input: process.stdin });

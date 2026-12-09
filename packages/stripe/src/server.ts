@@ -8,6 +8,9 @@ import { StripeClient } from "./adapter/client.js";
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from "./constants.js";
 import { tools } from "./manifest.js";
 
+// Optional BYOK headers for the incident tools' cross-system joins (Cloudflare edge + Datadog app errors).
+const INCIDENT_PROVIDER_HEADERS = ["CF-API-TOKEN", "DD-API-KEY", "DD-APPLICATION-KEY", "DD-SITE"];
+
 // BYOK: each caller brings their OWN Stripe key per request, via the STRIPE-API-KEY
 // header. There is deliberately NO env-key fallback — a worker-stored key would serve
 // your Stripe data to every authenticated user, so a missing header fails
@@ -15,12 +18,14 @@ import { tools } from "./manifest.js";
 const identity = hugrAuthIdentity({
   headerName: "Authorization",
   providerTokenHeader: "STRIPE-API-KEY",
+  // CF/DD headers are optional: absent => incident tools run degraded and say so (never read from worker env).
+  providerHeaders: INCIDENT_PROVIDER_HEADERS,
 });
 
 export const server = createServer<StripeClient>({
   name: MCP_SERVER_NAME,
   corsOrigins: [],
-  corsHeaders: ["STRIPE-API-KEY"],
+  corsHeaders: ["STRIPE-API-KEY", ...INCIDENT_PROVIDER_HEADERS],
   preAuthGate: true, // per-IP pre-auth flood ceiling (300/60s) before the auth/introspect cost
   version: MCP_SERVER_VERSION,
   identity,

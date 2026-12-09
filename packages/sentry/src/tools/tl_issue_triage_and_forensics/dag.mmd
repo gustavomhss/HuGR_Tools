@@ -1,0 +1,33 @@
+%% sentry_issue_triage_and_forensics — data/decision DAG (degraded branches dashed)
+flowchart TD
+  IN[/"input: organization_slug, issue_id? query, project, environment, correlate?"/] --> P0{issue_id given?}
+  P0 -- no --> C1["Sentry: GET /organizations/{org}/issues/ (unresolved, by count)"]
+  P0 -- yes --> C2
+  C1 -->|top issue| C2["Sentry: GET /issues/{id}/ (count, userCount, stats.24h, releases) — CRITICAL"]
+  C2 --> C3["Sentry: GET /issues/{id}/events/"]
+  C3 --> C4["Sentry: GET /projects/{org}/{proj}/events/{eid}/ (stack, tags, CF-Ray, trace_id)"]
+  C3 -.->|fails| D3["degrade: no events → forensics skipped"]
+  C4 -.->|fails| D4["degrade: forensics=null"]
+  C2 --> EV["extractEvidence: 24h histogram, RayIDs, trace_id, in-app frames"]
+  C4 --> EV
+  EV --> J{{"crossSystemJoin (parallel, allSettled)"}}
+  J --> CF["Cloudflare GraphQL: edge vs origin 5xx/min (zone, host)"]
+  J --> RAY["Cloudflare GraphQL: rayName_in lookup ±15 min"]
+  J --> DD["Datadog: errors/hits metrics (service, env)"]
+  J --> TR["Datadog: spans search trace_id"]
+  CF -.->|no CF-API-TOKEN / zone or error| PCF["−0.15 confidence"]
+  RAY -.->|missing| PRAY["−0.10 confidence"]
+  DD -.->|no DD keys / service or error| PDD["−0.15 confidence"]
+  TR -.->|missing| PTR["−0.10 confidence"]
+  CF --> ON["onset per signal (mean+3σ) → first mover, lead/lag (Pearson)"]
+  DD --> ON
+  EV --> ON
+  ON --> LOC["locus: EDGE / ORIGIN / APP / PROVIDER"]
+  LOC --> CLS["verdict: NEW_REGRESSION / SPIKING / CHRONIC / DORMANT"]
+  CLS --> IMP["impact: events × $/req vs users × $/user, $/h if sustained, SEV"]
+  CLS --> MEM["memory: fingerprint(error, route, locus, project) → past matches + fix"]
+  IMP --> OUT["Decision sentence + Onset + Join + Memory + Impact + Degraded"]
+  MEM --> OUT
+  PCF -.-> OUT
+  PDD -.-> OUT
+  OUT --> SK["withSkill: intent, how_to_read, next_actions{action,when,expected_outcome,command}, caveats"]

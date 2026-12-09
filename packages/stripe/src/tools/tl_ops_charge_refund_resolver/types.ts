@@ -1,157 +1,68 @@
-import type { OpsChargeRefundResolverParams } from "./schema.js";
+import type { Confidence, DataGap, Fingerprint, Recurrence } from "@hugr-datadog/shared/incident";
+import type { InfraJoin } from "../../incident/infra.js";
 
-export type { OpsChargeRefundResolverParams };
+export type ClusterPattern = "ORPHANED_CHARGE" | "CLIENT_DOUBLE_SUBMIT" | "RETRY_WITHOUT_IDEMPOTENCY" | "DISTINCT_ORDERS";
+export type ClusterState = "OPEN" | "REFUND_IN_PROGRESS" | "RESOLVED" | "DISPUTED";
 
-// ─── Raw API response types ───────────────────────────────────────
-
-export interface ChargeListResponse {
-  data: RawCharge[];
-  has_more: boolean;
+export interface DuplicateCluster {
+  payer: string;
+  customer: string | null;
+  currency: string;
+  amount: number;
+  charges: string[];
+  first_at: string;
+  gap_sec: number;
+  pattern: ClusterPattern;
+  state: ClusterState;
+  infra_linked: boolean;
+  /** Σ excess charges − refunded on them. */
+  excess_open: number;
+  excess_total: number;
+  /** Charge ids to refund to make the customer whole. */
+  refund_candidates: string[];
+  why: string;
 }
 
-export interface RawCharge {
-  id: string;
+export interface RefundIssue {
+  refund: string;
+  charge: string | null;
   amount: number;
   currency: string;
   status: string;
-  customer: string;
-  created: number;
-  refunded: boolean;
-  amount_refunded: number;
-  payment_intent: string;
-  payment_method_details?: {
-    type?: string;
-    card?: {
-      last4?: string;
-      brand?: string;
-    };
-  };
-  failure_code?: string | null;
-  failure_message?: string | null;
-}
-
-export interface ChargeDetail {
-  id: string;
-  amount: number;
-  currency: string;
-  status: string;
-  customer: string;
-  created: number;
-  refunded: boolean;
-  amount_refunded: number;
-  payment_intent: string;
-  payment_method_details?: {
-    type?: string;
-    card?: {
-      last4?: string;
-      brand?: string;
-      exp_month?: number;
-      exp_year?: number;
-    };
-  };
-  failure_code?: string | null;
-  failure_message?: string | null;
-  description?: string | null;
-  metadata?: Record<string, unknown>;
-}
-
-export interface RefundListResponse {
-  data: RawRefund[];
-  has_more: boolean;
-}
-
-export interface RawRefund {
-  id: string;
-  amount: number;
-  currency: string;
-  status: string;
-  charge: string;
-  payment_intent: string;
-  created: number;
-  reason?: string | null;
-  failure_reason?: string | null;
-  failure_balance_transaction?: string | null;
-}
-
-// ─── Intermediate transformation types ────────────────────────────
-
-export interface ChargeItem {
-  id: string;
-  amount: number;
-  currency: string;
-  status: string;
-  created: number;
-  refunded: boolean;
-  amount_refunded: number;
-  card_last4: string;
-  card_brand: string;
-  failure_code: string | null;
-}
-
-export interface DuplicateCandidate {
-  charge_a_id: string;
-  charge_b_id: string;
-  amount: number;
-  currency: string;
-  time_delta_seconds: number;
-  is_same_card: boolean;
-  charge_a_refunded: boolean;
-  charge_b_refunded: boolean;
-}
-
-export interface TargetCharge {
-  id: string;
-  amount: number;
-  currency: string;
-  status: string;
-  created: number;
-  created_iso: string;
-  refunded: boolean;
-  amount_refunded: number;
-  payment_intent: string;
-  card_last4: string | null;
-  card_brand: string | null;
-  card_exp_month: number | null;
-  card_exp_year: number | null;
-  failure_code: string | null;
-  failure_message: string | null;
-  description: string | null;
-}
-
-export interface RefundAnalysisItem {
-  id: string;
-  amount: number;
-  currency: string;
-  status: string;
-  reason: string | null;
+  age_hours: number;
+  kind: "FAILED" | "REQUIRES_ACTION" | "STUCK_PENDING";
   failure_reason: string | null;
-  created: number;
-  age_days: number;
+  fix: string;
 }
 
-export interface RefundAnalysis {
-  data: RefundAnalysisItem[];
-  total_refunded_amount: number;
-  pending_count: number;
-  failed_count: number;
-  succeeded_count: number;
-  stuck_refunds: RefundAnalysisItem[];
-}
+export type Verdict = "ORPHANED_CHARGES_FROM_EDGE_FAILURE" | "CLIENT_SIDE_DUPLICATES" | "REFUND_PIPELINE_ISSUE" | "ISOLATED_CASES" | "CLEAN";
 
-export interface ResolutionContextDuplicate {
-  mode: "duplicate_charge";
-  verdict: string;
-  recommended_action: string;
-  duplicate_count: number;
-  outstanding_amount: number;
+export interface ChargeRefundResult {
+  tool: "stripe_ops_charge_refund_resolver";
+  verdict: Verdict;
+  decision: string;
+  currency: string;
+  window: { start: string; end: string; bucket_minutes: number };
+  counts: { charges: number; succeeded: number; clusters: number; excess_charges: number; customers_affected: number; orphaned_clusters: number; orphaned_share: number; paid_no_order: number; identifiable_share: number };
+  onset: { at: string; z: number; value: number; lead_lag_vs_infra_sec: number | null } | null;
+  join: InfraJoin;
+  impact: {
+    excess_total: number;
+    excess_open: number;
+    excess_refunding: number;
+    paid_no_order_amount: number;
+    refund_issue_amount: number;
+    /** open_excess × P(dispute) + n_open × P(dispute) × fee */
+    dispute_exposure: number;
+  };
+  clusters: DuplicateCluster[];
+  paid_no_order: Array<{ charge: string; amount: number; at: string }>;
+  refund_issues: RefundIssue[];
+  focus: DuplicateCluster | null;
+  fingerprint: Fingerprint;
+  recurrence: Recurrence;
+  confidence: Confidence;
+  degraded: boolean;
+  data_gaps: DataGap[];
+  truncated_sources: string[];
 }
-
-export interface ResolutionContextRefundStuck {
-  mode: "refund_stuck";
-  recommended_action: string;
-  outstanding_amount: number;
-  stuck_count: number;
-  failed_count: number;
-}
-
-export type ResolutionContext = ResolutionContextDuplicate | ResolutionContextRefundStuck;

@@ -1,0 +1,22 @@
+flowchart LR
+  subgraph P1["Phase 1 — REQUIRED"]
+    D["Stripe /v1/disputes<br/>created ∈ history_days<br/>expand data.charge"]
+  end
+  D --> H["Own history<br/>closed won/lost by reason<br/>Beta-smoothed win rate"]
+  H --> BT["Leave-one-out backtest<br/>Brier vs global → model skill"]
+  D --> ON["Intake onset<br/>disputes/day recent vs older baseline<br/>z ≥ 3 ∧ ratio ≥ 2"]
+  D --> OPEN["Open disputes<br/>needs_response · warning_needs_response"]
+  subgraph P2["Phase 2 — per dispute, allSettled (top N by amount)"]
+    SIB["Stripe /v1/charges<br/>same customer ±1h<br/>twin: same amount ≤10m, unrefunded"]
+    CF["Cloudflare 5xx on checkout<br/>±10m around charge"]
+    DD["Datadog payment errors<br/>±10m around charge"]
+  end
+  OPEN --> SIB & CF & DD
+  H --> PW["P(win) = σ(logit(reason rate) + Σ evidence logits)<br/>3DS · CVC · AVS · Radar · twin · edge 5xx"]
+  SIB & CF & DD --> PW
+  PW --> EV["EV(fight) = P·amount − effort − fee·(1−P)<br/>EV(accept) = 0"]
+  EV --> REC{"FIGHT · ACCEPT ·<br/>REFUND_INQUIRY · MISSED_DEADLINE"}
+  REC --> PF["Portfolio totals<br/>at stake · expected recovery · EV · due <48h"]
+  PF --> FP["Fingerprint (reason mix, spike, orphaned) → MemoryStore"]
+  PF & BT --> CONF["Confidence<br/>history size · skill · coverage · decisiveness × gaps"]
+  CONF --> DEC["Decision sentence"] --> SK["withSkill"]

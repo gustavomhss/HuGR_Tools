@@ -10,13 +10,13 @@ Stripe MCP toolkit — 50 tools covering payments, subscriptions, billing, dispu
 | `stripe_account_capability_inspector` | Inspect a Stripe connected account's capabilities and verification requirem... | free |
 | `stripe_authorization_pattern_analysis` | Analyzes Stripe Issuing authorization patterns with two adaptive modes: spe... | free |
 | `stripe_balance_fund_flow_reconciliation` | Reconcile balance discrepancies by correlating balance transactions, transf... | free |
-| `stripe_cancellation_spike_analysis` | Investigates mass subscription cancellation spikes by listing recently canc... | free |
+| `stripe_cancellation_spike_analysis` | Explains a subscription cancellation spike and prices it. Pulls in parallel... | free |
 | `stripe_card_cancellation_verifier` | Audits terminated employee card cancellation by verifying card status acros... | free |
 | `stripe_card_provisioning_audit` | Verifies the complete state of a batch card provisioning workflow by checki... | free |
 | `stripe_checkout_session_analyzer` | ADAPTIVE dual-mode checkout session analysis. Spike investigation mode (bil... | free |
 | `stripe_customer_profile_verifier` | Looks up a Stripe customer by email address and returns exact profile field... | free |
 | `stripe_daily_revenue_reconciliation` | Aggregates Stripe charges, refunds, and off-Stripe payment records for a sp... | free |
-| `stripe_dispute_portfolio_review` | Monthly dispute portfolio review for dispute_resolution_specialist. Retriev... | free |
+| `stripe_dispute_portfolio_review` | Tells you which open Stripe payment disputes to FIGHT and which to ACCEPT, ... | free |
 | `stripe_entitlement_rollout_verifier` | Verify customer-level entitlement propagation after a product plan launch. ... | free |
 | `stripe_failed_payment_recovery` | Assembles complete enterprise payment recovery context for a failed invoice... | free |
 | `stripe_fee_charge_reconciliation` | Reconciles ApplicationFee records against Charges for a date range, surface... | free |
@@ -26,7 +26,7 @@ Stripe MCP toolkit — 50 tools covering payments, subscriptions, billing, dispu
 | `stripe_jurisdiction_compliance_assessment` | Assesses tax compliance readiness for entering a new jurisdiction. Evaluate... | free |
 | `stripe_kyc_appeal_investigation` | Assembles a regulatory-grade KYC appeal investigation package for a failed ... | free |
 | `stripe_kyc_session_triage` | Real-time KYC verification session triage for compliance review. Retrieves ... | free |
-| `stripe_ops_charge_refund_resolver` | Resolves payments_ops_specialist support cases for customer duplicate charg... | free |
+| `stripe_ops_charge_refund_resolver` | Resolves "I was charged twice" / "I paid but have no order" / "where is my ... | free |
 | `stripe_overdue_invoice_triage` | Reviews the AR aging portfolio by fetching open past-due invoices from Stri... | free |
 | `stripe_payment_3ds_diagnosis` | Diagnoses PaymentIntents stuck in requires_action status by inspecting next... | free |
 | `stripe_payment_card_attribution` | Reconstructs a definitive timeline verdict on which card was charged relati... | free |
@@ -55,7 +55,7 @@ Stripe MCP toolkit — 50 tools covering payments, subscriptions, billing, dispu
 | `stripe_transfer_reversal_context` | Assembles a point-in-time pre-reversal decision package for a Connect trans... | free |
 | `stripe_treasury_outbound_failure_analysis` | Analyzes failed Treasury OutboundPayments for a given FinancialAccount. Lis... | free |
 | `stripe_treasury_provisioning_check` | Validates all 5 Treasury FinancialAccount provisioning prerequisites for a ... | free |
-| `stripe_webhook_health_investigation` | ADAPTIVE tool for webhook delivery failure investigation. Audits registered... | free |
+| `stripe_webhook_delivery_lag_vs_edge` | Explains why Stripe webhooks are late or undelivered by joining Stripe's de... | free |
 
 > Descriptions are truncated for readability. Consume `packages/stripe/dist/manifest.json` for the full schema (parameters, descriptions, required scopes).
 

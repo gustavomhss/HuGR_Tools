@@ -1,185 +1,134 @@
+// aws_ec2_security_group_audit — orchestration (fetch → join ENIs/flow logs → score → envelope).
 import type { ToolContext, ToolResult } from "@hugr/kernel/tool";
+import { ToolExecutionError } from "@hugr/kernel/formatter";
+import type { FlowLog } from "@aws-sdk/client-ec2";
+import {
+  DegradedTracker, buildEnvelope, injectSkill, memoryKey, pointOnset, recallAndPersist, renderEnvelope, resolveMemoryStore,
+  resolveRetryPolicy, summarizeOnset, type JoinEdge,
+} from "@hugr-datadog/shared/protocol";
 import type { EC2Provider } from "../../adapter/client.js";
-import type { SecurityGroupAuditParams } from "./schema.js";
-import { sanitizeForOutput } from "../../formatter/sanitize.js";
-import { formatCSV, enforceTokenBudget, getTokenBudget } from "../../formatter/output.js";
-import { noDataError } from "../../formatter/errors.js";
-import { DescribeSecurityGroupsCommand, type Filter, type SecurityGroup } from "@aws-sdk/client-ec2";
-import type { SecurityFinding } from "./types.js";
-import { resolveMaxPages } from "@hugr-datadog/shared/aws/pagination";
+import { SecurityGroupAuditInput, type SecurityGroupAuditParams } from "./schema.js";
+import { fetchFlowLogs, fetchNetworkInterfaces, fetchSecurityGroups, fetchStaleGroups, queryFlowLogs } from "./fetchers.js";
+import { ADMIN_PORTS, DATA_PORTS, accountRisk, scoreGroup } from "./score.js";
+import { buildImpact, buildNextActions } from "./actions.js";
+import { skill } from "./skill.js";
+import { meta } from "./meta.js";
+import { emptyFindings, inconclusive } from "./inconclusive.js";
+import type { CrossRef, EniInfo, FlowRow, RuleFinding, SgAuditFindings, SgSummary } from "./types.js";
 
-const DANGEROUS_PORTS = new Set([22, 3389, 3306, 5432, 1433, 6379, 27017, 9200, 11211]);
-const DANGEROUS_PORT_NAMES: Record<number, string> = {
-  22: "SSH", 3389: "RDP", 3306: "MySQL", 5432: "PostgreSQL",
-  1433: "MSSQL", 6379: "Redis", 27017: "MongoDB", 9200: "Elasticsearch", 11211: "Memcached",
-};
+const hash = (s: string) => [...s].reduce((h, c) => ((h << 5) + h + c.charCodeAt(0)) >>> 0, 5381).toString(16);
+const coversCwl = (f: FlowLog) => f.LogDestinationType === "cloud-watch-logs" || (!f.LogDestinationType && !!f.LogGroupName);
 
+export const securityGroupAuditHandler = async (rawParams: SecurityGroupAuditParams, ctx: ToolContext<EC2Provider>): Promise<ToolResult> => {
+  const parsed = SecurityGroupAuditInput.safeParse(rawParams ?? {});
+  if (!parsed.success) throw new ToolExecutionError("invalid_params", `Invalid input: ${parsed.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; ")}`, "group_ids must be sg-…, vpc_id must be vpc-….");
+  const p = parsed.data;
+  const nowMs = ctx.clock?.now() ?? Date.now();
+  const retry = resolveRetryPolicy(ctx.env);
+  const tracker = new DegradedTracker();
+  const region = ctx.provider.region ?? "us-east-1";
+  const ec2 = ctx.provider.ec2;
 
-export const securityGroupAuditHandler = async (
-  rawParams: SecurityGroupAuditParams,
-  ctx: ToolContext<EC2Provider>,
-): Promise<ToolResult> => {
-  const params = rawParams;
+  // 1) anchor + ENIs + stale refs in parallel
+  const [sgRes, eniRes, stale] = await Promise.all([
+    tracker.attempt("ec2.DescribeSecurityGroups", () => fetchSecurityGroups(ec2, { group_ids: p.group_ids, vpc_id: p.vpc_id, cursor: p.cursor, limit: p.limit }, retry), { penalty: 0.9, impact: "no rules to audit", count: (r) => (r as { items: unknown[] }).items.length }),
+    tracker.attempt("ec2.DescribeNetworkInterfaces", () => fetchNetworkInterfaces(ec2, p.vpc_id, retry), { penalty: 0.3, impact: "attachment/public exposure unknown; all groups treated as attached-private; unused groups not detected", count: (r) => (r as { items: unknown[] }).items.length }),
+    p.vpc_id ? tracker.attempt("ec2.DescribeStaleSecurityGroups", () => fetchStaleGroups(ec2, p.vpc_id!, retry), { penalty: 0.02, impact: "stale references not verified", count: (s) => (s as Set<string>).size }) : Promise.resolve(undefined),
+  ]);
+  const store = resolveMemoryStore(ctx.env);
+  if (!sgRes) return inconclusive(p, tracker, store, nowMs, region, skill);
+  if (sgRes.truncated) tracker.partial("ec2.DescribeSecurityGroups", `stopped at limit=${p.limit}; continue with cursor=${sgRes.nextToken ?? "n/a"}`, "groups beyond the limit not audited", 0.1);
+  if (eniRes?.truncated) tracker.partial("ec2.DescribeNetworkInterfaces", "ENI listing hit the page cap", "some attachments unknown", 0.1);
 
-  const filters: Filter[] = [];
-  if (params.vpc_id) {
-    filters.push({ Name: "vpc-id", Values: [params.vpc_id] });
+  const enis: EniInfo[] = eniRes?.items ?? [];
+  const enisByGroup = new Map<string, EniInfo[]>();
+  for (const e of enis) for (const g of e.groups) enisByGroup.set(g, [...(enisByGroup.get(g) ?? []), e]);
+  const sensitive = new Set([...ADMIN_PORTS, ...DATA_PORTS, ...(p.extra_sensitive_ports ?? [])]);
+
+  // 2) flow-log join for internet-exposed ENIs
+  const exposedEnis = new Set<string>();
+  for (const sg of sgRes.items) {
+    const open = (sg.IpPermissions ?? []).some((perm) => [...(perm.IpRanges ?? []).map((r) => r.CidrIp), ...(perm.Ipv6Ranges ?? []).map((r) => r.CidrIpv6)].some((c) => c === "0.0.0.0/0" || c === "::/0" || (!!c && Number(c.split("/")[1]) < 24 && !c.includes(":"))));
+    if (open) for (const e of enisByGroup.get(sg.GroupId ?? "") ?? []) if (e.public_ip) exposedEnis.add(e.id);
   }
-
-  const groups: SecurityGroup[] = [];
-  let nextToken: string | undefined = params.cursor;
-  const MAX_PAGES = resolveMaxPages(ctx.env);
-  let truncated = false;
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const resp = await ctx.provider.ec2.send(new DescribeSecurityGroupsCommand({
-      GroupIds: params.group_ids,
-      Filters: filters.length > 0 ? filters : undefined,
-      MaxResults: Math.min(params.limit ?? 50, 1000),
-      NextToken: nextToken,
-    }));
-    groups.push(...(resp.SecurityGroups ?? []));
-    nextToken = resp.NextToken;
-    if (!nextToken) break;
-  }
-  if (nextToken) truncated = true;
-
-  if (groups.length === 0) {
-    throw noDataError("security groups", params.vpc_id ? `vpc=${params.vpc_id}` : "this account/region");
-  }
-
-  const findings: SecurityFinding[] = [];
-  let totalIngressRules = 0;
-  let totalEgressRules = 0;
-  let openToWorldCount = 0;
-
-  for (const sg of groups) {
-    const gId = sg.GroupId ?? "";
-    const gName = sg.GroupName ?? "";
-    const ingress = sg.IpPermissions ?? [];
-    const egress = sg.IpPermissionsEgress ?? [];
-
-    totalIngressRules += ingress.length;
-    totalEgressRules += egress.length;
-
-    for (const rule of ingress) {
-      const fromPort = rule.FromPort ?? 0;
-      const toPort = rule.ToPort ?? 65535;
-
-      for (const range of rule.IpRanges ?? []) {
-        if (range.CidrIp === "0.0.0.0/0") {
-          openToWorldCount++;
-
-          // Full open (all ports)
-          if (fromPort === 0 && toPort === 65535) {
-            findings.push({
-              severity: "CRITICAL",
-              groupId: gId,
-              groupName: gName,
-              finding: "All ports open to 0.0.0.0/0 (ingress)",
-            });
-          }
-          // Dangerous ports
-          else if (fromPort === toPort && DANGEROUS_PORTS.has(fromPort)) {
-            findings.push({
-              severity: "HIGH",
-              groupId: gId,
-              groupName: gName,
-              finding: `${DANGEROUS_PORT_NAMES[fromPort] ?? `Port ${fromPort}`} (${fromPort}) open to 0.0.0.0/0`,
-            });
-          }
-          // Port range containing dangerous ports
-          else {
-            for (const dp of DANGEROUS_PORTS) {
-              if (dp >= fromPort && dp <= toPort) {
-                findings.push({
-                  severity: "HIGH",
-                  groupId: gId,
-                  groupName: gName,
-                  finding: `Port range ${fromPort}-${toPort} includes ${DANGEROUS_PORT_NAMES[dp] ?? `port ${dp}`}, open to 0.0.0.0/0`,
-                });
-                break; // One finding per range
-              }
-            }
-          }
-        }
-      }
-
-      // IPv6 0.0.0.0/0 equivalent
-      for (const range of rule.Ipv6Ranges ?? []) {
-        if (range.CidrIpv6 === "::/0") {
-          if (fromPort === toPort && DANGEROUS_PORTS.has(fromPort)) {
-            findings.push({
-              severity: "HIGH",
-              groupId: gId,
-              groupName: gName,
-              finding: `${DANGEROUS_PORT_NAMES[fromPort] ?? `Port ${fromPort}`} open to ::/0 (IPv6)`,
-            });
-          }
-        }
-      }
-    }
-
-    // Check for unrestricted egress
-    for (const rule of egress) {
-      if (rule.IpProtocol === "-1") {
-        for (const range of rule.IpRanges ?? []) {
-          if (range.CidrIp === "0.0.0.0/0") {
-            findings.push({
-              severity: "LOW",
-              groupId: gId,
-              groupName: gName,
-              finding: "Unrestricted egress (all traffic to 0.0.0.0/0)",
-            });
-          }
-        }
-      }
+  let flowRows: FlowRow[] | null = null;
+  const covered = new Set<string>();
+  let coverage: SgAuditFindings["flow_logs"]["coverage"] = "skipped";
+  let logGroups: string[] = [];
+  if (!p.include_flow_logs) tracker.skip("vpc_flow_logs", "not_configured", "include_flow_logs=false", "traffic evidence unknown", 0.05);
+  else if (exposedEnis.size > 0) {
+    const exposed = enis.filter((e) => exposedEnis.has(e.id));
+    const resourceIds = [...new Set(exposed.flatMap((e) => [e.vpc_id, e.subnet_id, e.id]).filter((x): x is string => !!x))];
+    const fls = await tracker.attempt("ec2.DescribeFlowLogs", () => fetchFlowLogs(ec2, resourceIds, retry), { penalty: 0.1, impact: "traffic evidence unknown" });
+    const cwl = (fls ?? []).filter(coversCwl);
+    for (const e of exposed) if (cwl.some((f) => f.ResourceId && [e.vpc_id, e.subnet_id, e.id].includes(f.ResourceId))) covered.add(e.id);
+    logGroups = [...new Set(cwl.map((f) => f.LogGroupName).filter((x): x is string => !!x))];
+    coverage = covered.size === 0 ? "none" : covered.size < exposed.length ? "partial" : "full";
+    if (fls && covered.size === 0) tracker.skip("vpc_flow_logs", "not_configured", (fls ?? []).length ? "flow logs exist but deliver to S3/Firehose (Athena not queried)" : "no active flow log covers the internet-exposed ENIs", "open-but-idle vs used cannot be proven", 0.1);
+    else if (covered.size > 0 && !ctx.provider.logs) tracker.skip("vpc_flow_logs", "not_configured", "no CloudWatch Logs client in provider", "traffic evidence unknown", 0.1);
+    else if (covered.size > 0) {
+      const pollMs = Number(ctx.env?.["HUGR_FLOWLOG_POLL_MS"] ?? 1_000);
+      flowRows = (await tracker.attempt("logs.Insights(flow_logs)", () => queryFlowLogs(ctx.provider.logs!, logGroups, [...covered], { startS: Math.floor((nowMs - p.flow_log_lookback_hours * 3_600_000) / 1000), endS: Math.floor(nowMs / 1000) }, { attempts: 15, delayMs: Number.isFinite(pollMs) ? pollMs : 1_000, sleep: retry.sleep }, retry), { penalty: 0.1, impact: "traffic evidence unknown" })) ?? null;
+      if (!flowRows) covered.clear();
+      else if (coverage === "partial") tracker.partial("vpc_flow_logs", `${covered.size}/${exposed.length} exposed ENIs covered by CloudWatch Logs flow logs`, "uncovered ENIs scored as unknown traffic", 0.05);
     }
   }
 
-  findings.sort((a, b) => {
-    const order: Record<string, number> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
-    return (order[a.severity] ?? 4) - (order[b.severity] ?? 4);
-  });
-
-  const sections: string[] = [];
-  sections.push("## Security Group Audit");
-  sections.push(`Groups scanned: ${groups.length}`);
-  sections.push(`Total ingress rules: ${totalIngressRules} | Egress rules: ${totalEgressRules}`);
-  sections.push(`Rules open to 0.0.0.0/0: ${openToWorldCount}`);
-  sections.push(`Findings: ${findings.length}`);
-  sections.push("");
-
-  if (findings.length > 0) {
-    sections.push("## Findings");
-    const headers = ["Severity", "GroupID", "GroupName", "Finding"];
-    const rows = findings.map(f => ({
-      Severity: f.severity,
-      GroupID: sanitizeForOutput(f.groupId),
-      GroupName: sanitizeForOutput(f.groupName),
-      Finding: f.finding.slice(0, 80),
-    }));
-    sections.push(formatCSV(headers, rows));
-  } else {
-    sections.push("No security findings detected. All groups follow least-privilege principles.");
+  // 3) score
+  const findings: RuleFinding[] = [];
+  const refs: CrossRef[] = [];
+  const groups: SgSummary[] = [];
+  for (const sg of sgRes.items) {
+    const r = scoreGroup(sg, { sensitive, threshold: p.permissive_threshold, includeEgress: p.include_egress, enisByGroup, flowRows, flowCoveredEnis: covered, enisKnown: !!eniRes });
+    findings.push(...r.findings);
+    refs.push(...r.refs.map((x) => ({ ...x, stale: stale?.has(`${x.from_group}->${x.to_group}`) ?? false })));
+    groups.push(r.summary);
   }
+  const ingress = findings.filter((f) => f.direction === "ingress");
+  const permissive = ingress.filter((f) => f.permissive).sort((a, b) => b.risk - a.risk);
+  const score = accountRisk(ingress.map((f) => f.risk));
+  const residual = accountRisk(ingress.map((f) => f.residual_risk));
+  const critical = permissive.filter((f) => f.severity === "critical").length;
+  const unused = groups.filter((g) => g.unused);
+  const badRefs = refs.filter((r) => r.cross_account || r.stale);
+  const verdict = critical > 0 ? "critical_exposure" : permissive.length ? "overly_permissive" : unused.length || badRefs.length ? "hygiene_only" : "clean";
 
-  const content = sections.join("\n");
-  const budget = getTokenBudget("detailed");
-  const { content: trimmed, pagination } = enforceTokenBudget(content, budget, findings.length, findings.length, 0);
+  // 4) memory + onset
+  const owner = sgRes.items.find((g) => g.OwnerId)?.OwnerId;
+  const scopeKey = p.vpc_id ?? (p.group_ids ? `groups-${hash([...p.group_ids].sort().join(","))}` : "all");
+  const mem = await recallAndPersist(store, { tool: meta.name, key: memoryKey(meta.name, owner, region, scopeKey), nowIso: new Date(nowMs).toISOString(), metrics: { risk_score: score, residual_risk: residual, permissive_rules: permissive.length, critical_rules: critical, exposed_enis: exposedEnis.size, unused_groups: unused.length }, items: permissive.map((f) => f.key), primaryMetric: "risk_score", higherIsWorse: true }, tracker);
+  const flowSignals = permissive.filter((f) => f.traffic.first_seen).map((f) => pointOnset(`public_traffic:${f.group_id}:${f.from_port ?? "all"}`, "vpc_flow_logs", Date.parse(f.traffic.first_seen!), true));
+  const memSignals = permissive.map((f) => pointOnset(`rule_first_seen:${f.key}`, "memory", Date.parse(mem.firstSeen[f.key] ?? new Date(nowMs).toISOString()), true));
+  const onset = summarizeOnset(flowSignals.length ? flowSignals : memSignals, flowSignals.length ? "earliest accepted public flow on a permissive rule (VPC Flow Logs, Logs Insights min(@timestamp))" : "earliest first-seen of a currently open permissive rule (tool memory; SG rules carry no creation timestamp)", nowMs);
 
-  const critical = findings.filter(f => f.severity === "CRITICAL").length;
-  const high = findings.filter(f => f.severity === "HIGH").length;
-
-  const baseHints: string[] = [
-    "Use tl_instance_health_triage to see which instances use a specific security group",
-    "Use tl_network_interface_diagnosis to see ENIs attached to risky groups",
-    ...(critical > 0 ? [`CRITICAL: ${critical} security group(s) with all ports open to the internet`] : []),
-    ...(high > 0 ? [`HIGH: ${high} security group(s) with dangerous ports (SSH/RDP/DB) open to the internet`] : []),
+  // 5) envelope
+  const confidence = tracker.confidence(0.95);
+  const fixes = permissive.filter((f) => f.exposure !== "unattached").length + (unused.length ? 1 : 0);
+  const headline = `${permissive.length} rules overly permissive (${critical} critical) across ${new Set(permissive.map((f) => f.group_id)).size} SGs — risk ${score}/100, residual risk ${residual}/100 after ${fixes} fix(es), confidence ${confidence}`;
+  const edges: JoinEdge[] = [
+    { left: "ec2.security_groups", right: "ec2.network_interfaces", key: "GroupId ∈ ENI.Groups", matched: groups.filter((g) => g.attached_enis > 0).length, unmatched: groups.filter((g) => g.attached_enis === 0).length, status: eniRes ? "joined" : "skipped" },
+    { left: "ec2.network_interfaces", right: "vpc_flow_logs", key: "interfaceId", matched: new Set((flowRows ?? []).map((r) => r.interfaceId)).size, unmatched: flowRows ? covered.size - new Set(flowRows.map((r) => r.interfaceId)).size : exposedEnis.size, status: flowRows ? "joined" : exposedEnis.size ? "skipped" : "partial" },
+    { left: "ec2.security_groups", right: "ec2.security_groups", key: "UserIdGroupPairs.GroupId", matched: refs.length - badRefs.length, unmatched: badRefs.length, status: refs.length ? "joined" : "partial" },
   ];
-  const hints = truncated
-    ? [...baseHints, `Output truncated — ${groups.length} groups processed. Pass cursor="${nextToken}" to continue from this point.`]
-    : baseHints;
-
-  const finalPagination = truncated ? { ...pagination, hasMore: true, nextCursor: nextToken } : pagination;
-  return { content: trimmed, hints, pagination: finalPagination };
+  const tags = [...new Set(permissive.map((f) => f.port_class)), ...(permissive.some((f) => f.traffic.observed === true) ? ["traffic_observed"] : []), ...(permissive.some((f) => f.traffic.observed === false) ? ["traffic_idle"] : []), ...(tracker.has("vpc_flow_logs") || tracker.has("logs.Insights(flow_logs)") ? ["flow_logs_missing"] : []), ...(eniRes ? [] : ["eni_unknown"]), ...(badRefs.some((r) => r.cross_account) ? ["cross_account"] : [])];
+  const findingsOut: SgAuditFindings = { ...emptyFindings(), rules: [...permissive, ...ingress.filter((f) => !f.permissive).sort((a, b) => b.risk - a.risk), ...findings.filter((f) => f.direction === "egress")], security_groups: groups.sort((a, b) => b.max_risk - a.max_risk), unused_groups: unused.map((g) => g.group_id), cross_references: refs, flow_logs: { coverage, log_groups: logGroups, eni_rows: flowRows?.length ?? 0 } };
+  const envelope = buildEnvelope({
+    tool: meta.name,
+    nowMs,
+    scope: { account: owner ?? null, region, vpc_id: p.vpc_id ?? null, groups_audited: groups.length, next_cursor: sgRes.nextToken ?? null },
+    decision: {
+      verdict, headline, score, score_semantics: "account exposure risk 0-100 (noisy-OR of ingress rule risks); lower is better", confidence,
+      counts: { permissive_rules: permissive.length, critical_rules: critical, high_rules: permissive.filter((f) => f.severity === "high").length, residual_risk: residual, risk_reduction: score - residual, groups_audited: groups.length, unused_groups: unused.length, internet_exposed_enis: exposedEnis.size, cross_account_refs: refs.filter((r) => r.cross_account).length, stale_refs: refs.filter((r) => r.stale).length, rules_with_observed_traffic: permissive.filter((f) => f.traffic.observed === true).length },
+      rationale: permissive.slice(0, 5).map((f) => `${f.group_id} ${f.protocol === "-1" ? "all" : `${f.from_port}-${f.to_port}`} from ${f.source}: risk ${f.risk} → ${f.residual_risk} (${f.fix})`),
+    },
+    onset,
+    join: { keys: ["GroupId", "NetworkInterfaceId/interfaceId", "UserIdGroupPairs.GroupId"], edges, correlations: permissive.filter((f) => f.traffic.observed !== null).slice(0, 10).map((f) => ({ signals: [`sg_rule:${f.key}`, "vpc_flow_logs"], relation: f.traffic.observed ? "exercised" : "idle", detail: f.traffic.observed ? `${f.traffic.hits} accepted public flows from ${f.traffic.distinct_sources} sources` : `no accepted public flows in ${p.flow_log_lookback_hours}h` })) },
+    memory: mem.block,
+    impact: buildImpact(findings, groups, new Map(enis.map((e) => [e.id, e.public_ip])), new Map(enis.map((e) => [e.id, e.instance_id]))),
+    next_actions: buildNextActions({ findings, groups, refs, region, vpcIds: [...new Set(enis.filter((e) => exposedEnis.has(e.id)).map((e) => e.vpc_id).filter((x): x is string => !!x))], flowCoverage: coverage }),
+    skill: injectSkill(skill, verdict, tags),
+    findings: findingsOut,
+    tracker,
+  });
+  return { content: renderEnvelope(envelope), hints: [headline, ...envelope.next_actions.slice(0, 2).map((a) => `next: ${a.action}`)] };
 };

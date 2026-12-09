@@ -20,7 +20,7 @@ Vercel MCP toolkit — 40 tools covering deployments, domains, projects, logs, a
 | `vercel_connect_network_audit` | Audits all Vercel Connect private networks across a team, classifying each ... | free |
 | `vercel_connect_network_provisioning_check` | Verifies a Vercel Connect private network provisioning event — detects name... | free |
 | `vercel_deployment_action_debugger` | Debug failed marketplace deployment resource actions by correlating integra... | free |
-| `vercel_deployment_failure_triage` | Triages a failing deployment in ERROR state by fetching deployment details,... | free |
+| `vercel_deployment_failure_triage` | Triages a failing Vercel deployment AND answers "did a deploy break product... | free |
 | `vercel_domain_registrar_ops` | ADAPTIVE pre-action intelligence tool for domain registrar workflows. Acqui... | free |
 | `vercel_drain_pipeline_audit` | Merges LogDrain and Drain inventories into a unified audit view, flagging s... | free |
 | `vercel_edge_config_investigation` | Investigate the state of a Vercel Edge Config across three operational mode... | free |

@@ -1,0 +1,25 @@
+flowchart LR
+  subgraph P1["Phase 1 (allSettled)"]
+    VD["Vercel /v6/deployments<br/>lookback, all states — REQUIRED"]
+    VP["Vercel /v6/deployments<br/>production READY (rollback history)"]
+    CF["Cloudflare GraphQL<br/>5xx rate on prod hosts"]
+    DD["Datadog app errors"]
+  end
+  VD --> FL["Failing deployment<br/>(input or newest ERROR)"]
+  subgraph P2["Phase 2 (allSettled)"]
+    DT["/v13/deployments/:id<br/>errorMessage"]
+    BE["/v3/deployments/:id/events<br/>build log"]
+    CK["/v1/deployments/:id/checks"]
+  end
+  FL --> DT & BE & CK
+  BE & DT --> CL["Build classifier<br/>earliest matching line → class + fix"]
+  VD --> ST["Broken streak<br/>ERRORs since last READY on branch"]
+  CF & DD --> ON["Infra onset<br/>robust flags (median/MAD)"]
+  VP & VD --> PD["Prod deploy go-live times"]
+  PD & ON --> AT["Attribution per deploy<br/>proximity = exp(−Δ/regression_window)<br/>ratio = after/before error rate<br/>score = prox × min(1, log2(ratio)/3)"]
+  CF & DD --> AG["Edge × app agreement<br/>app regression vs origin/network"]
+  AT --> RB["Rollback target<br/>newest READY prod before suspect"]
+  AT & AG & CL & ST --> V{"Verdict<br/>PROD_REGRESSION_FROM_DEPLOY · INFRA_INCIDENT_NOT_DEPLOY<br/>BUILD_FAILURE_BLOCKING_RELEASE · PREVIEW_ONLY · NO_FAILURE"}
+  ON --> IM["Impact<br/>errors since onset · degraded min · ongoing · hours broken"]
+  V --> FP["Fingerprint (class, normalized error, onset band) → MemoryStore"]
+  IM & V & RB & FP --> CONF["Confidence × gap penalties"] --> DEC["Decision sentence"] --> SK["withSkill"]

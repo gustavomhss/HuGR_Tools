@@ -1,0 +1,22 @@
+flowchart LR
+  subgraph P1["Phase 1 (allSettled)"]
+    EP["Stripe /v1/webhook_endpoints<br/>status · url · enabled_events — REQUIRED"]
+    EV["Stripe /v1/events window<br/>pending_webhooks — REQUIRED"]
+    UD["Stripe /v1/events<br/>delivery_success=false"]
+  end
+  EV & UD --> BL["Backlog = pending older than grace<br/>lag = now − created (p50/p95/max)<br/>expiring = age ≥ horizon − 12h"]
+  EP --> URL["Endpoint host + path"]
+  subgraph P2["Phase 2 (allSettled)"]
+    CF["Cloudflare GraphQL on webhook host/path<br/>status mix · 4xx/5xx · origin ms"]
+    DD["Datadog handler errors"]
+  end
+  URL --> CF
+  CF --> SIG["Absolute flags<br/>error rate ≥ min ∨ origin ≥ 0.8·timeout"]
+  BL --> ON["Delivery onset<br/>first bucket ≥50% pending ∧ ≥2"]
+  SIG & DD --> J["Join pending series × edge/app<br/>overlap · lift · r · lead/lag"]
+  ON --> J
+  EP & BL & CF --> AT["Endpoint attribution<br/>exclusive types · matching · path error/rejection rate"]
+  J & AT --> V{"Verdict<br/>DISABLED · WAF 403/429 · SIGNATURE 400/401<br/>5XX · TIMEOUT · NO_EDGE_TRAFFIC<br/>STRIPE_SIDE_DELAY · UNKNOWN · HEALTHY"}
+  BL --> IM["Impact<br/>$ in pending payment/invoice events · customers · ids to resend"]
+  V --> FP["Fingerprint (verdict, host, statuses, types, onset band) → MemoryStore"]
+  IM & V & FP --> CONF["Confidence × gap penalties"] --> DEC["Decision sentence"] --> SK["withSkill"]

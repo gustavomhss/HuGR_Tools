@@ -1,0 +1,29 @@
+%% aws_cloudwatch_alarm_triage — data/decision DAG (degraded branches dashed)
+flowchart TD
+  IN[/"input: alarm_name_prefix?, hours, limit, correlate?"/] --> P{{"parallel (allSettled)"}}
+  P --> A1["DescribeAlarms StateValue=ALARM — CRITICAL"]
+  P --> A2["DescribeAlarms (all) — totals"]
+  A1 -.->|fails| ABORT["throw ToolExecutionError — never report 'all clear' on a failed read"]
+  A2 -.->|fails| D2["degrade: totals unknown"]
+  A1 -->|0 alarms| CLEAR["ALL_CLEAR decision + INSUFFICIENT_DATA follow-up"]
+  A1 -->|≥1| E{{"per alarm (≤10), parallel"}}
+  E --> M["GetMetricData (alarm stat/period, lookback)"]
+  E --> H["DescribeAlarmHistory StateUpdate"]
+  M -.->|fails| DM["onset ← StateUpdatedTimestamp, −0.05"]
+  H -.->|fails| DH["flapping unknown, −0.03"]
+  M --> ON["breach onset = start of trailing run violating ComparisonOperator"]
+  H --> FL["flaps = OK→ALARM transitions in window"]
+  ON --> CAS["order by onset → first mover + cascade (≤15 min)"]
+  CAS --> J{{"crossSystemJoin on first mover metric"}}
+  J --> CF["Cloudflare: edge vs origin 5xx"]
+  J --> DD["Datadog: service errors/hits"]
+  CF -.->|no token/zone or error| PCF["−0.15"]
+  DD -.->|no keys/service or error| PDD["−0.15"]
+  CAS --> CODE["CASCADE / CRITICAL_BREACH / FLAPPING / MINOR_BREACH + layer"]
+  FL --> CODE
+  J --> CODE
+  CODE --> IMP["impact: Sum error-count alarms or DD errors × $/req; $/h"]
+  CODE --> MEM["memory: fingerprint(namespace/metric, alarm, locus, dimensions)"]
+  IMP --> OUT["Decision + Onset/Join/Memory/Impact/Degraded"]
+  MEM --> OUT
+  OUT --> SK["withSkill: layer-specific aws CLI (rds/elbv2/lambda/ecs/ec2/sqs) + get-metric-statistics"]

@@ -7,6 +7,7 @@ import { ToolExecutionError } from "@hugr/kernel/formatter";
 import { SupabaseManagementClient, GoTrueAdminClient, type SupabaseProvider } from "./adapter/index.js";
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from "./constants.js";
 import { tools } from "./manifest.js";
+import { CROSS_SYSTEM_HEADERS } from "@hugr-datadog/shared/incident/protocol";
 
 // BYOK: each caller brings their OWN Supabase credentials per request, via headers.
 // There is deliberately NO env-key fallback — a worker-stored token would serve the
@@ -17,7 +18,9 @@ import { tools } from "./manifest.js";
 // SUPABASE-SERVICE-ROLE-KEY are OPTIONAL headers used only to build the GoTrue Admin
 // client (data-plane auth API); the GoTrue client is constructed only when BOTH are
 // present — gotrue tools fail closed otherwise.
-const BYOK_HEADERS = ["SUPABASE-ACCESS-TOKEN", "SUPABASE-PROJECT-REF", "SUPABASE-SERVICE-ROLE-KEY"];
+// Optional cross-system join (incident tools): the caller may also send its OWN
+// Cloudflare / Datadog credentials; absent headers just degrade the join.
+const BYOK_HEADERS = ["SUPABASE-ACCESS-TOKEN", "SUPABASE-PROJECT-REF", "SUPABASE-SERVICE-ROLE-KEY", ...CROSS_SYSTEM_HEADERS];
 
 const identity = hugrAuthIdentity({
   headerName: "Authorization",
