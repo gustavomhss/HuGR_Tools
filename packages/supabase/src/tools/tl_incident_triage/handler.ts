@@ -19,6 +19,9 @@ import {
   getTokenBudget,
   getMaxResults,
 } from "../../adapter/supabase-output.js";
+import { injectVerdict, renderVerdict, withSkill } from "@hugr-datadog/shared/incident/protocol";
+import { buildSupabaseVerdict } from "./verdict.js";
+import { buildSkill } from "./skill.js";
 
 // ─── Fetch helpers ───────────────────────────────────────────────
 
@@ -393,7 +396,7 @@ export const incidentTriageHandler= async (rawParams: Record<string, unknown>, c
   const timeWindow = params.time_window_minutes ?? 60;
   const functionSlug = params.function_slug ?? null;
 
-  const now = Date.now();
+  const now = ctx.clock?.now() ?? Date.now();
   const timestampStart = new Date(now - timeWindow * 60000).toISOString();
   const timestampEnd = new Date(now).toISOString();
   const timeArgs = { projectRef: params.project_ref, timestampStart, timestampEnd };
@@ -450,7 +453,15 @@ export const incidentTriageHandler= async (rawParams: Record<string, unknown>, c
   // Step 4: Hints
   const hints = buildHints(severity, mode, joinedFunctions, timeWindow);
 
-  return { content: trimmed, hints, pagination };
+  // Step 5: Incident protocol — onset, concentration, cross-system join, memory, impact, skill
+  const v = await buildSupabaseVerdict(ctx, {
+    projectRef: params.project_ref, mode, rows: requestRows, errors: enrichedErrors, functions: joinedFunctions,
+    since: now - timeWindow * 60000, until: now, config: params.correlate,
+  });
+  return withSkill(
+    { content: injectVerdict(trimmed, renderVerdict(v.verdict)), hints: [v.verdict.decision, ...hints], pagination },
+    buildSkill(v),
+  );
 };
 
 void IncidentTriageInput;
