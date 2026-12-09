@@ -361,6 +361,9 @@ importers:
       '@aws-sdk/client-cloudwatch-logs':
         specifier: ^3.800.0
         version: 3.1055.0
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@hugr/kernel':
         specifier: workspace:*
         version: link:../kernel
@@ -1468,6 +1471,9 @@ importers:
 
   packages/pagerduty:
     dependencies:
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@hugr/kernel':
         specifier: workspace:*
         version: link:../kernel
@@ -1508,6 +1514,9 @@ importers:
 
   packages/sentry:
     dependencies:
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@hugr/kernel':
         specifier: workspace:*
         version: link:../kernel
@@ -1600,6 +1609,9 @@ importers:
 
   packages/supabase:
     dependencies:
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@hugr/kernel':
         specifier: workspace:*
         version: link:../kernel
