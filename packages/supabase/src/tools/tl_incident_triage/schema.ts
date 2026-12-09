@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { projectRefSchema } from "../../schemas/common.js";
+import { CorrelateInput } from "@hugr-datadog/shared/incident/protocol";
 
 export const IncidentTriageInput = z.object({
   project_ref: projectRefSchema.describe(
@@ -13,6 +14,9 @@ export const IncidentTriageInput = z.object({
   ),
   function_slug: z.string().max(1024).optional().describe(
     "Edge function slug to restrict investigation to in edge_function mode; if omitted all functions are analyzed",
+  ),
+  correlate: CorrelateInput.optional().describe(
+    "Cross-system join: Cloudflare zone/host in front of the app and the Datadog service calling Supabase, plus $ rates for impact. Omit to run Supabase-only with an explicit confidence penalty.",
   ),
 }).strict();
 
