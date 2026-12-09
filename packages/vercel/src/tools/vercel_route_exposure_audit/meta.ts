@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { protocolOutputSchema, type ToolMeta } from "../../shared/tool.js";
+import { hugrEnvelopeSchema } from "@hugr-datadog/shared/protocol";
 
 export const VERDICTS = ["EXPOSED", "AT_RISK", "PROTECTED", "INSUFFICIENT_DATA"] as const;
 
@@ -21,11 +21,31 @@ export const inputSchema = z
 
 export type Input = z.infer<typeof inputSchema>;
 
-export const meta: ToolMeta = {
-  name: "vercel_route_exposure_audit",
+const FindingsSchema = z.object({
+  routes_total: z.number(),
+  routes_public: z.number(),
+  routes_sensitive: z.number(),
+  protection: z.object({
+    vercel_auth: z.boolean(),
+    password: z.boolean(),
+    trusted_ips: z.boolean(),
+  }),
+  sensitive_routes: z.array(z.object({
+    path: z.string(),
+    reason: z.string(),
+    exposed: z.boolean(),
+  })),
+});
+
+export const meta = {
+  name: "vercel_route_exposure_audit" as const,
   description:
     "Enumerates a Vercel deployment's routes (files tree, functions, routes table), joins them with project Deployment Protection (Vercel Authentication, password, trusted IPs) and middleware, flags sensitive routes (admin, internal API, debug, .env, GraphQL, public previews) and reports 'N public routes that should be private'. Optional opt-in rate-limited unauthenticated HEAD probe confirms exposure.",
-  protocol_tags: ["decision", "onset", "join", "memory", "impact", "next_actions", "degraded", "skill"],
   inputSchema,
-  outputSchema: protocolOutputSchema([...VERDICTS]),
+  outputSchema: hugrEnvelopeSchema(FindingsSchema),
+  protocol: {
+    version: "hugr/1",
+    fields: ["decision", "onset", "join", "memory", "impact", "next_actions", "degraded", "skill"],
+    joinKeys: ["deployment_id", "route.path"],
+  },
 };
