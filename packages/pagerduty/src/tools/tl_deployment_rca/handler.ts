@@ -13,6 +13,9 @@ import type {
 } from "./types.js";
 import { formatCSV, enforceTokenBudget, getTokenBudget, getMaxResults } from "../../adapter/pagerduty-output.js";
 import { noDataError, validateRequiredString } from "../../adapter/pagerduty-errors.js";
+import { injectVerdict, renderVerdict, withSkill } from "@hugr-datadog/shared/incident/protocol";
+import { buildRcaVerdict } from "./verdict.js";
+import { buildSkill } from "./skill.js";
 
 // ─── Internal API shapes ──────────────────────────────────────────
 
@@ -448,7 +451,12 @@ export const deploymentRcaHandler = async (
     hints.push(`Partial data: ${degraded.join(", ")} API(s) unavailable.`);
   }
 
-  return { content: trimmed, hints, pagination };
+  // Step 5: Incident protocol — real onset, cross-system + GitHub join, memory, impact, skill
+  const rca = await buildRcaVerdict(ctx, { meta, causal: verdict, mttr, rawEvents, config: params.correlate, degraded });
+  return withSkill(
+    { content: injectVerdict(trimmed, renderVerdict(rca.verdict)), hints: [rca.verdict.decision, ...hints], pagination },
+    buildSkill(rca),
+  );
 };
 
 void DeploymentRcaInput;
