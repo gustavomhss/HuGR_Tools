@@ -7,6 +7,7 @@ import { ToolExecutionError } from "@hugr/kernel/formatter";
 import { createAwsCloudWatchProvider, type AwsCloudWatchProvider } from "./adapter/client.js";
 import { MCP_SERVER_NAME, MCP_SERVER_VERSION } from "./constants.js";
 import { tools } from "./manifest.js";
+import { CROSS_SYSTEM_HEADERS } from "@hugr-datadog/shared/incident/protocol";
 
 // BYOK: each caller brings their OWN AWS credentials per request, via headers.
 // No env-key fallback and no SDK default credential chain — a worker-stored key (or
@@ -15,13 +16,15 @@ import { tools } from "./manifest.js";
 // The SDK signs SigV4 with the caller's creds.
 const identity = hugrAuthIdentity({
   headerName: "Authorization",
-  providerHeaders: ["AWS-ACCESS-KEY-ID", "AWS-SECRET-ACCESS-KEY", "AWS-REGION", "AWS-SESSION-TOKEN"],
+  // Optional cross-system join (incident tools): the caller may also send its OWN
+  // Cloudflare / Datadog credentials; absent headers just degrade the join.
+  providerHeaders: ["AWS-ACCESS-KEY-ID", "AWS-SECRET-ACCESS-KEY", "AWS-REGION", "AWS-SESSION-TOKEN", ...CROSS_SYSTEM_HEADERS],
 });
 
 export const server = createServer<AwsCloudWatchProvider>({
   name: MCP_SERVER_NAME,
   corsOrigins: [],
-  corsHeaders: ["AWS-ACCESS-KEY-ID", "AWS-SECRET-ACCESS-KEY", "AWS-REGION", "AWS-SESSION-TOKEN"],
+  corsHeaders: ["AWS-ACCESS-KEY-ID", "AWS-SECRET-ACCESS-KEY", "AWS-REGION", "AWS-SESSION-TOKEN", ...CROSS_SYSTEM_HEADERS],
   preAuthGate: true, // per-IP pre-auth flood ceiling (300/60s) before the auth/introspect cost
   version: MCP_SERVER_VERSION,
   identity,
