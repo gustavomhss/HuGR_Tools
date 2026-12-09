@@ -29,6 +29,7 @@
     "./correlator/hintFilter": "./src/correlator/hintFilter.ts",
     "./cache/durableObjects": "./src/cache/durableObjects.ts",
     "./aws/pagination": "./src/aws/pagination.ts",
+    "./protocol": "./src/protocol/index.ts",
     "./incident": "./src/incident/index.ts",
     "./incident/testing": "./src/incident/testing.ts"
   },

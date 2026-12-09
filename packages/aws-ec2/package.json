@@ -11,6 +11,8 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@aws-sdk/client-cloudwatch": "^3.1055.0",
+    "@aws-sdk/client-cloudwatch-logs": "^3.1055.0",
     "@aws-sdk/client-ec2": "^3.800.0",
     "@hugr-datadog/shared": "workspace:*",
     "@hugr/kernel": "workspace:*",
@@ -23,6 +25,7 @@
     "@stryker-mutator/vitest-runner": "^9.6.1",
     "@types/node": "^22.20.0",
     "@vitest/coverage-v8": "^4.1.9",
+    "aws-sdk-client-mock": "^4.1.0",
     "fast-check": "^4.6.0",
     "typescript": "^5.9.3",
     "vitest": "^4.1.9"
