@@ -53,7 +53,7 @@ import { tool as t_transaction_dispute_evidence_chain } from "./tools/tl_transac
 import { tool as t_transfer_reversal_context } from "./tools/tl_transfer_reversal_context/index.js";
 import { tool as t_treasury_outbound_failure_analysis } from "./tools/tl_treasury_outbound_failure_analysis/index.js";
 import { tool as t_treasury_provisioning_check } from "./tools/tl_treasury_provisioning_check/index.js";
-import { tool as t_webhook_health_investigation } from "./tools/tl_webhook_health_investigation/index.js";
+import { tool as t_webhook_delivery_lag_vs_edge } from "./tools/tl_webhook_delivery_lag_vs_edge/index.js";
 
 export const tools: ToolModule<unknown, StripeClient>[] = [
   t_account_capability_audit,
@@ -105,7 +105,7 @@ export const tools: ToolModule<unknown, StripeClient>[] = [
   t_transfer_reversal_context,
   t_treasury_outbound_failure_analysis,
   t_treasury_provisioning_check,
-  t_webhook_health_investigation,
+  t_webhook_delivery_lag_vs_edge,
 ];
 
 export const toolByName: Record<string, ToolModule<unknown, StripeClient>> = Object.fromEntries(
