@@ -1545,6 +1545,9 @@ importers:
 
   packages/stripe:
     dependencies:
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@hugr/kernel':
         specifier: workspace:*
         version: link:../kernel
@@ -1625,6 +1628,9 @@ importers:
 
   packages/vercel:
     dependencies:
+      '@hugr-datadog/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@hugr/kernel':
         specifier: workspace:*
         version: link:../kernel
