@@ -76,7 +76,7 @@ import { transactionDisputeEvidenceChainHandler } from "../tl_transaction_disput
 import { transferReversalContextHandler } from "../tl_transfer_reversal_context/handler.js";
 import { treasuryOutboundFailureAnalysisHandler } from "../tl_treasury_outbound_failure_analysis/handler.js";
 import { treasuryProvisioningCheckHandler } from "../tl_treasury_provisioning_check/handler.js";
-import { webhookHealthInvestigationHandler } from "../tl_webhook_health_investigation/handler.js";
+import { webhookDeliveryLagVsEdgeHandler } from "../tl_webhook_delivery_lag_vs_edge/handler.js";
 
 // ─── Constants ───────────────────────────────────────────────────
 
@@ -156,7 +156,7 @@ const ALL_TOOLS: ToolSpec[] = [
   { name: "tl_transfer_reversal_context", handler: transferReversalContextHandler, params: { transfer_id: "tr_test_none" } },
   { name: "tl_treasury_outbound_failure_analysis", handler: treasuryOutboundFailureAnalysisHandler, params: { financial_account_id: "fa_test_none" } },
   { name: "tl_treasury_provisioning_check", handler: treasuryProvisioningCheckHandler, params: { account_id: ACCOUNT_ID } },
-  { name: "tl_webhook_health_investigation", handler: webhookHealthInvestigationHandler, params: { webhook_endpoint_id: "we_1TDZIILh0hhAZjwoPqFtcAta" } },
+  { name: "tl_webhook_delivery_lag_vs_edge", handler: webhookDeliveryLagVsEdgeHandler, params: { endpoint_id: "we_1TDZIILh0hhAZjwoPqFtcAta" } },
 ];
 
 // ─── Helper: safe invoke (returns result or error) ───────────────
@@ -228,7 +228,7 @@ describe("SECTION 1: INPUT VALIDATION", { timeout: 120_000 }, () => {
     ALL_TOOLS.find((t) => t.name === "tl_payment_link_setup_checker")!,
     ALL_TOOLS.find((t) => t.name === "tl_subscription_pause_verifier")!,
     ALL_TOOLS.find((t) => t.name === "tl_tax_rate_readiness_check")!,
-    ALL_TOOLS.find((t) => t.name === "tl_webhook_health_investigation")!,
+    ALL_TOOLS.find((t) => t.name === "tl_webhook_delivery_lag_vs_edge")!,
   ];
 
   for (const tool of validationTargets) {
@@ -887,7 +887,7 @@ describe("SECTION 4: OUTPUT STRUCTURE VERIFICATION", { timeout: 120_000 }, () =>
       "tl_jurisdiction_compliance_assessment",
       "tl_promotion_code_verifier",
       "tl_payment_link_setup_checker",
-      "tl_webhook_health_investigation",
+      "tl_webhook_delivery_lag_vs_edge",
     ].map((name) => ALL_TOOLS.find((t) => t.name === name)!).filter(Boolean);
 
     for (const tool of idempotencyTargets) {
